@@ -1,6 +1,6 @@
 // How many columns My Studio's collage has at the window's width (two on a phone, up to five on a
 // wide screen), kept current as the window resizes. Saves are dealt across the columns in turn, so
-// the newest sit along the top (MyGallery.jsx); the breakpoints match MyGallery.css.
+// the newest sit along the top (MyGallery.tsx); the breakpoints match MyGallery.css.
 import { useEffect, useState } from 'react';
 
 export const collageColumns = (width: number): number => {

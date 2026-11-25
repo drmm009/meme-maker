@@ -1,0 +1,171 @@
+/* A page loading (PageLoader.tsx): its title, then a faint outline of the page in the grey of the iOS
+   fills, a soft light sweeping across it. The outline waits a quarter of a second before fading in,
+   so a quick load never flashes it. */
+
+.pl-outline {
+  opacity: 0;
+  animation: pl-in 0.3s ease 0.25s forwards;
+}
+
+@keyframes pl-in {
+  to { opacity: 1; }
+}
+
+.pl-bone {
+  position: relative;
+  display: block;
+  flex: none;
+  border-radius: 14px;
+  background: var(--ios-fill);
+  overflow: hidden;
+}
+
+/* The sweep of light. */
+.pl-bone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.07) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: pl-sweep 1.5s ease-in-out infinite;
+}
+
+[data-theme='light'] .pl-bone::after {
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.6) 50%, transparent 80%);
+}
+
+@keyframes pl-sweep {
+  to { transform: translateX(100%); }
+}
+
+.pl-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+
+/* ---- Explore ---- */
+
+.pl-search {
+  height: 38px;
+  margin-top: 14px;
+  border-radius: 999px;
+}
+
+.pl-chip {
+  height: 34px;
+  border-radius: 999px;
+}
+
+.pl-shelf { margin-top: 26px; }
+
+.pl-heading {
+  width: 140px;
+  height: 22px;
+  border-radius: 8px;
+}
+
+.pl-row--cards { margin-top: 12px; }
+
+.pl-poster {
+  width: 132px;
+  height: 176px;
+  border-radius: 18px;
+}
+
+/* ---- Social ---- */
+
+.pl-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+
+.pl-post { margin-top: 22px; }
+
+.pl-post-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pl-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.pl-line {
+  width: 120px;
+  height: 14px;
+  border-radius: 7px;
+}
+
+.pl-post-pic {
+  height: 280px;
+  margin-top: 10px;
+  border-radius: 22px;
+}
+
+/* ---- My Studio ---- */
+
+.pl-card {
+  max-width: 520px;
+  height: 122px;
+  margin-top: 16px;
+  border-radius: 22px;
+}
+
+.pl-hero {
+  height: 230px;
+  margin-top: 18px;
+  border-radius: 26px;
+}
+
+.pl-collage {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.pl-collage > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---- Canvas Layout ---- */
+
+.pl-segments {
+  height: 36px;
+  margin-top: 16px;
+  border-radius: 10px;
+}
+
+.pl-squares {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.pl-square {
+  aspect-ratio: 1;
+  border-radius: 20px;
+}
+
+@media (min-width: 720px) {
+  .pl-squares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pl-hero { height: 340px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-outline {
+    opacity: 1;
+    animation: none;
+  }
+
+  .pl-bone::after { display: none; }
+}

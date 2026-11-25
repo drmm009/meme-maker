@@ -1,0 +1,179 @@
+/* My Studio's account card (StudioAccountCard.tsx), on the shared iOS look (pages/iosLook.css): frosted
+   glass in the round Search button's grey. Its top row: a grey avatar (orange with the initial once
+   signed in), the name with "Not signed in" or the email under it, and a Sign in pill in the label
+   colour (white on dark, black on light). Under a hairline, a full-width row: the amber "Only on this
+   device" on the left and "Back up ›" on the right, the way into the Backup sheet. */
+
+.sac {
+  --sac-amber: #ffcc33;
+  margin-top: 16px;
+  border-radius: 22px;
+  /* Frosted glass in the grey of the round Search button, the page's glow showing through. */
+  background: var(--ios-fill);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  overflow: hidden;
+}
+
+[data-theme='light'] .sac {
+  --sac-amber: #8f5a00;
+}
+
+.sac-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 12px 14px;
+}
+
+.sac-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ios-fill);
+  color: var(--ios-label-2);
+}
+
+.sac-avatar--signed-in {
+  background: var(--ios-accent);
+  color: #000000;
+  font-size: 21px;
+  font-weight: 850;
+}
+
+.sac-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sac-name,
+.sac-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sac-name {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.sac-sub {
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.3;
+  color: var(--ios-label-2);
+}
+
+.sac-signin {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-label);
+  color: var(--ios-surface);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--ios-ease), opacity 0.2s var(--ios-ease);
+}
+
+.sac-signin:active {
+  transform: scale(0.96);
+  opacity: 0.85;
+}
+
+.sac-signin:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Where the saves are, and Back up ---- */
+
+.sac-backup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 12px 0 14px;
+  border: 0;
+  border-top: 1px solid var(--ios-separator);
+  background: none;
+  color: var(--sac-amber);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s var(--ios-ease);
+}
+
+.sac-backup--static { cursor: default; }
+
+button.sac-backup:active { background: var(--ios-press); }
+
+@media (hover: hover) {
+  button.sac-backup:hover { background: var(--ios-press); }
+}
+
+.sac-backup:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: -2px;
+  border-radius: 0 0 22px 22px;
+}
+
+.sac-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.sac-where svg { flex: none; }
+
+.sac-backup-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+  color: var(--ios-label);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.sac-backup-go svg { color: var(--ios-label-2); }
+
+/* A wide page: not stretched past a phone's width. */
+@media (min-width: 720px) {
+  .sac {
+    max-width: 520px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sac-signin,
+  .sac-backup {
+    transition: none;
+  }
+
+  .sac-signin:active {
+    transform: none;
+  }
+}

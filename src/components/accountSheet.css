@@ -1,0 +1,364 @@
+/* The sign-in sheet (AccountSheet.tsx), in the pages' iOS look (pages/iosLook.css): frosted glass from
+   the bottom (centred on a wide screen), no border. The app's mark and a large title, Google and Apple
+   greyed out with a Soon tag, "or", grouped email and password fields and an orange Sign In with
+   black text, an amber line that saves stay on this device, and Credits & licences. Signed in: the
+   user's initial in an orange circle, their name and email, and Sign Out in red. */
+
+.acc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgba(0, 0, 0, 0.52);
+  animation: acc-fade 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.acc-sheet {
+  --acc-amber: #ffcc33;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  max-height: 94dvh;
+  padding: 0 20px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: color-mix(in srgb, var(--ios-surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+  outline: none;
+  transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: acc-up 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+[data-theme='light'] .acc-sheet {
+  --acc-amber: #8f5a00;
+}
+
+.acc-sheet.is-dragging { transition: none; }
+
+.acc-grab {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.acc-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ios-label-3);
+}
+
+/* ---- Heading ---- */
+
+.acc-head,
+.acc-profile {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.acc-mark {
+  margin-top: 6px;
+}
+
+.acc-title {
+  margin: 12px 0 0;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--ios-label);
+  overflow-wrap: anywhere;
+}
+
+.acc-sub {
+  max-width: 30ch;
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ios-label-2);
+}
+
+/* ---- Buttons ---- */
+
+.acc-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.16s var(--ios-ease), opacity 0.2s var(--ios-ease), background-color 0.2s var(--ios-ease);
+}
+
+.acc-btn:not(:disabled):active { transform: scale(0.97); }
+
+.acc-providers {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* Google and Apple: white buttons (black on light), greyed out until they work. */
+.acc-btn--provider {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 12px 0 18px;
+  background: var(--ios-label);
+  color: var(--ios-surface);
+  white-space: nowrap;
+}
+
+.acc-btn--provider:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.acc-soon {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ios-fill-strong);
+  color: var(--ios-label);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+[data-theme='light'] .acc-soon {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.acc-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ios-label-2);
+}
+
+.acc-or::before,
+.acc-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ios-separator);
+}
+
+/* ---- Email and password, grouped like an iOS form ---- */
+
+.acc-form {
+  display: grid;
+}
+
+.acc-field {
+  position: relative;
+  display: block;
+}
+
+.acc-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 550;
+  outline: none;
+}
+
+.acc-field:first-of-type .acc-input {
+  border-radius: 16px 16px 0 0;
+  box-shadow: inset 0 -1px 0 var(--ios-separator);
+}
+
+.acc-field:nth-of-type(2) .acc-input {
+  border-radius: 0 0 16px 16px;
+}
+
+.acc-input--password { padding-right: 52px; }
+
+.acc-input::placeholder { color: var(--ios-label-2); }
+
+.acc-input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ios-accent);
+}
+
+.acc-field:first-of-type .acc-input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ios-accent);
+}
+
+.acc-eye {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ios-label-2);
+  cursor: pointer;
+}
+
+.acc-btn--primary {
+  margin-top: 14px;
+  background: var(--ios-accent);
+  color: #000000;
+  font-weight: 800;
+}
+
+.acc-btn--primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- Signed in ---- */
+
+.acc-avatar {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--ios-accent);
+  color: #000000;
+  font-size: 32px;
+  font-weight: 850;
+}
+
+.acc-email {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--ios-label-2);
+  overflow-wrap: anywhere;
+}
+
+.acc-btn--signout {
+  margin-top: 18px;
+  background: var(--ios-fill);
+  color: var(--ios-red);
+}
+
+/* ---- The foot ---- */
+
+.acc-device {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--acc-amber);
+  text-align: center;
+}
+
+.acc-device svg { flex: none; }
+
+.acc-foot {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.acc-credits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ios-label-2);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.acc-credits:active { opacity: 0.6; }
+
+.acc-heart {
+  color: #ff5268;
+  fill: currentColor;
+}
+
+/* The mark hides Meet the maker: a tap target, though it doesn't say so. */
+.acc-mark { cursor: pointer; }
+
+.acc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes acc-fade {
+  from { opacity: 0; }
+}
+
+@keyframes acc-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes acc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (min-width: 640px) {
+  .acc-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .acc-sheet {
+    padding-top: 8px;
+    border-radius: 28px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    animation-name: acc-pop;
+    animation-duration: 0.28s;
+  }
+
+  .acc-grab { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-backdrop,
+  .acc-sheet {
+    animation: none;
+  }
+
+  .acc-btn { transition: none; }
+}

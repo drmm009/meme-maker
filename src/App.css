@@ -1583,10 +1583,11 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-/* Pill fields everywhere but the editor, whose fields are the UI kit's .ui-field. */
-input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.watermark-inner-input):not(.ai-hero-prompt-input):not(.ie-ai-input-field):not(:where(.ui-theme *)),
+/* Pill fields everywhere but the editor, whose fields are the UI kit's .ui-field, and the sign-in
+   sheet's grouped fields (accountSheet.css). */
+input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.watermark-inner-input):not(.ai-hero-prompt-input):not(.ie-ai-input-field):not(.acc-input):not(:where(.ui-theme *)),
 input[type='number']:not(:where(.ui-theme *)),
-input[type='email']:not(:where(.ui-theme *)),
+input[type='email']:not(.acc-input):not(:where(.ui-theme *)),
 textarea:not(:where(.ui-theme *)),
 select:not(:where(.ui-theme *)) {
   background: var(--bg-surface-2) !important;
@@ -2463,30 +2464,6 @@ button.btn-primary:hover {
   height: 0 !important;
 }
 
-/* Account modal: link to Credits & licences */
-.account-credits-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 14px;
-  padding: 10px;
-  border: 0;
-  border-top: 1px solid var(--border-subtle);
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.account-credits-link:hover,
-.account-credits-link:focus-visible {
-  color: var(--text-main);
-}
-
 /* The editors' loading screen: the editors' own black, so opening one doesn't flash the home page. */
 .editor-loading {
   position: fixed;
@@ -2513,4 +2490,28 @@ button.btn-primary:hover {
 @keyframes editor-loading-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .editor-loading-spin { animation-duration: 2.4s; }
+}
+
+/* Meet the maker's secret (useSecretTaps, MakerSheet.tsx): the cube logo wiggles a little more with each
+   of the five quick taps. */
+.mk-tap-1 { animation: mk-wiggle 0.3s ease; }
+.mk-tap-2 { animation: mk-wiggle-b 0.3s ease; }
+.mk-tap-3 { animation: mk-wiggle 0.3s ease; }
+.mk-tap-4 { animation: mk-wiggle-b 0.3s ease; }
+
+@keyframes mk-wiggle {
+  50% { transform: rotate(-12deg) scale(1.12); }
+}
+
+@keyframes mk-wiggle-b {
+  50% { transform: rotate(12deg) scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-tap-1,
+  .mk-tap-2,
+  .mk-tap-3,
+  .mk-tap-4 {
+    animation: none;
+  }
 }

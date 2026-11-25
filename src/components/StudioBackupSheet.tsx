@@ -1,4 +1,4 @@
-// My Studio's Backup sheet (its header's backup button opens it). Saves live only in this browser,
+// My Studio's Backup sheet (the Back up row of its account card opens it). Saves live only in this browser,
 // so clearing site data or a new phone loses them; this keeps them as one file. Two rows: Back up
 // everything (one .memestudio file, shared on a phone through the share sheet so it can go to Drive
 // or Files, downloaded elsewhere) and Restore from a backup (pick the file; its saves come back, one

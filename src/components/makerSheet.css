@@ -1,0 +1,540 @@
+/* Meet the maker (MakerSheet.tsx), in the pages' iOS look (pages/iosLook.css): frosted glass from the
+   bottom (centred on a wide screen), a tabby cat in pixel shades over an orange circle with sparkles
+   (popping in, the shades dropping on, when found by the secret taps), a burst of confetti in the
+   makers' colours, a card on why Meme Studio was built, a quote pill, a tilted "Stay meme-y" pill,
+   ideas, wishes and complaints by email, the maker's links, and Help keep it free (hidden for now):
+   amount pills for UPI (or the UPI ID with Copy), and Buy me a coffee. */
+
+.mk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgba(0, 0, 0, 0.52);
+  animation: mk-fade 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.mk-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  max-height: 94dvh;
+  padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: color-mix(in srgb, var(--ios-surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+  transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: mk-up 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.mk-sheet.is-dragging { transition: none; }
+
+.mk-grab {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mk-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ios-label-3);
+}
+
+/* ---- Confetti ---- */
+
+.mk-confetti {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 320px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mk-bit {
+  position: absolute;
+  top: -14px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: mk-fall 1.6s cubic-bezier(0.25, 0.7, 0.4, 1) forwards;
+}
+
+.mk-bit--round {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+@keyframes mk-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  80% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--mk-drift, 0), 300px, 0) rotate(var(--mk-spin, 360deg));
+  }
+}
+
+/* ---- Heading ---- */
+
+.mk-head {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+/* The cat: a tabby in pixel shades (MakerSheet.tsx Cat) peeking over an orange circle, paws on the
+   edge, sparkles and strokes of action round it. Found by the secret, it pops in and the shades drop
+   on. */
+.mk-portrait {
+  position: relative;
+  width: 240px;
+  height: 172px;
+  margin-top: -4px;
+}
+
+.mk-sparkles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The orange circle the cat peeks over, like a sun behind it. */
+.mk-sun {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 116px;
+  height: 116px;
+  margin-left: -58px;
+  border-radius: 50%;
+  background: var(--ios-accent);
+  box-shadow: 0 16px 40px -12px rgba(255, 90, 54, 0.7);
+}
+
+.mk-cat {
+  display: block;
+}
+
+.mk-cat--big {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 176px;
+  height: auto;
+  margin-left: -88px;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+}
+
+.mk-cat-shades {
+  /* Over the eyes: the 24 by 5 pixel shades at three times their size. */
+  transform: translate(44px, 62px) scale(3);
+}
+
+.mk-portrait.is-found .mk-sun,
+.mk-portrait.is-found .mk-cat--big {
+  animation: mk-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+}
+
+/* Found: the shades drop down onto the cat. */
+.mk-portrait.is-found .mk-cat-shades {
+  animation: mk-shades 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+
+@keyframes mk-pop {
+  from { transform: scale(0.3) rotate(-20deg); }
+}
+
+/* Deal with it: the shades come down from above the head. */
+@keyframes mk-shades {
+  from {
+    opacity: 0;
+    transform: translate(44px, 22px) scale(3);
+  }
+}
+
+.mk-title {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ios-label);
+}
+
+.mk-em {
+  font-style: inherit;
+  font-weight: 800;
+  color: var(--ios-accent-text);
+}
+
+.mk-title .mk-em { font-weight: inherit; }
+
+.mk-byline {
+  max-width: 30ch;
+  margin: 6px 0 0;
+  font-size: 15.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--ios-label-2);
+}
+
+/* ---- Why he built it, and the quote ---- */
+
+.mk-card,
+.mk-quote {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ios-fill);
+}
+
+.mk-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ios-accent) 16%, transparent);
+  color: var(--ios-accent-text);
+}
+
+.mk-card-text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.5;
+  color: var(--ios-label);
+}
+
+.mk-quote {
+  margin-top: 10px;
+  border-radius: 999px;
+  padding: 10px 18px 10px 10px;
+  background: color-mix(in srgb, var(--ios-accent) 12%, var(--ios-fill));
+}
+
+.mk-quote-text {
+  margin: 0;
+  font-size: 14.5px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ios-label);
+}
+
+/* ---- The sign-off ---- */
+
+.mk-outro {
+  margin: 18px 0 0;
+  font-size: 17px;
+  font-weight: 650;
+  text-align: center;
+  color: var(--ios-label);
+}
+
+.mk-signoff {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 12px auto 0;
+  padding: 10px 24px;
+  border: 2px solid var(--ios-accent);
+  border-radius: 999px;
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ios-label);
+  transform: rotate(-2deg);
+}
+
+.mk-signoff-heart {
+  color: var(--ios-accent);
+  fill: currentColor;
+}
+
+/* The quote's cat: its face in a small orange circle. */
+.mk-quote-cat {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ios-accent);
+  overflow: hidden;
+}
+
+.mk-quote-cat .mk-cat {
+  width: 46px;
+  height: 46px;
+  margin-top: 6px;
+}
+
+/* ---- Ideas, wishes or complaints ---- */
+
+.mk-feedback {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ios-separator);
+  text-align: center;
+}
+
+.mk-feedback .mk-support-title svg { color: var(--ios-accent-text); }
+
+.mk-feedback .mk-coffee {
+  margin-top: 14px;
+}
+
+.mk-feedback .mk-upi {
+  margin-top: 8px;
+}
+
+.mk-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.mk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ---- Help keep it free ---- */
+
+.mk-support {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.mk-support-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.015em;
+  color: var(--ios-label);
+}
+
+.mk-support-title svg { color: #ff5268; }
+
+.mk-support-text {
+  max-width: 32ch;
+  margin: 6px auto 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ios-label-2);
+}
+
+.mk-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.mk-amount {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--ios-accent);
+  color: #000000;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.mk-amount--any {
+  background: var(--ios-fill);
+  color: var(--ios-label);
+}
+
+.mk-upi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 16px;
+  background: var(--ios-fill);
+  text-align: left;
+}
+
+.mk-upi-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ios-label-2);
+}
+
+.mk-upi-id {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ios-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-upi-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-label);
+  color: var(--ios-surface);
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.mk-coffee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  margin-top: 10px;
+  border-radius: 16px;
+  background: var(--ios-accent);
+  color: #000000;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+button.mk-amount,
+button.mk-coffee {
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.mk-upi + .mk-coffee,
+.mk-amounts + .mk-coffee {
+  background: var(--ios-fill);
+  color: var(--ios-label);
+}
+
+.mk-amount:active,
+.mk-coffee:active,
+.mk-link:active,
+.mk-upi-copy:active { transform: scale(0.96); }
+
+/* "Donations are coming soon", under the buttons once one is tapped before there are details. */
+.mk-soon {
+  min-height: 0;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ios-accent-text);
+}
+
+.mk-soon.is-shown {
+  margin-top: 10px;
+  animation: mk-fade 0.24s ease;
+}
+
+.mk-thanks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 18px 0 2px;
+  font-size: 13.5px;
+  font-style: italic;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ios-label-2);
+}
+
+@keyframes mk-fade {
+  from { opacity: 0; }
+}
+
+@keyframes mk-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes mk-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (min-width: 640px) {
+  .mk-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .mk-sheet {
+    padding-top: 8px;
+    border-radius: 28px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    animation-name: mk-in;
+    animation-duration: 0.3s;
+  }
+
+  .mk-grab { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-backdrop,
+  .mk-sheet,
+  .mk-portrait.is-found .mk-sun,
+  .mk-portrait.is-found .mk-cat--big,
+  .mk-portrait.is-found .mk-cat-shades {
+    animation: none;
+  }
+
+  .mk-confetti { display: none; }
+}
