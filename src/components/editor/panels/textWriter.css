@@ -1,0 +1,439 @@
+/* The writing mode (TextWriter.tsx): the canvas dimmed behind, the words in the middle with the size
+   slider at the right, and the dock at the foot: a grabber, a pill of tools with a round orange Done
+   beside it, and under them either the keyboard (the dock sits on it, --tw-keyboard) or the picked
+   tool's panel, as tall as the keyboard last was (--tw-panel-h). Always dark, as the editor is. No
+   glass: solid surfaces. */
+
+.tw {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: var(--tw-keyboard, 0px);
+  background: rgba(0, 0, 0, 0.82);
+  color: #fff;
+  font-family: var(--ui-font, 'Plus Jakarta Sans', sans-serif);
+  animation: tw-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  touch-action: manipulation;
+}
+
+@keyframes tw-in {
+  from { opacity: 0; }
+}
+
+.tw :focus-visible {
+  outline: 2px solid #ff5a36;
+  outline-offset: 2px;
+}
+
+/* ---- The words, and the size slider ---- */
+
+.tw-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 56px 16px 20px;
+  overflow-y: auto;
+}
+
+.tw .tw-field {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  min-height: 1.3em;
+  /* Centred while it fits; once it's taller than the space, it scrolls from its first line. */
+  margin: auto;
+  border: 0;
+  border-radius: 0.2em;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: transparent;
+  line-height: 1.15;
+  paint-order: stroke fill;
+  caret-color: #ff5a36;
+  text-wrap: balance;
+  transition: font-size 0.12s ease;
+}
+
+.tw .tw-field:focus-visible {
+  outline: none;
+}
+
+.tw .tw-field::selection {
+  background: rgba(255, 90, 54, 0.45);
+}
+
+/* A wedge standing at the right, thin at the foot and wide at the top, with a white knob. */
+.tw-size {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 32px;
+  height: min(240px, 60%);
+  transform: translateY(-50%);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.tw-size-wedge {
+  position: absolute;
+  inset: 0 6px;
+  background: rgba(255, 255, 255, 0.42);
+  clip-path: polygon(12% 0, 88% 0, 58% 100%, 42% 100%);
+}
+
+.tw-size-knob {
+  position: absolute;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* ---- The dock ---- */
+
+.tw-dock {
+  flex: none;
+  padding: 8px 12px 10px;
+  border-radius: 28px 28px 0 0;
+  background: #1c1c1e;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* With a tool's panel and no keyboard, the dock reaches the screen's foot (past the home bar). */
+.tw:not([data-panel='keyboard']) .tw-dock {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.tw-grab {
+  display: block;
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.tw-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tw-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: #000;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tw-tools::-webkit-scrollbar {
+  display: none;
+}
+
+.tw-tool {
+  display: grid;
+  flex: 1 0 38px;
+  place-items: center;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-tool:active {
+  transform: scale(0.92);
+}
+
+.tw-tool[aria-pressed='true'] {
+  background: #ff5a36;
+  color: #fff;
+}
+
+.tw-ico-aa {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tw-ico-wheel {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(#ff3b30, #ffd60a, #30d158, #00c7be, #0a84ff, #bf5af2, #ff375f, #ff3b30);
+}
+
+.tw-ico-box {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.8px currentColor;
+  font-size: var(--fs-xs);
+  font-weight: 850;
+  line-height: 1;
+}
+
+.tw-ico-outline {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.4px currentColor;
+}
+
+.tw-tool .tw-ico-outline {
+  -webkit-text-stroke-color: #fff;
+}
+
+.tw-done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff5a36;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -6px rgba(255, 90, 54, 0.7);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-done:active {
+  transform: scale(0.92);
+}
+
+/* ---- A tool's panel, where the keyboard was ---- */
+
+.tw-panel {
+  box-sizing: border-box;
+  height: var(--tw-panel-h, 280px);
+  margin: 12px -12px 0;
+  padding: 4px 16px 0;
+  overflow-y: auto;
+  animation: tw-panel-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tw-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.tw-fonts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tw-font {
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #2c2c2e;
+  color: #fff;
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tw-font[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+
+.tw-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 12px;
+  justify-items: center;
+}
+
+.tw-swatch {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-swatch[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3), 0 0 0 3px #1c1c1e, 0 0 0 5px #fff;
+}
+
+.tw-swatch--any {
+  background: conic-gradient(#ff3b30, #ffd60a, #30d158, #00c7be, #0a84ff, #bf5af2, #ff375f, #ff3b30);
+}
+
+.tw-swatch--any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* No outline: a white ring with a red slash. */
+.tw-swatch--none {
+  background: linear-gradient(135deg, transparent 46%, #ff3b30 46%, #ff3b30 54%, transparent 54%), #2c2c2e;
+}
+
+.tw-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tw-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #2c2c2e;
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tw-tile[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px #ff5a36;
+}
+
+.tw-tile-sample {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 30px;
+  border-radius: 7px;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: var(--fs-lg);
+  color: #fff;
+  -webkit-text-stroke: 1px #000;
+  paint-order: stroke fill;
+}
+
+.tw-tile--black .tw-tile-sample {
+  background: #000;
+  -webkit-text-stroke: 0;
+}
+
+.tw-tile--white .tw-tile-sample {
+  background: #fff;
+  color: #000;
+  -webkit-text-stroke: 0;
+}
+
+.tw-tile--banner .tw-tile-sample {
+  width: 46px;
+  border-radius: 2px;
+  background: #fff;
+  color: #000;
+  -webkit-text-stroke: 0;
+}
+
+.tw-outline {
+  display: grid;
+  gap: 18px;
+}
+
+.tw-range {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: rgba(235, 235, 245, 0.64);
+}
+
+.tw-range input {
+  width: 100%;
+  accent-color: #ff5a36;
+}
+
+.tw-effects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tw-effect {
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #2c2c2e;
+  font-size: var(--fs-lg);
+  cursor: pointer;
+}
+
+.tw-effect[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px #ff5a36;
+}
+
+/* The field iOS focuses during the opening tap (textWriterKeyboard.ts): out of sight, 16px so iOS
+   doesn't zoom to it. */
+.tw-primer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* type-scale: art (kept at 16px so iOS doesn't zoom) */
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw,
+  .tw-panel {
+    animation: none;
+  }
+
+  .tw .tw-field {
+    transition: none;
+  }
+}

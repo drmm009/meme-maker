@@ -429,6 +429,9 @@
 .ie-layer-dock { display: flex; justify-content: center; padding: 0 8px 8px; }
 .ie-layer-toolbar { max-width: 100%; }
 .ie-layer-toolbar .ie-color-dot { width: 18px; height: 18px; }
+/* A caption's tools (Edit, Font, Style, Color, then Copy, Layers, Delete) fit a 375px phone without scrolling. */
+.ie-layer-toolbar .ui-float-items { gap: 4px; }
+.ie-layer-toolbar .ui-float-item:not(.ui-float-item--icon) { min-width: 50px; }
 /* Shown while the canvas is zoomed in: the zoom, and a tap back to fit. */
 .ie-zoom-pill {
   position: absolute;

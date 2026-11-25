@@ -25,8 +25,8 @@
   top: 0;
   left: 0;
   right: 0;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
   background: rgba(18, 21, 31, 0.88) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-top: none !important;
@@ -92,7 +92,7 @@
 
 .brand-title {
   color: var(--text-main);
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
   font-weight: 900;
   line-height: 1.1;
   letter-spacing: 0.02em;
@@ -103,7 +103,7 @@
 .brand-pro-badge {
   background: linear-gradient(135deg, #ff5e36, #ec4899);
   color: #ffffff;
-  font-size: 0.62rem;
+  font-size: var(--fs-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   padding: 2px 5px;
@@ -121,7 +121,7 @@
 
 .brand-tagline {
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: var(--fs-base);
   font-weight: 850;
   letter-spacing: 0.05em;
   line-height: 1.1;
@@ -252,7 +252,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 18px;
-  font-size: 0.88rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
@@ -400,7 +400,7 @@ body.modal-open {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 1.15rem !important;
+  font-size: var(--fs-lg) !important;
   font-weight: 500 !important;
   line-height: 1 !important;
   padding: 0 !important;
@@ -450,8 +450,8 @@ body.modal-open {
   padding: 4px 6px;
   border-radius: 34px;
   background: rgba(18, 21, 31, 0.88) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
   z-index: 1000;
@@ -487,7 +487,7 @@ body.modal-open {
   justify-content: center;
   gap: 2px;
   padding: 4px 0;
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   font-weight: 650;
   display: flex;
   flex: 1;
@@ -504,6 +504,9 @@ body.modal-open {
 }
 .dock-nav-item .dock-label {
   color: #d4d5db;
+  /* One line, even "My Studio" on a narrow phone. */
+  white-space: nowrap;
+  letter-spacing: -0.01em;
 }
 .dock-nav-item:hover {
   color: #ffffff;
@@ -575,7 +578,7 @@ body.modal-open {
 }
 
 .dock-creator-label {
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--text-main);
   margin-top: 3px;
@@ -588,7 +591,7 @@ body.modal-open {
   right: 15%;
   background: #ec4899;
   color: #ffffff;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   border-radius: 9999px;
   padding: 1px 5px;
@@ -674,7 +677,7 @@ body.modal-open {
     opacity: 0.85 !important;
   }
   .brand-title {
-    font-size: 1.05rem;
+    font-size: var(--fs-lg);
   }
   .template-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -766,15 +769,15 @@ body.modal-open {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
   background: rgba(18, 20, 29, 0.82) !important;
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5) !important;
   position: relative !important;
   z-index: 500 !important;
 }
 .editor-topbar .btn {
   padding: 5px 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .canvas-wrapper {
   z-index: 60;
@@ -804,10 +807,10 @@ body.modal-open {
 
 /* --- MOBILE FONT SIZE ENHANCEMENTS --- */
 @media (max-width: 900px) {
-  .brand-title { font-size: 1.25rem !important; }
-  .btn { font-size: 0.95rem; }
-  .icon-layout-label { font-size: 0.85rem !important; }
-  h3:not(:where(.ui-theme *)), h4:not(:where(.ui-theme *)) { font-size: 1.15rem !important; }
+  .brand-title { font-size: var(--fs-xl) !important; }
+  .btn { font-size: var(--fs-base); }
+  .icon-layout-label { font-size: var(--fs-base) !important; }
+  h3:not(:where(.ui-theme *)), h4:not(:where(.ui-theme *)) { font-size: var(--fs-lg) !important; }
   .app-header.app-header--hide-mobile {
     display: none !important;
   }
@@ -816,24 +819,24 @@ body.modal-open {
   }
 }
 /*  Editor layout: the phone layout, used at every width (was inside this media query)  */
-.editor-topbar .btn { font-size: 0.88rem !important; padding: 6px 12px !important;
+.editor-topbar .btn { font-size: var(--fs-base) !important; padding: 6px 12px !important;
 }
 
 /* Responsive heading for custom video builder */
 .choose-layout-heading {
-  font-size: 1.5rem;
+  font-size: var(--fs-xl);
 }
 
 @media (max-width: 768px) {
   .choose-layout-heading {
-    font-size: 1.05rem;
+    font-size: var(--fs-lg);
     white-space: nowrap;
   }
   .layout-structure-word {
     display: none !important;
   }
   .layout-description-mobile {
-    font-size: 0.6rem;
+    font-size: var(--fs-xs);
     opacity: 0.7;
     margin-left: 4px;
   }
@@ -861,7 +864,7 @@ body.modal-open {
 
 /* Form Typography */
 .form-field label {
-  font-size: 0.75rem !important;
+  font-size: var(--fs-xs) !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
   color: rgba(255, 255, 255, 0.5) !important;
@@ -969,8 +972,8 @@ input:checked + .slider.round:before {
 [data-theme='light'] .glass-card,
 [data-theme='light'] .glass-panel {
   background: rgba(220, 225, 235, 0.6) !important;
-  backdrop-filter: blur(40px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(40px) saturate(200%) !important;
+  backdrop-filter: blur(20px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
   border: 1px solid rgba(255, 255, 255, 0.7) !important;
   box-shadow:
     0 12px 36px -6px rgba(139, 92, 246, 0.12),
@@ -990,8 +993,8 @@ input:checked + .slider.round:before {
 /* App Header & Top Navigation */
 [data-theme='light'] .app-header {
   background: rgba(240, 242, 248, 0.4) !important;
-  backdrop-filter: blur(32px) saturate(220%) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(220%) !important;
+  backdrop-filter: blur(20px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(220%) !important;
   border-bottom: 1px solid rgba(230, 235, 240, 0.5) !important;
   box-shadow:
     0 8px 32px 0 rgba(31, 38, 135, 0.06),
@@ -1032,8 +1035,8 @@ input:checked + .slider.round:before {
     radial-gradient(ellipse at 90% 100%, rgba(168, 85, 247, 0.12) 0%, transparent 50%),
     radial-gradient(ellipse at 10% 100%, rgba(6, 182, 212, 0.12) 0%, transparent 50%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%) !important;
-  backdrop-filter: blur(32px) saturate(210%) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  backdrop-filter: blur(20px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(210%) !important;
   border: 1px solid rgba(220, 225, 235, 0.6) !important;
   box-shadow:
     0 20px 45px -10px rgba(139, 92, 246, 0.12),
@@ -1056,8 +1059,8 @@ input:checked + .slider.round:before {
 
 [data-theme='light'] .template-card {
   background: rgba(255, 255, 255, 0.42) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
   border: 1px solid rgba(255, 255, 255, 0.68) !important;
   box-shadow:
     0 8px 24px -4px rgba(31, 38, 135, 0.06),
@@ -1079,8 +1082,8 @@ input:checked + .slider.round:before {
 /* Editor Topbar & Main Workspace */
 [data-theme='light'] .editor-topbar {
   background: rgba(255, 255, 255, 0.48) !important;
-  backdrop-filter: blur(28px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(20px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
   border: 1px solid rgba(255, 255, 255, 0.68) !important;
   box-shadow: 0 8px 28px rgba(31, 38, 135, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
 }
@@ -1176,8 +1179,8 @@ input:checked + .slider.round:before {
 
 [data-theme='light'] .modal-content {
   background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(36px) saturate(220%) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(220%) !important;
+  backdrop-filter: blur(20px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(220%) !important;
   border: 1px solid rgba(255, 255, 255, 0.80) !important;
   box-shadow:
     0 24px 60px rgba(31, 38, 135, 0.15),
@@ -1262,8 +1265,8 @@ input:checked + .slider.round:before {
 /* Studio Editor Topbar */
 [data-theme='light'] .editor-topbar {
   background: rgba(255, 255, 255, 0.48) !important;
-  backdrop-filter: blur(28px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(20px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
   border: 1px solid rgba(255, 255, 255, 0.72) !important;
   box-shadow:
     0 8px 30px rgba(31, 38, 135, 0.06),
@@ -1326,26 +1329,26 @@ input:checked + .slider.round:before {
 /* Modal Windows Studio Overhaul in Light Mode */
 [data-theme='light'] .modal-content {
   background: rgba(255, 255, 255, 0.82) !important;
-  backdrop-filter: blur(32px) !important;
-  -webkit-backdrop-filter: blur(32px) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
   border: 1px solid rgba(255, 255, 255, 1) !important;
   box-shadow: 0 32px 64px -12px rgba(139, 92, 246, 0.15), 0 8px 24px -4px rgba(15, 23, 42, 0.05) !important;
   border-radius: 24px !important;
 }
 
 /* Inputs & Form Controls in Light Mode */
-[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input),
+[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input),
 [data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input),
-[data-theme='light'] textarea {
+[data-theme='light'] textarea:not(.tw-field) {
   background: rgba(210, 215, 225, 0.7) !important;
   border: 1px solid rgba(203, 213, 225, 0.8) !important;
   color: #0f172a !important;
   box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.02) !important;
 }
 
-[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):focus,
+[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):focus,
 [data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):focus,
-[data-theme='light'] textarea:focus {
+[data-theme='light'] textarea:not(.tw-field):focus {
   background: rgba(255, 255, 255, 1) !important;
   border-color: #8b5cf6 !important;
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25) !important;
@@ -1368,8 +1371,8 @@ input:checked + .slider.round:before {
 [data-theme='light'] .glass-card,
 [data-theme='light'] .app-header {
   background: rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: blur(40px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(40px) saturate(200%) !important;
+  backdrop-filter: blur(20px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
   border: 1px solid rgba(255, 255, 255, 0.9) !important;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 1) !important;
 }
@@ -1429,7 +1432,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   background: none !important;
   -webkit-text-fill-color: currentColor !important;
   color: var(--text-main) !important;
-  font-size: 1.15rem !important;
+  font-size: var(--fs-lg) !important;
   line-height: 1.1 !important;
   text-transform: uppercase !important;
   letter-spacing: -0.01em !important;
@@ -1438,7 +1441,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   color: #ffffff !important;
   letter-spacing: 0.04em !important;
   text-transform: none !important;
-  font-size: 0.62rem !important;
+  font-size: var(--fs-xs)!important;
   font-weight: 700 !important;
 }
 
@@ -1536,7 +1539,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   border-radius: 999px !important;
   box-shadow: none !important;
   letter-spacing: 0.06em !important;
-  font-size: 0.6rem !important;
+  font-size: var(--fs-xs)!important;
   font-weight: 900 !important;
 }
 .badge-pro {
@@ -1552,7 +1555,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   border-radius: 9999px !important;
   letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
-  font-size: 0.78rem !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 700 !important;
   padding: 8px 18px !important;
   border: 1px solid transparent !important;
@@ -1585,10 +1588,10 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
 }
 /* Pill fields everywhere but the editor, whose fields are the UI kit's .ui-field, and the sign-in
    sheet's grouped fields (accountSheet.css). */
-input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.watermark-inner-input):not(.ai-hero-prompt-input):not(.ie-ai-input-field):not(.acc-input):not(:where(.ui-theme *)),
+input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.watermark-inner-input):not(.aph-input):not(.ie-ai-input-field):not(.acc-input):not(:where(.ui-theme *)),
 input[type='number']:not(:where(.ui-theme *)),
 input[type='email']:not(.acc-input):not(:where(.ui-theme *)),
-textarea:not(:where(.ui-theme *)),
+textarea:not(.tw-field):not(:where(.ui-theme *)),
 select:not(:where(.ui-theme *)) {
   background: var(--bg-surface-2) !important;
   border: 2px solid var(--glass-border) !important;
@@ -1648,7 +1651,7 @@ select:not(:where(.ui-theme *)) {
   background: rgba(255, 255, 255, 0.06) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   color: var(--text-main, #ffffff) !important;
-  font-size: 0.78rem !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 600 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -1703,8 +1706,8 @@ select:not(:where(.ui-theme *)) {
 
 [data-theme='light'] .app-header {
   background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
   border-top: none !important;
   border-left: none !important;
@@ -1724,8 +1727,8 @@ select:not(:where(.ui-theme *)) {
 
 [data-theme='light'] .hero-banner {
   background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.02) !important;
   border-radius: 24px !important;
@@ -1771,9 +1774,9 @@ select:not(:where(.ui-theme *)) {
 }
 
 /* --- CurvX World-Class Modern Light Mode Tokens --- */
-[data-theme='light'] input[type='text']:not(.search-pill-input):not(.bs-search-input),
+[data-theme='light'] input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.aph-input),
 [data-theme='light'] input[type='search']:not(.search-pill-input):not(.bs-search-input),
-[data-theme='light'] textarea {
+[data-theme='light'] textarea:not(.tw-field) {
   background: var(--bg-surface-1) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: var(--radius-md, 20px) !important;
@@ -1961,7 +1964,7 @@ select:not(:where(.ui-theme *)) {
 .icon-layout-label {
   letter-spacing: 0.02em !important;
   text-transform: uppercase !important;
-  font-size: 0.72rem !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 800 !important;
   color: var(--text-main) !important;
 }
@@ -2181,7 +2184,7 @@ button:active:not(:where(.ui-theme *)) {
   align-items: center !important;
   gap: 3.5px !important;
   padding: 3px 8px !important;
-  font-size: 0.66rem !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 700 !important;
   letter-spacing: 0.01em !important;
   text-transform: capitalize !important;
@@ -2390,7 +2393,7 @@ button.btn-primary:hover {
     border-radius: 999px !important;
     color: var(--text-main, #ffffff) !important;
     padding: 5px 10px !important;
-    font-size: 0.78rem !important;
+    font-size: var(--fs-xs) !important;
     font-weight: 600 !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -2476,7 +2479,7 @@ button.btn-primary:hover {
   gap: 14px;
   background: #000;
   color: rgba(255, 255, 255, 0.6);
-  font-size: 0.85rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 .editor-loading-spin {

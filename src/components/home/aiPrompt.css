@@ -1,0 +1,321 @@
+/* Home's "Meme from an idea" (AiMemePrompt.tsx), on the pages' iOS look with the AI meme maker's
+   violet, so the card looks like the place it opens. A card holding a meme picture that steps through
+   four ideas' memes (the idea that made it on a pill in its corner), a round field with a violet send
+   button, and a row of ideas to try (the one on the picture lit violet). No glass: solid surfaces. */
+
+.aph {
+  --aph-violet: #a78bfa;
+  --aph-violet-text: #c4b5fd;
+  --aph-ink: #1b1036;
+}
+
+[data-theme='light'] .aph {
+  --aph-violet: #6d28d9;
+  --aph-violet-text: #6d28d9;
+  --aph-ink: #ffffff;
+}
+
+.aph :focus-visible {
+  outline: 2px solid var(--aph-violet);
+  outline-offset: 2px;
+}
+
+.aph .aph-head-icon {
+  color: var(--aph-violet);
+}
+
+.aph-card {
+  margin-top: 12px;
+  padding: 10px 10px 12px;
+  border-radius: 28px;
+  background: var(--ios-surface);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline), 0 12px 28px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- The meme ---- */
+
+.aph-meme {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+  background: #000;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.aph-meme-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s var(--ios-ease);
+}
+
+.aph-meme-frame[data-shown] {
+  opacity: 1;
+}
+
+.aph-meme-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Each picture settles in from a touch closer as it fades up. */
+  transform: scale(1.06);
+  transition: transform 1.4s var(--ios-ease);
+}
+
+.aph-meme-frame[data-shown] img {
+  transform: scale(1);
+}
+
+.aph-meme-caption {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 9%;
+  font-family: Anton, Impact, 'Arial Narrow', sans-serif;
+  font-size: clamp(15px, 6.2cqw, 30px); /* type-scale: art (text drawn inside a picture) */
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: #fff;
+  -webkit-text-stroke: 0.09em #000;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* The idea that made the meme, on the picture's top left. */
+.aph-meme-idea {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  padding: 6px 11px 6px 9px;
+  border-radius: 999px;
+  background: rgba(14, 12, 22, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.aph-meme-idea svg {
+  flex: none;
+  color: #c4b5fd;
+}
+
+.aph-meme-idea > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: aph-idea-in 0.5s var(--ios-ease);
+}
+
+@keyframes aph-idea-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---- The field ---- */
+
+.aph-form {
+  margin-top: 10px;
+}
+
+.aph-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 6px 0 18px;
+  border-radius: 999px;
+  background: var(--ios-fill);
+  transition: box-shadow 0.2s var(--ios-ease);
+}
+
+.aph-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--aph-violet);
+}
+
+.aph-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ios-label);
+  caret-color: var(--aph-violet);
+  /* 17px: iOS zooms the page into a field whose text is smaller than 16px. */
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 500;
+}
+
+.aph-field input::placeholder {
+  color: var(--ios-label-2);
+  opacity: 1;
+}
+
+.aph-field input:focus-visible {
+  outline: none;
+}
+
+.aph-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ios-fill-strong);
+  color: var(--ios-label);
+  cursor: pointer;
+}
+
+.aph-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--aph-violet);
+  color: var(--aph-ink);
+  cursor: pointer;
+  transition: transform 0.16s var(--ios-ease), filter 0.2s ease;
+}
+
+.aph-go:active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) {
+  .aph-go:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* ---- Ideas to try ---- */
+
+.aph-ideas {
+  display: flex;
+  gap: 8px;
+  margin: 10px -10px 0;
+  padding: 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 10px;
+  scroll-snap-type: x proximity;
+}
+
+.aph-ideas::-webkit-scrollbar {
+  display: none;
+}
+
+.aph-idea {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background-color 0.35s var(--ios-ease), color 0.35s var(--ios-ease), transform 0.16s var(--ios-ease);
+}
+
+.aph-idea svg {
+  color: var(--ios-label-2);
+  transition: color 0.35s var(--ios-ease);
+}
+
+.aph-idea[data-current] {
+  background: color-mix(in srgb, var(--aph-violet) 22%, transparent);
+  color: var(--aph-violet-text);
+}
+
+.aph-idea[data-current] svg {
+  color: var(--aph-violet-text);
+}
+
+.aph-idea:active {
+  transform: scale(0.95);
+}
+
+.aph-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- A wide card: the picture on the left, the field and ideas beside it ---- */
+
+.aph-controls {
+  min-width: 0;
+}
+
+@media (min-width: 700px) {
+  .aph-card {
+    display: grid;
+    /* The picture at most 544px wide (340px tall), the field and ideas in the rest. */
+    grid-template-columns: minmax(0, 544px) minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 12px 28px 12px 12px;
+  }
+
+  .aph-controls {
+    max-width: 480px;
+  }
+
+  .aph-form {
+    margin-top: 0;
+  }
+
+  .aph-ideas {
+    flex-wrap: wrap;
+    margin: 12px 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aph-meme-frame,
+  .aph-meme-frame img,
+  .aph-idea,
+  .aph-idea svg {
+    transition: none;
+  }
+
+  .aph-meme-idea > span {
+    animation: none;
+  }
+}

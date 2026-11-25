@@ -1,6 +1,17 @@
 @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Syne:wght@700;800&family=Space+Mono:wght@700&display=swap";
 
 :root {
+  /* One type scale for the whole app, six sizes (iOS-like): tiny labels, secondary text, body and
+     buttons, card titles, section headings, page titles. Every font-size uses one of these; a guard
+     test (src/styles/typeScale.test.ts) keeps it so. A page title may grow fluidly up to a step with
+     clamp(), from no less than the step below it. */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 34px;
+
   /* ==========================================================================
      ORIGINAL VIBRANT CORAL FLAME THEME (#ff5e36 / #ff3b60 / #ec4899)
      ========================================================================== */

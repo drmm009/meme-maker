@@ -1,16 +1,12 @@
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useMemeEditorStore } from './editor/store/useMemeEditorStore';
 import { useEditorUiStore } from './editor/store/useEditorUiStore';
-import { isSocialCardCaption } from './editor/memeEditorUtils';
 import { fitBandsToFrame, fitCaptionsToBands, getBandHeight, getCanvasSize, makeLayerCenters } from './canvas/layout/canvasLayout';
 import { renderScene } from './canvas/render/renderScene';
 import { useCanvasInteraction } from './canvas/interaction/useCanvasInteraction';
 import { useCanvasView } from './canvas/interaction/useCanvasView';
 import { isZoomed } from './canvas/interaction/viewZoom';
 import { useAnimatedLayers } from './canvas/media/useAnimatedLayers';
-import CaptionTextOverlay from './canvas/CaptionTextOverlay';
-import CaptionCaret from './canvas/CaptionCaret';
-import { useTextSelection } from './canvas/useCaretIndex';
 
 // The meme canvas: works out the layout, draws the scene with renderScene, and hands pointer
 // input to useCanvasInteraction. Drawing and hit testing live in ./canvas.
@@ -23,7 +19,6 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
     onUpdateCaptionBounds,
     onUpdateStickerBounds,
     onUpdateImageLayerBounds,
-    onUpdateCaptionText,
     onUpdateDrawing,
     onMoveLayers,
     isNativeLayout,
@@ -75,7 +70,6 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   const internalRef = useRef(null);
   const canvasRef = ref || internalRef;
   const wrapperRef = useRef(null);
-  const editableRef = useRef(null);
   const baseImgRef = useRef(null);
   const compCanvasRef = useRef(null);
   const imageCacheRef = useRef({});
@@ -86,15 +80,8 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   const dragTarget = useRef(null);
 
   const [naturalSize, setNaturalSize] = useState({ w: 800, h: 800 });
-  const [editingCaptionId, setEditingCaptionId] = useState(null);
   // Redraws for changes that live in refs rather than state (e.g. snap guides cleared on release).
   const [redrawTick, requestRedraw] = useReducer((n) => n + 1, 0);
-
-  useEffect(() => {
-    if (editingCaptionId && activeLayerId !== editingCaptionId) {
-      setEditingCaptionId(null);
-    }
-  }, [editingCaptionId, activeLayerId]);
 
   const activeIsNativeLayout = isNativeLayout;
   const activeLayoutDef = layoutDef;
@@ -123,23 +110,6 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   const activeFilters = filters || { brightness: 100, contrast: 100, saturation: 100, grayscale: 0, blur: 0 };
 
   const activeCaption = captions.find((c) => c.id === activeLayerId);
-  const showTextOverlay = !isDrawingMode && activeCaption && !isSocialCardCaption(activeCaption);
-  // Where the cursor is while the caption is typed into (null when the text box isn't focused).
-  const textSelection = useTextSelection(editableRef, Boolean(showTextOverlay));
-
-  // Focus textarea ONLY when explicitly called (not on selection change, never on Social Cards)
-  const focusTextarea = () => {
-    if (isSocialCardCaption(activeCaption)) return;
-    if (editableRef.current) {
-      try {
-        editableRef.current.focus();
-        const len = editableRef.current.value.length;
-        editableRef.current.setSelectionRange(len, len);
-      } catch {
-        // Focus fallback
-      }
-    }
-  };
 
   // Pinch-zoom and pan of the editor's view (CSS only: the meme and its export don't change).
   const canvasView = useCanvasView(wrapperRef);
@@ -156,17 +126,16 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   }, [view, canvasRef]);
 
   const {
-    handlePointerDown, handleTextOverlayPointerDown, handleTextOverlayPointerEnd,
-    handlePointerEnd, handlePointerMove
+    handlePointerDown, handlePointerEnd, handlePointerMove
   } = useCanvasInteraction({
     activeIsNativeLayout, activeLayoutDef, canvasH, canvasRef, canvasView, canvasW,
-    dragTarget, editableRef, focusTextarea, getCaptionCenterY, getImageLayerCenterY,
+    dragTarget, getCaptionCenterY, getImageLayerCenterY,
     footerExtH, getStickerCenterY, headerExtH, imageCacheRef, isDragging, isDrawingMode,
     isFooterEnabled, isHeaderEnabled, onAddDrawing, onDeleteLayer, onSelectLayer,
     onMoveLayers,
     onPreviewStroke: (stroke) => renderScene({ ...sceneRef.current, drawings: [...(sceneRef.current.drawings || []), stroke] }),
     onUpdateCaptionBounds, onUpdateDrawing, onUpdateImageLayerBounds, onUpdateSlotTransform,
-    onUpdateStickerBounds, requestRedraw, setEditingCaptionId, snappingLines,
+    onUpdateStickerBounds, requestRedraw, snappingLines,
     totalCanvasH, wrapperRef
   });
 
@@ -193,19 +162,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
 
   useEffect(() => {
     renderScene(sceneRef.current);
-  }, [captions, stickers, activeLayerId, imageLayers, slotImages, slotTransforms, activeIsNativeLayout, editingCaptionId, aspectRatio, imageFit, watermark, drawings, isDrawingMode, imgSrc, filters, liveBgColor, canvasHeader, canvasFooter, demotivational, canvasFlipX, showDrawingHandles, canvasBgGradient, canvasW, totalCanvasH, redrawTick]);
-
-  // Keep focus on active caption whenever selected (not for social cards). Runs on a new
-  // selection or edit only, not on every keystroke, so the cursor isn't moved while typing.
-  const focusTextareaRef = useRef(focusTextarea);
-  focusTextareaRef.current = focusTextarea;
-  const activeCaptionId = activeCaption?.id;
-  const activeCaptionEditable = Boolean(activeCaption) && !isSocialCardCaption(activeCaption);
-  useEffect(() => {
-    if (activeCaptionEditable && editingCaptionId === activeCaptionId) {
-      focusTextareaRef.current();
-    }
-  }, [activeCaptionId, activeCaptionEditable, editingCaptionId]);
+  }, [captions, stickers, activeLayerId, imageLayers, slotImages, slotTransforms, activeIsNativeLayout, aspectRatio, imageFit, watermark, drawings, isDrawingMode, imgSrc, filters, liveBgColor, canvasHeader, canvasFooter, demotivational, canvasFlipX, showDrawingHandles, canvasBgGradient, canvasW, totalCanvasH, redrawTick]);
 
   const zoomed = isZoomed(view);
 
@@ -307,28 +264,6 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
       {/* Overlays laid on the canvas (a blank canvas's start prompt). */}
       {children}
 
-      {showTextOverlay && (
-        <CaptionTextOverlay
-          caption={activeCaption}
-          editableRef={editableRef}
-          headerExtH={headerExtH}
-          canvasH={canvasH}
-          footerExtH={footerExtH}
-          totalCanvasH={totalCanvasH}
-          onChangeText={(text) => onUpdateCaptionText?.(activeCaption.id, text)}
-          onBlur={() => setEditingCaptionId(null)}
-          onPointerDown={handleTextOverlayPointerDown}
-          onPointerEnd={handleTextOverlayPointerEnd}
-        />
-      )}
-      {showTextOverlay && textSelection && canvasRef.current && (
-        <CaptionCaret
-          caption={activeCaption}
-          canvas={canvasRef.current}
-          centerY={getCaptionCenterY(activeCaption, canvasRef.current)}
-          selection={textSelection}
-        />
-      )}
     </div>
     {zoomed && (
       <button type="button" className="ie-zoom-pill" onClick={resetView} aria-label="Zoom back to fit">

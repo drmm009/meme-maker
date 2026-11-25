@@ -51,10 +51,30 @@ describe('TemplateDiscovery', () => {
         onNavigateExplore={onNavigateExplore}
       />
     );
-    const seeAllButtons = screen.getAllByRole('button', { name: /see all/i });
-    expect(seeAllButtons.length).toBeGreaterThan(0);
-    fireEvent.click(seeAllButtons[0]);
-    expect(onNavigateExplore).toHaveBeenCalled();
+    // Each row's See all opens its own category on Explore.
+    fireEvent.click(screen.getByRole('button', { name: 'See all Trending Memes' }));
+    expect(onNavigateExplore).toHaveBeenLastCalledWith('trending');
+    fireEvent.click(screen.getByRole('button', { name: 'See all Social Media Cards' }));
+    expect(onNavigateExplore).toHaveBeenLastCalledWith('social');
+    fireEvent.click(screen.getByRole('button', { name: 'See all Work & Office' }));
+    expect(onNavigateExplore).toHaveBeenLastCalledWith('work');
+  }, 30000);
+
+  it('shows its rows as Explore does: Trending as a chart, each card with a star', () => {
+    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    const trending = screen.getByRole('region', { name: 'Trending Memes' });
+    expect(trending.querySelector('.ex-shelf--ranked')).toBeTruthy();
+    expect(trending.querySelectorAll('.ex-rank').length).toBeGreaterThan(2);
+    for (const name of ['Social Media Cards', 'Work & Office', 'Relationships & Life', 'Reaction & Classic']) {
+      const row = screen.getByRole('region', { name });
+      expect(row.querySelector('.ex-shelf')).toBeTruthy();
+      expect(row.querySelector('.ex-rank')).toBeNull();
+    }
+    // The old Home-only rows are gone.
+    expect(container.querySelector('.curated-shelf-section')).toBeNull();
+    const star = within(trending).getAllByRole('button', { name: /^Add .* to favorites$/ })[0];
+    fireEvent.click(star);
+    expect(star.getAttribute('aria-pressed')).toBe('true');
   }, 30000);
 
   it('shows the makers as tiles on Home', () => {

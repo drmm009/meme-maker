@@ -29,6 +29,7 @@ import CanvasStage from './editor/CanvasStage';
 import EditorModals from './editor/EditorModals';
 import DraftOffer from './editor/DraftOffer';
 import EditorPanels from './editor/panels/EditorPanels';
+import TextWriter from './editor/panels/TextWriter';
 import AspectBar from './editor/panels/AspectBar';
 import FirstRunTour from './editor/panels/FirstRunTour';
 import { isDrawingOn } from './editor/panels/drawTools';
@@ -260,6 +261,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
         </div>
 
         <EditorPanels actions={actions} onBack={onBack} />
+        <TextWriter actions={actions} />
       </div>
 
       <EditorModals

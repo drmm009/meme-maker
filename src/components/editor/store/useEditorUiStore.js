@@ -56,6 +56,7 @@ export function buildInitialUi(template) {
     sheet: social ? 'card' : mode === 'faceswap' && !template?.faceSwap ? 'faceSwap' : null, // the open bottom sheet: 'text' | 'media' | 'draw' | 'canvasColor' | 'watermark' | 'filters' | null
     dockTab: EDITOR_MODES[mode].startTab, // the dock tab whose tool strip shows: 'draw' | 'media' | 'text' | 'fx' | 'canvas' | null
     sheetFromPill: false, // the open sheet came from the layer tools pill, which then stays above it
+    writingId: null, // the caption open in the writing mode (panels/TextWriter.tsx), or null
     sheetFocus: null, // what part of the sheet to show: one Text part's sections (TEXT_PARTS), 'size' to scroll the Media sheet to, or null
     activeSubmenu: null, // 'font' | 'color' | 'align' | 'effects' | 'bg' | 'blur' | 'bubble' | 'tweetTheme' | 'tweetTrend' | 'drawSettings' | 'watermark' | 'canvasBg' | 'banner' | 'filters'
     lastUsedSettingButton: null,
@@ -143,6 +144,11 @@ export function createEditorUiStore(template) {
         activeTab: tab === 'draw' ? 'draw' : state.activeTab === 'draw' ? 'text' : state.activeTab,
       };
     }),
+    // The writing mode: a caption's words typed large over the dimmed canvas (panels/TextWriter.tsx).
+    // Opening it closes any sheet.
+    openWriter: (id) => set({ writingId: id, sheet: null, sheetFocus: null, sheetFromPill: false, panelTarget: null }),
+    closeWriter: () => set({ writingId: null }),
+
     // Closing a sheet keeps its strip (and drawing, after the brush settings).
     closeSheet: () => set((state) => ({
       sheet: null,

@@ -1,4 +1,5 @@
-// Home's makers, below the Trending shelf: a heading in Home's shelf style ("Make your own"), then
+// Home's makers, below the Trending shelf: a heading as the shelves' (pages/TemplateShelf.tsx: "Make
+// your own" beside its icon on a grey disc), then
 // Meme video, Stickers, Face swap, AI meme and GIF maker as photo cards, as the Creator sheet's Image
 // and Video (social cards have their own shelf on Home, not a card). Each is a meme picture filling
 // the card, the maker's icon on a frosted badge in its corner, its name and a line saying what it
@@ -7,6 +8,8 @@
 import { useId } from 'react';
 import { Clapperboard, ImagePlay, ScanFace, Scissors, Sparkles, Wand2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import '../pages/iosLook.css';
+import '../pages/templateShelf.css';
 import './homeTools.css';
 
 export type ToolAction = 'video' | 'stickers' | 'faceswap' | 'ai' | 'gif';
@@ -31,15 +34,17 @@ const TOOLS: ToolItem[] = [
 export default function HomeTools({ onAction }: { onAction: (action: ToolAction) => void }) {
   const id = useId();
   return (
-    <section className="hh-makers">
-      <div className="shelf-header-row">
-        <div className="shelf-title-left">
-          <div className="shelf-icon-badge" aria-hidden="true">
-            <Sparkles size={20} />
-          </div>
-          <div>
-            <h3 className="shelf-heading">Make your own</h3>
-            <span className="shelf-subtext">Videos, stickers, GIFs and more</span>
+    <section className="ios ex-section hh-makers" aria-labelledby={`${id}-title`}>
+      <div className="ex-section-head">
+        <div className="ex-head-left">
+          <span className="ex-head-icon" aria-hidden="true">
+            <Sparkles size={18} />
+          </span>
+          <div className="ex-head-words">
+            <h2 id={`${id}-title`} className="ios-section-title">
+              Make your own
+            </h2>
+            <span className="ex-head-sub">Videos, stickers, GIFs and more</span>
           </div>
         </div>
       </div>

@@ -17,14 +17,14 @@
 .credits-lead,
 .credits-note {
   margin: 0 0 14px;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--text-muted);
 }
 
 .credits-note {
   margin: 4px 0 0;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
 }
 
 .credits-group {
@@ -33,7 +33,7 @@
 
 .credits-group h4 {
   margin: 0 0 6px;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -74,7 +74,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.88rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   color: var(--text-main);
 }
@@ -92,14 +92,14 @@
 }
 
 .credits-what {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 
 .credits-license {
   flex-shrink: 0;
   max-width: 42%;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   color: var(--text-muted);
