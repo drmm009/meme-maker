@@ -1,14 +1,17 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import TemplateDiscovery from './components/TemplateDiscovery';
 import ErrorBoundary from './components/ErrorBoundary';
 
 // Code-split heavy views and editors so the initial bundle stays lean.
 const CustomLayoutBuilder = lazy(() => import('./components/CustomLayoutBuilder'));
 import CreatorSheet from './components/CreatorSheet';
+import useSecretTaps from './components/useSecretTaps';
+import PageLoader from './components/pages/PageLoader';
 const VideoLayoutBuilder = lazy(() => import('./components/video-editor/VideoLayoutBuilder'));
 const MyGallery = lazy(() => import('./components/MyGallery'));
-const AccountModal = lazy(() => import('./components/AccountModal'));
+const AccountSheet = lazy(() => import('./components/AccountSheet'));
 const CreditsModal = lazy(() => import('./components/CreditsModal'));
+const MakerSheet = lazy(() => import('./components/MakerSheet'));
 const MemeEditor = lazy(() => import('./components/MemeEditor'));
 const VideoEditor = lazy(() => import('./components/video-editor/VideoEditor'));
 const NotificationsModal = lazy(() => import('./components/NotificationsModal'));
@@ -81,6 +84,9 @@ function App() {
   // Modals state
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  // Meet the maker: null, or how it was opened (found by the cube's secret taps, or not).
+  const [maker, setMaker] = useState(null);
+  const makerSecret = useSecretTaps(useCallback(() => setMaker({ found: true }), []));
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
   const [aiGeneratorModalOpen, setAiGeneratorModalOpen] = useState(false);
 
@@ -599,7 +605,11 @@ function App() {
         <header className={`app-header glass-card ${['explore', 'social', 'gallery', 'custom-builder'].includes(currentView) ? 'app-header--hide-mobile' : ''}`}>
           <div className="header-container flex-between">
             <div className="app-brand flex-gap" onClick={() => setCurrentView('templates')}>
-              <motion.div className="brand-ribbon-logo" whileHover={{ scale: 1.08, rotate: 4 }}>
+              <motion.div
+                className={`brand-ribbon-logo ${makerSecret.tap ? `mk-tap-${makerSecret.tap}` : ''}`}
+                whileHover={{ scale: 1.08, rotate: 4 }}
+                onClick={makerSecret.onTap}
+              >
                 <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <defs>
                     <linearGradient id="ribbonGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -745,7 +755,7 @@ function App() {
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
             >
-              <Suspense fallback={<div className="glass-card" style={{ padding: '48px 24px', textAlign: 'center' }}>Loading explore templates…</div>}>
+              <Suspense fallback={<PageLoader title="Explore" layout="explore" />}>
                 <ExploreView
                   initialCategory={exploreCategory}
                   onSelectTemplate={handleSelectTemplate}
@@ -762,7 +772,7 @@ function App() {
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
             >
-              <Suspense fallback={<div className="glass-card" style={{ padding: '48px 24px', textAlign: 'center' }}>Loading community memes…</div>}>
+              <Suspense fallback={<PageLoader title="Social" layout="social" />}>
                 <SocialFeed
                   onRemixMeme={handleRemixCommunityMeme}
                 />
@@ -786,7 +796,7 @@ function App() {
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
             >
-              <Suspense fallback={<div className="glass-card" style={{ padding: '48px 24px', textAlign: 'center' }}>Loading gallery…</div>}>
+              <Suspense fallback={<PageLoader title="My Studio" layout="studio" />}>
                 <MyGallery
                   savedMemes={savedMemes}
                   galleryReady={galleryReady}
@@ -799,6 +809,7 @@ function App() {
                   onGetVideoFile={getSavedVideoFile}
                   onBrowseTemplates={() => setCurrentView('explore')}
                   onRestored={reloadStudio}
+                  onOpenAccount={() => setAccountModalOpen(true)}
                   onMake={(kind) => {
                     if (kind === 'sticker') handleSelectTemplate(makerTemplate('sticker', MEME_TEMPLATES));
                     else if (kind === 'gif') setCurrentView('gif');
@@ -816,7 +827,7 @@ function App() {
           className={`persistent-builder-view ${currentView === 'custom-builder' ? 'active-view' : 'hidden-view'}`}
         >
           {hasOpenedCustomBuilder && (
-            <Suspense fallback={<div className="glass-card" style={{ padding: '48px 24px', textAlign: 'center' }}>Loading builder…</div>}>
+            <Suspense fallback={<PageLoader title="Canvas Layout" layout="builder" />}>
               {builderMode === 'video' ? (
                 <VideoLayoutBuilder
                   key={`video-builder-${customBuilderKey}`}
@@ -944,18 +955,25 @@ function App() {
         </nav>
       )}
 
-      {/* Account Modal */}
+      {/* The sign-in sheet (My Studio's Sign in, the header's account button) */}
       {accountModalOpen && (
         <Suspense fallback={null}>
-          <AccountModal
-            isOpen={true}
+          <AccountSheet
             onClose={() => setAccountModalOpen(false)}
             onOpenCredits={() => { setAccountModalOpen(false); setCreditsOpen(true); }}
+            onOpenMaker={(found) => { setAccountModalOpen(false); setMaker({ found }); }}
           />
         </Suspense>
       )}
 
-      {/* Credits & licences, opened from the Account modal */}
+      {/* Meet the maker: five quick taps on a cube logo, or "Made with ♥" in the sign-in sheet */}
+      {maker && (
+        <Suspense fallback={null}>
+          <MakerSheet found={maker.found} onClose={() => setMaker(null)} />
+        </Suspense>
+      )}
+
+      {/* Credits & licences, opened from the sign-in sheet */}
       {creditsOpen && (
         <Suspense fallback={null}>
           <CreditsModal onClose={() => setCreditsOpen(false)} />
