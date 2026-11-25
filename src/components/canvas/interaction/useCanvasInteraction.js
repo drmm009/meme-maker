@@ -14,9 +14,7 @@ import { pinchChange, pinchPatch } from './layerPinch';
 import { useMemeEditorStore } from '../../editor/store/useMemeEditorStore';
 import { useEditorUiStore } from '../../editor/store/useEditorUiStore';
 import { isSocialCardCaption } from '../../editor/memeEditorUtils';
-import { captionIndexAtPoint } from '../captionTextHit';
-import { wordAt } from '../render/captionTextLayout';
-import { placeSelection } from '../useCaretIndex';
+import { primeKeyboard } from '../../editor/panels/textWriterKeyboard';
 
 // A second tap within this many ms counts as a double tap.
 const DOUBLE_TAP_MS = 350;
@@ -37,11 +35,11 @@ const screenScale = (canvas) => canvas.width / Math.max(1, canvas.getBoundingCli
 // the gesture state and calls the editor's handlers.
 export function useCanvasInteraction({
   activeIsNativeLayout, activeLayoutDef, canvasH, canvasRef, canvasView, canvasW,
-  dragTarget, editableRef, focusTextarea, getCaptionCenterY, getImageLayerCenterY,
+  dragTarget, getCaptionCenterY, getImageLayerCenterY,
   footerExtH, getStickerCenterY, headerExtH, imageCacheRef, isDragging, isDrawingMode,
   isFooterEnabled, isHeaderEnabled, onAddDrawing, onDeleteLayer, onSelectLayer,
   onMoveLayers, onPreviewStroke, onUpdateCaptionBounds, onUpdateDrawing, onUpdateImageLayerBounds, onUpdateSlotTransform,
-  onUpdateStickerBounds, requestRedraw, setEditingCaptionId, snappingLines,
+  onUpdateStickerBounds, requestRedraw, snappingLines,
   totalCanvasH, wrapperRef
 }) {
   const isDrawingActive = useRef(false);
@@ -56,16 +54,14 @@ export function useCanvasInteraction({
   const initialSlotScale = useRef(null);
   const lastDrawPoint = useRef(null);
   const lastTapRef = useRef({ id: null, time: 0 });
-  // Whether the caption under this tap was already the selected one (then the tap edits it).
+  // Whether the caption under this tap was already the selected one (then the tap opens it in the
+  // writing mode).
   const tapWasActive = useRef(false);
-  // A tap on the caption being typed into: where it landed (it moves the cursor there), and the
-  // last such tap, for a double tap that selects a word.
-  const caretTap = useRef(null);
-  const lastCaretTap = useRef({ id: null, time: 0 });
   const pendingDragRef = useRef(null);
   const groupStart = useRef([]);
   // Two fingers on a layer: the layer and the fingers as they came down.
   const layerPinch = useRef(null);
+  const openWriter = useEditorUiStore((s) => s.openWriter);
   const drawTool = useEditorUiStore((s) => s.drawTool);
   const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
   const brushColor = useEditorUiStore((s) => s.brushColor);
@@ -175,7 +171,6 @@ export function useCanvasInteraction({
     const target = handle ? active : hitDrawingAt(drawings, coords, DRAWING_SLACK_PX * scale, type);
     if (!target) return false;
     if (onSelectLayer) onSelectLayer(target.id);
-    setEditingCaptionId(null);
     // A locked one is picked, not moved.
     if (target.locked) return true;
     isDragging.current = true;
@@ -216,10 +211,8 @@ export function useCanvasInteraction({
 
   const handlePointerDown = (e) => {
     // A control laid over the canvas (a start card's buttons) handles its own taps.
-    if (isOverlayControl(e.target, editableRef.current)) return;
-    if (e.cancelable && e.target !== editableRef.current) {
-      e.preventDefault();
-    }
+    if (isOverlayControl(e.target)) return;
+    if (e.cancelable) e.preventDefault();
     const coords = getCanvasCoords(e);
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -289,8 +282,6 @@ export function useCanvasInteraction({
 
     if (!hit) {
       if (onSelectLayer) onSelectLayer(null);
-      setEditingCaptionId(null);
-      if (editableRef.current) editableRef.current.blur();
       // Zoomed in, dragging empty space pans the view.
       const grabbedSlot = activeIsNativeLayout && activeLayoutDef && beginSlotDrag(e, coords);
       if (!grabbedSlot && canvasView.isZoomed()) canvasView.startPan(e);
@@ -303,7 +294,6 @@ export function useCanvasInteraction({
     }
 
     tapWasActive.current = hit.type === 'caption' && hit.id === activeLayerId;
-    caretTap.current = tapWasActive.current && editableRef.current && document.activeElement === editableRef.current ? coords : null;
 
     if (onSelectLayer) onSelectLayer(hit.id);
     if (!hit.locked) beginDrag(hit, coords, canvas);
@@ -360,44 +350,17 @@ export function useCanvasInteraction({
     if (tappedType) requestRedraw();
     document.body.style.webkitUserSelect = '';
 
-    // A clean tap on a caption selects it; a tap on the caption already selected edits it in place
-    // and opens the keyboard (regular text only, not social cards).
+    // A clean tap on a caption selects it; a tap on the caption already selected opens it in the
+    // writing mode (editor/panels/TextWriter.tsx), regular text only, not social cards. The tap
+    // first focuses the writer's hidden field, so iOS raises the keyboard.
     if (wasCleanTap && tappedType === 'caption' && tappedId) {
       if (onSelectLayer) onSelectLayer(tappedId);
       const isSocial = isSocialCardCaption(captions.find((c) => c.id === tappedId));
-      if (!isSocial && tapWasActive.current && caretTap.current) {
-        placeCaretAtTap(tappedId, caretTap.current);
-      } else if (!isSocial && tapWasActive.current) {
-        setEditingCaptionId(tappedId);
-        focusTextarea();
-      } else {
-        setEditingCaptionId(null);
-        if (editableRef.current) editableRef.current.blur();
+      if (!isSocial && tapWasActive.current) {
+        primeKeyboard();
+        openWriter(tappedId);
       }
     }
-  };
-
-  // A tap on the caption already typed into moves the cursor to the letter tapped (as the canvas
-  // draws it, not where the hidden box would put it); twice quickly selects that word.
-  const placeCaretAtTap = (id, coords) => {
-    const caption = captions.find((c) => c.id === id);
-    const canvas = canvasRef.current;
-    if (!caption || !canvas) return;
-    const at = captionIndexAtPoint(caption, canvas, getCaptionCenterY(caption, canvas), coords.x, coords.y);
-    if (at === null) return;
-    const now = Date.now();
-    const again = lastCaretTap.current.id === id && now - lastCaretTap.current.time < DOUBLE_TAP_MS;
-    lastCaretTap.current = again ? { id: null, time: 0 } : { id, time: now };
-    const [start, end] = again ? wordAt(caption.text || '', at) : [at, at];
-    placeSelection(editableRef.current, start, end);
-  };
-
-  const handleTextOverlayPointerDown = (e) => {
-    handlePointerDown(e);
-  };
-
-  const handleTextOverlayPointerEnd = (e) => {
-    handlePointerEnd(e);
   };
 
   const continueStroke = (e) => {
@@ -483,10 +446,6 @@ export function useCanvasInteraction({
     const dragThreshold = (e.touches && e.touches.length > 0) ? 18 : 6;
     if (Math.abs(coords.x - dragStartCoords.current.x) > dragThreshold || Math.abs(coords.y - dragStartCoords.current.y) > dragThreshold) {
       hasDragged.current = true;
-      // Blur the textarea immediately when dragging starts so keyboard dismisses
-      if (target.type === 'caption' && editableRef.current) {
-        editableRef.current.blur();
-      }
     }
 
     if (target.type === 'slot') {
@@ -593,9 +552,9 @@ export function useCanvasInteraction({
   };
 
   usePointerListeners({
-    wrapperRef, editableRef, isDragging, isDrawingActive, isViewGesture: canvasView.gesture,
+    wrapperRef, isDragging, isDrawingActive, isViewGesture: canvasView.gesture,
     handlePointerDown, handlePointerMove, handlePointerEnd, handleWheel
   });
 
-  return { handlePointerDown, handleTextOverlayPointerDown, handleTextOverlayPointerEnd, handlePointerEnd, handlePointerMove };
+  return { handlePointerDown, handlePointerEnd, handlePointerMove };
 }

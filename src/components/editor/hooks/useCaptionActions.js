@@ -2,6 +2,7 @@ import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEdito
 import { newLayerPosition } from './newLayerPosition';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { captionBgPatch } from '../panels/captionBox';
+import { primeKeyboard } from '../panels/textWriterKeyboard';
 
 // The caption whose look new text copies: the selected one, else the last on the picture. Never a
 // header or footer bar's caption (white with no outline, made for the black bar, so it would vanish
@@ -21,10 +22,13 @@ export function useCaptionActions({ activeCaption }) {
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
   const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
   const setActiveTab = useEditorUiStore((s) => s.setActiveTab);
+  const openWriter = useEditorUiStore((s) => s.openWriter);
   const docApi = useMemeEditorStoreApi();
 
   // Caption Handlers
+  // New text opens in the writing mode (panels/TextWriter.tsx), "NEW TEXT" selected to type over.
   const handleAddCaption = () => {
+    primeKeyboard();
     const pos = newLayerPosition('caption', docApi.getState());
     const referenceCap = lookFrom(captions, activeLayerId);
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
@@ -50,6 +54,7 @@ export function useCaptionActions({ activeCaption }) {
     setCaptions(nextCaps);
     setActiveLayerId(newCap.id);
     pushHistory();
+    openWriter(newCap.id);
   };
 
   const handleAddCurvedText = () => {

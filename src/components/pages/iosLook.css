@@ -83,7 +83,7 @@
 .ios-title {
   margin: 0;
   font-size: clamp(28px, 7.4vw, 34px);
-  /* As heavy as Home's headings (App.css .shelf-heading). */
+  /* As heavy as the shelves' and sections' headings. */
   font-weight: 850;
   line-height: 1.12;
   letter-spacing: -0.022em;
@@ -93,7 +93,7 @@
 
 .ios-subtitle {
   margin: 3px 0 0;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 500;
   line-height: 1.4;
   color: var(--ios-label-2);
@@ -105,16 +105,19 @@
 
 .ios-section-title {
   margin: 0;
-  font-size: 20px;
+  /* Grows with the screen up to the heading step (22px), from the card-title step (17px) on a narrow
+     phone, so a long heading ("Relationships & Life") stays on one line beside See all. */
+  font-size: clamp(17px, 5.2vw, 22px);
   font-weight: 850;
   line-height: 1.25;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
   color: var(--ios-label);
 }
 
 .ios-section-sub {
   margin: 1px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.4;
   color: var(--ios-label-2);
 }
@@ -153,7 +156,7 @@
   background: none;
   color: var(--ios-label);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--fs-lg);
   caret-color: var(--ios-accent);
   appearance: none;
 }
@@ -247,7 +250,7 @@
   border-radius: 999px;
   background: none;
   color: var(--ios-label);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -290,7 +293,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 14px;
-  font-size: 17px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.16s var(--ios-ease), opacity 0.16s var(--ios-ease);
@@ -320,7 +323,7 @@
   min-height: 46px;
   padding: 0 24px;
   border-radius: 999px;
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 
 .ios-text-btn {
@@ -330,7 +333,7 @@
   border: 0;
   background: none;
   color: var(--ios-accent-text);
-  font-size: 17px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   cursor: pointer;
 }
@@ -386,8 +389,8 @@
   z-index: 20;
   border-radius: 13px;
   background: var(--ios-material);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
-  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   overflow: hidden;
   transform-origin: top right;
@@ -411,7 +414,7 @@
   border: 0;
   background: none;
   color: var(--ios-label);
-  font-size: 16px;
+  font-size: var(--fs-lg);
   text-align: left;
   cursor: pointer;
 }
@@ -489,7 +492,7 @@
 
 .ios-empty-title {
   margin: 16px 0 0;
-  font-size: 22px;
+  font-size: var(--fs-xl);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.012em;
@@ -500,7 +503,7 @@
 .ios-empty-text {
   max-width: 34ch;
   margin: 6px 0 0;
-  font-size: 15px;
+  font-size: var(--fs-base);
   line-height: 1.45;
   color: var(--ios-label-2);
   text-wrap: pretty;

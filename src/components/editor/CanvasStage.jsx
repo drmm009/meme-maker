@@ -29,7 +29,6 @@ export default function CanvasStage({
   const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
   const templateFaceMorph = useMemeEditorStore((s) => s.templateFaceMorph);
   const patchLayer = useMemeEditorStore((s) => s.patchLayer);
-  const updateCaptionText = useMemeEditorStore((s) => s.updateCaptionText);
   const placeLayers = useMemeEditorStore((s) => s.placeLayers);
   const pasteToast = useEditorUiStore((s) => s.pasteToast);
   const sheet = useEditorUiStore((s) => s.sheet);
@@ -132,7 +131,6 @@ export default function CanvasStage({
           onUpdateCaptionBounds={(id, props) => patchLayer('captions', id, props)}
           onUpdateStickerBounds={(id, props) => patchLayer('stickers', id, props)}
           onUpdateImageLayerBounds={(id, props) => patchLayer('imageLayers', id, props)}
-          onUpdateCaptionText={updateCaptionText}
           onUpdateDrawing={(id, props) => patchLayer('drawings', id, props)}
           onMoveLayers={placeLayers}
           onAddDrawing={onAddDrawing}

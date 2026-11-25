@@ -10,7 +10,6 @@ import type { LucideIcon } from 'lucide-react';
 import {
   ArrowUpDown,
   Briefcase,
-  ChevronRight,
   Clapperboard,
   Drama,
   Flame,
@@ -26,10 +25,9 @@ import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
 import { safeGet, safeSet } from '../utils/storage';
 import { templateNumericId } from '../utils/templateOrder';
-import { durationClock } from '../utils/timeLabels';
 import { EXPLORE_CATEGORIES } from '../data/exploreCategories';
-import TemplateThumb from './TemplateThumb';
 import SearchField from './pages/SearchField';
+import TemplateShelf, { TemplateCard } from './pages/TemplateShelf';
 import PullDownMenu from './pages/PullDownMenu';
 import useSlidingKey from './pages/useSlidingKey';
 import './ExploreView.css';
@@ -57,16 +55,6 @@ interface ExploreViewProps {
   initialCategory?: string;
 }
 
-interface TemplateCardProps {
-  template: Template;
-  // Its place in a chart (the Trending shelf), shown before the name.
-  rank?: number;
-  // The made-up view count: [spread, lowest], in thousands, steady per template.
-  views: [number, number];
-  isFavorite: boolean;
-  onToggleFavorite: (templateId: string) => void;
-  onSelectTemplate?: (template: Template) => void;
-}
 
 const SORT_OPTIONS = [
   { id: 'trending', label: 'Trending' },
@@ -306,46 +294,20 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
       </div>
 
       {shelves && shelves.length > 0 ? (
-        shelves.map((shelf) => {
-          const ShelfIcon = shelf.Icon;
-          return (
-            <section key={shelf.id} className="ex-section">
-              <div className="ex-section-head">
-                <div className="ex-head-left">
-                  <span className="ex-head-icon" aria-hidden="true">
-                    <ShelfIcon size={18} />
-                  </span>
-                  <div className="ex-head-words">
-                    <h2 className="ios-section-title">{shelf.label}</h2>
-                    <span className="ex-head-sub">{shelf.subtitle}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="ios-text-btn ex-see-all"
-                  onClick={() => handleSelectCategory(shelf.id, true)}
-                  aria-label={`See all ${shelf.label}`}
-                >
-                  <span>See all</span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </button>
-              </div>
-              <div className={`ex-shelf${shelf.id === 'trending' ? ' ex-shelf--ranked' : ''}`}>
-                {shelf.templates.map((template, idx) => (
-                  <TemplateCard
-                    key={template.id}
-                    template={template}
-                    rank={shelf.id === 'trending' ? idx + 1 : undefined}
-                    views={[28, 20]}
-                    isFavorite={favorites.includes(template.id)}
-                    onToggleFavorite={toggleFavorite}
-                    onSelectTemplate={onSelectTemplate}
-                  />
-                ))}
-              </div>
-            </section>
-          );
-        })
+        shelves.map((shelf) => (
+          <TemplateShelf
+            key={shelf.id}
+            title={shelf.label}
+            subtitle={shelf.subtitle}
+            Icon={shelf.Icon}
+            templates={shelf.templates}
+            ranked={shelf.id === 'trending'}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onSelectTemplate={onSelectTemplate}
+            onSeeAll={() => handleSelectCategory(shelf.id, true)}
+          />
+        ))
       ) : found > 0 ? (
         <section className="ex-section">
           <div className="ex-section-head">
@@ -405,46 +367,5 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
         </div>
       )}
     </div>
-  );
-}
-
-// A template: its picture (a video's frame, with its length), then its name and views. Tapping it
-// opens it; the star on the picture keeps it as a favourite. On a chart (Trending) its place stands
-// beside it as a huge outlined numeral, the picture sliding over its edge, as on a streaming app.
-function TemplateCard({ template, rank, views, isFavorite, onToggleFavorite, onSelectTemplate }: TemplateCardProps) {
-  const isVideo = template.type === 'video';
-  const [spread, lowest] = views;
-  const hasLength = typeof template.durationMs === 'number' && Number.isFinite(template.durationMs);
-
-  return (
-    <article className={`ex-card${rank !== undefined ? ' ex-card--ranked' : ''}`}>
-      {rank !== undefined && <span className={`ex-rank${rank >= 10 ? ' ex-rank--wide' : ''}`} aria-hidden="true">{rank}</span>}
-      <button type="button" className="ex-card-open" onClick={() => onSelectTemplate?.(template)}>
-        <span className="ex-card-pic">
-          <TemplateThumb
-            src={isVideo ? template.thumbnailUrl : (template.previewUrl || template.imageUrl || template.thumbnailUrl)}
-            videoUrl={isVideo ? template.videoUrl : undefined}
-            className="ex-card-img"
-          />
-          {isVideo && <span className="ex-card-time">{hasLength ? durationClock(template.durationMs as number) : 'Video'}</span>}
-        </span>
-        <span className="ex-card-text">
-          <span className="ex-card-words">
-            {rank !== undefined && <span className="ex-sr">Number {rank}: </span>}
-            <span className="ex-card-name" title={template.name}>{template.name}</span>
-            <span className="ex-card-views">{(templateNumericId(template) % spread) + lowest}K views</span>
-          </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="ex-card-star"
-        aria-pressed={isFavorite}
-        aria-label={isFavorite ? `Remove ${template.name} from favorites` : `Add ${template.name} to favorites`}
-        onClick={() => onToggleFavorite(template.id)}
-      >
-        <Star size={15} fill={isFavorite ? 'currentColor' : 'none'} strokeWidth={2} aria-hidden="true" />
-      </button>
-    </article>
   );
 }

@@ -149,10 +149,11 @@ describe('MemeEditor', () => {
     expect(canvas.props.activeLayerId).toBe(added.id);
   }, 30000);
 
-  it('edits caption text through the canvas callback', () => {
+  it('edits a caption’s words in the writing mode', () => {
     renderEditor();
     const [top] = canvas.props.captions;
-    act(() => canvas.props.onUpdateCaptionText(top.id, 'WHEN THE TESTS PASS'));
+    act(() => canvas.ui.openWriter(top.id));
+    fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'WHEN THE TESTS PASS' } });
     expect(captionTexts()[0]).toBe('WHEN THE TESTS PASS');
   }, 30000);
 
@@ -390,12 +391,97 @@ describe('MemeEditor', () => {
     expect(screen.getByRole('radiogroup', { name: 'Aspect ratio' })).toBeTruthy();
   });
 
+  it('opens new text in the writing mode, NEW TEXT selected, and styles it as you type', () => {
+    renderEditor();
+    addTextFromMenu();
+    const writer = screen.getByRole('dialog', { name: 'Write text' });
+    const words = within(writer).getByLabelText('Words');
+    expect(words.value).toBe('NEW TEXT');
+    expect([words.selectionStart, words.selectionEnd]).toEqual([0, 8]);
+
+    fireEvent.change(words, { target: { value: 'When the code works' } });
+    const added = () => canvas.props.captions[canvas.props.captions.length - 1];
+    expect(added().text).toBe('When the code works');
+    // Each tool opens its panel where the keyboard was; Keyboard brings the words back.
+    fireEvent.click(within(writer).getByRole('button', { name: 'Colour' }));
+    fireEvent.click(within(writer).getByLabelText('Colour #ffd60a'));
+    expect(added().color).toBe('#ffd60a');
+    fireEvent.click(within(writer).getByRole('button', { name: 'Fonts' }));
+    expect(within(writer).queryByLabelText('Colour #ffd60a')).toBeNull();
+    fireEvent.click(within(writer).getByRole('button', { name: 'Bangers' }));
+    expect(added().fontFamily).toContain('Bangers');
+    fireEvent.click(within(writer).getByRole('button', { name: 'Box' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Black box' }));
+    expect(added().bgColor).toBe('black');
+    fireEvent.click(within(writer).getByRole('button', { name: 'Outline' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Outline #ffe600' }));
+    expect(added().stroke).toBe('#ffe600');
+    fireEvent.click(within(writer).getByRole('button', { name: 'Effects' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Arch' }));
+    expect(added().effect).toBe('arch');
+    fireEvent.keyDown(within(writer).getByRole('slider', { name: 'Text size' }), { key: 'ArrowUp' });
+    expect(added().fontSize).toBeGreaterThan(50);
+    fireEvent.click(within(writer).getByRole('button', { name: 'Keyboard' }));
+    expect(within(writer).getByRole('button', { name: 'Keyboard' }).getAttribute('aria-pressed')).toBe('true');
+    // Alignment steps on from centre: right, then left.
+    fireEvent.click(within(writer).getByRole('button', { name: /^Align right/ }));
+    expect(added().align).toBe('right');
+
+    fireEvent.click(within(writer).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Write text' })).toBeNull();
+    expect(added().text).toBe('When the code works');
+  });
+
+  it('switches the writing mode to Fonts when the phone puts its keyboard away', () => {
+    // A phone's keyboard, as the visual viewport shrinking under it.
+    const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0 });
+    Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
+    const keyboardTo = (px) => act(() => {
+      viewport.height = window.innerHeight - px;
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    try {
+      renderEditor();
+      addTextFromMenu();
+      const writer = screen.getByRole('dialog', { name: 'Write text' });
+      const pressed = (name) => within(writer).getByRole('button', { name }).getAttribute('aria-pressed');
+      keyboardTo(300);
+      expect(pressed('Keyboard')).toBe('true');
+      keyboardTo(0);
+      expect(pressed('Fonts')).toBe('true');
+      expect(within(writer).getByRole('group', { name: 'Fonts' })).toBeDefined();
+      expect(document.activeElement).not.toBe(within(writer).getByLabelText('Words'));
+      // A tap on the words brings the keyboard back.
+      fireEvent.focus(within(writer).getByLabelText('Words'));
+      expect(pressed('Keyboard')).toBe('true');
+    } finally {
+      delete window.visualViewport;
+    }
+  });
+
+  it('opens a caption in the writing mode from Edit, and removes it when its words are cleared', () => {
+    renderEditor();
+    addTextFromMenu();
+    fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Hello' } });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Write text' })).toBeNull();
+    const count = canvas.props.captions.length;
+
+    fireEvent.click(within(layerToolbar()).getByText('Edit'));
+    const words = within(screen.getByRole('dialog', { name: 'Write text' })).getByLabelText('Words');
+    // An existing caption opens with the cursor at the end, not selected.
+    expect([words.selectionStart, words.selectionEnd]).toEqual([5, 5]);
+    fireEvent.change(words, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(canvas.props.captions.length).toBe(count - 1);
+  });
+
   it('shows the floating tools for the selected caption once its sheet closes', () => {
     renderEditor();
     addTextFromMenu();
     const tools = layerToolbar();
-    // Three Text sheets, each with its related controls, then the layer tools.
-    expect([...tools.querySelectorAll('button > span:last-child')].map((s) => s.textContent)).toEqual(['Font', 'Style', 'Color', 'Copy', 'Layers', 'Delete']);
+    // Edit (the writing mode), three Text sheets, each with its related controls, then the layer tools.
+    expect([...tools.querySelectorAll('button > span:last-child')].map((s) => s.textContent)).toEqual(['Edit', 'Font', 'Style', 'Color', 'Copy', 'Layers', 'Delete']);
 
     // Font: the fonts and saved styles, nothing else.
     fireEvent.click(within(tools).getByText('Font'));

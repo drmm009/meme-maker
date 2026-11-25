@@ -111,7 +111,7 @@
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
   color: var(--ios-label);
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -182,7 +182,7 @@
   bottom: 8px;
   height: 22px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -314,7 +314,7 @@
 
 .mg-latest-name {
   overflow: hidden;
-  font-size: 20px;
+  font-size: var(--fs-xl);
   font-weight: 850;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -325,7 +325,7 @@
 
 .mg-latest-when {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.78);
   text-overflow: ellipsis;
@@ -349,7 +349,7 @@
   border-radius: 999px;
   background: var(--ios-accent);
   color: #000000;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
@@ -581,8 +581,8 @@
   padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
   border-radius: 28px 28px 0 0;
   background: color-mix(in srgb, var(--ios-surface) 70%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(1.6);
-  backdrop-filter: blur(30px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
   overflow-y: auto;
   outline: none;
@@ -639,7 +639,7 @@
   backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.25);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 750;
   line-height: 1;
   cursor: pointer;
@@ -699,7 +699,7 @@
 .mg-sheet-name {
   margin: 0;
   overflow: hidden;
-  font-size: 19px;
+  font-size: var(--fs-xl);
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -713,14 +713,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   font-weight: 600;
   color: var(--ios-label-2);
 }
 
 .mg-sheet-note {
   margin: 10px 2px 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--ios-label-2);
 }
@@ -810,8 +810,8 @@
 .mg-confirm-cancel {
   border-radius: 16px;
   background: color-mix(in srgb, var(--ios-surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(1.6);
-  backdrop-filter: blur(30px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
   overflow: hidden;
 }
 
@@ -823,7 +823,7 @@
 .mg-confirm-title {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 750;
   line-height: 1.3;
   color: var(--ios-label);
@@ -831,7 +831,7 @@
 
 .mg-confirm-text {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--ios-label-2);
 }
@@ -843,7 +843,7 @@
   padding: 0 16px;
   border: 0;
   background: none;
-  font-size: 18px;
+  font-size: var(--fs-lg);
   cursor: pointer;
 }
 

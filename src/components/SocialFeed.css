@@ -27,23 +27,39 @@
 .sf-feed-switch .ios-segment {
   height: 30px;
   padding: 0 11px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
-/* ---- Top creators ---- */
+/* ---- Top creators ----
+   Like stories: an orange ring on a creator with memes from today, grey once their profile has been
+   opened. The rings are outlines, so the gap between ring and picture is the page itself, whatever is
+   behind it. The row's ends fade, so the last creator isn't cut off sharp. */
 
 .sf-creators {
-  margin-top: 16px;
+  margin-top: 18px;
+}
+
+/* The row's heading, small, like an iOS list's section header. */
+.sf-creators-title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ios-label);
 }
 
 .sf-creator-row {
   display: flex;
   gap: 8px;
-  margin: 10px -16px 0;
-  padding: 4px 16px 8px;
+  margin: 4px -16px 0;
+  padding: 10px 16px 8px;
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
 }
 
 .sf-creator-row::-webkit-scrollbar {
@@ -53,10 +69,11 @@
 .sf-creator {
   display: grid;
   flex: none;
+  align-content: start;
   justify-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 74px;
-  padding: 4px 0;
+  padding: 5px 0 2px;
   border: 0;
   border-radius: 16px;
   background: none;
@@ -77,34 +94,121 @@
   height: 56px;
   border-radius: 50%;
   background: var(--ios-fill);
-  font-size: 26px;
+  font-size: 28px; /* type-scale: art (the creator's emoji, sized to its circle) */
   line-height: 1;
   overflow: hidden;
-  /* A ring's worth of room, so picking a creator doesn't move anything. */
-  box-shadow: 0 0 0 2px transparent, 0 0 0 4.5px transparent;
-  transition: box-shadow 0.22s var(--ios-ease), transform 0.18s var(--ios-ease), background-color 0.2s ease;
+  /* Seen: a faint grey ring. */
+  outline: 1.5px solid var(--ios-separator);
+  outline-offset: 3px;
+  transition: outline-color 0.22s var(--ios-ease), outline-width 0.22s var(--ios-ease), transform 0.18s var(--ios-ease);
 }
 
-.sf-creator[aria-pressed='true'] .sf-creator-avatar {
-  box-shadow: 0 0 0 2px var(--ios-ring-gap, #000), 0 0 0 4.5px var(--ios-accent, #ff5a36);
+/* New memes: the ring is drawn by .sf-creator-ring::after instead, turning. */
+.sf-creator[data-new] .sf-creator-avatar {
+  outline-color: transparent;
+  outline-offset: 2.5px;
 }
 
-[data-theme='light'] .sf {
-  --ios-ring-gap: #fff;
+/* ---- The glow round each creator ----
+   A halo in the creator's own colour (--glow) breathes behind their picture, each one a beat after
+   the one before (--i), so a slow wave runs along the row. A creator with new memes also has an
+   orange ring with a bright arc that turns. Only transform and opacity move, so it stays smooth. */
+
+.sf-creator-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  isolation: isolate;
+}
+
+.sf-creator-ring::before {
+  content: '';
+  position: absolute;
+  /* 14px past the picture: solid colour under it, fading to nothing at the halo's edge. */
+  inset: -14px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow) 62%, color-mix(in srgb, var(--glow) 45%, transparent) 74%, transparent 100%);
+  opacity: 0.5;
+  animation: sf-halo 3.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.55s);
+  pointer-events: none;
+}
+
+.sf-creator[data-new] .sf-creator-ring::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--ios-accent, #ff5a36) 0deg, #ffc26b 70deg, var(--ios-accent, #ff5a36) 150deg, var(--ios-accent, #ff5a36) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+  animation: sf-ring-turn 3.6s linear infinite;
+  pointer-events: none;
+}
+
+/* Showing one creator's memes: their ring is the label colour, still. */
+.sf-creator[data-showing] .sf-creator-ring::after {
+  content: none;
+}
+
+@keyframes sf-halo {
+  from {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0.75;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes sf-ring-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-creator-ring::before,
+  .sf-creator[data-new] .sf-creator-ring::after {
+    animation: none;
+  }
+}
+
+/* A low-end phone (glassMode.ts): the glow stays, still. */
+html.no-glass .sf-creator-ring::before,
+html.no-glass .sf-creator[data-new] .sf-creator-ring::after {
+  animation: none;
+}
+
+/* The creator the feed is showing: their ring in the label colour, name bold. */
+.sf-creator[data-showing] .sf-creator-avatar {
+  outline: 2.5px solid var(--ios-label);
+  outline-offset: 2.5px;
 }
 
 .sf-creator-name {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--fs-xs);
   font-weight: 500;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: var(--ios-label-2);
 }
 
-.sf-creator[aria-pressed='true'] .sf-creator-name {
+.sf-creator[data-new] .sf-creator-name {
+  color: var(--ios-label);
+}
+
+.sf-creator[data-showing] .sf-creator-name {
   color: var(--ios-label);
   font-weight: 700;
 }
@@ -120,7 +224,7 @@
   padding: 8px 14px 8px 16px;
   border-radius: 999px;
   background: var(--ios-fill);
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.35;
   color: var(--ios-label);
 }
@@ -131,7 +235,7 @@
 }
 
 .sf-filtering .ios-text-btn {
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
   color: var(--ios-accent, #ff5a36);
 }
@@ -183,12 +287,12 @@
   object-fit: cover;
 }
 
-/* The frosted material every overlay shares. */
+/* The material every overlay shares: a see-through dark, not frosted glass. Four overlays on each of
+   the feed's posts would each be blurred again on every frame of a scroll; over a photo, a darker tint
+   reads the same. */
 .sf-post-head,
 .sf-pill {
-  background: rgba(30, 30, 34, 0.42);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  backdrop-filter: blur(16px) saturate(1.6);
+  background: rgba(18, 18, 22, 0.58);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   color: #fff;
 }
@@ -214,7 +318,7 @@
   height: 32px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.9);
-  font-size: 17px;
+  font-size: var(--fs-lg);
   line-height: 1;
   overflow: hidden;
 }
@@ -238,7 +342,7 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -249,19 +353,8 @@
   white-space: nowrap;
 }
 
-.sf-badge {
-  flex: none;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.2);
-  font-size: 8.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-}
-
 .sf-post-meta {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.25;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -288,7 +381,7 @@
   padding: 0 11px 0 10px;
   border: 0;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -308,7 +401,7 @@
 
 @media (hover: hover) {
   .sf-pill:hover {
-    background: rgba(30, 30, 34, 0.58);
+    background: rgba(18, 18, 22, 0.72);
   }
 }
 
@@ -343,7 +436,7 @@
   right: 5%;
   transform: translateY(calc(var(--y, 0.5) * -100%));
   font-family: Anton, Impact, 'Arial Narrow', sans-serif;
-  font-size: clamp(14px, 6.4cqw, 34px);
+  font-size: clamp(14px, 6.4cqw, 34px); /* type-scale: art (text drawn inside a picture) */
   line-height: 1.1;
   text-align: center;
   text-transform: uppercase;
@@ -362,7 +455,7 @@
   background: #000;
   font-family: 'Times New Roman', Georgia, serif;
   font-weight: 700;
-  font-size: clamp(14px, 5.4cqw, 30px);
+  font-size: clamp(14px, 5.4cqw, 30px); /* type-scale: art (text drawn inside a picture) */
   letter-spacing: 0.08em;
   -webkit-text-stroke: 0;
   text-shadow: none;
@@ -374,7 +467,7 @@
   font-family: Georgia, serif;
   font-weight: 400;
   font-style: italic;
-  font-size: clamp(10px, 2.6cqw, 15px);
+  font-size: clamp(10px, 2.6cqw, 15px); /* type-scale: art (text drawn inside a picture) */
   letter-spacing: 0;
   text-transform: none;
   color: #ccc;
@@ -430,11 +523,11 @@
   border: none;
   border-radius: 999px;
   background: rgba(32, 32, 36, 0.88);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  backdrop-filter: blur(20px) saturate(190%);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   color: var(--ios-label);
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -457,4 +550,251 @@
   .sf-meme-heart {
     display: none;
   }
+}
+
+/* ---- A meme in the profile grid: captions laid in a slim band, sized to the small picture ---- */
+
+.sf-meme--tile {
+  --sf-band-top: 6px;
+  --sf-band-bottom: 6px;
+}
+
+/* On a small tile the captions scale with the picture alone, no larger floor. */
+.sf-meme--tile .sf-meme-caption {
+  font-size: 6.4cqw; /* type-scale: art (text drawn inside a picture) */
+}
+
+.sf-meme--tile.sf-meme--poster .sf-meme-caption {
+  font-size: 5.4cqw; /* type-scale: art (text drawn inside a picture) */
+}
+
+.sf-meme--tile.sf-meme--poster .sf-meme-caption + .sf-meme-caption {
+  font-size: 2.6cqw; /* type-scale: art (text drawn inside a picture) */
+}
+
+/* ---- The post brought into view from a profile: an orange glow for a moment ---- */
+
+.sf-post.is-spotlit .sf-card {
+  animation: sf-spotlight 1.6s ease;
+}
+
+@keyframes sf-spotlight {
+  0%,
+  60% { box-shadow: 0 0 0 3px var(--ios-accent), 0 12px 32px -8px rgba(255, 90, 54, 0.55); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* ---- A creator's profile (ProfileSheet in SocialFeed.tsx) ----
+   Frosted glass from the bottom (centred on a wide screen): the avatar in a ring of orange, the name
+   with its badge, the @handle, three counts, a grid of their memes and a button that shows only
+   theirs in the feed. */
+
+.sf-profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgba(0, 0, 0, 0.52);
+  animation: sf-profile-fade 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.sf-profile {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90dvh;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: color-mix(in srgb, var(--ios-surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+  outline: none;
+  transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: sf-profile-up 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.sf-profile.is-dragging { transition: none; }
+
+.sf-profile-grab {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sf-profile-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ios-label-3);
+}
+
+.sf-profile-head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.sf-profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--ios-fill);
+  box-shadow: 0 0 0 3px var(--ios-ring-gap, #1c1c1e), 0 0 0 6px var(--ios-accent);
+  font-size: 40px; /* type-scale: art (the creator's emoji, sized to its circle) */
+  line-height: 1;
+  overflow: hidden;
+}
+
+.sf-profile-avatar .sf-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-profile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: var(--fs-xl);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: var(--ios-label);
+}
+
+.sf-profile-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ios-accent) 18%, transparent);
+  color: var(--ios-accent-text);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.sf-profile-handle {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ios-label-2);
+}
+
+.sf-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 16px 0 0;
+  padding: 12px 0;
+  border-radius: 18px;
+  background: var(--ios-fill);
+  text-align: center;
+}
+
+.sf-profile-stats > div + div {
+  border-left: 1px solid var(--ios-separator);
+}
+
+.sf-profile-stats dt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ios-label-2);
+}
+
+.sf-profile-stats dd {
+  order: -1;
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--ios-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-profile-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sf-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.sf-profile-tile {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ios-surface-2);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s var(--ios-ease);
+}
+
+.sf-profile-tile:active { transform: scale(0.96); }
+
+.sf-profile-all {
+  width: 100%;
+  height: 48px;
+  margin-top: 16px;
+  border-radius: 16px;
+  font-size: var(--fs-base);
+  font-weight: 750;
+  color: var(--ios-label);
+}
+
+[data-theme='light'] .sf-profile {
+  --ios-ring-gap: #ffffff;
+}
+
+@keyframes sf-profile-fade {
+  from { opacity: 0; }
+}
+
+@keyframes sf-profile-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes sf-profile-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (min-width: 640px) {
+  .sf-profile-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sf-profile {
+    padding-top: 8px;
+    border-radius: 28px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    animation-name: sf-profile-pop;
+    animation-duration: 0.28s;
+  }
+
+  .sf-profile-grab { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-profile-backdrop,
+  .sf-profile,
+  .sf-post.is-spotlit .sf-card {
+    animation: none;
+  }
+
+  .sf-profile-tile { transition: none; }
 }

@@ -2,12 +2,10 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
 import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
-import { Zap, Briefcase, Heart } from 'lucide-react';
+import { Zap, Briefcase, Flame, Heart, Share2 } from 'lucide-react';
 import HeroCarousel from './home/HeroCarousel';
-import TrendingShelf from './home/TrendingShelf';
 import AiMemePrompt from './home/AiMemePrompt';
-import SocialShelf from './home/SocialShelf';
-import MemeShelf from './home/MemeShelf';
+import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
 import { safeGet, safeSet } from '../utils/storage';
 import { templateNumericId } from '../utils/templateOrder';
@@ -48,8 +46,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
     return () => window.removeEventListener('resize', updateDimensions);
   }, []);
 
-  const toggleFavorite = (e, templateId) => {
-    e.stopPropagation();
+  // A template in or out of My Favorites (on this device, shared with Explore).
+  const toggleFavoriteId = (templateId) => {
     setFavorites(prev => {
       const next = prev.includes(templateId)
         ? prev.filter(id => id !== templateId)
@@ -57,6 +55,11 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       safeSet('meme_favorite_templates', next);
       return next;
     });
+  };
+
+  const toggleFavorite = (e, templateId) => {
+    e.stopPropagation();
+    toggleFavoriteId(templateId);
   };
 
     // Template List with dynamic fetch
@@ -278,13 +281,17 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       {/* VIEW MODE 1: FEATURED SHELVES (Default Homescreen) */}
       {!isGridView ? (
         <div className="featured-shelves-container">
-          {/* 1. SHELF 1: 🔥 Trending Memes with Cartoon Number Badges */}
-          <TrendingShelf
-            onSelectTemplate={onSelectTemplate}
+          {/* The rows look as Explore's (pages/TemplateShelf.tsx): Trending as a chart. */}
+          <TemplateShelf
+            title="Trending Memes"
+            subtitle="Updated today"
+            Icon={Flame}
+            templates={trendingShelfTemplates}
+            ranked
             favorites={favorites}
-            toggleFavorite={toggleFavorite}
-            trendingShelfTemplates={trendingShelfTemplates}
-            handleShelfSeeAll={handleShelfSeeAll}
+            onToggleFavorite={toggleFavoriteId}
+            onSelectTemplate={onSelectTemplate}
+            onSeeAll={() => handleShelfSeeAll('trending')}
           />
 
           {/* The makers as tiles, below trending */}
@@ -293,47 +300,48 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
           {/* 3. AI MEME STUDIO GENERATOR CONTAINER (BELOW TRENDING MEMES) */}
           <AiMemePrompt onOpen={openAiMeme} />
 
-          {/* SHELF 2: 📱 Social Media Cards Shelf (Twitter, Instagram, WhatsApp) */}
-          <SocialShelf
+          <TemplateShelf
+            title="Social Media Cards"
+            subtitle="Twitter, WhatsApp & Instagram"
+            Icon={Share2}
+            templates={socialShelfTemplates}
+            favorites={favorites}
+            onToggleFavorite={toggleFavoriteId}
             onSelectTemplate={onSelectTemplate}
-            socialShelfTemplates={socialShelfTemplates}
-            handleShelfSeeAll={handleShelfSeeAll}
+            onSeeAll={() => handleShelfSeeAll('social')}
           />
 
-          {/* SHELF 3: 💼 Work & Office Memes */}
-          <MemeShelf
+          <TemplateShelf
             title="Work & Office"
             subtitle="Relatable 9-to-5 & tech humor"
             Icon={Briefcase}
-            badgeClass="work-badge"
             templates={workShelfTemplates}
-            views={[25, 18]}
-            onSeeAll={() => handleShelfSeeAll('all')}
-            onSelect={onSelectTemplate}
+            favorites={favorites}
+            onToggleFavorite={toggleFavoriteId}
+            onSelectTemplate={onSelectTemplate}
+            onSeeAll={() => handleShelfSeeAll('work')}
           />
 
-          {/* SHELF 4: 💑 Relationships & Dating */}
-          <MemeShelf
+          <TemplateShelf
             title="Relationships & Life"
             subtitle="Dating, couples & friendships"
             Icon={Heart}
-            badgeClass="heart-badge"
             templates={relationshipShelfTemplates}
-            views={[35, 12]}
-            onSeeAll={() => handleShelfSeeAll('all')}
-            onSelect={onSelectTemplate}
+            favorites={favorites}
+            onToggleFavorite={toggleFavoriteId}
+            onSelectTemplate={onSelectTemplate}
+            onSeeAll={() => handleShelfSeeAll('relatable')}
           />
 
-          {/* SHELF 5: ⚡ Reactions & Viral Classics */}
-          <MemeShelf
+          <TemplateShelf
             title="Reaction & Classic"
             subtitle="Timeless internet gold"
             Icon={Zap}
-            badgeClass="react-badge"
             templates={reactionsShelfTemplates}
-            views={[28, 20]}
+            favorites={favorites}
+            onToggleFavorite={toggleFavoriteId}
+            onSelectTemplate={onSelectTemplate}
             onSeeAll={() => handleShelfSeeAll('reaction')}
-            onSelect={onSelectTemplate}
           />
         </div>
       ) : (

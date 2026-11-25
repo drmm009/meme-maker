@@ -1,10 +1,11 @@
-import { Trash2, FileText, SlidersHorizontal, Copy, Scissors, ScanFace, Ellipsis, Layers, Palette, CaseSensitive, Baseline, Shrink, Expand, MoveHorizontal } from 'lucide-react';
+import { Trash2, FileText, SlidersHorizontal, Copy, Scissors, ScanFace, Ellipsis, Layers, Palette, CaseSensitive, Baseline, PenLine, Shrink, Expand, MoveHorizontal } from 'lucide-react';
 import { BackgroundIcon, BubbleIcon, FiltersIcon } from './editorIcons';
 import { FloatingToolbar } from '../../ui';
 import type { ToolbarItem } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useSelection } from './selection';
 import type { EditorActions } from './selection';
+import { primeKeyboard } from './textWriterKeyboard';
 
 // The selected layer's quick tools, a pill sitting just above the dock in place of the tab's tool
 // strip (EditorPanels). A caption's Font, Style and Color each open the Text sheet with just their
@@ -24,6 +25,7 @@ export default function LayerToolbar({ actions }: { actions: EditorActions }) {
   const openSheet: OpenSheet = useEditorUiStore((s: { openSheet: OpenSheet }) => s.openSheet);
   const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
   const pickDrawTool = useEditorUiStore((s: { pickDrawTool: (tool: string) => void }) => s.pickDrawTool);
+  const openWriter = useEditorUiStore((s: { openWriter: (id: string) => void }) => s.openWriter);
 
   if (!id || !kind) return null;
 
@@ -41,6 +43,8 @@ export default function LayerToolbar({ actions }: { actions: EditorActions }) {
   if (kind === 'caption' && caption) {
     const isBubble = Boolean(caption.bubbleStyle);
     items = [
+      // Edit opens the writing mode (TextWriter): the words large, with the keyboard up.
+      { id: 'edit', label: 'Edit', title: 'Edit the words', Icon: PenLine, onClick: () => { primeKeyboard(); openWriter(caption.id); } },
       { id: 'font', label: 'Font', title: 'Font and my saved styles', Icon: CaseSensitive, ...opens('text', 'font') },
       ...(isBubble ? [] : [
         { id: 'style', label: 'Style', title: 'Size, bold, italic, underline, case, effects, alignment and spacing', Icon: Baseline, ...opens('text', 'style') },
