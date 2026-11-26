@@ -255,10 +255,10 @@ describe('renderScene', () => {
   it('draws the selected layer\'s handles on screen but leaves them out of a clean export', () => {
     const { canvas, scene } = makeScene({ activeLayerId: 'c1' });
     renderScene(scene);
-    // The selection box and its two side capsules are rounded rects; plain captions draw none.
+    // The selection box, its two side bars and the action pill are rounded rects; plain captions draw none.
     const handleShapes = () => callsNamed(canvas.ctx, 'roundRect').length;
     const perPass = handleShapes();
-    expect(perPass).toBe(3);
+    expect(perPass).toBe(4);
 
     let shapesAtExport = null;
     canvas.toDataURL = () => { shapesAtExport = handleShapes(); return 'data:'; };

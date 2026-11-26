@@ -1,4 +1,4 @@
-import { THEME_BADGE_BG, accentOf, drawDeleteHandle, drawResizeHandle, drawRotateHandle, drawSelectionBox, drawSideHandle } from './handles';
+import { THEME_BADGE_BG, accentOf, drawActionPill, drawResizeHandle, drawSelectionBox, drawSideHandle } from './handles';
 import { isColorDark } from '../../../utils/captionLayout';
 import { drawCurvedText, drawRoundRect, drawTextLineWithEffect } from '../draw/text';
 import { drawWhatsAppCard, getWhatsAppCardHeight } from '../draw/socialCards/whatsapp';
@@ -218,22 +218,12 @@ if (cap.id === activeLayerId && !isDrawingMode) {
       return;
     }
 
-    // Reference Image Style: Coral Glow Rounded Box with Top-Left Delete, Bottom-Right Resize & Side Handles
+    // The frame, side bars to stretch the text box, the resize dot and the action pill above.
     drawSelectionBox(uiCtx, boxX, boxY, boxWidth, boxHeight, 10);
-
-    // Side Handles: Left & Right Capsules
-    drawSideHandle(uiCtx, boxX, 0, true); // Middle Left
-    drawSideHandle(uiCtx, boxX + boxWidth, 0, true); // Middle Right
-
-    // Corner Handles:
-    // Top-Left IS the Delete Handle!
-    drawDeleteHandle(uiCtx, boxX, boxY);
-    // Bottom-Right IS the Resize / Scale Handle (with diagonal arrows ⤢)
+    drawSideHandle(uiCtx, boxX, 0, true);
+    drawSideHandle(uiCtx, boxX + boxWidth, 0, true);
     drawResizeHandle(uiCtx, boxX + boxWidth, boxY + boxHeight);
-    // (Note: Top-Right duplicate button omitted per user request; Top-Right & Bottom-Left remain clean rounded corners)
-
-    // Top Rotation Stem & Handle
-    drawRotateHandle(uiCtx, 0, boxY, 0, boxY - 28);
+    drawActionPill(uiCtx, 0, boxY);
 
     // Live Dimension / Size pill feedback during drag
     if (isDragging.current && dragTarget.current?.id === cap.id && dragTarget.current?.type?.startsWith('resize_caption_')) {

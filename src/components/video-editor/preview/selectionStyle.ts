@@ -1,23 +1,27 @@
 import Konva from 'konva';
 
-// How a selected layer's box looks on the preview (every Transformer in the video editor): a
-// rounded orange frame with a soft shadow; a Delete button on its top-left corner and a Duplicate
-// button on its top-right, plain white discs with a soft shadow; resize handles on the bottom corners
-// as discs of the same size on the corners, each with a dark two-way enlarge arrow (as the image
-// editor's, canvas/render/handles.js); white pills on the sides; and a white rotate knob with a turning arrow above
-// the top, clear of the buttons. Turning snaps to straight angles. Sizes are in screen pixels (the
-// Transformer draws unscaled).
+// How a selected layer's box looks on the preview (every Transformer in the video editor), as the
+// image editor's (canvas/render/handles.js): a rounded orange frame with a soft shadow; resize dots on
+// the bottom corners, white ringed in orange; slim white bars ringed in orange on the sides; and a
+// dark action pill floating above the top: Copy, Rotate (Konva's rotate knob, dragged) and a red
+// Delete, turning with the layer. Turning snaps to straight angles. Sizes are in screen pixels (the Transformer draws
+// unscaled).
 
 const FRAME = '#ff5a36';
-const DELETE = '#ff3b30';
-const INK = '#1c1c1e';
-const FRAME_WIDTH = 2.5;
+const DELETE = '#ff6b61';
+const PILL_BG = 'rgba(28, 28, 30, 0.94)';
+const PILL_RULE = 'rgba(255, 255, 255, 0.22)';
+const FRAME_WIDTH = 2;
 const RADIUS = 14;
 const HANDLE = 14;
-const SIDE_LONG = 20;
-const SIDE_SHORT = 7;
-const ROTATER = 30;
-const BUTTON = 28;
+const SIDE_LONG = 18;
+const SIDE_SHORT = 6;
+// The action pill: its buttons this far apart (Rotate in the middle), each reaching halfway to the
+// next; the pill this tall.
+const PILL_STEP = 38;
+const PILL_H = 34;
+const PILL_W = PILL_STEP * 2 + 40;
+const ROTATER = PILL_STEP;
 // Extra touch area round each handle.
 const TOUCH = 18;
 // A side handle's touch band: this wide, and up to this long.
@@ -25,43 +29,21 @@ const SIDE_ZONE = 32;
 const SIDE_ZONE_MAX = 64;
 const SIDES = ['middle-left', 'middle-right', 'top-center', 'bottom-center'];
 
-// Lucide's copy and trash, as one path each (24-unit box).
+// Lucide's copy and trash-2, as one path each (24-unit box).
 const COPY_ICON = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2';
-const TRASH_ICON = 'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2';
+const TRASH_ICON = 'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6';
 
-// Lucide's move-diagonal-2 (top-left to bottom-right) and move-diagonal (bottom-left to top-right).
-const RESIZE_ICONS: Record<string, string> = {
-  'bottom-right': 'M19 13v6h-6M5 11V5h6M5 5l14 14',
-  'top-left': 'M19 13v6h-6M5 11V5h6M5 5l14 14',
-  'bottom-left': 'M11 19H5v-6M13 5h6v6M19 5L5 19',
-  'top-right': 'M11 19H5v-6M13 5h6v6M19 5L5 19',
-};
-const resizeIcons: Record<string, Path2D> = {};
-const cornerOf = (anchor: Konva.Node) => Object.keys(RESIZE_ICONS).find((n) => anchor.hasName(n)) || 'bottom-right';
+const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+const cornerOf = (anchor: Konva.Node) => CORNERS.find((n) => anchor.hasName(n)) || 'bottom-right';
 const cornerHeld = (shape: Konva.Node) => (shape.getParent() as Konva.Transformer | null)?.getActiveAnchor?.() === cornerOf(shape);
 
-// A corner resize handle: a white disc with a dark two-way arrow; orange with a white arrow while held.
+// A corner resize handle: a white dot ringed in orange; solid orange while held.
 function drawCorner(ctx: Konva.Context, shape: Konva.Shape) {
   const r = shape.width() / 2;
   ctx.beginPath();
   ctx.arc(r, r, r, 0, Math.PI * 2);
   ctx.closePath();
   ctx.fillStrokeShape(shape);
-  if (typeof Path2D === 'undefined') return;
-  const corner = cornerOf(shape);
-  resizeIcons[corner] ??= new Path2D(RESIZE_ICONS[corner]);
-  const native = ctx._context;
-  const size = r * 1.05;
-  native.save();
-  native.translate(r - size / 2, r - size / 2);
-  native.scale(size / 24, size / 24);
-  native.shadowColor = 'transparent';
-  native.strokeStyle = cornerHeld(shape) ? '#ffffff' : INK;
-  native.lineWidth = 2.4;
-  native.lineCap = 'round';
-  native.lineJoin = 'round';
-  native.stroke(resizeIcons[corner]);
-  native.restore();
 }
 
 const isSide = (anchor: Konva.Rect) => ['top-center', 'bottom-center', 'middle-left', 'middle-right'].some((n) => anchor.hasName(n));
@@ -72,23 +54,25 @@ let rotateIcon: Path2D | null = null;
 
 const turning = (shape: Konva.Node) => (shape.getParent() as Konva.Transformer | null)?.getActiveAnchor?.() === 'rotater';
 
-// The rotate knob: a white disc with a turning arrow; orange with a white arrow while it turns.
+// The rotate knob, the pill's middle button: a white turning arrow on the pill (an orange disc under
+// it while it turns).
 function drawRotater(ctx: Konva.Context, shape: Konva.Shape) {
   const r = shape.width() / 2;
-  ctx.beginPath();
-  ctx.arc(r, r, r, 0, Math.PI * 2);
-  ctx.closePath();
-  ctx.fillShape(shape);
+  if (turning(shape)) {
+    ctx.beginPath();
+    ctx.arc(r, r, PILL_H / 2 - 3, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillShape(shape);
+  }
   if (typeof Path2D === 'undefined') return;
   rotateIcon ??= new Path2D(ROTATE_ICON);
   const native = ctx._context;
-  const size = r * 1.1;
+  const size = 17;
   native.save();
   native.translate(r - size / 2, r - size / 2);
   native.scale(size / 24, size / 24);
-  // Drawn without the disc's shadow, as a 2px line at this size.
   native.shadowColor = 'transparent';
-  native.strokeStyle = turning(shape) ? '#ffffff' : INK;
+  native.strokeStyle = '#ffffff';
   native.lineWidth = 2.4;
   native.lineCap = 'round';
   native.lineJoin = 'round';
@@ -111,8 +95,8 @@ function styleAnchor(anchor: Konva.Rect) {
   let w = HANDLE;
   let h = HANDLE;
   if (corner) {
-    w = BUTTON;
-    h = BUTTON;
+    w = HANDLE;
+    h = HANDLE;
   } else if (rotater) {
     w = ROTATER;
     h = ROTATER;
@@ -128,21 +112,22 @@ function styleAnchor(anchor: Konva.Rect) {
   const tr = anchor.getParent() as Konva.Transformer | null;
   const pad = rotater ? 0 : tr?.padding() || 0;
   const name = anchor.name();
-  // A corner handle sits on the frame's corner, as the Delete and Duplicate buttons do.
+  // A corner handle sits on the frame's corner.
   const inset = 0;
   const dx = name.includes('left') ? pad - inset : name.includes('right') ? inset - pad : 0;
   const dy = name.includes('top') ? pad - inset : name.includes('bottom') ? inset - pad : 0;
   anchor.offsetX(w / 2 + dx);
   anchor.offsetY(h / 2 + dy);
   anchor.cornerRadius(Math.min(w, h) / 2);
-  anchor.fill((rotater && turning(anchor)) || (corner && cornerHeld(anchor)) ? FRAME : '#ffffff');
-  anchor.stroke('rgba(0, 0, 0, 0.12)');
-  anchor.strokeWidth(1);
+  anchor.fill(rotater ? FRAME : corner && cornerHeld(anchor) ? FRAME : '#ffffff');
+  anchor.stroke(rotater ? 'transparent' : FRAME);
+  anchor.strokeWidth(corner ? 2.5 : 1.5);
   anchor.shadowColor('#000000');
-  anchor.shadowBlur(6);
-  anchor.shadowOpacity(0.35);
+  anchor.shadowBlur(rotater ? 0 : 6);
+  anchor.shadowOpacity(rotater ? 0 : 0.35);
   anchor.shadowOffsetY(1);
-  anchor.hitStrokeWidth(TOUCH);
+  // The pill's buttons meet halfway between them, so their touch areas don't overlap.
+  anchor.hitStrokeWidth(rotater ? 0 : TOUCH);
   if (rotater) {
     anchor.sceneFunc(drawRotater);
     anchor.hitFunc(hitRotater);
@@ -184,25 +169,23 @@ export const SELECTION_PROPS = {
   // A little room between the layer and its frame, so the corner buttons don't cover small text.
   padding: 8,
   rotateLineVisible: false,
-  // High enough that the knob clears the corner buttons on a small layer.
-  rotateAnchorOffset: 34,
+  // The action pill's middle, this far above the frame, so the pill clears it.
+  rotateAnchorOffset: 32,
   rotationSnaps: [0, 90, 180, 270],
   rotationSnapTolerance: 5,
-  // The top corners hold Delete and Duplicate.
+  // Copy and Delete are in the action pill above.
   enabledAnchors: ['middle-left', 'middle-right', 'top-center', 'bottom-center', 'bottom-left', 'bottom-right'],
   anchorStyleFunc: styleAnchor,
 };
 
-function cornerButton(colour: string, icon: string, label: string, run: () => void) {
+// One of the pill's buttons (Copy, Delete): its icon on the pill, its touch area a disc reaching
+// halfway to the next button.
+function pillButton(colour: string, icon: string, label: string, run: () => void) {
   const button = new Konva.Group({ name: `vt-sel-btn vt-sel-${label}` });
-  button.add(new Konva.Circle({
-    radius: BUTTON / 2, fill: '#ffffff',
-    shadowColor: '#000000', shadowBlur: 8, shadowOpacity: 0.35, shadowOffsetY: 1,
-    hitStrokeWidth: TOUCH,
-  }));
+  button.add(new Konva.Circle({ radius: PILL_STEP / 2, fill: 'rgba(0, 0, 0, 0)', hitStrokeWidth: 0 }));
   button.add(new Konva.Path({
     data: icon, stroke: colour, strokeWidth: 2.2, lineCap: 'round', lineJoin: 'round',
-    scaleX: 0.6, scaleY: 0.6, offsetX: 12, offsetY: 12, listening: false,
+    scaleX: 0.7, scaleY: 0.7, offsetX: 12, offsetY: 12, listening: false,
   }));
   button.on('pointerdown mousedown touchstart', (e) => { e.cancelBubble = true; });
   button.on('click tap', (e) => {
@@ -216,8 +199,23 @@ function cornerButton(colour: string, icon: string, label: string, run: () => vo
 
 interface SelectionActions { onDuplicate: () => void; onDelete: () => void }
 
-// Dresses a Transformer once it has its nodes: the rounded frame with its shadow, and the
-// Delete and Duplicate buttons, kept on the top corners as the box moves, resizes and turns.
+// The pill behind the three buttons: dark, rounded, with hairlines between the buttons.
+function pillBack() {
+  const w = PILL_W;
+  const pill = new Konva.Group({ name: 'vt-sel-pill', listening: false });
+  pill.add(new Konva.Rect({
+    x: -w / 2, y: -PILL_H / 2, width: w, height: PILL_H, cornerRadius: PILL_H / 2, fill: PILL_BG,
+    shadowColor: '#000000', shadowBlur: 10, shadowOpacity: 0.4, shadowOffsetY: 2,
+  }));
+  for (const dx of [-PILL_STEP / 2, PILL_STEP / 2]) {
+    pill.add(new Konva.Line({ points: [dx, -8, dx, 8], stroke: PILL_RULE, strokeWidth: 1 }));
+  }
+  return pill;
+}
+
+// Dresses a Transformer once it has its nodes: the rounded frame with its shadow, and the action
+// pill round the rotate knob (its back, Copy on the left, Delete on the right), kept with the knob as
+// the box moves, resizes and turns.
 export function decorateSelection(tr: Konva.Transformer | null, actions: SelectionActions) {
   if (!tr) return;
   const back = tr.findOne('.back') as Konva.Shape | undefined;
@@ -229,20 +227,24 @@ export function decorateSelection(tr: Konva.Transformer | null, actions: Selecti
     back.shadowForStrokeEnabled(true);
   }
   if (tr.findOne('.vt-sel-btn')) return;
-  const copy = cornerButton(INK, COPY_ICON, 'duplicate', actions.onDuplicate);
-  const remove = cornerButton(DELETE, TRASH_ICON, 'delete', actions.onDelete);
+  const pill = pillBack();
+  const copy = pillButton('#ffffff', COPY_ICON, 'duplicate', actions.onDuplicate);
+  const remove = pillButton(DELETE, TRASH_ICON, 'delete', actions.onDelete);
   // Transformer.add refuses outside nodes once it is built; the group's own add takes them (one
   // at a time: with several it calls tr.add again for each).
+  Konva.Group.prototype.add.call(tr, pill);
   Konva.Group.prototype.add.call(tr, copy);
   Konva.Group.prototype.add.call(tr, remove);
   const place = () => {
-    const pad = tr.padding();
-    const w = back?.width() || 0;
-    const h = back?.height() || 0;
-    // A flipped box (negative height) keeps the buttons on its visual top.
-    const top = h < 0 ? h + pad : -pad;
-    remove.position({ x: -pad, y: top });
-    copy.position({ x: w + pad, y: top });
+    // The pill sits on the rotate knob (Konva places it, a flipped box included).
+    const knob = tr.findOne('.rotater');
+    const at = { x: knob?.x() || 0, y: knob?.y() || 0 };
+    pill.position(at);
+    copy.position({ x: at.x - PILL_STEP, y: at.y });
+    remove.position({ x: at.x + PILL_STEP, y: at.y });
+    // Under everything but the frame; the knob and buttons over it.
+    pill.moveToBottom();
+    back?.moveToBottom();
     copy.moveToTop();
     remove.moveToTop();
     // The side handles' bands over the buttons and corners (see styleAnchor).

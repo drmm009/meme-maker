@@ -16,7 +16,7 @@ import type { PanelLayout } from '../layout/panels';
 export const IMAGE_LAYER_FIT = 320;
 
 export type HandleType =
-  | 'delete_layer'
+  | 'delete_layer' | 'duplicate_layer'
   | 'rotate_sticker' | 'resize_sticker_br'
   | 'rotate_caption' | 'resize_caption_l' | 'resize_caption_r' | 'resize_caption_br'
   | 'rotate_imageLayer' | 'resize_imageLayer_br'
@@ -163,31 +163,49 @@ export const screenScaleOf = (canvas: { width: number; getBoundingClientRect?: (
   return canvas && shown ? canvas.width / Math.max(1, shown) : 1;
 };
 
-// How far above the frame the rotate knob sits, in canvas pixels: 28 on screen, so a knob as big
-// as the video editor's clears the frame and the Delete button.
-export const rotateKnobGap = (screenScale = 1): number => Math.max(28, Math.round(28 * screenScale));
+// How far above the frame the action pill's middle sits, in canvas pixels: 32 on screen, so the
+// pill (34 tall) clears the frame.
+export const rotateKnobGap = (screenScale = 1): number => Math.max(32, Math.round(32 * screenScale));
+
+// The action pill above a selected layer (render/handles.js drawActionPill): Copy, Rotate and
+// Delete side by side, this many screen pixels apart, on a pill this wide and tall. Rotate is in the
+// middle, straight above the layer's centre, so turning it starts where the layer already points.
+// The pill turns with the layer.
+export const PILL_STEP = 38;
+export const PILL_W = PILL_STEP * 2 + 40;
+export const PILL_H = 34;
 
 // A handle's touch radius: at least `r` canvas pixels and 22 on screen.
 const touch = (r: number, screenScale: number) => Math.max(r, Math.round(22 * screenScale));
+
+// The pill's three buttons over a frame whose top is `topY`. Each reaches halfway to the next.
+const pillHandles = (cx: number, topY: number, rotate: HandleType, screenScale: number): Handle[] => {
+  const y = topY - rotateKnobGap(screenScale);
+  const step = PILL_STEP * screenScale;
+  const r = Math.max(14, Math.round((PILL_STEP / 2) * screenScale));
+  return [
+    { type: 'duplicate_layer', x: cx - step, y, r },
+    { type: rotate, x: cx, y, r },
+    { type: 'delete_layer', x: cx + step, y, r },
+  ];
+};
 
 export const getStickerHandles = (stk: MemeSticker, cx: number, cy: number, screenScale = 1): Handle[] => {
   const size = getStickerBoxSize(stk);
   const hs = size / 2 + 6;
   return [
-    { type: 'delete_layer', x: cx - hs, y: cy - hs, r: touch(26, screenScale) },
-    { type: 'rotate_sticker', x: cx, y: cy - hs - rotateKnobGap(screenScale), r: touch(24, screenScale) },
+    ...pillHandles(cx, cy - hs, 'rotate_sticker', screenScale),
     { type: 'resize_sticker_br', x: cx + hs, y: cy + hs, r: touch(24, screenScale) },
   ];
 };
 
-export const getCaptionHandles = (cx: number, cy: number, boxWidth: number, boxHeight: number, hitRadius: number, deleteRadius: number, screenScale = 1): Handle[] => {
+export const getCaptionHandles = (cx: number, cy: number, boxWidth: number, boxHeight: number, hitRadius: number, screenScale = 1): Handle[] => {
   const topY = cy - boxHeight / 2;
   const bottomY = cy + boxHeight / 2;
   const leftX = cx - boxWidth / 2;
   const rightX = cx + boxWidth / 2;
   return [
-    { type: 'delete_layer', x: leftX, y: topY, r: deleteRadius },
-    { type: 'rotate_caption', x: cx, y: topY - rotateKnobGap(screenScale), r: hitRadius },
+    ...pillHandles(cx, topY, 'rotate_caption', screenScale),
     { type: 'resize_caption_l', x: leftX, y: cy, r: hitRadius },
     { type: 'resize_caption_r', x: rightX, y: cy, r: hitRadius },
     { type: 'resize_caption_br', x: rightX, y: bottomY, r: hitRadius },
@@ -198,12 +216,10 @@ export const getCaptionHandles = (cx: number, cy: number, boxWidth: number, boxH
 export const getImageLayerHandles = (layer: MemeImageLayer, cx: number, cy: number, w: number, h: number, screenScale = 1): Handle[] => {
   const hw = w / 2 + 6;
   const hh = h / 2 + 6;
-  const gap = rotateKnobGap(screenScale);
   const t = (r: number) => touch(r, screenScale);
   if (layer.isFaceMorph) {
     return [
-      { type: 'delete_layer', x: cx - hw * 0.72, y: cy - hh * 0.72, r: t(26) },
-      { type: 'rotate_imageLayer', x: cx, y: cy - hh - gap, r: t(24) },
+      ...pillHandles(cx, cy - hh, 'rotate_imageLayer', screenScale),
       { type: 'resize_imageLayer_br', x: cx + hw * 0.72, y: cy + hh * 0.72, r: t(24) },
     ];
   }
@@ -216,8 +232,7 @@ export const getImageLayerHandles = (layer: MemeImageLayer, cx: number, cy: numb
     ];
   }
   return [
-    { type: 'delete_layer', x: cx - hw, y: cy - hh, r: t(26) },
-    { type: 'rotate_imageLayer', x: cx, y: cy - hh - gap, r: t(22) },
+    ...pillHandles(cx, cy - hh, 'rotate_imageLayer', screenScale),
     { type: 'resize_imageLayer_br', x: cx + hw, y: cy + hh, r: t(22) },
     { type: 'resize_imageLayer_t', x: cx, y: cy - hh, r: t(22) },
     { type: 'resize_imageLayer_b', x: cx, y: cy + hh, r: t(22) },

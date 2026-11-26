@@ -18,7 +18,7 @@ const isAroundCanvas = (e) => e.target === e.currentTarget || Boolean(e.target?.
 
 export default function CanvasStage({
   canvasRef, imageFit, isNativeLayout, layoutDef, isDrawingMode, isRemovingBg, isBlurringBg,
-  onAddDrawing, onDeleteLayer, onUpdateSlotTransform, faceMorph, onDropMedia, onAddPhoto
+  onAddDrawing, onDeleteLayer, onDuplicateLayer, onUpdateSlotTransform, faceMorph, onDropMedia, onAddPhoto
 }) {
   const captions = useMemeEditorStore((s) => s.captions);
   const stickers = useMemeEditorStore((s) => s.stickers);
@@ -127,6 +127,7 @@ export default function CanvasStage({
           layoutDef={layoutDef}
           onUpdateSlotTransform={onUpdateSlotTransform}
           onDeleteLayer={onDeleteLayer}
+          onDuplicateLayer={onDuplicateLayer}
           onSelectLayer={handleSelectLayer}
           onUpdateCaptionBounds={(id, props) => patchLayer('captions', id, props)}
           onUpdateStickerBounds={(id, props) => patchLayer('stickers', id, props)}

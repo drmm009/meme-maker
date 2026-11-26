@@ -6,6 +6,7 @@ import type { Point } from './geometry';
 
 const HANDLE_CURSORS: Record<string, string> = {
   delete_layer: 'pointer',
+  duplicate_layer: 'pointer',
   rotate_sticker: 'grab',
   rotate_caption: 'grab',
   rotate_imageLayer: 'grab',
