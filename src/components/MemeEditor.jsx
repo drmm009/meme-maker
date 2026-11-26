@@ -253,6 +253,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
             isBlurringBg={isBlurringBg}
             onAddDrawing={handleAddDrawing}
             onDeleteLayer={handleDeleteLayer}
+            onDuplicateLayer={() => handleDuplicateLayer()}
             onUpdateSlotTransform={updateSlotTransform}
             faceMorph={faceMorph}
             onDropMedia={media.handleDropMedia}

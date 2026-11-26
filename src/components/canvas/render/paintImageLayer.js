@@ -1,4 +1,4 @@
-import { THEME_BADGE_BG, accentOf, drawDeleteHandle, drawResizeHandle, drawRotateHandle, drawSelectionBox, drawSideHandle } from './handles';
+import { THEME_BADGE_BG, accentOf, drawActionPill, drawResizeHandle, drawSelectionBox, drawSideHandle } from './handles';
 import { getFilterCss, drawImageFiltered } from '../../../data/photoFilters';
 import { applyShadow, compositeFor, cornerPx, isFramed, roundRectPath } from '../draw/layerLook';
 import { applyPhotoEffects, hasPhotoEffects, blurredCopy } from '../draw/photoEffects';
@@ -233,14 +233,9 @@ if (cached) {
         uiCtx.stroke();
         uiCtx.setLineDash([]);
 
-        // Rotation handle stem & circle
-        drawRotateHandle(uiCtx, 0, -hh, 0, -hh - 28);
-
-        // Round size handles (Bottom Right corner)
+        // The resize dot inside the oval and the action pill above it.
         drawResizeHandle(uiCtx, hw * 0.72, hh * 0.72);
-
-        // Delete handle (Top Left)
-        drawDeleteHandle(uiCtx, -hw * 0.72, -hh * 0.72);
+        drawActionPill(uiCtx, 0, -hh);
 
         // Floating badge
         uiCtx.save();
@@ -287,14 +282,9 @@ if (cached) {
         uiCtx.stroke();
         uiCtx.restore();
       } else {
-        // Rotation handle
-        drawRotateHandle(uiCtx, 0, -hh, 0, -hh - 28);
-
-        // Corner handles:
-        // Top-Left IS the Delete Handle!
-        drawDeleteHandle(uiCtx, -hw, -hh);
-        // Bottom-Right IS the Resize Handle!
+        // The resize dot and the action pill above.
         drawResizeHandle(uiCtx, hw, hh);
+        drawActionPill(uiCtx, 0, -hh);
       }
 
       // 4 Middle-of-side handles (used for freeform cropping in crop mode, or stretching)

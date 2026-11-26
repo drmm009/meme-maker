@@ -37,7 +37,7 @@ export function useCanvasInteraction({
   activeIsNativeLayout, activeLayoutDef, canvasH, canvasRef, canvasView, canvasW,
   dragTarget, getCaptionCenterY, getImageLayerCenterY,
   footerExtH, getStickerCenterY, headerExtH, imageCacheRef, isDragging, isDrawingMode,
-  isFooterEnabled, isHeaderEnabled, onAddDrawing, onDeleteLayer, onSelectLayer,
+  isFooterEnabled, isHeaderEnabled, onAddDrawing, onDeleteLayer, onDuplicateLayer, onSelectLayer,
   onMoveLayers, onPreviewStroke, onUpdateCaptionBounds, onUpdateDrawing, onUpdateImageLayerBounds, onUpdateSlotTransform,
   onUpdateStickerBounds, requestRedraw, snappingLines,
   totalCanvasH, wrapperRef
@@ -288,8 +288,13 @@ export function useCanvasInteraction({
       return;
     }
 
+    // The action pill's Delete and Copy act straight away; its Rotate is dragged like the old knob.
     if (hit.type === 'delete_layer') {
       if (onDeleteLayer) onDeleteLayer();
+      return;
+    }
+    if (hit.type === 'duplicate_layer') {
+      if (onDuplicateLayer) onDuplicateLayer();
       return;
     }
 

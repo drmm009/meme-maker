@@ -1,4 +1,4 @@
-import { drawDeleteHandle, drawResizeHandle, drawRotateHandle, drawSelectionBox, drawSideHandle } from './handles';
+import { drawActionPill, drawResizeHandle, drawSelectionBox, drawSideHandle } from './handles';
 import { renderDieCutEmoji, renderDieCutImage } from '../draw/dieCut';
 import { applyShadow, compositeFor } from '../draw/layerLook';
 
@@ -43,21 +43,12 @@ if (stk.id === activeLayerId && !isDrawingMode) {
     }
     const hs = stkSize / 2 + 6;
 
-    // Reference Image Style: Coral Glow Rounded Box with Top-Left Delete, Bottom-Right Resize & Side Handles
+    // The frame, side bars, the resize dot and the action pill above.
     drawSelectionBox(uiCtx, -hs, -hs, stkSize + 12, stkSize + 12, 10);
-
-    // Side Handles: Left & Right Capsules
     drawSideHandle(uiCtx, -hs, 0, true);
     drawSideHandle(uiCtx, hs, 0, true);
-
-    // Top Rotation Stem & Handle
-    drawRotateHandle(uiCtx, 0, -hs, 0, -hs - 28);
-
-    // Corner Handles:
-    // Top-Left IS the Delete Handle!
-    drawDeleteHandle(uiCtx, -hs, -hs);
-    // Bottom-Right IS the Resize Handle!
     drawResizeHandle(uiCtx, hs, hs);
+    drawActionPill(uiCtx, 0, -hs);
 
     uiCtx.restore();
   });

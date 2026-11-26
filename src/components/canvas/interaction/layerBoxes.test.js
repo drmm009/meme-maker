@@ -71,19 +71,23 @@ describe('getImageLayerBox', () => {
 });
 
 describe('handles', () => {
-  it('puts the sticker handles on its corners and above it', () => {
-    const [del, rot, resize] = getStickerHandles({ scale: 1 }, 100, 100); // 52px box, hs = 32
-    expect(del).toMatchObject({ type: 'delete_layer', x: 68, y: 68 });
-    // The knob sits above the frame (hs), where the sticker painter draws it.
-    expect(rot).toMatchObject({ type: 'rotate_sticker', x: 100, y: 100 - 32 - 28 });
+  it('puts the sticker’s action pill above it and its resize dot on the corner', () => {
+    const [copy, rot, del, resize] = getStickerHandles({ scale: 1 }, 100, 100); // 52px box, hs = 32
+    // The pill sits above the frame (hs): Copy, Rotate over the centre, Delete, 38 apart.
+    expect(copy).toMatchObject({ type: 'duplicate_layer', x: 62, y: 100 - 32 - 32 });
+    expect(rot).toMatchObject({ type: 'rotate_sticker', x: 100, y: 100 - 32 - 32 });
+    expect(del).toMatchObject({ type: 'delete_layer', x: 138, y: 100 - 32 - 32 });
+    // Each reaches halfway to the next, so a tap is never taken by its neighbour.
+    expect(rot.r).toBe(19);
     expect(resize).toMatchObject({ type: 'resize_sticker_br', x: 132, y: 132 });
   });
 
   it('gives crop mode edge handles only, and face swaps inset corners', () => {
     expect(getImageLayerHandles({ fitMode: 'crop' }, 0, 0, 100, 100).map((h) => h.type))
       .toEqual(['resize_imageLayer_t', 'resize_imageLayer_b', 'resize_imageLayer_l', 'resize_imageLayer_r']);
-    const [del] = getImageLayerHandles({ isFaceMorph: true }, 0, 0, 100, 100);
-    expect(del.x).toBeCloseTo(-56 * 0.72);
+    const face = getImageLayerHandles({ isFaceMorph: true }, 0, 0, 100, 100);
+    expect(face.map((h) => h.type)).toEqual(['duplicate_layer', 'rotate_imageLayer', 'delete_layer', 'resize_imageLayer_br']);
+    expect(face[3].x).toBeCloseTo(56 * 0.72);
   });
 
   it('finds the first handle in reach, or the closest', () => {
@@ -94,10 +98,11 @@ describe('handles', () => {
   });
 
   it('lays caption handles on the box edges', () => {
-    const types = getCaptionHandles(100, 100, 80, 40, 10, 12).map((h) => [h.type, h.x, h.y]);
+    const types = getCaptionHandles(100, 100, 80, 40, 10).map((h) => [h.type, h.x, h.y]);
     expect(types).toEqual([
-      ['delete_layer', 60, 80],
-      ['rotate_caption', 100, 52],
+      ['duplicate_layer', 62, 48],
+      ['rotate_caption', 100, 48],
+      ['delete_layer', 138, 48],
       ['resize_caption_l', 60, 100],
       ['resize_caption_r', 140, 100],
       ['resize_caption_br', 140, 120],

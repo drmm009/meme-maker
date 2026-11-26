@@ -1,10 +1,9 @@
-import { rotateKnobGap, screenScaleOf } from '../interaction/layerBoxes';
+import { PILL_H, PILL_STEP, PILL_W, rotateKnobGap, screenScaleOf } from '../interaction/layerBoxes';
 
-// Selection UI drawn over the active layer: box, delete/resize/side badges, rotate knob (Delete and
-// resize both white discs on their corners, a red bin and a dark enlarge arrow). The same
-// look as the video editor's selection (video-editor/preview/selectionStyle.ts): an orange rounded
-// frame with a soft dark shadow, plain white discs and pills with a soft shadow, a red bin for
-// Delete and a dark turning arrow on the rotate knob.
+// Selection UI drawn over the active layer: an orange rounded frame, a white dot ringed in orange on
+// its bottom-right corner (resize), slim white bars ringed in orange on its sides (stretch), and a
+// dark action pill floating above it: Copy, Rotate (drag it) and a red Delete, as phone story
+// editors do. The video editor's selection has the same look (video-editor/preview/selectionStyle.ts).
 export const THEME_CORAL = '#ff5a36';
 // The Stickers maker's editing screen is green (its Export button's) and the AI Meme maker's violet,
 // so there the frame, badges and snapping guides are too: the canvas sits inside
@@ -17,14 +16,14 @@ export const accentOf = (ctx) => {
   if (canvas?.closest?.('.meme-editor--ai-edit')) return AI_VIOLET;
   return THEME_CORAL;
 };
-const DELETE_RED = '#ff3b30';
-const INK = '#1c1c1e';
+const DELETE_RED = '#ff6b61';
+const PILL_BG = 'rgba(28, 28, 30, 0.94)';
+const PILL_RULE = 'rgba(255, 255, 255, 0.22)';
 const RING = 'rgba(0, 0, 0, 0.12)';
-// Lucide's trash and rotate-cw (24-unit box).
-const TRASH_ICON = 'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2';
+// Lucide's copy, rotate-cw and trash-2 (24-unit box).
+const COPY_ICON = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2';
 const ROTATE_ICON = 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5';
-// Lucide's move-diagonal-2: a two-way arrow from corner to corner (enlarge / shrink).
-const RESIZE_ICON = 'M19 13v6h-6M5 11V5h6M5 5l14 14';
+const TRASH_ICON = 'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6';
 // Sizes below are screen pixels, turned into canvas pixels by the canvas's on-screen scale (the
 // hit test's own: interaction/layerBoxes' screenScaleOf), so the handles are as big on a phone as
 // the video editor's however big the canvas is.
@@ -56,21 +55,6 @@ const drawIcon = (uiCtx, path, x, y, size, colour) => {
   uiCtx.restore();
 };
 
-// A white disc with a soft shadow and a faint ring.
-const drawDisc = (uiCtx, x, y, r, k) => {
-  uiCtx.save();
-  softShadow(uiCtx, k);
-  uiCtx.beginPath();
-  uiCtx.arc(x, y, r, 0, Math.PI * 2);
-  uiCtx.fillStyle = THEME_BADGE_BG;
-  uiCtx.fill();
-  uiCtx.shadowColor = 'transparent';
-  uiCtx.strokeStyle = RING;
-  uiCtx.lineWidth = k;
-  uiCtx.stroke();
-  uiCtx.restore();
-};
-
 // 1. Selection box: an orange rounded frame with a soft dark shadow. `radius` is in screen pixels
 // unless `onScreen` is false (a caller that has already scaled it).
 export const drawSelectionBox = (uiCtx, bx, by, bw, bh, radius = FRAME_RADIUS, { onScreen = true } = {}) => {
@@ -80,7 +64,7 @@ export const drawSelectionBox = (uiCtx, bx, by, bw, bh, radius = FRAME_RADIUS, {
   uiCtx.shadowBlur = 6 * k;
   uiCtx.shadowOffsetY = 0;
   uiCtx.strokeStyle = accentOf(uiCtx);
-  uiCtx.lineWidth = 2.5 * k;
+  uiCtx.lineWidth = 2 * k;
   uiCtx.beginPath();
   if (uiCtx.roundRect) {
     uiCtx.roundRect(bx, by, bw, bh, onScreen ? radius * k : radius);
@@ -91,49 +75,79 @@ export const drawSelectionBox = (uiCtx, bx, by, bw, bh, radius = FRAME_RADIUS, {
   uiCtx.restore();
 };
 
-// 2. Delete (top-left): a plain white disc with a red bin.
-export const drawDeleteHandle = (uiCtx, hx, hy) => {
-  const k = unit(uiCtx);
-  drawDisc(uiCtx, hx, hy, 14 * k, k);
-  drawIcon(uiCtx, TRASH_ICON, hx, hy, 16 * k, DELETE_RED);
-};
-
-// 3. Resize (bottom-right): as Delete, a white disc on the corner, with a dark two-way enlarge arrow.
+// 2. Resize (bottom-right): a white dot ringed in the frame's colour, sitting on the corner.
 export const drawResizeHandle = (uiCtx, hx, hy) => {
   const k = unit(uiCtx);
-  drawDisc(uiCtx, hx, hy, 14 * k, k);
-  drawIcon(uiCtx, RESIZE_ICON, hx, hy, 15 * k, INK);
+  uiCtx.save();
+  softShadow(uiCtx, k);
+  uiCtx.beginPath();
+  uiCtx.arc(hx, hy, 7 * k, 0, Math.PI * 2);
+  uiCtx.fillStyle = THEME_BADGE_BG;
+  uiCtx.fill();
+  uiCtx.shadowColor = 'transparent';
+  uiCtx.strokeStyle = accentOf(uiCtx);
+  uiCtx.lineWidth = 2.5 * k;
+  uiCtx.stroke();
+  uiCtx.restore();
 };
 
-// 5. Side stretch handle: a slim white pill on the frame's line.
+// 3. Side stretch handle: a slim white bar ringed in the frame's colour, on the frame's line.
 export const drawSideHandle = (uiCtx, hx, hy, isVertical = true) => {
   const k = unit(uiCtx);
-  const w = (isVertical ? 7 : 20) * k;
-  const h = (isVertical ? 20 : 7) * k;
+  const w = (isVertical ? 6 : 18) * k;
+  const h = (isVertical ? 18 : 6) * k;
   uiCtx.save();
   softShadow(uiCtx, k);
   uiCtx.beginPath();
   if (uiCtx.roundRect) {
-    uiCtx.roundRect(hx - w / 2, hy - h / 2, w, h, 3.5 * k);
+    uiCtx.roundRect(hx - w / 2, hy - h / 2, w, h, 3 * k);
   } else {
     uiCtx.rect(hx - w / 2, hy - h / 2, w, h);
   }
   uiCtx.fillStyle = THEME_BADGE_BG;
   uiCtx.fill();
   uiCtx.shadowColor = 'transparent';
-  uiCtx.strokeStyle = RING;
-  uiCtx.lineWidth = k;
+  uiCtx.strokeStyle = accentOf(uiCtx);
+  uiCtx.lineWidth = 1.5 * k;
   uiCtx.stroke();
   uiCtx.restore();
 };
 
-// 6. Rotation knob: a white disc with a dark turning arrow, without a stem, the hit test's gap above
-// the frame's top (`startY`; the callers' own knob position is for the old fixed gap).
-export const drawRotateHandle = (uiCtx, startX, startY, knobX) => {
+// 4. The action pill, floating above the frame whose top is `topY` (centred on `cx`), in the layer's
+// turned frame, so it turns with the layer: a dark pill with Copy, Rotate and a red Delete,
+// hairlines between them. Where each sits and how far its tap reaches is the hit test's
+// (interaction/layerBoxes' pillHandles).
+export const drawActionPill = (uiCtx, cx, topY) => {
   const k = unit(uiCtx);
-  const knobY = startY - rotateKnobGap(k);
-  drawDisc(uiCtx, knobX, knobY, 15 * k, k);
-  drawIcon(uiCtx, ROTATE_ICON, knobX, knobY, 17 * k, INK);
+  const step = PILL_STEP * k;
+  const h = PILL_H * k;
+  const w = PILL_W * k;
+  uiCtx.save();
+  // From here the pill is drawn about its own middle.
+  uiCtx.translate(cx, topY - rotateKnobGap(k));
+  uiCtx.save();
+  uiCtx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+  uiCtx.shadowBlur = 10 * k;
+  uiCtx.shadowOffsetY = 2 * k;
+  uiCtx.beginPath();
+  if (uiCtx.roundRect) uiCtx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+  else uiCtx.rect(-w / 2, -h / 2, w, h);
+  uiCtx.fillStyle = PILL_BG;
+  uiCtx.fill();
+  uiCtx.shadowColor = 'transparent';
+  uiCtx.strokeStyle = PILL_RULE;
+  uiCtx.lineWidth = k;
+  uiCtx.beginPath();
+  for (const dx of [-step / 2, step / 2]) {
+    uiCtx.moveTo(dx, -8 * k);
+    uiCtx.lineTo(dx, 8 * k);
+  }
+  uiCtx.stroke();
+  uiCtx.restore();
+  drawIcon(uiCtx, COPY_ICON, -step, 0, 16 * k, THEME_BADGE_BG);
+  drawIcon(uiCtx, ROTATE_ICON, 0, 0, 17 * k, THEME_BADGE_BG);
+  drawIcon(uiCtx, TRASH_ICON, step, 0, 17 * k, DELETE_RED);
+  uiCtx.restore();
 };
 
 // A round grab point (a shape's end or corner), radius `r` in canvas pixels.

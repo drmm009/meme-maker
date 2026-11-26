@@ -84,7 +84,7 @@ export function hitActiveHandle(scene: HitScene, coords: Point, activeLayerId: s
     const cx = stk.x * canvas.width;
     const cy = scene.getStickerCenterY(stk);
     const p = rotatePoint(coords.x, coords.y, cx, cy, -(stk.rotation || 0));
-    const handle = findHandle(p, getStickerHandles(stk, cx, cy, screenScaleOf(canvas)));
+    const handle = findHandle(p, getStickerHandles(stk, cx, cy, screenScaleOf(canvas)), { closest: true });
     if (handle) {
       return { id: stk.id, type: handle.type, x: stk.x, y: stk.y, scale: stk.scale || 1.0, rotation: stk.rotation || 0 };
     }
@@ -98,8 +98,7 @@ export function hitActiveHandle(scene: HitScene, coords: Point, activeLayerId: s
     const { boxWidth, boxHeight } = getCaptionBox(ctx, cap, canvas.width, { handles: true });
     const screenScale = getScreenScale(canvas);
     const hitRadius = hover ? Math.max(38, Math.round(18 * screenScale)) : Math.max(48, Math.round(22 * screenScale));
-    const deleteRadius = hover ? Math.max(42, Math.round(20 * screenScale)) : Math.max(52, Math.round(24 * screenScale));
-    const handle = findHandle(p, getCaptionHandles(cx, cy, boxWidth, boxHeight, hitRadius, deleteRadius, screenScaleOf(canvas)), { closest: true });
+    const handle = findHandle(p, getCaptionHandles(cx, cy, boxWidth, boxHeight, hitRadius, screenScaleOf(canvas)), { closest: true });
     if (handle) {
       const width = cap.width || (boxWidth / canvas.width);
       return {
