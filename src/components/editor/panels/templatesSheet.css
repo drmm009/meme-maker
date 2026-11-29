@@ -70,9 +70,9 @@
   --sst-green-ink: #ffffff;
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(255, 90, 54, 0.16) 0%, rgba(13, 14, 18, 0) 70%),
-    #111216 !important;
+    #111216;
 }
-.ie-tpl-orange .ie-browse-title-icon { color: #ff5a36 !important; }
+.ie-tpl-orange .ie-browse-title-icon { color: #ff5a36; }
 .ie-tpl-orange .ie-shelf-see-all { color: #ff7a5c; }
 .ie-tpl-orange .ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
 .ie-tpl-orange .ie-browse-thumb.is-loading,

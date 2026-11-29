@@ -6,7 +6,7 @@
    of vibes as emoji tiles; and Generate captions, the wide violet button over a short note. */
 
 /* It covers the editor (the top bar is hidden on it) and keeps clear of the notch. */
-.meme-editor--ai-page .ie-panels.ie-panels--full { inset: 0 !important; }
+.meme-editor--ai-page .ie-panels.ie-panels--full { inset: 0; }
 .meme-editor--ai-page .ie-panels.ie-panels--full:has(> .ui-sheet) {
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -492,9 +492,9 @@
   --ui-accent-text: #c4b5fd;
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(167, 139, 250, 0.18) 0%, rgba(13, 14, 18, 0) 70%),
-    #111216 !important;
+    #111216;
 }
-.aip-templates .ie-browse-title-icon { color: #a78bfa !important; }
+.aip-templates .ie-browse-title-icon { color: #a78bfa; }
 .aip-templates .ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(27, 16, 54, 0.16); }
 .aip-templates .ie-browse-thumb.is-loading,
 .aip-templates .ie-browse-thumb.is-failed {

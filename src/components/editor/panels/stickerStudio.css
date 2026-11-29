@@ -2,23 +2,23 @@
 
 /* The entire sticker creator runs as a single unit without external top bar or bottom panel */
 .meme-editor-container.meme-editor--sticker-page {
-  gap: 0 !important;
+  gap: 0;
 }
 .meme-editor-container.meme-editor--sticker-page .editor-main {
   height: 100% !important;
   max-height: 100% !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  width: 100% !important;
+  padding: 0;
+  margin: 0;
+  width: 100%;
 }
 .meme-editor-container.meme-editor--sticker-page .editor-workspace {
   display: none !important;
 }
 .meme-editor-container.meme-editor--sticker-page .ie-panels.ie-panels--full {
-  inset: 0 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  position: absolute !important;
+  inset: 0;
+  height: 100%;
+  max-height: 100%;
+  position: absolute;
 }
 /* The Gallery (Templates) sheet opens over this page with no top bar above it, so the panel itself
    keeps the sheet's title and close button below the iPhone notch / status bar. */
@@ -37,7 +37,7 @@
   background:
     radial-gradient(ellipse 90% 45% at 50% -8%, rgba(20, 192, 138, 0.22) 0%, rgba(13, 14, 18, 0) 70%),
     radial-gradient(ellipse 60% 30% at 85% 0%, color-mix(in srgb, var(--ui-accent, #ff5a36) 8%, transparent) 0%, transparent 60%),
-    linear-gradient(180deg, #101217 0%, #0b0c10 100%) !important;
+    linear-gradient(180deg, #101217 0%, #0b0c10 100%);
   color: var(--ui-text, #f4f4f6);
   font-family: var(--ui-font, 'Plus Jakarta Sans', sans-serif);
   /* Top inset keeps the header below the iPhone notch / status bar. */
@@ -106,9 +106,9 @@
     radial-gradient(ellipse 90% 45% at 50% -8%, rgba(20, 192, 138, 0.22) 0%, rgba(13, 14, 18, 0) 70%),
     radial-gradient(ellipse 60% 30% at 85% 0%, color-mix(in srgb, var(--ui-accent, #ff5a36) 8%, transparent) 0%, transparent 60%),
     linear-gradient(180deg, #101217 0%, #0b0c10 100%) !important;
-  gap: 0 !important;
-  height: 100% !important;
-  max-height: 100% !important;
+  gap: 0;
+  height: 100%;
+  max-height: 100%;
 }
 
 /* Step 3 Workspace & Board: Matches Step 2 rounded board */
@@ -125,44 +125,44 @@
 
 .meme-editor-container.meme-editor--sticker-mode .canvas-wrapper {
   padding: 0 !important;
-  width: 100% !important;
+  width: 100%;
   height: 100% !important;
-  max-width: 420px !important;
-  max-height: 48vh !important;
+  max-width: 420px;
+  max-height: 48vh;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+  border: none;
+  box-shadow: none;
 }
 
 .meme-editor-container.meme-editor--sticker-mode .canvas-viewport {
-  padding: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
+  padding: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .meme-editor-container.meme-editor--sticker-mode .canvas-interactive-wrapper {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 28px !important;
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
-              0 20px 40px -18px rgba(0, 0, 0, 0.9) !important;
-  background: repeating-conic-gradient(#1c1d22 0% 25%, #131418 0% 50%) 50% 50% / 22px 22px !important;
+              0 20px 40px -18px rgba(0, 0, 0, 0.9);
+  background: repeating-conic-gradient(#1c1d22 0% 25%, #131418 0% 50%) 50% 50% / 22px 22px;
 }
 
 .meme-editor-container.meme-editor--sticker-mode .meme-canvas {
-  border-radius: 28px !important;
-  border: none !important;
+  border-radius: 28px;
+  border: none;
   /* The board behind it is the one frame: no second checkerboard or ring on the canvas itself. */
-  background: transparent !important;
+  background: transparent;
   box-shadow: none !important;
 }
 
@@ -197,11 +197,11 @@
    Gallery), and Export the one wide button at the bottom (as Generate). */
 .meme-editor-container.meme-editor--sticker-mode .editor-workspace {
   position: relative;
-  padding: 4px 14px 8px !important;
+  padding: 4px 14px 8px;
 }
 .meme-editor-container.meme-editor--sticker-mode .canvas-wrapper {
-  max-width: 480px !important;
-  max-height: none !important;
+  max-width: 480px;
+  max-height: none;
   aspect-ratio: auto;
 }
 
@@ -264,7 +264,7 @@
    checkerboard, corners and edges), the four tools as raised grey tiles with a soft white icon over
    the word (as Upload / Camera / Templates), the Style card, and Export the wide orange button. */
 .meme-editor-container.meme-editor--sticker-mode .editor-workspace {
-  padding: 4px 16px 10px !important;
+  padding: 4px 16px 10px;
 }
 .meme-editor-container.meme-editor--sticker-mode .ie-panels:not(.ie-panels--full):not(.ie-panels--over):not(.ie-panels--sheet) {
   padding: 0 16px calc(12px + env(safe-area-inset-bottom, 0px));
@@ -273,13 +273,13 @@
 
 /* The board: the photo card's look. */
 .meme-editor-container.meme-editor--sticker-mode .canvas-interactive-wrapper {
-  border: none !important;
-  border-radius: var(--ui-radius-lg, 20px) !important;
-  box-shadow: none !important;
-  background: repeating-conic-gradient(#1f2025 0% 25%, #15161a 0% 50%) 50% 50% / 20px 20px !important;
+  border: none;
+  border-radius: var(--ui-radius-lg, 20px);
+  box-shadow: none;
+  background: repeating-conic-gradient(#1f2025 0% 25%, #15161a 0% 50%) 50% 50% / 20px 20px;
 }
 .meme-editor-container.meme-editor--sticker-mode .meme-canvas {
-  border-radius: var(--ui-radius-lg, 20px) !important;
+  border-radius: var(--ui-radius-lg, 20px);
 }
 /* The tools: raised grey tiles, icon over word. */
 .meme-editor-container.meme-editor--sticker-mode .ie-panels > .ui-strip { gap: 8px; }

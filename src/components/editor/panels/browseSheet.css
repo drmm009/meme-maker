@@ -16,8 +16,8 @@
    dimmed to dampen bright canvas colors behind so the sheet stays comfortably dark. */
 .meme-editor-container .ui-sheet.ie-browse-sheet,
 .ie-panels--full .ui-sheet {
-  background: rgba(20, 21, 25, 0.92) !important;
-  -webkit-backdrop-filter: blur(12px) brightness(0.65) saturate(1.1) !important;
+  background: rgba(20, 21, 25, 0.92);
+  -webkit-backdrop-filter: blur(12px) brightness(0.65) saturate(1.1);
   backdrop-filter: blur(12px) brightness(0.65) saturate(1.1) !important;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: 0 -16px 36px -16px rgba(0, 0, 0, 0.75);
@@ -51,7 +51,7 @@
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-card-media {
-  background-color: rgba(0, 0, 0, 0.18) !important;
+  background-color: rgba(0, 0, 0, 0.18);
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-card-media--paper {
@@ -685,7 +685,7 @@
   max-height: 88%;
 }
 .ie-panels.ie-panels--over > .ui-sheet {
-  background: rgba(28, 28, 30, 0.8) !important;
+  background: rgba(28, 28, 30, 0.8);
   -webkit-backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
   backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
 }
