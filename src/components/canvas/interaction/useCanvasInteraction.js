@@ -4,7 +4,7 @@ import { isOverlayControl, usePointerListeners } from './usePointerListeners';
 import { findSlotAt } from './layerBoxes';
 import { hitActiveHandle, hitBandCaption, hitLayerAt } from './hitTest';
 import { getHoverCursor } from './hoverCursor';
-import { getDragCenter, getDragStart, getRotation, moveLayer, resizeCaption, resizeImageLayer, resizeSticker } from './dragMath';
+import { getDragCenter, getDragStart, getRotation, leaveBandPatch, moveLayer, resizeCaption, resizeImageLayer, resizeSticker } from './dragMath';
 import { paintStrokeDot, paintStrokeSegment, startStroke } from './freehand';
 import { isTooSmall, paintDragDrawing, paintDragGuide, startDragDrawing } from '../draw/shapes';
 import { dragDrawingHandle, hitDrawingAt, hitDrawingHandle, isDragDrawing, moveDrawingPoints } from './drawingHits';
@@ -523,15 +523,12 @@ export function useCanvasInteraction({
       const current = dragTarget.current;
       if (!current) return;
       if (current.type === 'caption' && onUpdateCaptionBounds) {
-        // A header/footer caption dragged out of its band keeps its own position from now on. One
-        // with no outline (made for its bar) gets a black one as it leaves, so it stays readable
-        // on the picture.
-        const fromBand = current.isHeaderCaption || current.isFooterCaption;
-        const leaving = fromBand && !current.hasCustomPos;
-        if (fromBand) current.hasCustomPos = true;
-        const stroke = (captions || []).find((c) => c.id === current.id)?.stroke;
-        const outline = leaving && (!stroke || stroke === 'transparent' || stroke === 'none') ? { stroke: '#000000' } : {};
-        onUpdateCaptionBounds(current.id, { x, y, ...(fromBand ? { hasCustomPos: true } : {}), ...outline });
+        // Out of its band as it moves (leaveBandPatch: a band caption's outline as it leaves, a meme
+        // style's caption keeping its look).
+        const cap = (captions || []).find((c) => c.id === current.id);
+        const patch = leaveBandPatch(cap && { ...cap, hasCustomPos: cap.hasCustomPos || current.hasCustomPos });
+        if (current.isHeaderCaption || current.isFooterCaption) current.hasCustomPos = true;
+        onUpdateCaptionBounds(current.id, { x, y, ...patch });
       } else if (current.type === 'sticker' && onUpdateStickerBounds) {
         onUpdateStickerBounds(current.id, { x, y });
       } else if (current.type === 'imageLayer' && onUpdateImageLayerBounds) {

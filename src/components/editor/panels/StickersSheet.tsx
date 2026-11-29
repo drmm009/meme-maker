@@ -91,7 +91,8 @@ function StickerCard({ sticker, onPick }: { sticker: GraphicSticker; onPick: (s:
 // with mood chips (Trending, Reactions, LOL…) to browse by.
 // `only` narrows it to one job (the video editor's separate Stickers and GIFs sheets): 'stickers'
 // keeps Stickers / Animated without GIFs, 'gifs' is a GIFs sheet with no track.
-export default function StickersSheet({ actions, onClose, only }: { actions: EditorActions; onClose: () => void; only?: 'stickers' | 'gifs' }) {
+// `look`: the image editor's own look for the sheet (the Templates sheet's, EditorPanels).
+export default function StickersSheet({ actions, onClose, only, look }: { actions: EditorActions; onClose: () => void; only?: 'stickers' | 'gifs'; look?: string }) {
   const [kind, setKind] = useState<Kind>(only === 'gifs' ? 'gifs' : 'stickers');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -121,7 +122,7 @@ export default function StickersSheet({ actions, onClose, only }: { actions: Edi
 
   return (
     <BrowseSheet
-      className="ie-stickers-sheet"
+      className={`ie-stickers-sheet${look ? ` ${look}` : ''}`}
       title={only === 'gifs' ? 'GIFs' : 'Stickers'}
       Icon={only === 'gifs' ? ImagePlay : Sticker}
       total={local ? MEME_TOTAL + pack.length : undefined}

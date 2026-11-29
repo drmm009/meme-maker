@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getDragStart, getRotation, moveLayer, resizeCaption, resizeImageLayer, resizeSticker } from './dragMath';
+import { getDragStart, getRotation, leaveBandPatch, moveLayer, resizeCaption, resizeImageLayer, resizeSticker } from './dragMath';
 import { startStroke } from './freehand';
 
 const canvas = { width: 800, height: 600 };
@@ -116,5 +116,20 @@ describe('startStroke', () => {
     expect(startStroke({ drawTool: 'highlighter', brushColor: '#f00', point: { x: 0, y: 0 } }).mode).toBe('highlighter');
     expect(startStroke({ drawTool: 'glow', brushColor: '#f00', point: { x: 0, y: 0 } }).mode).toBe('glow');
     expect(startStroke({ drawTool: null, brushColor: '#f00', point: { x: 0, y: 0 } })).toMatchObject({ type: 'brush', mode: 'pen' });
+  });
+});
+
+describe('leaveBandPatch', () => {
+  it('gives a bar caption without an outline a black one as it leaves its band', () => {
+    expect(leaveBandPatch({ isHeaderCaption: true, stroke: 'transparent' })).toEqual({ hasCustomPos: true, stroke: '#000000' });
+    expect(leaveBandPatch({ isFooterCaption: true, stroke: '#ff0000' })).toEqual({ hasCustomPos: true });
+    // Already out: no new outline.
+    expect(leaveBandPatch({ isHeaderCaption: true, hasCustomPos: true, stroke: 'transparent' })).toEqual({ hasCustomPos: true });
+    expect(leaveBandPatch({ stroke: 'transparent' })).toEqual({});
+  });
+
+  it('keeps a meme style caption’s look, at the size its band fitted it to', () => {
+    expect(leaveBandPatch({ isHeaderCaption: true, styleCaption: true, stroke: 'transparent', autoFit: true, maxLines: 2 }))
+      .toEqual({ hasCustomPos: true, autoFit: true, maxLines: 2 });
   });
 });

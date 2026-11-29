@@ -90,10 +90,12 @@ function GridCard({ template, ...rest }: CardProps) {
 // Media > Templates, laid out like the Explore page: shelves by category, trending first, each with
 // See all; a category or a search shows a grid. A pick adds the template's picture as a photo layer;
 // the star is shared with the home screen and Explore. `onPick` and `title` reuse it for another
-// job (the Face Swap maker's meme picker).
-export default function TemplatesSheet(props: Omit<TemplatesBrowserProps, 'templates'>) {
+// job (the Face Swap maker's meme picker). In the image editor it wears Sticker Studio's Templates
+// look (`sst-templates`, stickerStudioPage.css) in the editor's orange (`ie-tpl-orange`,
+// templatesSheet.css); a maker gives its own (Sticker Studio's green, the AI maker's violet).
+export default function TemplatesSheet({ className = 'sst-templates ie-tpl-orange', ...props }: Omit<TemplatesBrowserProps, 'templates'>) {
   const templates: SizedTemplate[] = useEditorUiStore((s: { openSourceTemplates: SizedTemplate[] }) => s.openSourceTemplates);
-  return <TemplatesBrowser {...props} templates={templates} />;
+  return <TemplatesBrowser {...props} className={className} templates={templates} />;
 }
 
 interface TemplatesBrowserProps {
