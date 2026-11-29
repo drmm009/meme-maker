@@ -9,6 +9,8 @@ import SoundsSheet from './SoundsSheet';
 import { addMediaFile } from './mediaFile';
 import { canvasIsEmpty, fitCanvasToVideo } from './videoCanvas';
 import { openVideoWriter } from './videoWriter';
+// The libraries' look: Sticker Studio's Templates sheet (its `sst-templates` rules) in the editors' orange.
+import '../editor/panels/stickerStudioPage.css';
 
 const addItem = (item) => useEditorStore.getState().addItem(item);
 
@@ -30,14 +32,18 @@ const LIBRARY_ACTIONS = {
   handleAddGraphicSticker: (s) => addItem({ type: 'sticker', url: s.url, name: s.name || 'Sticker', isGif: s.isGif || undefined }),
 };
 
-// Every library, as the image editor's full-height browse sheets over the editor.
+// Every library, as the image editor's: full height over the whole editor, top bar included, in
+// Sticker Studio's Templates look in the editors' orange (LOOK, as the image editor's
+// EDITOR_LIBRARY_LOOK).
+const LOOK = 'sst-templates ie-tpl-orange';
 const LIBRARIES = {
-  stickers: (close) => <StickersSheet actions={LIBRARY_ACTIONS} onClose={close} only="stickers" />,
-  gifs: (close) => <StickersSheet actions={LIBRARY_ACTIONS} onClose={close} only="gifs" />,
-  emoji: (close) => <EmojiSheet actions={LIBRARY_ACTIONS} onClose={close} />,
-  templates: (close) => <TemplatesBrowser templates={MEME_TEMPLATES} actions={LIBRARY_ACTIONS} onClose={close} onPick={(t) => addItem({ type: 'image', url: t.imageUrl, name: t.name })} />,
+  stickers: (close) => <StickersSheet actions={LIBRARY_ACTIONS} onClose={close} only="stickers" look={LOOK} />,
+  gifs: (close) => <StickersSheet actions={LIBRARY_ACTIONS} onClose={close} only="gifs" look={LOOK} />,
+  emoji: (close) => <EmojiSheet actions={LIBRARY_ACTIONS} onClose={close} look={LOOK} />,
+  templates: (close) => <TemplatesBrowser templates={MEME_TEMPLATES} actions={LIBRARY_ACTIONS} onClose={close} className={LOOK} onPick={(t) => addItem({ type: 'image', url: t.imageUrl, name: t.name })} />,
   clips: (close) => (
     <ClipsSheet
+      className={LOOK}
       onClose={close}
       onPick={(t) => {
         // A meme clip on an empty canvas: the canvas takes its shape.
@@ -47,7 +53,7 @@ const LIBRARIES = {
     />
   ),
   sounds: (close) => (
-    <SoundsSheet onClose={close} onPick={(s) => addItem({ type: 'audio', url: s.url, name: s.name, durationMs: s.durationMs || 3000, icon: s.icon })} />
+    <SoundsSheet className={LOOK} onClose={close} onPick={(s) => addItem({ type: 'audio', url: s.url, name: s.name, durationMs: s.durationMs || 3000, icon: s.icon })} />
   ),
 };
 

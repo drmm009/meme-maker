@@ -592,7 +592,7 @@ describe('VideoEditor', () => {
       expect(store().items.find((i) => i.endCard)).toMatchObject({ startMs: 6000, endMs: 8500 });
 
       fireEvent.click(screen.getByLabelText('Export'));
-      await act(async () => { fireEvent.click(screen.getByText('720p · faster')); });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export video' })); });
       const [items, endMs] = exportVideoFFmpeg.mock.calls.at(-1);
       expect(endMs).toBe(8500);
       expect(items.at(-1)).toMatchObject({ type: 'text', text: '@memer', startMs: 0, endMs: 8500, align: 'left' });
@@ -610,7 +610,7 @@ describe('VideoEditor', () => {
     act(() => store().addItem({ type: 'video', url: 'a.mp4', durationMs: 2000 }));
     render(<VideoEditor onBack={() => {}} />);
     fireEvent.click(screen.getByLabelText('Export'));
-    await act(async () => { fireEvent.click(screen.getByText('720p · faster')); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export video' })); });
     expect(exportVideoFFmpeg.mock.calls.at(-1)[6]).toMatchObject({ format: 'mp4', resolution: 720, download: false, backgroundColor: '#ffffff' });
     // Generous wait: under a parallel build the ready card can take over a second to show.
     expect(await screen.findByText('Your video is ready', {}, { timeout: 5000 })).toBeTruthy();
@@ -618,6 +618,48 @@ describe('VideoEditor', () => {
     expect(screen.getByText('Save to My Studio')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Close'));
     expect(screen.queryByText('Your video is ready')).toBeNull();
+  });
+
+  it('opens Export as a sheet: Video or GIF, 720p or 1080p HD, with Save and Copy frame beside Export', async () => {
+    act(() => store().addItem({ type: 'video', url: 'a.mp4', durationMs: 2000 }));
+    const { container } = render(<VideoEditor onBack={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Export'));
+    const panel = screen.getByRole('dialog', { name: 'Export' });
+    expect(within(panel).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Video', 'GIF', '720p', '1080p HD']);
+    for (const name of ['Export video', 'Save to My Studio', 'Copy this frame']) expect(within(panel).getByRole('button', { name })).toBeTruthy();
+    // GIF has no quality to pick.
+    fireEvent.click(within(panel).getByRole('radio', { name: 'GIF' }));
+    expect(within(panel).queryByRole('radio', { name: '720p' })).toBeNull();
+    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Export GIF' })); });
+    expect(exportVideoFFmpeg.mock.calls.at(-1)[6]).toMatchObject({ format: 'gif' });
+    expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull();
+    // The dim closes it.
+    fireEvent.click(screen.getByLabelText('Export'));
+    expect(screen.getByRole('dialog', { name: 'Export' })).toBeTruthy();
+    fireEvent.click(container.querySelector('.vt-export-dim'));
+    expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull();
+  });
+
+  it('Canvas > Meme style lays the video out: Caption puts its text in a white header bar, the bar colour recolours it', () => {
+    act(() => store().addItem({ type: 'video', url: 'a.mp4', durationMs: 2000 }));
+    act(() => store().addItem({ type: 'text', text: 'WHEN IT WORKS', durationMs: 2000, x: 100, y: 30 }));
+    render(<VideoEditor onBack={() => {}} />);
+    addFrom('Canvas', 'Meme style');
+    const styles = () => screen.getByRole('radiogroup', { name: 'Meme styles' });
+    expect(within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name').textContent)).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Subtitle']);
+    fireEvent.click(within(styles()).getByRole('radio', { name: /^Caption/ }));
+    const text = () => store().items.find((i) => i.type === 'text');
+    expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'caption', align: 'left', color: '#111111' });
+    expect(store().videoHeader).toMatchObject({ enabled: true, bgColor: '#ffffff' });
+    expect(within(styles()).getByRole('radio', { name: /^Caption/ }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Frame colour' })).getByRole('radio', { name: '#8b5cf6' }));
+    expect(store().videoHeader.bgColor).toBe('#8b5cf6');
+    expect(text().color).toBe('#ffffff');
+    // Classic: no bars, the same text over the picture.
+    fireEvent.click(within(styles()).getByRole('radio', { name: /^Classic/ }));
+    expect(store().videoHeader.enabled).toBe(false);
+    expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'classic', fontFamily: 'Impact, sans-serif' });
+    expect(store().items.filter((i) => i.type === 'text')).toHaveLength(1);
   });
 
   it('drops a sound effect at the playhead with one tap', () => {

@@ -18,7 +18,7 @@ interface StyleStore {
 }
 
 // A style's card: the meme drawn small in that style, with the picture and the caption it has now.
-function StylePreview({ def, picture, words, color }: { def: MemeStyleDef; picture: string | null; words: string; color: string }) {
+export function StylePreview({ def, picture, words, color }: { def: MemeStyleDef; picture: string | null; words: string; color: string }) {
   const tint = def.framed ? color : def.color;
   const ink = isColorDark(tint) ? '#ffffff' : '#111111';
   const photo = <span className="ms-photo" style={picture ? { backgroundImage: `url("${picture}")` } : undefined} />;
