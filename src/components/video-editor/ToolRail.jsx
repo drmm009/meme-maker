@@ -2,7 +2,7 @@ import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useStat
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
   Gauge, Volume1, Volume2, VolumeX, Palette, RotateCw, Crop, Copy, Trash2,
-  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Laugh, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate
+  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate
 } from 'lucide-react';
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
@@ -60,7 +60,7 @@ const DOCK = [
   ] },
   { kind: 'text', label: 'Text', Icon: Type, title: 'Add text' },
   { kind: 'addsticker', label: 'Stickers', Icon: Sticker, title: 'Add sticker', sources: [
-    { kind: 'stickers', label: 'Meme', sub: 'Stickers', Icon: Laugh },
+    { kind: 'stickers', label: 'Meme', sub: 'Stickers', Icon: Sticker },
     { kind: 'emoji', label: 'Emoji', sub: 'Every emoji', Icon: Smile },
     { kind: 'gifs', label: 'GIFs', sub: 'Animated', Icon: ImagePlay },
   ] },
