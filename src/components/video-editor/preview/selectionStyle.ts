@@ -271,9 +271,18 @@ export function decorateSelection(tr: Konva.Transformer | null, actions: Selecti
   };
   tr.on('transform.vtangle', showAngle);
   tr.on('transformend.vtangle', () => { angle.visible(false); tr.getLayer()?.batchDraw(); });
+  // The pill above the box, or, with no room for it above on the stage (a clip filling the canvas,
+  // a text at its very top), just inside the box's top edge, so Copy, Rotate and Delete stay in view.
+  const roomAbove = () => {
+    const node = tr.nodes()[0];
+    if (!node) return true;
+    return node.getClientRect().y - SELECTION_PROPS.padding >= SELECTION_PROPS.rotateAnchorOffset + PILL_H / 2;
+  };
   const update = tr.update.bind(tr);
   tr.update = () => {
     if (held.has(tr)) return;
+    const offset = roomAbove() ? SELECTION_PROPS.rotateAnchorOffset : -(PILL_H / 2 + 12);
+    if (tr.rotateAnchorOffset() !== offset) tr.rotateAnchorOffset(offset);
     update();
     place();
   };

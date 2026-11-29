@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
-import { X, Share, Play, Pause, SkipBack, Undo2, Redo2, ChevronLeft, ChevronUp, ChevronDown, Copy, Check, History, ImagePlay, LoaderCircle, FolderHeart, SquarePlay } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { X, Share, Play, Pause, SkipBack, Undo2, Redo2, ChevronLeft, ChevronUp, ChevronDown, Check, History, LoaderCircle } from 'lucide-react';
 import CanvasPreview from './CanvasPreview';
 import TimelinePanel from './timeline/TimelinePanel';
 import ToolRail from './ToolRail';
@@ -9,6 +8,7 @@ import AddMedia from './AddMedia';
 import VideoTextWriter from './VideoTextWriter';
 import { useVideoWriter } from './videoWriter';
 import ExportReadyCard from './ExportReadyCard';
+import VideoExportSheet from './VideoExportSheet';
 import VideoStartArea from './VideoStartArea';
 import { reflowPanels } from './preview/previewMath';
 import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
@@ -167,7 +167,6 @@ export default function VideoEditor({ template, onBack, onSaved }) {
   const [exported, setExported] = useState(null); // { blob, fileName } of the last finished export
   const addRef = useRef(null);
   const railRef = useRef(null);
-  const menuRef = useRef(null);
   // The My Studio video this editor saves over (opened from My Studio, or saved once already).
   const savedIdRef = useRef(null);
 
@@ -246,12 +245,6 @@ export default function VideoEditor({ template, onBack, onSaved }) {
 
   const draft = useVideoDraft();
 
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onDown = (e) => { if (!menuRef.current?.contains(e.target)) setMenuOpen(false); };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  }, [menuOpen]);
 
   // Space plays/pauses, Delete removes the selected clip (not while typing, nor in the writer).
   useEffect(() => {
@@ -372,7 +365,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
               <SizeMenu sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => changeAspectRatio(sizes.find((s) => s.value === v).ratio)} />
             </div>
           )}
-          <div className="vt-export" ref={menuRef}>
+          <div className="vt-export">
             <button
               type="button"
               className="ui-btn-accent vt-export-btn"
@@ -384,34 +377,6 @@ export default function VideoEditor({ template, onBack, onSaved }) {
               {exportDone ? <Check size={17} strokeWidth={2.5} aria-hidden="true" /> : <Share size={16} strokeWidth={2.4} aria-hidden="true" />}
               Export
             </button>
-            <AnimatePresence>
-              {menuOpen && (
-                <motion.div
-                  className="vt-menu"
-                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  {/* What to export as, then keeping the project and grabbing a still. */}
-                  <p className="vt-menu-head">Export as</p>
-                  <button type="button" className="vt-menu-item" onClick={() => handleExport('mp4', 720)}>
-                    <SquarePlay size={17} /> <span className="vt-menu-label">Video<small>720p · faster</small></span>
-                  </button>
-                  <button type="button" className="vt-menu-item" onClick={() => handleExport('mp4', 1080)}>
-                    <SquarePlay size={17} /> <span className="vt-menu-label">Video HD<small>1080p · sharper, slower</small></span>
-                  </button>
-                  <button type="button" className="vt-menu-item" onClick={() => handleExport('gif')}>
-                    <ImagePlay size={17} /> <span className="vt-menu-label">GIF<small>Loops, no sound</small></span>
-                  </button>
-                  <div className="vt-menu-divider" role="separator" />
-                  <button type="button" className="vt-menu-item" onClick={() => saveToStudio()}>
-                    <FolderHeart size={17} /> <span className="vt-menu-label">Save to My Studio<small>Keep editing later</small></span>
-                  </button>
-                  <button type="button" className="vt-menu-item" onClick={() => { setMenuOpen(false); copyFrame(); }}><Copy size={17} /> Copy this frame</button>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </div>
 
@@ -434,6 +399,16 @@ export default function VideoEditor({ template, onBack, onSaved }) {
           </div>
         )}
 
+        {/* Export: a sheet from the bottom over the whole editor (VideoExportSheet). */}
+        {menuOpen && (
+          <VideoExportSheet
+            durationMs={getContentEnd(useEditorStore.getState().items, 0)}
+            onExport={(format, resolution) => handleExport(format, resolution)}
+            onSave={() => saveToStudio()}
+            onCopyFrame={copyFrame}
+            onClose={() => setMenuOpen(false)}
+          />
+        )}
         {exported && !isExporting && <ExportReadyCard result={exported} onClose={() => setExported(null)} onSaveToStudio={() => saveToStudio(exported.blob)} />}
 
         {isExporting && (

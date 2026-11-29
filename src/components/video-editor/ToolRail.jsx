@@ -2,7 +2,7 @@ import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useStat
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
   Gauge, Volume1, Volume2, VolumeX, Palette, RotateCw, Crop, Copy, Trash2,
-  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Laugh, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine
+  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Laugh, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate
 } from 'lucide-react';
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
@@ -31,6 +31,7 @@ import { runJob } from './clipJobs';
 import { flashCanvas } from './preview/flashBus';
 import { VideoBackgroundAside, VideoBackgroundPanel } from './VideoBackgroundPanel';
 import VideoBandsPanel from './VideoBandsPanel';
+import VideoMemeStylePanel from './VideoMemeStylePanel';
 import { PHOTO_MOTIONS } from '../../utils/photoMotion';
 import { DEFAULT_END_CARD, endCardClip, isEndCard, renderEndCard } from '../../utils/brandCard';
 import { captureFrame, renderClipEffect } from '../../utils/clipEffects';
@@ -71,6 +72,7 @@ const DOCK = [
   { kind: 'voice', label: 'Voice', Icon: Mic, title: 'Record a voiceover', panel: true },
   { kind: 'captions', label: 'Subtitles', Icon: Captions, title: 'Auto captions', panel: true },
   { kind: 'canvas', label: 'Canvas', Icon: Frame, title: 'Canvas', sources: [
+    { kind: 'memestyle', label: 'Meme style', sub: 'Caption layouts', Icon: LayoutTemplate },
     { kind: 'background', label: 'Background', sub: 'Colour', Icon: PaintBucket },
     { kind: 'bands', label: 'Header & footer', sub: 'Caption bars', Icon: HeaderFooterIcon },
     { kind: 'watermark', label: 'Watermark', sub: 'Your name', Icon: AtSign },
@@ -307,6 +309,8 @@ const SHEETS = {
   transition: { title: 'Transition', Icon: ArrowRightLeft, Panel: TransitionPanel },
   background: { title: 'Background', Icon: PaintBucket, Panel: BackgroundPanel },
   bands: { title: 'Header & footer', Icon: HeaderFooterIcon, Panel: VideoBandsPanel },
+  // The image editor's Meme style for video: the bars and a styled text together.
+  memestyle: { title: 'Meme style', Icon: LayoutTemplate, Panel: VideoMemeStylePanel },
   // Not a clip's: its `Aside` (the on/off switch) shows with nothing selected (`global`).
   watermark: { title: 'Watermark', Icon: AtSign, Panel: WatermarkPanel, Aside: WatermarkAside, global: true },
   endcard: { title: 'End card', Icon: Flag, Panel: EndCardPanel },

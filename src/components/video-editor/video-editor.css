@@ -27,7 +27,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--vt-bg);
+  /* The image editor's backdrop: the app's orange glow at the top over near-black (panels.css). */
+  background-color: #090a0f;
+  background-image: var(--bg-gradient-dark);
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--vt-text);
   user-select: none;
   -webkit-user-select: none;
@@ -158,42 +162,57 @@
 .vt-ratio { animation: vt-fade-in 0.2s ease-out; }
 @keyframes vt-fade-in { from { opacity: 0; transform: scale(0.94); } }
 
-.vt-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  min-width: 200px;
-  padding: 6px;
-  background: var(--vt-surface-2);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-}
-.vt-menu-item {
+/* ---- Export (VideoExportSheet): a sheet from the bottom on a dim over the whole editor, the top
+   bar too, as the image editor's Export (panels.css's .ie-export-* rules, quieted here as there:
+   soft grey tracks with the pick a light grey, no glow, the file line muted with no box). ---- */
+/* Fixed to the screen: it sits inside the stage area, but covers the top bar, the play row and the
+   dock too. */
+.vt-export-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 11px 12px;
-  border: none;
-  border-radius: 11px;
-  background: none;
-  color: var(--vt-text);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
+  flex-direction: column;
+  justify-content: flex-end;
 }
-.vt-menu-item:hover { background: var(--vt-fill); }
-.vt-menu-head {
+.vt-export-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: vt-dim-in 0.3s ease-out;
+}
+@keyframes vt-dim-in { from { opacity: 0; } }
+.vt-editor .vt-export-layer > .ui-sheet {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: var(--vt-surface) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.vt-editor .vt-export-sheet .ui-seg--fill {
+  border: 0;
+  background: rgba(255, 255, 255, 0.07);
+}
+.vt-editor .vt-export-sheet .ui-seg-btn { color: rgba(235, 235, 245, 0.62); }
+.vt-editor .vt-export-sheet .ui-seg-btn.is-on {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  box-shadow: none;
+}
+.vt-editor .vt-export-sheet .ie-export-info {
   margin: 0;
-  padding: 8px 12px 4px;
-  color: var(--vt-muted);
-  font-size: var(--ui-fs-caption, 11px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(235, 235, 245, 0.5);
+  font-size: var(--fs-sm);
 }
-.vt-menu-divider { height: 1px; margin: 6px 10px; background: var(--ui-line-strong, rgba(255, 255, 255, 0.14)); }
+@media (prefers-reduced-motion: reduce) {
+  .vt-export-dim { animation: none; }
+}
 
 .vt-export-overlay {
   position: absolute;
@@ -855,18 +874,51 @@
 }
 
 /* ── Library sheets (Clips, Templates, Stickers, Emoji, GIFs, Sounds) ──
-   The image editor's full-height browse sheets (browseSheet.css, its glass via .ie-panels--full),
-   over everything under the top bar. */
+   The image editor's full-height browse sheets (browseSheet.css) in Sticker Studio's Templates look
+   (AddMedia's LOOK), over the whole editor, top bar included, kept clear of the notch. */
 .vt-library {
   position: absolute;
-  inset: calc(56px + var(--vt-safe-top)) 0 0;
-  z-index: 80;
+  inset: 0;
+  z-index: 120;
+  box-sizing: border-box;
+  padding-top: var(--vt-safe-top);
   display: flex;
   flex-direction: column;
 }
 .vt-library > .ui-sheet:not(.ui-sheet-ghost) { flex: 1; min-height: 0; }
 
 .vt-clip-card { flex-basis: 168px; width: 168px; }
+/* Clips in the libraries' look, as the GIF maker's Pick a clip (gifMaker.css .gm-clips) in orange:
+   wider 4:3 cards, the play mark an orange disc at the top left and the length a frosted pill at
+   the top right, clear of the name over the fade at the bottom. */
+.vt-library .sst-templates .vt-clip-card { flex-basis: 196px; width: 196px; }
+.vt-library .sst-templates .vt-clip-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+.vt-library .sst-templates .vt-clip-media { aspect-ratio: 4 / 3; }
+.vt-library .sst-templates .vt-clip-play {
+  inset: 10px auto auto 10px;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  background: var(--ui-accent, #ff5a36);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.vt-library .sst-templates .vt-clip-dur {
+  top: 10px;
+  right: 10px;
+  bottom: auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(16, 17, 20, 0.62);
+  font-size: 11.5px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+/* All sounds in the libraries' look: each row and its play button a soft grey, as its cards are. */
+.vt-editor .ui-sheet.sst-templates .vt-sound-play:not(.is-on),
+.vt-editor .ui-sheet.sst-templates .vt-sound-add { background: rgba(255, 255, 255, 0.07); }
+.vt-editor .ui-sheet.sst-templates .vt-sound-add:active { background: rgba(255, 255, 255, 0.14); }
+.vt-editor .ui-sheet.sst-templates .vt-sound-list { padding-left: 14px; padding-right: 14px; }
 .vt-clip-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .vt-clip-thumb { position: relative; display: block; }
 .vt-clip-media { aspect-ratio: 16 / 10; }
@@ -1180,8 +1232,6 @@
 }
 .vt-panel-hint { margin: 0; color: var(--vt-muted); font-size: 12px; }
 .vt-chip:disabled { opacity: 0.45; cursor: default; }
-.vt-menu-label { display: flex; flex-direction: column; line-height: 1.2; }
-.vt-menu-label small { color: var(--vt-muted); font-size: 11px; font-weight: 600; }
 
 /* ── Voiceover panel ────────────────────────────────────────── */
 .vt-voice { display: flex; align-items: center; gap: 14px; }

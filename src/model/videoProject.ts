@@ -225,6 +225,8 @@ export interface TextClip extends ClipBase, Placed {
   animation?: TextAnimation | null;
   // Made by auto captions (they share one timeline row and export as one track).
   autoCaption?: boolean;
+  // The meme style that laid it out (utils/videoMemeStyles); optional, so no migration.
+  memeStyle?: string;
 }
 
 export interface AudioClip extends ClipBase, Media {

@@ -22,7 +22,8 @@ const matches = (s: Sound, q: string) => s.name.toLowerCase().includes(q) || Boo
 
 // Audio > Sounds: meme sounds by category, each with a preview button; tapping a row adds the sound
 // at the playhead.
-export default function SoundsSheet({ onPick, onClose }: { onPick: (s: Sound) => void; onClose: () => void }) {
+// `className`: the sheet's look (the video editor's libraries: the Templates sheet's, AddMedia).
+export default function SoundsSheet({ onPick, onClose, className }: { onPick: (s: Sound) => void; onClose: () => void; className?: string }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [playing, setPlaying] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export default function SoundsSheet({ onPick, onClose }: { onPick: (s: Sound) =>
 
   return (
     <BrowseSheet
+      className={className}
       title="All sounds"
       total={SOUNDS.length}
       onClose={() => { stop(); onClose(); }}
