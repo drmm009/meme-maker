@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Captions, ChevronLeft, ChevronRight, Palette, Plus, Sparkles, Type } from 'lucide-react';
-import { BubbleIcon, HeaderFooterIcon } from './editorIcons';
+import { Captions, ChevronLeft, ChevronRight, LayoutTemplate, Palette, Plus, Sparkles, Type } from 'lucide-react';
+import { BubbleIcon } from './editorIcons';
 import { Sheet, ToolDock, ToolStrip } from '../../ui';
 import type { DockItem, StripItem } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
@@ -30,7 +30,8 @@ const TEXT_TOOLS: StripItem[] = [
 // The AI Meme maker's tools on its editing page, once its meme is made (before that its page,
 // AiMemeStudio, shows), as Sticker Studio's (StickerStrip): the image editor's floating dock
 // (ToolDock) with Text (a row of Add Text and Bubble floating above the dock, as Sticker Studio's;
-// open when the page comes up), Style (a sheet of looks for the AI caption), Header (the bands' sheet, as on the Canvas strip), Effects (the photo filters) and
+// open when the page comes up), Style (a sheet of looks for the AI caption), Meme Style (the image editor's
+// Meme style sheet, MemeStyleSheet: the caption laid out with the picture), Effects (the photo filters) and
 // Caption: a sheet with the caption card, which of the AI captions is on the meme with the caption
 // itself, and arrows to step back and on through them (on past the last asks for four more). The
 // sheet is drawn here, not by EditorPanels, so the captions written stay when it closes. With the
@@ -43,8 +44,6 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
   const template: Template | null = useMemeEditorStore((s: CaptionStore) => s.activeTemplate);
   const captions: Caption[] = useMemeEditorStore((s: CaptionStore) => s.captions);
   const store = useMemeEditorStoreApi() as unknown as { getState(): CaptionStore };
-  const headerOn = useMemeEditorStore((s: { canvasHeader: { enabled: boolean } }) => Boolean(s.canvasHeader?.enabled));
-  const footerOn = useMemeEditorStore((s: { canvasFooter: { enabled: boolean } }) => Boolean(s.canvasFooter?.enabled));
   const [ideas, setIdeas] = useState<string[]>(() => template?.aiIdeas ?? []);
   const [busy, setBusy] = useState(false);
   const [shuffling, setShuffling] = useState(false);
@@ -116,12 +115,12 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
     { id: 'captions', label: 'Caption', title: 'Step through the AI captions', Icon: Captions },
     { id: 'style', label: 'Style', title: 'How the caption looks', Icon: Palette },
     { id: 'text', label: 'Text', title: 'Add text or a speech bubble', Icon: Type },
-    { id: 'bands', label: 'Header', title: 'Header & footer: bands above and below the meme', Icon: HeaderFooterIcon },
+    { id: 'memeStyle', label: 'Meme Style', title: 'Caption, Polaroid, Classic, bars and more', Icon: LayoutTemplate },
     { id: 'effects', label: 'Effects', title: 'Photo effects and filters', Icon: Sparkles },
   ];
 
   // The sheet each button opens; tapping it again closes it.
-  const SHEET: Record<string, string> = { style: 'aiCaptionStyle', effects: 'filters', bands: 'bands', captions: 'aiCaptionCard' };
+  const SHEET: Record<string, string> = { style: 'aiCaptionStyle', effects: 'filters', memeStyle: 'memeStyle', captions: 'aiCaptionCard' };
   const onSelect = (id: string) => {
     if (id === 'text') {
       // Its row shows (or hides); a sheet that was open makes way.
@@ -135,7 +134,6 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
       return;
     }
     store.getState().setActiveLayerId(null);
-    if (id === 'bands' && !headerOn && !footerOn) actions.handleToggleCanvasHeader();
     openSheet(SHEET[id]);
   };
   const active = sheet === 'bubble' ? 'text' : sheet ? Object.keys(SHEET).find((id) => SHEET[id] === sheet) ?? null : textOpen ? 'text' : null;

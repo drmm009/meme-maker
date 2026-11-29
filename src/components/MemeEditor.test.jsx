@@ -1687,7 +1687,7 @@ describe('MemeEditor', () => {
     expect(ideas).toHaveLength(4);
     expect(captionTexts()).toEqual([ideas[0]]);
     // The tools are the image editor's floating dock, as Sticker Studio's; Caption opens the caption card's sheet.
-    expect([...tools.children].map((b) => b.textContent)).toEqual(['Caption', 'Style', 'Text', 'Header', 'Effects']);
+    expect([...tools.children].map((b) => b.textContent)).toEqual(['Caption', 'Style', 'Text', 'Meme Style', 'Effects']);
     expect(screen.queryByText('Caption 1 of 4')).toBeNull();
     fireEvent.click(within(tools).getByText('Caption'));
     expect(within(sheet('Caption')).getByText('Caption 1 of 4')).toBeTruthy();
@@ -1734,16 +1734,16 @@ describe('MemeEditor', () => {
     expect(aiCap()).toMatchObject({ color: '#000000', bgColor: '#ffffff', bgStyle: 'box' });
     fireEvent.click(within(aiTools()).getByText('Style'));
     expect(screen.queryByRole('radiogroup', { name: 'Caption style' })).toBeNull();
-    // Header & Footer turns the header on and opens the bands' sheet; again closes it.
-    fireEvent.click(within(aiTools()).getByText('Header'));
-    expect(screen.getByRole('dialog', { name: 'Header & footer' })).toBeTruthy();
-    expect(canvas.props.canvasHeader.enabled).toBe(true);
-    expect(canvas.props.captions.some((c) => c.isHeaderCaption)).toBe(false);
-    // The footer switched on comes in the header's colour: the two bands match.
-    fireEvent.click(within(sheet('Header & footer')).getByRole('switch', { name: 'Footer' }));
-    expect(canvas.props.canvasFooter).toMatchObject({ enabled: true, bgColor: canvas.props.canvasHeader.bgColor });
-    fireEvent.click(within(aiTools()).getByText('Header'));
-    expect(screen.queryByRole('dialog', { name: 'Header & footer' })).toBeNull();
+    // Meme Style opens the Meme style sheet; Caption puts the AI caption in a white header over the
+    // framed picture; again closes it.
+    fireEvent.click(within(aiTools()).getByText('Meme Style'));
+    const styles = screen.getByRole('radiogroup', { name: 'Meme styles' });
+    fireEvent.click(within(styles).getByRole('radio', { name: /^Caption/ }));
+    expect(aiCap()).toMatchObject({ isHeaderCaption: true, styleCaption: true });
+    expect(canvas.props.canvasHeader).toMatchObject({ enabled: true, bgColor: '#ffffff' });
+    expect(canvas.props.memeStyle).toEqual({ id: 'caption', color: '#ffffff' });
+    fireEvent.click(within(aiTools()).getByText('Meme Style'));
+    expect(screen.queryByRole('dialog', { name: 'Meme style' })).toBeNull();
     // Text shows its row, Add Text and Bubble, as Sticker Studio's; Add Text adds a caption.
     fireEvent.click(within(aiTools()).getByText('Text'));
     const textRow = screen.getByRole('toolbar', { name: 'Text tools' });
