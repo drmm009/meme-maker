@@ -276,60 +276,6 @@
   cursor: default;
 }
 
-.ie-export-actions-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.ie-export-action-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--ui-radius-full, 999px);
-  background: #000;
-  color: #e5e5ea;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.ie-export-action-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.ie-export-action-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.ie-export-action-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.ie-export-action-btn--cancel {
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #f87171;
-}
-
-@media (max-width: 380px) {
-  .ie-export-action-btn {
-    font-size: 11.5px;
-    gap: 4px;
-    padding: 0 4px;
-  }
-}
-
 .ie-aspect-bar { flex: none; display: flex; justify-content: center; padding: 4px 12px 8px; }
 /* The Stickers maker's top bar: its title with the sticker icon, and undo/redo joined in one soft
    capsule that matches the round Back button. */
@@ -2039,3 +1985,120 @@ div.ie-layer-pick { cursor: default; }
   color: #ffffff;
 }
 .meme-editor-container .ie-aspect-bar .ui-seg-btn.is-on { background: rgba(255, 255, 255, 0.18); }
+
+/* ---- Export (ExportSheet), simple and quiet (sheetLook.css paints every sheet's tracks and boxes
+   black, so the backgrounds here are !important): the name in a soft field (its extension muted), the
+   format and the size as two plain segmented rows with no labels, the picked one a light grey with
+   no glow, see-through as one plain row, what the file will be as a small muted line (no box),
+   then Download with Share, Copy and Save beside it as round icons. No line between the form and
+   the buttons. ---- */
+.ie-export-form {
+  display: grid;
+  gap: 12px;
+}
+.ie-export-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px 0 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  cursor: text;
+  transition: box-shadow 0.15s ease;
+}
+.ie-export-name:focus-within {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+.meme-editor-container .ui-sheet.ie-export-sheet .ie-export-name .ie-export-name-input {
+  height: 100%;
+  background: transparent !important;
+  font-size: 16px; /* type-scale: kept at 16px so iOS doesn't zoom into the field */
+  font-weight: 600;
+}
+.ie-export-sheet .ie-export-name .ie-export-name-ext {
+  color: rgba(235, 235, 245, 0.42);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  opacity: 1;
+}
+.ie-export-note {
+  margin: -2px 2px 0;
+  font-size: var(--fs-sm);
+  color: rgba(235, 235, 245, 0.55);
+}
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ui-seg {
+  border: 0;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ui-seg-btn {
+  color: rgba(235, 235, 245, 0.62);
+}
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ui-seg-btn.is-on {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  box-shadow: none;
+}
+.ie-export-sheet .ui-row {
+  padding: 0 2px;
+}
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ui-row-label {
+  width: auto;
+  flex: 1;
+  white-space: nowrap;
+  color: rgba(235, 235, 245, 0.82);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ie-export-info {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  color: rgba(235, 235, 245, 0.5);
+  font-size: var(--fs-sm);
+}
+.ie-export-sheet .ie-export-actions {
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 0;
+  border-top: 0;
+}
+.ie-export-sheet .ie-export-btn-primary {
+  height: 52px;
+  box-shadow: none;
+  font-size: var(--fs-lg);
+}
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ui-row-label + .ui-row-control .ui-slider-value { background: none !important; }
+.meme-editor-container .ie-panels .ui-sheet.ie-export-sheet .ui-row:has(.ui-slider) .ui-row-label { flex: none; }
+
+/* Export's buttons in one row: Download filling it, then Share, Copy and Save as round icons. */
+.ie-export-sheet .ie-export-actions.ie-export-actions--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.ie-export-sheet .ie-export-actions--inline .ie-export-btn-primary {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.ie-export-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+.ie-export-icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.ie-export-icon-btn:active:not(:disabled) { transform: scale(0.94); }
+.ie-export-icon-btn:disabled { opacity: 0.45; cursor: default; }
+.ie-export-icon-btn--cancel { color: #ff6b6b; }

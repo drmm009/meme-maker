@@ -921,7 +921,7 @@ describe('MemeEditor', () => {
     const { unmount } = renderEditor();
     fireEvent.click(screen.getByLabelText('Export'));
     const panel = sheet('Export');
-    for (const name of ['Download', 'Share', 'Copy', 'Save to Gallery']) expect(within(panel).getByText(name)).toBeTruthy();
+    for (const name of ['Download', 'Share', 'Copy', 'Save to Gallery']) expect(within(panel).getByRole('button', { name })).toBeTruthy();
     expect(within(panel).queryByLabelText('Quality')).toBeNull();
     expect(within(panel).getByRole('switch', { name: 'Transparent background' })).toBeTruthy();
     fireEvent.click(within(panel).getByRole('radio', { name: 'JPG' }));
@@ -943,7 +943,7 @@ describe('MemeEditor', () => {
     try {
       renderEditor();
       fireEvent.click(screen.getByLabelText('Export'));
-      fireEvent.click(within(sheet('Export')).getByText('Copy'));
+      fireEvent.click(within(sheet('Export')).getByRole('button', { name: 'Copy' }));
       // Called during the click itself, not after the picture is made.
       expect(write).toHaveBeenCalledTimes(1);
       expect(items[0]['image/png']).toBeInstanceOf(Promise);
@@ -969,7 +969,7 @@ describe('MemeEditor', () => {
     // An MP4 runs whole loops for at least three seconds, has no sound, and can't be copied.
     expect(within(panel).getByText(/MP4 · \d+ × \d+ · 3\.6 s · no sound/)).toBeTruthy();
     expect(within(panel).queryByText('Copy')).toBeNull();
-    expect(within(panel).queryByText('Save to Gallery')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Save to Gallery' })).toBeNull();
     expect(within(panel).queryByRole('switch', { name: 'Transparent background' })).toBeNull();
     fireEvent.click(within(panel).getByRole('radio', { name: 'GIF' }));
     // GIFs have their own size.
@@ -987,7 +987,7 @@ describe('MemeEditor', () => {
     const onSave = vi.fn(async () => false);
     renderEditor(TEMPLATE, onSave);
     fireEvent.click(screen.getByRole('button', { name: /Export/ }));
-    fireEvent.click(screen.getByText('Save to Gallery'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to Gallery' }));
     expect(await screen.findByText(/Couldn't save to My Studio/)).toBeTruthy();
     expect(onSave).toHaveBeenCalledTimes(1);
   });
@@ -996,7 +996,7 @@ describe('MemeEditor', () => {
     const onSave = vi.fn();
     renderEditor(TEMPLATE, onSave);
     fireEvent.click(screen.getByLabelText('Export'));
-    fireEvent.click(screen.getByText('Save to Gallery'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to Gallery' }));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0][0]).toMatchObject({
       name: 'Test Template',
