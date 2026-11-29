@@ -103,3 +103,23 @@
   box-shadow: none;
 }
 .sst-templates .ie-card.ie-card--sticker.ie-browse-item::after { content: none; }
+
+/* The search bar in the editors' libraries (Templates, Stickers, Emoji, Clips, Sounds, in either
+   editor): no border or ring, the same soft grey as the category chips beside it; a step lighter
+   while typed in. (browseSheet.css and sst-templates give it a border, a ring and an orange focus
+   ring, some !important.) */
+.ui-sheet.sst-templates.ie-tpl-orange .ie-browse-search input,
+.meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates.ie-tpl-orange .ie-browse-search input {
+  border: none !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: none !important;
+}
+.ui-sheet.sst-templates.ie-tpl-orange .ie-browse-search input:focus,
+.meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates.ie-tpl-orange .ie-browse-search input:focus {
+  border: none !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+  outline: none;
+}
+/* The chips (and the Stickers sheet's GIFs) in that same grey in either editor. */
+.ui-sheet.sst-templates.ie-tpl-orange .ie-browse-chip:not(.is-on) { background: rgba(255, 255, 255, 0.06); }
