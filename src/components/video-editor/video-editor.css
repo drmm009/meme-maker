@@ -1039,44 +1039,14 @@
 .vt-text-input--small { font-size: 16px; font-weight: 500; } /* not under 16px, or phones zoom in */
 .vt-chip:disabled { opacity: 0.45; cursor: default; }
 
-/* ── Restore-draft banner ───────────────────────────────────── */
+/* ── Restore-draft banner: the editors' shared DraftOffer (editor/DraftOffer.css), placed under the
+   top bar, across the screen ── */
 .vt-draft {
   position: absolute;
-  top: calc(74px + var(--vt-safe-top));
-  left: 50%;
+  top: calc(64px + var(--vt-safe-top));
+  left: 14px;
+  right: 14px;
   z-index: 35;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 28px);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 14px;
-  border-radius: 16px;
-  background: var(--vt-surface);
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8);
-  font-size: 14px;
-  font-weight: 700;
-  animation: vt-panel-in 0.25s var(--vt-ease);
-}
-.vt-draft-text { display: flex; flex-direction: column; line-height: 1.25; }
-.vt-draft-text small { color: var(--vt-muted); font-size: 12px; font-weight: 600; }
-.vt-draft-restore {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 11px;
-  background: var(--vt-grad);
-  color: #fff;
-  font-weight: 700;
-  cursor: pointer;
-}
-.vt-draft-close {
-  padding: 6px;
-  border: none;
-  background: none;
-  color: var(--vt-muted);
-  cursor: pointer;
-  display: grid;
 }
 .vt-chip { display: inline-flex; align-items: center; gap: 6px; position: relative; }
 

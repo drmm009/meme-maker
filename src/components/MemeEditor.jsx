@@ -29,6 +29,7 @@ import { aiRestart, opensOnPrompt } from './editor/aiMeme';
 import CanvasStage from './editor/CanvasStage';
 import EditorModals from './editor/EditorModals';
 import DraftOffer from './editor/DraftOffer';
+import { timeAgo } from '../utils/timeLabels';
 import EditorPanels from './editor/panels/EditorPanels';
 import TextWriter from './editor/panels/TextWriter';
 import AspectBar from './editor/panels/AspectBar';
@@ -237,7 +238,15 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
         </header>
       )}
 
-      {draft.offer && <DraftOffer offer={draft.offer} onRestore={draft.restore} onDismiss={draft.dismiss} />}
+      {draft.offer && (
+        <DraftOffer
+          className="meme-draft-offer"
+          title="Continue editing?"
+          details={[draft.offer.name, timeAgo(draft.offer.savedAt)]}
+          onRestore={draft.restore}
+          onDismiss={draft.dismiss}
+        />
+      )}
       {/* The tour explains the full editor's tabs; the makers explain themselves. */}
       {mode === 'full' && <FirstRunTour />}
 

@@ -1,94 +1,121 @@
-/* "Continue your last meme?" floating container banner under top bar.
-   Positioned directly below the Export panel / button with a bit of padding. */
-.meme-draft-offer {
-  position: absolute;
-  top: calc(64px + env(safe-area-inset-top, 0px));
-  right: 14px;
-  z-index: 450;
-  width: max-content;
-  max-width: calc(100% - 28px);
+/* The "Continue editing?" offer (DraftOffer.tsx), in both editors: a frosted dark card under the
+   top bar, as wide as the screen allows; the history mark on a soft orange tile, the question and a
+   muted line under it, then a compact orange Restore pill and a small round close. Always dark, as
+   the editors are. Where it sits is each editor's (.meme-draft-offer here, .vt-draft in the video
+   editor's CSS). */
+.draft-offer {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 8px 8px 14px;
-  border: none;
-  border-radius: 16px;
-  background: var(--ui-surface, #1c1c1e);
-  color: var(--ui-text, #f4f4f6);
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8);
-  font-size: 14px;
-  font-weight: 700;
-  animation: meme-draft-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  padding: 10px;
+  border-radius: 20px;
+  background: rgba(28, 28, 30, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 36px -14px rgba(0, 0, 0, 0.75);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  color: #f4f4f6;
+  font-family: var(--ui-font, 'Plus Jakarta Sans', sans-serif);
+  animation: draft-offer-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.meme-draft-offer > svg {
-  flex-shrink: 0;
-  color: inherit;
+.draft-offer-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 90, 54, 0.16);
+  color: #ff7a5c;
 }
 
-.meme-draft-text {
+.draft-offer-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
   line-height: 1.25;
 }
 
-.meme-draft-text small {
+.draft-offer-title {
   overflow: hidden;
-  color: var(--ui-muted, #8e8e93);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-base);
+  font-weight: 650;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.meme-draft-restore {
-  flex-shrink: 0;
-  padding: 8px 14px;
+.draft-offer-text small {
+  overflow: hidden;
+  color: rgba(235, 235, 245, 0.55);
+  font-size: var(--fs-xs);
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draft-offer-restore {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
   border: none;
-  border-radius: 11px;
+  border-radius: 999px;
   background: var(--ui-accent, #ff5a36);
   color: #ffffff;
-  font-size: 14px;
+  font: inherit;
+  font-size: var(--fs-sm);
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
-.meme-draft-restore:hover {
-  background: var(--ui-accent-hover, #ff6f4e);
-}
+.draft-offer-restore:hover { background: var(--ui-accent-hover, #ff6f4e); }
+.draft-offer-restore:active { transform: scale(0.95); }
 
-.meme-draft-restore:active {
-  transform: scale(0.96);
-}
-
-.meme-draft-close {
-  flex-shrink: 0;
+.draft-offer-close {
   display: grid;
+  flex: none;
   place-items: center;
-  padding: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: none;
-  border-radius: var(--ui-radius-full, 999px);
-  background: none;
-  color: var(--ui-muted, #8e8e93);
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-
-.meme-draft-close:hover {
-  color: var(--ui-text, #f4f4f6);
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
+  color: rgba(235, 235, 245, 0.7);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-@keyframes meme-draft-in {
+.draft-offer-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.draft-offer :focus-visible {
+  outline: 2px solid var(--ui-accent, #ff5a36);
+  outline-offset: 2px;
+}
+
+@keyframes draft-offer-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-8px) scale(0.98);
   }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draft-offer { animation: none; }
+}
+
+/* The image editor's: under the top bar, across the screen. */
+.meme-draft-offer {
+  position: absolute;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 450;
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
-import { X, Share, Play, Pause, SkipBack, Undo2, Redo2, ChevronLeft, ChevronUp, ChevronDown, Check, History, LoaderCircle } from 'lucide-react';
+import { Share, Play, Pause, SkipBack, Undo2, Redo2, ChevronLeft, ChevronUp, ChevronDown, Check, LoaderCircle } from 'lucide-react';
 import CanvasPreview from './CanvasPreview';
 import TimelinePanel from './timeline/TimelinePanel';
 import ToolRail from './ToolRail';
@@ -9,6 +9,7 @@ import VideoTextWriter from './VideoTextWriter';
 import { useVideoWriter } from './videoWriter';
 import ExportReadyCard from './ExportReadyCard';
 import VideoExportSheet from './VideoExportSheet';
+import DraftOffer from '../editor/DraftOffer';
 import VideoStartArea from './VideoStartArea';
 import { reflowPanels } from './preview/previewMath';
 import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
@@ -388,15 +389,13 @@ export default function VideoEditor({ template, onBack, onSaved }) {
         )}
 
         {draft.offer && (
-          <div className="vt-draft" role="status">
-            <History size={16} aria-hidden="true" />
-            <span className="vt-draft-text">
-              Continue your last video?
-              <small>{draft.offer.clips} {draft.offer.clips === 1 ? 'clip' : 'clips'} · {timeAgo(draft.offer.savedAt)}</small>
-            </span>
-            <button type="button" className="vt-draft-restore" onClick={draft.restore}>Restore</button>
-            <button type="button" className="vt-draft-close" onClick={draft.dismiss} aria-label="Dismiss"><X size={16} /></button>
-          </div>
+          <DraftOffer
+            className="vt-draft"
+            title="Continue editing?"
+            details={[`${draft.offer.clips} ${draft.offer.clips === 1 ? 'clip' : 'clips'}`, timeAgo(draft.offer.savedAt)]}
+            onRestore={draft.restore}
+            onDismiss={draft.dismiss}
+          />
         )}
 
         {/* Export: a sheet from the bottom over the whole editor (VideoExportSheet). */}
