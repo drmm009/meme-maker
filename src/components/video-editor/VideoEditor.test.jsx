@@ -242,7 +242,7 @@ describe('VideoEditor', () => {
     expect(store().activeItemId).toBe(store().items[0].id);
     expect(clips(container)[0].className).toContain('is-selected');
     const main = screen.getByRole('toolbar', { name: 'Clip tools' });
-    expect(labels(main)).toEqual(['Back', 'Edit', 'Animate', 'Split', 'Duplicate', 'Select', 'Arrange', 'Delete']);
+    expect(labels(main)).toEqual(['Back', 'Edit', 'Bubble', 'Animate', 'Split', 'Duplicate', 'Select', 'Arrange', 'Delete']);
     // Arrange is the layer order, as tiles.
     fireEvent.click(within(main).getByText('Arrange'));
     expect(labels(screen.getByRole('dialog', { name: 'Arrange' }), '.vt-source-label')).toEqual(['Bring forward', 'Send back']);
@@ -660,6 +660,21 @@ describe('VideoEditor', () => {
     expect(store().videoHeader.enabled).toBe(false);
     expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'classic', fontFamily: 'Impact, sans-serif' });
     expect(store().items.filter((i) => i.type === 'text')).toHaveLength(1);
+  });
+
+  it('turns a text into a speech bubble from its toolbar, and back into meme text', () => {
+    const { container } = render(<VideoEditor onBack={() => {}} />);
+    addTextFromRail();
+    fireEvent.click(clips(container)[0]);
+    fireEvent.click(clipTool('Bubble'));
+    const sheet = screen.getByRole('dialog', { name: 'Bubbles' });
+    fireEvent.click(within(sheet).getByRole('button', { name: /WhatsApp Sent/ }));
+    expect(store().items[0]).toMatchObject({ text: 'NEW TEXT', bubbleStyle: 'whatsapp-send', stroke: 'transparent' });
+    expect(store().items[0].width).toBeGreaterThan(0);
+    // The one it has, again: plain meme text, its words kept.
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Bubbles' })).getByRole('button', { name: /WhatsApp Sent/ }));
+    expect(store().items[0]).toMatchObject({ text: 'NEW TEXT', color: '#ffffff', stroke: '#000000', fontFamily: 'Impact, sans-serif' });
+    expect(store().items[0].bubbleStyle).toBeUndefined();
   });
 
   it('drops a sound effect at the playhead with one tap', () => {

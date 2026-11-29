@@ -1,10 +1,14 @@
 // Auto-saved image editor draft in IndexedDB, in its own database so the gallery's is untouched.
 // DB: meme-creator-image / store: drafts (one record per editor mode: 'current' for the full editor,
-// 'current-<mode>' for a focused maker such as 'current-sticker'). Pictures that only exist as
+// 'current-<mode>' for a focused maker such as 'current-sticker'), and the few drafts before it
+// ('recent-<draft id>-<savedAt>', RECENT_DRAFTS of them): a new session's first save moves the
+// draft it replaces there rather than losing it. Pictures that only exist as
 // blob: URLs die with the page, so their Blobs are saved in the record too. The same database keeps
 // the memes saved on purpose (store: projects): projects to come back to and templates to reuse.
 import { HISTORY_FIELDS } from '../components/editor/store/useMemeEditorStore';
 import type { EditorMode } from '../components/editor/editorModes';
+import { keepsPrevious, overflowDrafts } from './draftHistory';
+import type { DraftSession } from './draftHistory';
 
 const DB_NAME = 'meme-creator-image';
 const DB_VERSION = 2;
@@ -134,11 +138,47 @@ async function collectMedia(document: MemeDraftDocument): Promise<Record<string,
   return media;
 }
 
-export async function saveMemeDraft(state: Record<string, unknown>, mode: EditorMode = 'full'): Promise<void> {
+// How many drafts before the current one are kept, per mode.
+export const RECENT_DRAFTS = 5;
+const recentPrefix = (mode: EditorMode) => `recent-${draftId(mode)}-`;
+
+// Saves the mode's draft. `session` (a new session's start, and the saved time of the draft it
+// continues, if any) moves the draft it replaces among the recent ones first (keepsPrevious).
+export async function saveMemeDraft(state: Record<string, unknown>, mode: EditorMode = 'full', session?: DraftSession): Promise<void> {
   const document = documentFromState(state);
   const media = await collectMedia(document);
+  if (session) {
+    const prev = await run<MemeDraft | undefined>('readonly', (s) => s.get(draftId(mode)));
+    if (prev && keepsPrevious(prev, session.start, session.continuing ?? null)) {
+      await run('readwrite', (s) => s.put({ ...prev, id: `${recentPrefix(mode)}${prev.savedAt}` }));
+      const stale = overflowDrafts(await listRecentDrafts(mode), RECENT_DRAFTS);
+      if (stale.length) await run('readwrite', (s) => { stale.forEach((id) => s.delete(id)); return s.count(); });
+    }
+  }
   const draft: MemeDraft = { id: draftId(mode), version: MEME_DRAFT_VERSION, savedAt: Date.now(), document, media };
   await run('readwrite', (s) => s.put(draft));
+}
+
+// The mode's drafts before the current one, newest first.
+export async function listRecentDrafts(mode: EditorMode = 'full'): Promise<MemeDraft[]> {
+  const all = await run<MemeDraft[]>('readonly', (s) => s.getAll() as IDBRequest<MemeDraft[]>);
+  return (all || [])
+    .filter((d) => d?.document && typeof d.id === 'string' && d.id.startsWith(recentPrefix(mode)) && (d.version ?? 0) <= MEME_DRAFT_VERSION)
+    .sort((a, b) => b.savedAt - a.savedAt);
+}
+
+// Brings a recent draft back as the mode's current one (it is being restored), the current one
+// taking its place among the recent ones, in one go: a restored session saves only once edited, so
+// left without an edit, neither draft is lost.
+export async function promoteRecentDraft(id: string, mode: EditorMode = 'full'): Promise<void> {
+  const recent = await run<MemeDraft | undefined>('readonly', (s) => s.get(id));
+  if (!recent) return;
+  const current = await run<MemeDraft | undefined>('readonly', (s) => s.get(draftId(mode)));
+  await run('readwrite', (s) => {
+    s.delete(id);
+    if (current) s.put({ ...current, id: `${recentPrefix(mode)}${current.savedAt}` });
+    return s.put({ ...recent, id: draftId(mode) });
+  });
 }
 
 // The mode's saved draft, or null when there is none, it's from a newer version of the app, or it

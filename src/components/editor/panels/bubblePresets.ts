@@ -217,3 +217,28 @@ export const BUBBLE_PRESETS: BubblePreset[] = [
     description: 'Neon cyberpunk dialogue HUD',
   },
 ];
+
+// A style's look on a caption (both editors: useBubbleActions, the video editor's bubble panel): its
+// fill, text colour and font, outline, and wrap width (a share of the canvas width).
+export function bubbleLook(styleId: string): { bgColor: string; textColor: string; fontFamily: string; stroke: string; strokeWidth: number; width: number } {
+  const p = BUBBLE_PRESETS.find((preset) => preset.id === styleId);
+  if (!p) {
+    return {
+      bgColor: '#007aff',
+      textColor: '#ffffff',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
+      stroke: 'transparent',
+      strokeWidth: 0,
+      width: 0.65,
+    };
+  }
+  const isComicOrAction = p.category === 'Comic' || p.category === 'Action';
+  return {
+    bgColor: p.bubbleBg,
+    textColor: p.textColor,
+    fontFamily: p.fontFamily || (isComicOrAction ? 'Montserrat, sans-serif' : '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif'),
+    stroke: p.borderWidth ? p.borderColor : 'transparent',
+    strokeWidth: p.borderWidth ? p.borderWidth + 1 : 0,
+    width: isComicOrAction ? 0.58 : 0.65,
+  };
+}

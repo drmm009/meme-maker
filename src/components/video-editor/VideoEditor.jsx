@@ -393,7 +393,9 @@ export default function VideoEditor({ template, onBack, onSaved }) {
             className="vt-draft"
             title="Continue editing?"
             details={[`${draft.offer.clips} ${draft.offer.clips === 1 ? 'clip' : 'clips'}`, timeAgo(draft.offer.savedAt)]}
-            onRestore={draft.restore}
+            onRestore={() => draft.restore()}
+            older={draft.older.map((d) => ({ id: d.id, details: [`${d.clips} ${d.clips === 1 ? 'clip' : 'clips'}`, timeAgo(d.savedAt)] }))}
+            onRestoreOlder={(id) => draft.restore(id)}
             onDismiss={draft.dismiss}
           />
         )}

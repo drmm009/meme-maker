@@ -1,7 +1,7 @@
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { newLayerPosition } from './newLayerPosition';
 import { useEditorUiStore } from '../store/useEditorUiStore';
-import { BUBBLE_PRESETS } from '../panels/bubblePresets';
+import { bubbleLook } from '../panels/bubblePresets';
 
 export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
   const captions = useMemeEditorStore((s) => s.captions);
@@ -15,28 +15,8 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
   const openSheet = useEditorUiStore((s) => s.openSheet);
   const pushHistory = useMemeEditorStore((s) => s.pushHistory);
 
-  const getPresetProps = (styleId) => {
-    const p = BUBBLE_PRESETS.find((preset) => preset.id === styleId);
-    if (!p) {
-      return {
-        bgColor: '#007aff',
-        textColor: '#ffffff',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
-        stroke: 'transparent',
-        strokeWidth: 0,
-        width: 0.65,
-      };
-    }
-    const isComicOrAction = p.category === 'Comic' || p.category === 'Action';
-    return {
-      bgColor: p.bubbleBg,
-      textColor: p.textColor,
-      fontFamily: p.fontFamily || (isComicOrAction ? 'Montserrat, sans-serif' : '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif'),
-      stroke: p.borderWidth ? p.borderColor : 'transparent',
-      strokeWidth: p.borderWidth ? p.borderWidth + 1 : 0,
-      width: isComicOrAction ? 0.58 : 0.65,
-    };
-  };
+  // A style's look (bubblePresets' bubbleLook, shared with the video editor).
+  const getPresetProps = bubbleLook;
 
   // Chat & Speech Bubble Generator
   const handleAddBubble = (data = {}) => {

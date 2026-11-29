@@ -7,7 +7,8 @@ import type { BubblePreset } from './bubblePresets';
 import { useSelection } from './selection';
 import type { EditorActions } from './selection';
 
-function BubblePreview({ preset, text }: { preset: BubblePreset; text: string }) {
+// A style's card picture: its bubble shape with `text` in it (the video editor's bubble panel too).
+export function BubblePreview({ preset, text }: { preset: BubblePreset; text: string }) {
   const { id, bubbleBg, textColor, borderColor, borderWidth } = preset;
   const stroke = borderWidth ? borderColor : 'none';
   const strokeW = borderWidth || 0;
