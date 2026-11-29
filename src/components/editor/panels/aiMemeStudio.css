@@ -243,3 +243,7 @@
 .meme-editor-container.meme-editor--ai-edit .ie-export-sheet .ui-seg-btn.is-on { box-shadow: none; }
 .meme-editor--ai-edit .ie-export-sheet .ie-export-btn-primary { color: #1b1036; }
 
+
+/* The dock's buttons as wide as their names (then sharing what's left), so Meme Style's two words
+   fit beside Effects. */
+.meme-editor-container.meme-editor--ai-edit .ui-dock .ui-dock-item { flex: 1 1 auto; }
