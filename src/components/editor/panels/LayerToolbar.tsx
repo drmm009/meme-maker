@@ -114,6 +114,8 @@ export default function LayerToolbar({ actions }: { actions: EditorActions }) {
     items = [
       { id: 'style', label: 'Style', title: drawing.type === 'censor' ? 'Censor style and strength' : 'Shape, colour and width', Icon: Palette, onClick: () => pickDrawTool(drawing.type) },
       dup,
+      // Layers: where it sits among the text, stickers and photos (in front of them, or behind).
+      layers,
       del,
     ];
   }

@@ -1,6 +1,7 @@
 import { paintDragDrawing } from '../draw/shapes';
 import { drawingBox, drawingHandles } from '../interaction/drawingHits';
 import { drawPointHandle, drawSelectionBox } from './handles';
+import { isPlaced } from '../interaction/layerStack';
 
 // Screen pixels across a shape's grab points.
 const POINT_HANDLE_PX = 7;
@@ -55,7 +56,9 @@ function drawBrushStroke(ctx, stroke) {
   ctx.restore();
 }
 
-// Freehand strokes, shapes and censor regions, in order. With an eraser stroke among them the ink
+// Freehand strokes, shapes and censor regions, in order, over every layer. Shapes placed among the
+// layers (moved in the Layers sheet, interaction/layerStack) are painted with them instead
+// (paintLayers), so the eraser doesn't reach those. With an eraser stroke among them the ink
 // goes on a layer of its own first, so erasing rubs out drawings, never the picture under them; a
 // censor region (which blurs what is under it) puts the ink so far down before it hides it.
 export function paintDrawings({
@@ -78,7 +81,7 @@ export function paintDrawings({
   const ctx = ink || targetCtx;
 
   list.forEach((d) => {
-    if (d?.hidden) return;
+    if (d?.hidden || isPlaced(d)) return;
     if (d?.type === 'censor') {
       flush();
       paintDragDrawing(targetCtx, d);

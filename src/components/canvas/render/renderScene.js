@@ -228,7 +228,7 @@ export function renderScene(scene) {
       activeLayerId, baseImgRef, canvas, captions, dragTarget,
       getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, imageCacheRef, imageLayers,
       isDragging, isDrawingMode, loadingMediaRef, renderCanvas: redrawLoaded, stickers, targetCtx,
-      reportBox: !activeDrawing
+      drawings, reportBox: !activeDrawing
     });
 
     paintDrawings({
