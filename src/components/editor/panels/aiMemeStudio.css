@@ -21,10 +21,10 @@
   --ui-accent-tint: #2a2142;
   --ui-accent-edge: #9575f5;
 }
-.meme-editor-container.meme-editor--ai-edit { gap: 0 !important; }
+.meme-editor-container.meme-editor--ai-edit { gap: 0; }
 .meme-editor--ai-edit .aie-header .sst-export { box-shadow: 0 8px 18px -8px rgba(167, 139, 250, 0.7); }
 .meme-editor--ai-edit .ui-dock-item.is-on svg,
-.meme-editor--ai-edit .ui-dock-item.is-on span { color: #1b1036 !important; }
+.meme-editor--ai-edit .ui-dock-item.is-on span { color: #1b1036; }
 
 /* ════════ The board ════════
    The meme on a rounded dark board that hugs it (at most 380px wide), centred in the room. The
@@ -32,27 +32,27 @@
    just above the dock, instead of taking room from it, so the board stays put. */
 .meme-editor-container.meme-editor--ai-edit .editor-workspace {
   position: relative;
-  padding: 10px 12px 76px !important;
+  padding: 10px 12px 76px;
 }
 .meme-editor-container.meme-editor--ai-edit .canvas-wrapper {
   padding: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 380px !important;
+  width: 100%;
+  height: 100%;
+  max-width: 380px;
   max-height: 100% !important;
   margin: 0 auto;
   background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+  border: none;
+  box-shadow: none;
 }
 .meme-editor-container.meme-editor--ai-edit .canvas-interactive-wrapper {
-  width: auto !important;
-  height: auto !important;
+  width: auto;
+  height: auto;
   overflow: hidden;
-  border: none !important;
+  border: none;
   border-radius: 22px !important;
-  background: #16171b !important;
-  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+  background: #16171b;
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .meme-editor-container.meme-editor--ai-edit .meme-canvas { border-radius: 22px !important; }
 /* A light ring drawn over the board's edge (an inset shadow would sit under the canvas): black
@@ -104,7 +104,7 @@
   transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .meme-editor-container.meme-editor--ai-edit:has(.ie-panels--sheet:not([aria-hidden])) .editor-workspace {
-  padding-bottom: 10px !important;
+  padding-bottom: 10px;
 }
 /* The aspect bar is gone while a sheet is open (AspectBar); back as the sheet closes, it opens out
    with the panel's glide instead of arriving whole, so the board isn't pushed down at once. */
@@ -163,7 +163,7 @@
   height: 38px;
   padding: 0;
   border: none;
-  border-radius: 999px !important;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
   cursor: pointer;

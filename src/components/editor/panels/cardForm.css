@@ -83,14 +83,14 @@
 }
 /* The app's global input and textarea look (App.css, !important) would make these pills. */
 .ie-cf-card .ie-cf-input {
-  height: auto !important;
+  height: auto;
   min-height: 0;
-  padding: 3px 6px !important;
+  padding: 3px 6px;
   border: none !important;
-  border-radius: 8px !important;
+  border-radius: 8px;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--cf-text) !important;
+  color: var(--cf-text);
 }
 .ie-cf-input::placeholder { color: var(--cf-muted); opacity: 0.75; }
 .ie-cf-card .ie-cf-input:hover { background: var(--cf-hover) !important; }
