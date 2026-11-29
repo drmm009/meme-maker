@@ -8,6 +8,7 @@ import ClipsSheet from './ClipsSheet';
 import SoundsSheet from './SoundsSheet';
 import { addMediaFile } from './mediaFile';
 import { canvasIsEmpty, fitCanvasToVideo } from './videoCanvas';
+import { openVideoWriter } from './videoWriter';
 
 const addItem = (item) => useEditorStore.getState().addItem(item);
 
@@ -59,7 +60,11 @@ const AddMedia = forwardRef(function AddMedia(_props, ref) {
   useImperativeHandle(ref, () => ({
     open(kind) {
       if (kind === 'text') {
+        // New text opens in the writer, its words selected so the first letter replaces them.
+        const before = new Set(useEditorStore.getState().items.map((i) => i.id));
         addItem({ type: 'text', text: 'NEW TEXT', durationMs: 3000, name: 'Text Block', color: '#ffffff', stroke: '#000000', fontSize: 100 });
+        const added = useEditorStore.getState().items.find((i) => !before.has(i.id));
+        if (added) openVideoWriter(added.id);
       } else if (inputs[kind]) {
         inputs[kind].current?.click();
       } else if (LIBRARIES[kind]) {

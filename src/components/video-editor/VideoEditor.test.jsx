@@ -8,6 +8,7 @@ import VideoEditor from './VideoEditor';
 
 const closeSheet = () => fireEvent.click(screen.getByLabelText(/^Close /));
 import { useEditorStore } from '../../store/useVideoEditorStore';
+import { useVideoWriter } from './videoWriter';
 import { exportVideoFFmpeg } from '../../utils/ffmpegExport';
 
 vi.mock('./CanvasPreview', () => ({ default: ({ children }) => <div data-testid="canvas-preview">{children}</div> }));
@@ -46,7 +47,12 @@ const addFrom = (label, tile) => {
   addTool(label);
   fireEvent.click(within(screen.getByRole('dialog')).getByText(tile));
 };
-const addTextFromRail = () => addTool('Text');
+// Add Text opens the writing mode on the new text; Done leaves it as it is.
+const writer = () => screen.queryByRole('dialog', { name: 'Write text' });
+const addTextFromRail = () => {
+  addTool('Text');
+  fireEvent.click(within(writer()).getByRole('button', { name: 'Done' }));
+};
 // A tool in the bottom bar's clip tools, or in one of its tile sheets (a video's Effects and
 // Adjust; Arrange's layer moves), opened first. An open sheet is closed.
 const pill = () => document.querySelector('.vt-deckbar[role="toolbar"]');
@@ -66,6 +72,7 @@ const clipTool = (text) => {
 };
 
 beforeEach(() => {
+  useVideoWriter.setState({ writingId: null });
   store().clearItems();
   store().setLayoutSlots([]);
   store().setLayoutId(null);
@@ -235,7 +242,7 @@ describe('VideoEditor', () => {
     expect(store().activeItemId).toBe(store().items[0].id);
     expect(clips(container)[0].className).toContain('is-selected');
     const main = screen.getByRole('toolbar', { name: 'Clip tools' });
-    expect(labels(main)).toEqual(['Back', 'Font', 'Style', 'Colour', 'Animate', 'Split', 'Duplicate', 'Select', 'Arrange', 'Delete']);
+    expect(labels(main)).toEqual(['Back', 'Edit', 'Animate', 'Split', 'Duplicate', 'Select', 'Arrange', 'Delete']);
     // Arrange is the layer order, as tiles.
     fireEvent.click(within(main).getByText('Arrange'));
     expect(labels(screen.getByRole('dialog', { name: 'Arrange' }), '.vt-source-label')).toEqual(['Bring forward', 'Send back']);
@@ -411,29 +418,41 @@ describe('VideoEditor', () => {
     expect(store().items[0].fadeInMs).toBe(0);
   });
 
-  it('styles and colours text with the image editor’s text controls', () => {
+  it('writes and styles text in the image editor’s writing mode, opened by Add Text and Edit', () => {
     const { container } = render(<VideoEditor onBack={() => {}} />);
-    addTextFromRail();
-    // The words are typed on the preview; there's no Edit sheet.
-    act(() => store().updateItem(store().items[0].id, { text: 'WHEN IT WORKS' }));
-    fireEvent.click(clips(container)[0]);
-    expect(labels(screen.getByRole('toolbar', { name: 'Clip tools' }))).not.toContain('Edit');
-    fireEvent.click(clipTool('Font'));
-    fireEvent.click(screen.getByRole('button', { name: 'Comic Sans (Fun)' }));
-    closeSheet();
-    fireEvent.click(clipTool('Style'));
-    fireEvent.change(screen.getByRole('slider', { name: 'Text size' }), { target: { value: '150' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'Right' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Italic' }));
-    closeSheet();
-    fireEvent.click(clipTool('Colour'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Box' }));
-    fireEvent.click(screen.getByRole('radio', { name: '#000000' }));
-    expect(store().items[0]).toMatchObject({
-      text: 'WHEN IT WORKS', fontSize: 150, align: 'right', italic: true,
-      bgColor: 'black', color: '#ffffff', stroke: 'transparent',
-    });
+    addTool('Text');
+    // New text opens straight in the writer, selected.
+    const id = store().items[0].id;
+    expect(store().activeItemId).toBe(id);
+    const words = within(writer()).getByLabelText('Words');
+    expect(words.value).toBe('NEW TEXT');
+    fireEvent.change(words, { target: { value: 'WHEN IT WORKS' } });
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Fonts' }));
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Comic Sans' }));
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Style' }));
+    fireEvent.click(within(writer()).getByRole('radio', { name: 'Align right' }));
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Italic' }));
+    fireEvent.keyDown(within(writer()).getByRole('slider', { name: 'Text size' }), { key: 'ArrowUp', shiftKey: true });
+    // Video text has no full-width banner.
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Box' }));
+    expect(within(writer()).queryByRole('button', { name: 'Banner' })).toBeNull();
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Black box' }));
+    // Space and Delete don't play or delete while the writer is open.
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(store().items).toHaveLength(1);
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Done' }));
+    expect(writer()).toBeNull();
+    expect(store().items[0]).toMatchObject({ text: 'WHEN IT WORKS', fontSize: 110, align: 'right', italic: true, bgColor: 'black' });
     expect(store().items[0].fontFamily).toMatch(/^"Comic Sans MS"/);
+
+    // The text's Edit opens it again.
+    fireEvent.click(clips(container)[0]);
+    fireEvent.click(clipTool('Edit'));
+    expect(within(writer()).getByLabelText('Words').value).toBe('WHEN IT WORKS');
+    // Words left empty remove the text.
+    fireEvent.change(within(writer()).getByLabelText('Words'), { target: { value: '  ' } });
+    fireEvent.click(within(writer()).getByRole('button', { name: 'Done' }));
+    expect(store().items).toHaveLength(0);
   });
 
   it('edits a sticker and gives it a die-cut border with the image editor’s sticker controls', () => {

@@ -16,6 +16,7 @@ import { useProjects } from './editor/hooks/useProjects';
 import { useMediaInput } from './editor/hooks/useMediaInput';
 import { useSocialCardActions } from './editor/hooks/useSocialCardActions';
 import { useBubbleActions } from './editor/hooks/useBubbleActions';
+import { useMemeStyleActions } from './editor/hooks/useMemeStyleActions';
 import { useCaptionActions } from './editor/hooks/useCaptionActions';
 import { useLayerActions } from './editor/hooks/useLayerActions';
 import { useMemeDraft } from './editor/hooks/useMemeDraft';
@@ -145,6 +146,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   const { handleAddCaption, handleToggleTextCase, updateActiveCaptionProps, handleSetCaptionBg } = useCaptionActions({ activeCaption });
   const { commitAddImageLayer, handleAddImageLayer, handleFileUploadImageLayer, handleFitImageToPanel, updateActiveImageLayer, moveLayer, handleDeleteLayer, handleDuplicateLayer, handleRotateLayer, handleFlipActiveLayer, handleToggleDieCutSticker, handleSetDieCutColor, updateSlotTransform, handleAddSticker, handleAddGraphicSticker } = useLayerActions({ activeCaption, activeImageLayer, activeSticker, updateActiveCaptionProps, canvasRef });
   const { handleAddBubble, handleApplyBubbleStyle, handleRemoveBubble } = useBubbleActions({ activeCaption, updateActiveCaptionProps });
+  const { handleApplyMemeStyle } = useMemeStyleActions({ canvasRef });
 
   // Everything the panels can do, in one object (see editor/panels/selection.ts).
   const media = useMediaInput({ handleAddImageLayer });
@@ -152,6 +154,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   const actions = {
     handleAddCaption, handleToggleTextCase, updateActiveCaptionProps, handleSetCaptionBg, handleAddBubble, handleApplyBubbleStyle, handleRemoveBubble,
     handleAddTweetCard, handleAddInstagramCard, handleAddWhatsAppCard,
+    handleApplyMemeStyle,
     handleSetCanvasBgColor, handleSetCanvasBgGradient, handleToggleCanvasHeader, handleToggleCanvasFooter, handleToggleCanvasFlip, handleWatermarkImageUpload,
     handleApplyMainPhotoCrop, handleRestoreMainPhoto, handleReplaceImageLayer,
     handleAlignLayers, handleDistributeLayers, handleGroupLayers, handleUngroupLayers, handleDeleteLayers,

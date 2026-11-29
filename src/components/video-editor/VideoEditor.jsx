@@ -6,6 +6,8 @@ import CanvasPreview from './CanvasPreview';
 import TimelinePanel from './timeline/TimelinePanel';
 import ToolRail from './ToolRail';
 import AddMedia from './AddMedia';
+import VideoTextWriter from './VideoTextWriter';
+import { useVideoWriter } from './videoWriter';
 import ExportReadyCard from './ExportReadyCard';
 import VideoStartArea from './VideoStartArea';
 import { reflowPanels } from './preview/previewMath';
@@ -251,10 +253,11 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     return () => document.removeEventListener('pointerdown', onDown);
   }, [menuOpen]);
 
-  // Space plays/pauses, Delete removes the selected clip (not while typing).
+  // Space plays/pauses, Delete removes the selected clip (not while typing, nor in the writer).
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (useVideoWriter.getState().writingId) return;
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlayback();
@@ -480,6 +483,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
         <ToolRail ref={railRef} timelineOpen={mode === 'edit'} onAdd={(kind) => addRef.current?.open(kind)} />
       </div>
       <AddMedia ref={addRef} />
+      <VideoTextWriter />
     </div>
   );
 }

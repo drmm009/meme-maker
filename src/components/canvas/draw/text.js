@@ -3,8 +3,7 @@ import { isColorDark } from '../../../utils/captionLayout';
 // The lines `text` is drawn in at `maxWidth`: explicit line breaks, then words moved down when a
 // line is full (the space at a break dropped, runs of spaces kept as one) and a word longer than
 // a line broken across lines. Each line keeps where its characters came from in `text` (`map[i]`
-// is the index of its i-th character; `start`/`end` the first character and just past the last),
-// so a cursor in `text` can be found on the drawn lines (caretInLines).
+// is the index of its i-th character; `start`/`end` the first character and just past the last).
 export const wrapTextLines = (ctx, text, maxWidth) => {
   if (!text) return [];
   const lines = [];

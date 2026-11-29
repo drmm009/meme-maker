@@ -11,6 +11,7 @@ import TextSheet from './TextSheet';
 import CanvasColorSheet from './CanvasColorSheet';
 import WatermarkSheet from './WatermarkSheet';
 import BandsSheet from './BandsSheet';
+import MemeStyleSheet from './MemeStyleSheet';
 import AiCaptionSheet from './AiCaptionSheet';
 import CanvasStrip from './CanvasStrip';
 import MediaSheet from './MediaSheet';
@@ -72,7 +73,7 @@ const DOCK: DockItem[] = [
 
 // The AI Meme maker's caption card and caption style sheets are drawn by its dock (AiStrip), which keeps the captions.
 const DRAWN_BY_DOCK = () => null;
-const SHEETS = { aiCaptionCard: DRAWN_BY_DOCK, aiCaptionStyle: DRAWN_BY_DOCK, text: TextSheet, media: MediaSheet, draw: DrawSheet, canvasColor: CanvasColorSheet, watermark: WatermarkSheet, bands: BandsSheet, aiCaption: AiCaptionSheet, filters: FiltersSheet, background: BackgroundSheet, layers: LayersSheet, export: ExportSheet, library: LibrarySheet, mediaLink: LinkSheet,
+const SHEETS = { aiCaptionCard: DRAWN_BY_DOCK, aiCaptionStyle: DRAWN_BY_DOCK, text: TextSheet, media: MediaSheet, draw: DrawSheet, canvasColor: CanvasColorSheet, watermark: WatermarkSheet, bands: BandsSheet, memeStyle: MemeStyleSheet, aiCaption: AiCaptionSheet, filters: FiltersSheet, background: BackgroundSheet, layers: LayersSheet, export: ExportSheet, library: LibrarySheet, mediaLink: LinkSheet,
   templates: TemplatesSheet, memes: MemePickerSheet, stickers: StickersSheet, emoji: EmojiSheet, bubble: BubbleSheet, diecut: DieCutSheet, stickerStyle: StickerStyleSheet, socialCard: SocialCardSheet,
   card: CardFormSheet, cardLook: CardLookSheet, aiGallery: AiMemeGallerySheet, faceSwap: FaceSwapStudio, stickerGallery: StickerGallerySheet, crop: CropSheet, stickerCrop: StickerCropSheet };
 // Sheets for browsing a big library, shown full height (the meme needn't stay in view).

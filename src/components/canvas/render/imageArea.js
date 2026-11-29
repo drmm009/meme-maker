@@ -1,5 +1,7 @@
+// Where the picture goes: the whole image area, or inset in the Poster frame, or in a meme style's
+// frame (`frame`, editor/memeStyles' memeFrame: margins a share `pad` of the canvas width).
 export function getImageArea({
-  canvasH, canvasW, demotivational, headerExtH
+  canvasH, canvasW, demotivational, headerExtH, frame = null
 }) {
   // Available image area (below header extension if active)
   let imageAreaX = 0;
@@ -18,6 +20,12 @@ export function getImageArea({
     imageAreaY = headerExtH + topPad;
     imageAreaW = canvasW - sidePad * 2;
     imageAreaH = canvasH - topPad - botPad;
+  } else if (frame?.pad > 0) {
+    const pad = Math.round(canvasW * frame.pad);
+    imageAreaX = pad;
+    imageAreaY = headerExtH + pad;
+    imageAreaW = canvasW - pad * 2;
+    imageAreaH = canvasH - pad * 2;
   }
 
   return { imageAreaX, imageAreaY, imageAreaW, imageAreaH };

@@ -6,6 +6,9 @@ export function paintBase({
   activeIsNativeLayout, activeLayoutDef, baseImgRef, bgFilterCss, canvasFlipX,
   demotivational, imageAreaH, imageAreaW, imageAreaX, imageAreaY, imageCacheRef, imageFit,
   img, isNativeLayout, liveBgColor, renderCanvas, slotImages, slotTransforms, targetCtx,
+  // A meme style's frame round the picture: the picture is clipped to the image area, its corners
+  // rounded by `frameRadius` canvas pixels.
+  framed = false, frameRadius = 0,
   // Background blur: the photo blurred (blur 0..30), with the subject cut out of it on top.
   portrait = null
 }) {
@@ -16,7 +19,7 @@ export function paintBase({
 
     for (let idx = 0; idx < totalSlots; idx++) {
       const r = rects[idx];
-      const x = r.x * imageAreaW;
+      const x = imageAreaX + r.x * imageAreaW;
       const y = r.y * imageAreaH;
       const slotW = r.width * imageAreaW;
       const slotH = r.height * imageAreaH;
@@ -72,17 +75,20 @@ export function paintBase({
       }
     }
   } else if (img && !isNativeLayout) {
+    // In a meme style's frame the picture fills it (cropped a little at the edges), so the frame's
+    // margins are even and its rounded corners are the picture's.
+    const fit = framed && imageFit !== 'stretch' ? 'cover' : imageFit;
     let drawW = imageAreaW;
     let drawH = imageAreaH;
     let offsetX = 0;
     let offsetY = imageAreaY;
 
-    if (imageFit === 'stretch') {
+    if (fit === 'stretch') {
       drawW = imageAreaW;
       drawH = imageAreaH;
       offsetX = imageAreaX;
       offsetY = imageAreaY;
-    } else if (imageFit === 'contain') {
+    } else if (fit === 'contain') {
       const imgRatio = img.width / img.height;
       const canvasRatio = imageAreaW / imageAreaH;
 
@@ -119,9 +125,10 @@ export function paintBase({
       targetCtx.scale(-1, 1);
       targetCtx.translate(-(imageAreaX + imageAreaW / 2), 0);
     }
-    if (demotivational?.enabled) {
+    if (demotivational?.enabled || framed) {
       targetCtx.beginPath();
-      targetCtx.rect(imageAreaX, imageAreaY, imageAreaW, imageAreaH);
+      if (frameRadius > 0 && typeof targetCtx.roundRect === 'function') targetCtx.roundRect(imageAreaX, imageAreaY, imageAreaW, imageAreaH, frameRadius);
+      else targetCtx.rect(imageAreaX, imageAreaY, imageAreaW, imageAreaH);
       targetCtx.clip();
     }
     drawImageFiltered(targetCtx, img, bgFilterCss, offsetX, offsetY, drawW, drawH);

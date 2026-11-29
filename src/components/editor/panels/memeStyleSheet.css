@@ -1,0 +1,264 @@
+/* The Meme style sheet (MemeStyleSheet.tsx): a row of style cards, each the meme drawn small in
+   that style (the picked one ringed in orange), See all turning the row into a grid, then the
+   frame colours. The editor is always dark. */
+
+.ie-panels--sheet .ie-tool-sheet.ms-sheet .ui-sheet-action.ui-sheet-action--primary {
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--ui-accent, #ff5a36);
+  color: #fff;
+  font-weight: 700;
+}
+
+.ie-panels--sheet .ie-tool-sheet.ms-sheet .ui-sheet-action.ui-sheet-action--primary:active {
+  transform: scale(0.96);
+}
+
+.ms-see-all {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--ui-accent-text, #ff8a6a);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ms-styles {
+  display: flex;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 4px 16px 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.ms-styles::-webkit-scrollbar {
+  display: none;
+}
+
+.ms-styles--all {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  overflow: visible;
+}
+
+.ms-card {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 96px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(235, 235, 245, 0.64);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ms-styles--all .ms-card {
+  width: auto;
+}
+
+.ms-card:active .ms-art {
+  transform: scale(0.96);
+}
+
+.ms-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ms-card.is-on .ms-name {
+  color: #fff;
+}
+
+/* ---- A card's drawing: a 4:5 meme ---- */
+
+.ms-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  background: #2c2c2e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.ms-card.is-on .ms-art {
+  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px var(--ui-accent, #ff5a36);
+}
+
+.ms-photo {
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(135deg, #5b6472, #2f3640) center / cover no-repeat;
+}
+
+.ms-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.ms-words--plain {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 7px; /* type-scale: art */
+  font-weight: 500;
+  color: var(--ms-ink);
+  text-align: center;
+}
+
+.ms-words--left {
+  text-align: left;
+}
+
+.ms-words--impact {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 8px; /* type-scale: art */
+  text-transform: uppercase;
+  color: var(--ms-ink, #fff);
+  text-align: center;
+}
+
+.ms-words--outline {
+  color: #fff;
+  -webkit-text-stroke: 0.6px #000;
+  paint-order: stroke fill;
+}
+
+.ms-words--sub {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 6.5px; /* type-scale: art */
+  font-weight: 700;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+
+.ms-words--serif {
+  padding: 5px 6px 7px;
+  font-family: 'Times New Roman', serif;
+  font-size: 8px; /* type-scale: art */
+  color: #fff;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  -webkit-line-clamp: 2;
+}
+
+/* Caption: the words above the picture, in the frame, its corners rounded. */
+.ms-art--caption {
+  gap: 4px;
+  padding: 6px;
+  background: var(--ms-frame);
+}
+
+.ms-art--caption .ms-photo {
+  border-radius: 5px;
+}
+
+/* Polaroid: the picture in a frame, the words in the deeper margin under it. */
+.ms-art--polaroid {
+  gap: 5px;
+  padding: 6px 6px 8px;
+  background: var(--ms-frame);
+}
+
+/* Black bars: a bar above with the words and an empty one under. */
+.ms-art--bars {
+  background: var(--ms-frame);
+}
+
+.ms-bar {
+  display: grid;
+  place-items: center;
+  min-height: 15%;
+  padding: 3px 5px;
+  background: var(--ms-frame);
+}
+
+/* Over the picture: Classic at the top, Subtitle near the foot. */
+.ms-over {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+}
+
+.ms-over--top {
+  top: 5px;
+}
+
+.ms-over--foot {
+  bottom: 8px;
+}
+
+/* Breaking news: LIVE in the corner, the news bar along the foot. */
+.ms-live {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: #e11d2e;
+  color: #fff;
+  font-size: 5.5px; /* type-scale: art */
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.ms-news {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: grid;
+}
+
+.ms-news-tag {
+  justify-self: start;
+  padding: 1px 4px;
+  background: #e11d2e;
+  color: #fff;
+  font-size: 5px; /* type-scale: art */
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ms-news-head {
+  padding: 2px 4px;
+  background: #fff;
+  color: #111;
+  font-size: 6px; /* type-scale: art */
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Poster: the picture framed in white on black, the words under it. */
+.ms-art--poster {
+  padding: 8px 8px 0;
+  background: #000;
+}
+
+.ms-art--poster .ms-photo {
+  box-shadow: 0 0 0 1.5px #000, 0 0 0 2.5px #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-art {
+    transition: none;
+  }
+}

@@ -29,6 +29,8 @@ vi.mock('./CanvasEditor', async () => {
       canvasHeader: doc.canvasHeader,
       canvasFooter: doc.canvasFooter,
       canvasBgGradient: doc.canvasBgGradient,
+      memeStyle: doc.memeStyle,
+      demotivational: doc.demotivational,
       aspectRatio: doc.aspectRatio,
       imageFilters: doc.imageFilters,
       template: doc.activeTemplate,
@@ -213,7 +215,7 @@ describe('MemeEditor', () => {
       ['Photos, videos, stickers and emoji', 'Media tools', ['Photo', 'Templates', 'Stickers', 'Emoji']],
       ['AI tools and photo filters', 'AI and filter tools', ['Filters', 'Background', 'AI Caption', 'Face Swap']],
       ['Draw on the meme', 'Draw tools', ['Brush', 'Glow', 'Marker', 'Eraser', 'Shapes']],
-      ['Canvas colour, bands and watermark', 'Canvas tools', ['Canvas Style', 'Header & Footer', 'Censor', 'Watermark']],
+      ['Canvas colour, bands and watermark', 'Canvas tools', ['Meme Style', 'Canvas Style', 'Header & Footer', 'Censor', 'Watermark']],
       ['Text', 'Text tools', ['Add Text', 'Bubble', 'Social Card']],
     ];
     for (const [tab, name, tools] of strips) {
@@ -1013,10 +1015,44 @@ describe('MemeEditor', () => {
     expect(within(sheet('Canvas Style')).getByText('Mirror').closest('button').getAttribute('aria-pressed')).toBe('true');
   }, 30000);
 
-  it('Canvas shows Canvas Style, Watermark, Header & Footer and Censor; each opens its sheet under the strip', () => {
+  it('Meme Style lays the meme out in a style, its caption kept, and recolours its frame', () => {
     renderEditor();
     openSection('Canvas colour, bands and watermark');
-    expect(within(canvasStrip()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Canvas Style', 'Header & Footer', 'Censor', 'Watermark']);
+    fireEvent.click(within(canvasStrip()).getByText('Meme Style'));
+    const styles = () => screen.getByRole('radiogroup', { name: 'Meme styles' });
+    const names = () => within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name').textContent);
+    expect(names()).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news']);
+    fireEvent.click(within(sheet('Meme style')).getByRole('button', { name: 'See all' }));
+    expect(names()).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news', 'Subtitle', 'Poster']);
+
+    // TOP TEXT, the meme's top line, goes into a white header over a framed picture.
+    fireEvent.click(within(styles()).getByRole('radio', { name: /^Caption/ }));
+    const styled = () => canvas.props.captions.find((c) => c.styleCaption);
+    expect(styled()).toMatchObject({ text: 'TOP TEXT', isHeaderCaption: true, color: '#111111' });
+    expect(canvas.props.canvasHeader).toMatchObject({ enabled: true, bgColor: '#ffffff' });
+    expect(canvas.props.memeStyle).toEqual({ id: 'caption', color: '#ffffff' });
+    expect(within(styles()).getByRole('radio', { name: /^Caption/ }).getAttribute('aria-checked')).toBe('true');
+    // A purple frame: the header and the words follow.
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Frame colour' })).getByRole('radio', { name: '#8b5cf6' }));
+    expect(canvas.props.memeStyle.color).toBe('#8b5cf6');
+    expect(canvas.props.canvasHeader.bgColor).toBe('#8b5cf6');
+    expect(styled().color).toBe('#ffffff');
+
+    // Breaking news has no frame colours; the same caption becomes the news bar.
+    fireEvent.click(within(styles()).getByRole('radio', { name: /^Breaking news/ }));
+    expect(styled()).toMatchObject({ text: 'TOP TEXT', isBreakingNews: true });
+    expect(canvas.props.canvasHeader.enabled).toBe(false);
+    expect(screen.queryByRole('radiogroup', { name: 'Frame colour' })).toBeNull();
+    expect(canvas.props.captions).toHaveLength(2);
+
+    fireEvent.click(within(sheet('Meme style')).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Meme style' })).toBeNull();
+  }, 30000);
+
+  it('Canvas shows Meme Style, Canvas Style, Watermark, Header & Footer and Censor; each opens its sheet under the strip', () => {
+    renderEditor();
+    openSection('Canvas colour, bands and watermark');
+    expect(within(canvasStrip()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Meme Style', 'Canvas Style', 'Header & Footer', 'Censor', 'Watermark']);
 
     fireEvent.click(within(canvasStrip()).getByText('Canvas Style'));
     fireEvent.click(within(sheet('Canvas Style')).getByRole('radio', { name: '#000000' }));

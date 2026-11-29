@@ -2,7 +2,7 @@ import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useStat
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
   Gauge, Volume1, Volume2, VolumeX, Palette, RotateCw, Crop, Copy, Trash2,
-  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Laugh, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, CaseSensitive, Baseline, Ellipsis, Wand, Settings2, SquarePen
+  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Laugh, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine
 } from 'lucide-react';
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
@@ -21,7 +21,7 @@ import { cropReset, greenScreenOff, punchesClear, videoFiltersReset } from './cl
 import FaceSwapPanel from './FaceSwapPanel';
 import WatermarkPanel, { WatermarkAside } from './WatermarkPanel';
 import VideoLinkPanel from './VideoLinkPanel';
-import { TextColorPanel, TextFontPanel, TextStylePanel } from './TextLookPanel';
+import { openVideoWriter } from './videoWriter';
 import { StickerDieCutAside, StickerDieCutPanel, StickerEditPanel, StickerFlipAside } from './StickerLookPanel';
 import { PhotoBackgroundPanel, PhotoFiltersPanel, PhotoMorePanel } from './PhotoLookPanel';
 import { photoFiltered, photoFiltersReset } from './photoFilters';
@@ -282,11 +282,6 @@ function VoicePanel() {
 
 // Every settings sheet: its title, the icon beside it, and what it shows (for the selected clip, or for nothing selected).
 const SHEETS = {
-  // A text's sheets are parts of the image editor's text controls (TextLookPanel); its words are
-  // edited on the preview (double-tap).
-  font: { title: 'Font', Icon: CaseSensitive, Panel: TextFontPanel, tall: true },
-  style: { title: 'Style', Icon: Baseline, Panel: TextStylePanel, tall: true },
-  color: { title: 'Colour', Icon: Palette, Panel: TextColorPanel, tall: true },
   // A sticker's, as the image editor's (StickerLookPanel); `Aside` goes beside the heading.
   sticker: { title: 'Sticker', Icon: SquarePen, Panel: StickerEditPanel, Aside: StickerFlipAside },
   diecut: { title: 'Die-cut', Icon: Sticker, Panel: StickerDieCutPanel, Aside: StickerDieCutAside },
@@ -390,11 +385,10 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
   const opens = (name, on = false) => ({ active: sheet === name || on, onClick: () => toggle(name) });
   const tools = [];
   if (item.type === 'text') {
-    // As the image editor's text bar: Font, Style and Colour each open their part of the controls.
+    // As the image editor's text: Edit opens the writing mode (VideoTextWriter), where the words and
+    // every text tool are.
     tools.push(
-      { id: 'font', label: 'Font', title: 'Font and my saved styles', Icon: CaseSensitive, ...opens('font') },
-      { id: 'style', label: 'Style', title: 'Size, bold, italic, underline, effects, alignment and spacing', Icon: Baseline, ...opens('style') },
-      { id: 'color', label: 'Colour', title: 'Colour, outline, the box behind the text and opacity', icon: <span className="vt-color-dot" style={{ background: item.color || '#ffffff' }} />, ...opens('color') },
+      { id: 'edit', label: 'Edit', title: 'Edit the words, font, colour and effects', Icon: PenLine, onClick: () => openVideoWriter(item.id) },
       { id: 'animate', label: 'Animate', Icon: Sparkles, ...opens('animation', Boolean(item.animation)) },
     );
   }

@@ -12,7 +12,6 @@ import { AlignCenter, AlignLeft, AlignRight, Baseline, BookmarkPlus, Plus, Spark
 import { FONTS } from '../../../data/stickers';
 import { TEXT_EFFECTS } from '../constants';
 import { getContrastStroke } from '../memeEditorUtils';
-import { useEditorUiStore } from '../store/useEditorUiStore';
 import { ensureFontLoaded, redrawCanvas } from '../hooks/useCustomFonts';
 import { addFontFile, FONT_ACCEPT } from '../../../utils/customFonts';
 import type { CustomFont } from '../../../utils/customFonts';
@@ -129,13 +128,16 @@ export function TextToolButtons({ active, onPick }: { active: string | null; onP
 }
 
 // One tool's panel for `caption`, changes made through `set`.
-export function TextToolPanel({ tool, caption, set }: {
+// fonts: the editor's list of uploaded fonts (the image editor's UI store's, or the video editor's).
+// banner: whether Box offers the full-width banner (the video editor's text has none).
+export function TextToolPanel({ tool, caption, set, fonts, banner = true }: {
   tool: TextTool;
   caption: TextCaption;
   set: (patch: Record<string, unknown>) => void;
+  fonts: { list: CustomFont[]; onChange: (fonts: CustomFont[]) => void };
+  banner?: boolean;
 }) {
-  const customFonts: CustomFont[] = useEditorUiStore((s: { customFonts: CustomFont[] }) => s.customFonts);
-  const setCustomFonts = useEditorUiStore((s: { setCustomFonts: (fonts: CustomFont[]) => void }) => s.setCustomFonts);
+  const { list: customFonts, onChange: setCustomFonts } = fonts;
   const [styles, setStyles] = useState<SavedTextStyle[]>(() => loadTextStyles());
   const [fontError, setFontError] = useState('');
   // Colour's Solid / Gradient switch: the caption's own until one is picked.
@@ -294,7 +296,7 @@ export function TextToolPanel({ tool, caption, set }: {
     body = (
       <div className="tw-stack">
         <div className="tw-boxes" role="group" aria-label="Box behind the words">
-          {BOXES.map((b) => (
+          {BOXES.filter((b) => banner || b.id !== 'banner').map((b) => (
             <button
               key={b.id}
               type="button"
