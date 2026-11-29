@@ -21,6 +21,7 @@ const OTHER: Record<string, string> = {
   canvasHeader: 'Changed the header',
   canvasFooter: 'Changed the footer',
   demotivational: 'Changed the frame',
+  memeStyle: 'Changed the meme style',
   canvasFlipX: 'Mirrored',
   templateFaceMorph: 'Face swap',
 };

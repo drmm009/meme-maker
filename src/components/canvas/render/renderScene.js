@@ -16,7 +16,7 @@ export function renderScene(scene) {
   const {
     activeCaption, activeFilters, activeIsNativeLayout, activeLayerId, activeLayoutDef,
     baseImgRef, canvasBgColor, canvasBgGradient, canvasFlipX, canvasFooter, canvasH, canvasHeader, canvasRef,
-    canvasW, captions, compCanvasRef, demotivational, dragTarget, drawings, footerExtH,
+    canvasW, captions, compCanvasRef, demotivational, dragTarget, drawings, footerExtH, frame = null,
     getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, headerExtH, imageCacheRef,
     imageFit, imageLayers, imgSrc, isDragging, isDrawingMode, isFooterEnabled, isHeaderEnabled,
     isNativeLayout, liveBgColor, loadingMediaRef, naturalSize, setNaturalSize, showDrawingHandles,
@@ -175,9 +175,10 @@ export function renderScene(scene) {
     }
 
     targetCtx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!transparent || demotivational?.enabled) {
-      let fill = demotivational?.enabled ? '#000000' : bgColor;
-      if (!demotivational?.enabled && canvasBgGradient?.length === 2) {
+    // A meme style's frame fills the canvas in its colour (the bands draw over it in theirs).
+    if (!transparent || demotivational?.enabled || frame) {
+      let fill = demotivational?.enabled ? '#000000' : frame ? frame.color : bgColor;
+      if (!demotivational?.enabled && !frame && canvasBgGradient?.length === 2) {
         const gradient = targetCtx.createLinearGradient(0, 0, canvas.width, canvas.height);
         if (gradient) {
           gradient.addColorStop(0, canvasBgGradient[0]);
@@ -190,12 +191,13 @@ export function renderScene(scene) {
     }
 
     const { imageAreaX, imageAreaY, imageAreaW, imageAreaH } = getImageArea({
-      canvasH, canvasW, demotivational, headerExtH
+      canvasH, canvasW, demotivational, headerExtH, frame
     });
 
     paintBase({
       activeIsNativeLayout, activeLayoutDef, baseImgRef, bgFilterCss, canvasFlipX,
-      demotivational, imageAreaH, imageAreaW, imageAreaX, imageAreaY, imageCacheRef, imageFit,
+      demotivational, framed: Boolean(frame), frameRadius: frame ? Math.round(canvasW * frame.radius) : 0,
+      imageAreaH, imageAreaW, imageAreaX, imageAreaY, imageCacheRef, imageFit,
       img, isNativeLayout, liveBgColor: bgColor, renderCanvas, slotImages, slotTransforms, targetCtx,
       // The cut-out subject only fits the photo it was cut from (not after a crop or replace).
       portrait: { blur: activeFilters?.bgBlur || 0, subjectUrl: activeFilters?.subjectOf === imgSrc ? activeFilters?.subjectUrl : null }

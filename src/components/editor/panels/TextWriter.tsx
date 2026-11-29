@@ -8,7 +8,9 @@
 //
 // Opened by Add Text (useCaptionActions), the Edit button on a selected caption (LayerToolbar) and a
 // tap on the caption already selected (useCanvasInteraction), through the UI store's openWriter. It is
-// the only place a caption's words are typed. Styles: textWriter.css.
+// the only place a caption's words are typed. The video editor's text uses the same WritingMode
+// (video-editor/VideoTextWriter.tsx), with its own size range, fonts and no banner box.
+// Styles: textWriter.css.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { Check, Keyboard } from 'lucide-react';
@@ -19,6 +21,7 @@ import type { TextCaption } from './TextControls';
 import { TextToolButtons, TextToolPanel } from './TextTools';
 import type { TextTool } from './textToolNames';
 import type { EditorActions } from './selection';
+import type { CustomFont } from '../../../utils/customFonts';
 import { PRIMER_ID } from './textWriterKeyboard';
 import { arcOf, writerLook } from './writerLook';
 import type { Shade } from './writerLook';
@@ -29,8 +32,7 @@ const PLACEHOLDER = 'NEW TEXT';
 type Panel = 'keyboard' | TextTool;
 
 // The size slider's range, in the caption's own font size (as the Style sheet's).
-const SIZE_MIN = 16;
-const SIZE_MAX = 160;
+const SIZE_RANGE: [number, number] = [16, 160];
 // The words on screen are this much of the caption's font size, kept between these.
 const PREVIEW_SCALE = 0.75;
 const PREVIEW_MIN = 14;
@@ -61,7 +63,7 @@ function useKeyboardInset(active: boolean): number {
 
 // The size slider, standing at the right: a wedge (thin at the foot, wide at the top) with a white
 // knob. It never takes the focus, so the keyboard stays up while it moves.
-function SizeSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function SizeSlider({ value, range: [SIZE_MIN, SIZE_MAX], onChange }: { value: number; range: [number, number]; onChange: (v: number) => void }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const at = (clientY: number) => {
     const box = trackRef.current?.getBoundingClientRect();
@@ -169,14 +171,58 @@ function CurvedWords({ text, style, shades, curve, px }: { text: string; style: 
   );
 }
 
+// The image editor's writer: the caption the UI store's writingId names.
 export default function TextWriter({ actions }: { actions: EditorActions }) {
   const writingId: string | null = useEditorUiStore((s: { writingId: string | null }) => s.writingId);
   const closeWriter = useEditorUiStore((s: { closeWriter: () => void }) => s.closeWriter);
   const caption = useMemeEditorStore((s: { captions: TextCaption[] }) => s.captions.find((c) => c.id === writingId)) || null;
   const updateCaptionText = useMemeEditorStore((s: { updateCaptionText: (id: string, v: string | Record<string, unknown>) => void }) => s.updateCaptionText);
   const pushHistory = useMemeEditorStore((s: { pushHistory: () => void }) => s.pushHistory);
+  const customFonts: CustomFont[] = useEditorUiStore((s: { customFonts: CustomFont[] }) => s.customFonts);
+  const setCustomFonts = useEditorUiStore((s: { setCustomFonts: (fonts: CustomFont[]) => void }) => s.setCustomFonts);
+
+  // The writer closes if its caption goes away (undo, delete elsewhere).
+  useEffect(() => {
+    if (writingId && !caption) closeWriter();
+  }, [writingId, caption, closeWriter]);
+
+  return (
+    <WritingMode
+      caption={writingId ? caption : null}
+      onText={(text) => writingId && updateCaptionText(writingId, text)}
+      onSet={(patch) => writingId && updateCaptionText(writingId, patch)}
+      onDone={(text) => {
+        if (!writingId) return;
+        closeWriter();
+        if (!text) actions.handleDeleteLayer?.(writingId);
+        else pushHistory();
+      }}
+      fonts={{ list: customFonts, onChange: setCustomFonts }}
+    />
+  );
+}
+
+export interface WritingModeProps {
+  // The text being written, or null when the writer is shut.
+  caption: TextCaption | null;
+  onText: (text: string) => void;
+  onSet: (patch: Record<string, unknown>) => void;
+  // Done, Escape or a tap on the dimmed space, with the words as left (trimmed; empty means remove).
+  onDone: (text: string) => void;
+  // The size slider's range in the text's own font size, and how big the words show for a size.
+  sizeRange?: [number, number];
+  previewScale?: number;
+  // The editor's uploaded fonts (Fonts lists them; Your font adds one).
+  fonts: { list: CustomFont[]; onChange: (fonts: CustomFont[]) => void };
+  // Whether the Box tool offers the full-width banner.
+  banner?: boolean;
+}
+
+// The writing mode itself, for either editor's text: its words through onText, its look onSet.
+export function WritingMode({ caption, onText, onSet, onDone, sizeRange = SIZE_RANGE, previewScale = PREVIEW_SCALE, fonts, banner = true }: WritingModeProps) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const open = Boolean(writingId && caption);
+  const open = Boolean(caption);
+  const writingId = caption?.id ?? null;
   const keyboard = useKeyboardInset(open);
   const [panel, setPanel] = useState<Panel>('keyboard');
   // The keyboard's height when it was last up, so a tool's panel takes its place at the same size.
@@ -220,17 +266,9 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
     el.style.height = `${el.scrollHeight}px`;
   }, [open, words, caption?.fontFamily, caption?.fontSize]);
 
-  // The writer closes if its caption goes away (undo, delete elsewhere).
-  useEffect(() => {
-    if (writingId && !caption) closeWriter();
-  }, [writingId, caption, closeWriter]);
-
   const done = () => {
     if (!writingId) return;
-    const text = (fieldRef.current?.value ?? caption?.text ?? '').trim();
-    closeWriter();
-    if (!text) actions.handleDeleteLayer?.(writingId);
-    else pushHistory();
+    onDone((fieldRef.current?.value ?? caption?.text ?? '').trim());
   };
 
   useEffect(() => {
@@ -250,11 +288,11 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
 
   if (!open || !caption || !writingId) return <ModalPortal>{primer}</ModalPortal>;
 
-  const set = (patch: Record<string, unknown>) => updateCaptionText(writingId, patch);
+  const set = onSet;
   const fontSize = Number(caption.fontSize || 50);
   const text = caption.text || '';
 
-  const px = Math.round(Math.min(PREVIEW_MAX, Math.max(PREVIEW_MIN, fontSize * PREVIEW_SCALE)));
+  const px = Math.round(Math.min(PREVIEW_MAX, Math.max(PREVIEW_MIN, fontSize * previewScale)));
   const shown = writerLook(caption as Parameters<typeof writerLook>[0], px);
   const curved = shown.curve !== 0 && text.trim() !== '';
   // Bent words are drawn over the field; its own letters go see-through (the caret stays).
@@ -273,7 +311,7 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
     fieldRef.current?.blur();
   };
 
-  const body = panel !== 'keyboard' ? <TextToolPanel tool={panel} caption={caption} set={set} /> : null;
+  const body = panel !== 'keyboard' ? <TextToolPanel tool={panel} caption={caption} set={set} fonts={fonts} banner={banner} /> : null;
 
   return (
     <ModalPortal>
@@ -292,7 +330,7 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
             ref={fieldRef}
             className="tw-field"
             value={text}
-            onChange={(e) => updateCaptionText(writingId, e.target.value)}
+            onChange={(e) => onText(e.target.value)}
             onFocus={() => setPanel('keyboard')}
             rows={1}
             aria-label="Words"
@@ -303,7 +341,7 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
           />
           {curved && <CurvedWords text={text} style={shown.style} shades={shown.shades} curve={shown.curve} px={px} />}
           </div>
-          <SizeSlider value={fontSize} onChange={(v) => set({ fontSize: v })} />
+          <SizeSlider value={fontSize} range={sizeRange} onChange={(v) => set({ fontSize: v })} />
         </div>
 
         <div className="tw-dock">

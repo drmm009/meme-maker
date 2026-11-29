@@ -68,6 +68,8 @@ export interface MemeCaption extends MemeLayerBase {
   // panel's content, so the panel keeps its start card until a photo goes in (ImagePanelPrompts).
   // Optional and ignored by older code, so saved data needs no migration.
   isPanelLabel?: boolean;
+  // The caption a meme style lays out (editor/memeStyles); optional, so no migration either.
+  styleCaption?: boolean;
 }
 
 // Blend mode and shadow (stickers and photos), corners and border (photos): canvas/draw/layerLook.

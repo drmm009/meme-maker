@@ -23,6 +23,8 @@ export const HISTORY_FIELDS = [
   'canvasHeader',
   'canvasFooter',
   'demotivational',
+  // The meme style picked (editor/memeStyles): its frame round the picture and the frame colour.
+  'memeStyle',
   'canvasFlipX',
   'activeTemplate',
   'templateFaceMorph',
@@ -163,6 +165,8 @@ export function buildInitialDocument(template) {
       title: 'PROCRASTINATION',
       subtitle: 'Hard work pays off in the future, laziness pays off now.'
     },
+    // A meme style ({ id, color }: editor/memeStyles), or null.
+    memeStyle: template?.memeStyle || null,
     templateFaceMorph: null,
     imageFilters: { ...DEFAULT_IMAGE_FILTERS },
   };
@@ -210,6 +214,7 @@ export function createMemeEditorStore(template, initialDocument = null) {
           setCanvasHeader: fieldSetter(set, 'canvasHeader'),
           setCanvasFooter: fieldSetter(set, 'canvasFooter'),
           setDemotivational: fieldSetter(set, 'demotivational'),
+          setMemeStyle: fieldSetter(set, 'memeStyle'),
           setTemplateFaceMorph: fieldSetter(set, 'templateFaceMorph'),
           setImageFilters: fieldSetter(set, 'imageFilters'),
 

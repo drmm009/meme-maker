@@ -13,7 +13,7 @@ describe('paintBase', () => {
   const img = { width: 400, height: 200 }; // 2:1 on a 4:3 image area
   const paint = (opts = {}) => {
     const ctx = createRecordingContext();
-    const area = getImageArea({ canvasW: 800, canvasH: 600, headerExtH: opts.headerExtH || 0, demotivational: opts.demotivational });
+    const area = getImageArea({ canvasW: 800, canvasH: 600, headerExtH: opts.headerExtH || 0, demotivational: opts.demotivational, frame: opts.frame });
     paintBase({
       activeIsNativeLayout: false, activeLayoutDef: null, baseImgRef: { current: img }, bgFilterCss: 'none',
       canvasFlipX: false, demotivational: null, imageCacheRef: { current: {} }, imageFit: 'contain', img,
@@ -36,6 +36,13 @@ describe('paintBase', () => {
 
   it('mirrors the image when the canvas is flipped', () => {
     expect(callsNamed(paint({ canvasFlipX: true }), 'drawImage')[0].state.matrix[0]).toBe(-1);
+  });
+
+  it('insets the picture in a meme style’s frame, clipped to rounded corners', () => {
+    const ctx = paint({ frame: { pad: 0.05, radius: 0.04 }, framed: true, frameRadius: 32, imageFit: 'stretch' });
+    expect(callsNamed(ctx, 'roundRect')[0].args).toEqual([40, 40, 720, 520, 32]);
+    expect(callsNamed(ctx, 'clip')).toHaveLength(1);
+    expect(drawn(ctx)).toEqual([40, 40, 720, 520]);
   });
 
   it('frames a demotivational poster inside a white border', () => {

@@ -3,6 +3,7 @@ import { useMemeEditorStore } from './editor/store/useMemeEditorStore';
 import { useEditorUiStore } from './editor/store/useEditorUiStore';
 import { fitBandsToFrame, fitCaptionsToBands, getBandHeight, getCanvasSize, makeLayerCenters } from './canvas/layout/canvasLayout';
 import { renderScene } from './canvas/render/renderScene';
+import { memeFrame } from './editor/memeStyles';
 import { useCanvasInteraction } from './canvas/interaction/useCanvasInteraction';
 import { useCanvasView } from './canvas/interaction/useCanvasView';
 import { isZoomed } from './canvas/interaction/viewZoom';
@@ -47,6 +48,9 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   const canvasHeader = useMemeEditorStore((s) => s.canvasHeader);
   const canvasFooter = useMemeEditorStore((s) => s.canvasFooter);
   const demotivational = useMemeEditorStore((s) => s.demotivational);
+  // A meme style's frame round the picture (editor/memeStyles), or null.
+  const memeStyle = useMemeEditorStore((s) => s.memeStyle);
+  const styleFrame = useMemo(() => memeFrame(memeStyle), [memeStyle]);
   const canvasFlipX = useMemeEditorStore((s) => s.canvasFlipX);
   const watermark = useEditorUiStore((s) => s.watermark);
   const drawTool = useEditorUiStore((s) => s.drawTool);
@@ -146,7 +150,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   sceneRef.current = {
     activeCaption, activeFilters, activeIsNativeLayout, activeLayerId, activeLayoutDef,
     baseImgRef, canvasBgColor, canvasBgGradient, canvasFlipX, canvasFooter, canvasH, canvasHeader, canvasRef,
-    canvasW, captions, compCanvasRef, demotivational, dragTarget, drawings, footerExtH,
+    canvasW, captions, compCanvasRef, demotivational, dragTarget, drawings, footerExtH, frame: styleFrame,
     getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, headerExtH, imageCacheRef,
     imageFit, imageLayers, imgSrc, isDragging, isDrawingMode, isFooterEnabled, isHeaderEnabled,
     isNativeLayout, liveBgColor, loadingMediaRef, naturalSize, setNaturalSize, showDrawingHandles,
@@ -163,7 +167,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
 
   useEffect(() => {
     renderScene(sceneRef.current);
-  }, [captions, stickers, activeLayerId, imageLayers, slotImages, slotTransforms, activeIsNativeLayout, aspectRatio, imageFit, watermark, drawings, isDrawingMode, imgSrc, filters, liveBgColor, canvasHeader, canvasFooter, demotivational, canvasFlipX, showDrawingHandles, canvasBgGradient, canvasW, totalCanvasH, redrawTick]);
+  }, [captions, stickers, activeLayerId, imageLayers, slotImages, slotTransforms, activeIsNativeLayout, aspectRatio, imageFit, watermark, drawings, isDrawingMode, imgSrc, filters, liveBgColor, canvasHeader, canvasFooter, demotivational, styleFrame, canvasFlipX, showDrawingHandles, canvasBgGradient, canvasW, totalCanvasH, redrawTick]);
 
   const zoomed = isZoomed(view);
 
