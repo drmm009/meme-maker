@@ -108,6 +108,8 @@ const openTextSheet = () => act(() => canvas.ui.openSheet('text'));
 // Hidden (no accessible name) until the real canvas reports where the layer is, so find it by label.
 const canvasStrip = () => screen.getByRole('toolbar', { name: 'Canvas tools' });
 const layerToolbar = () => screen.getByLabelText('Layer tools');
+// A button on the selected layer's pill, by its name (a text's pill has icons only).
+const pill = (name) => within(layerToolbar()).getByRole('button', { name });
 
 function renderEditor(template = TEMPLATE, onSaveToGallery = vi.fn()) {
   return render(<MemeEditor template={template} onBack={vi.fn()} onSaveToGallery={onSaveToGallery} />);
@@ -413,7 +415,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(writer).getByRole('button', { name: 'Box' }));
     fireEvent.click(within(writer).getByRole('button', { name: 'Black box' }));
     expect(added().bgColor).toBe('black');
-    fireEvent.click(within(writer).getByRole('button', { name: 'Outline' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Outline and shadow' }));
     fireEvent.click(within(writer).getByRole('button', { name: 'Outline #ffe600' }));
     expect(added().stroke).toBe('#ffe600');
     fireEvent.click(within(writer).getByRole('button', { name: 'Effects' }));
@@ -423,9 +425,29 @@ describe('MemeEditor', () => {
     expect(added().fontSize).toBeGreaterThan(50);
     fireEvent.click(within(writer).getByRole('button', { name: 'Keyboard' }));
     expect(within(writer).getByRole('button', { name: 'Keyboard' }).getAttribute('aria-pressed')).toBe('true');
-    // Alignment steps on from centre: right, then left.
-    fireEvent.click(within(writer).getByRole('button', { name: /^Align right/ }));
+    // Style: bold, italic, underline, alignment and spacing.
+    fireEvent.click(within(writer).getByRole('button', { name: 'Style' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Italic' }));
+    expect(added().italic).toBe(true);
+    fireEvent.click(within(writer).getByRole('radio', { name: 'Align right' }));
     expect(added().align).toBe('right');
+    // Colour has gradients (behind its Gradient switch) and opacity; Outline has the shadow, a
+    // colour turning it on; Box more colours.
+    fireEvent.click(within(writer).getByRole('button', { name: 'Colour' }));
+    expect(within(writer).queryByRole('button', { name: 'Ocean gradient' })).toBeNull();
+    fireEvent.click(within(writer).getByRole('radio', { name: 'Gradient' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Ocean gradient' }));
+    expect(added().gradient).toEqual(['#00c6ff', '#0072ff']);
+    fireEvent.click(within(writer).getByRole('button', { name: 'Outline and shadow' }));
+    expect(within(writer).queryByLabelText('Size')).toBeNull();
+    fireEvent.click(within(writer).getByRole('button', { name: 'Shadow #0a84ff' }));
+    expect(added()).toMatchObject({ shadowColor: '#0a84ff', shadowSize: 8 });
+    fireEvent.change(within(writer).getByLabelText('Size'), { target: { value: '10' } });
+    expect(added().shadowSize).toBe(10);
+    fireEvent.click(within(writer).getByRole('button', { name: 'Box' }));
+    fireEvent.click(within(writer).getByRole('button', { name: 'Box #0a84ff' }));
+    expect(added().bgColor).toBe('#0a84ff');
+    expect(within(writer).getByRole('button', { name: 'No box' }).getAttribute('aria-pressed')).toBe('false');
 
     fireEvent.click(within(writer).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog', { name: 'Write text' })).toBeNull();
@@ -467,74 +489,63 @@ describe('MemeEditor', () => {
     expect(screen.queryByRole('dialog', { name: 'Write text' })).toBeNull();
     const count = canvas.props.captions.length;
 
-    fireEvent.click(within(layerToolbar()).getByText('Edit'));
+    fireEvent.click(pill('Edit'));
     const words = within(screen.getByRole('dialog', { name: 'Write text' })).getByLabelText('Words');
     // An existing caption opens with the cursor at the end, not selected.
     expect([words.selectionStart, words.selectionEnd]).toEqual([5, 5]);
     fireEvent.change(words, { target: { value: '   ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Write text' })).getByRole('button', { name: 'Done' }));
     expect(canvas.props.captions.length).toBe(count - 1);
   });
 
-  it('shows the floating tools for the selected caption once its sheet closes', () => {
+  it('gives a selected caption a pill of Edit, Bubble, Layers and Delete', () => {
     renderEditor();
     addTextFromMenu();
-    const tools = layerToolbar();
-    // Edit (the writing mode), three Text sheets, each with its related controls, then the layer tools.
-    expect([...tools.querySelectorAll('button > span:last-child')].map((s) => s.textContent)).toEqual(['Edit', 'Font', 'Style', 'Color', 'Copy', 'Layers', 'Delete']);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    // Edit (the writing mode, where every text tool is), Bubble, then Layers and Delete, as every layer's pill.
+    expect([...layerToolbar().querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Edit', 'Bubble', 'Layers', 'Delete']);
+    expect(within(layerToolbar()).queryByRole('button', { name: 'Fonts' })).toBeNull();
 
-    // Font: the fonts and saved styles, nothing else.
-    fireEvent.click(within(tools).getByText('Font'));
-    const font = sheet('Font');
-    expect(within(font).getByLabelText('Upload your own font')).toBeTruthy();
-    expect(within(font).getByRole('group', { name: 'Saved text styles' })).toBeTruthy();
-    expect(within(font).queryByLabelText('Caption text')).toBeNull();
-    expect(within(font).queryByLabelText('Text size')).toBeNull();
-    expect(within(font).queryByRole('group', { name: 'Captions' })).toBeNull();
-    closeSheet();
+    // Edit opens the writer, its tools there.
+    fireEvent.click(pill('Edit'));
+    const writer = screen.getByRole('dialog', { name: 'Write text' });
+    expect(within(writer).getByRole('button', { name: 'Fonts' })).toBeTruthy();
+    fireEvent.click(within(writer).getByRole('button', { name: 'Done' }));
 
-    // Style: size, bold and the rest, effects, alignment and spacing.
-    fireEvent.click(within(layerToolbar()).getByText('Style'));
-    const style = sheet('Style');
-    fireEvent.click(within(style).getByLabelText('Bold'));
-    expect(canvas.props.captions[2].bold).toBe(false);
-    expect(within(style).getByLabelText('Text size')).toBeTruthy();
-    expect(within(style).getByRole('group', { name: 'Text effects' })).toBeTruthy();
-    fireEvent.click(within(style).getByRole('radio', { name: 'Left' }));
-    expect(canvas.props.captions[2].align).toBe('left');
-    expect(within(style).getByLabelText('Letter spacing')).toBeTruthy();
-    expect(within(style).getByLabelText('Line height')).toBeTruthy();
-    expect(within(style).queryByRole('switch', { name: 'Shrink to fit' })).toBeNull();
-    expect(within(style).queryByLabelText('Text colour')).toBeNull();
-    closeSheet();
+    // There's no Done: a tap off the text deselects it, the dock's tools back.
+    act(() => canvas.props.onSelectLayer(canvas.props.captions[2].id));
+    act(() => canvas.props.onSelectLayer(null));
+    expect(screen.queryByLabelText('Layer tools')).toBeNull();
+    expect(bar()).toBeTruthy();
+  }, 30000);
 
-    // Color: Text / Outline / Box tabs in the header, one shown at a time (no shadow, no effects).
-    fireEvent.click(within(layerToolbar()).getByText('Color'));
-    const color = sheet('Color');
-    expect(within(color).getByLabelText('Text colour')).toBeTruthy();
-    expect(within(color).getByLabelText('Text opacity')).toBeTruthy();
-    expect(within(color).queryByLabelText('Outline colour')).toBeNull();
-    fireEvent.click(within(color).getByRole('tab', { name: 'Outline' }));
-    expect(within(color).getByLabelText('Outline colour')).toBeTruthy();
-    // None, the first outline swatch, turns it off and hides its width.
-    fireEvent.click(within(within(color).getByRole('radiogroup', { name: 'Outline colour' })).getByRole('radio', { name: 'None' }));
-    expect(within(color).queryByLabelText('Outline thickness')).toBeNull();
-    expect(within(color).queryByLabelText('Text colour')).toBeNull();
-    fireEvent.click(within(color).getByRole('tab', { name: 'Box' }));
-    expect(within(color).getByLabelText('Text box colour')).toBeTruthy();
-    expect(within(color).queryByLabelText('Shadow size')).toBeNull();
-    expect(within(color).queryByRole('group', { name: 'Text effects' })).toBeNull();
-    closeSheet();
+  it('Bubble on a text’s pill turns it into a speech bubble, and Remove turns it back, its words kept', () => {
+    renderEditor();
+    addTextFromMenu();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    const count = canvas.props.captions.length;
+    const text = () => canvas.props.captions[2];
+    fireEvent.click(pill('Bubble'));
+    const bubbles = sheet('Bubbles');
+    fireEvent.click(within(bubbles).getByText('WhatsApp Sent').closest('button'));
+    expect(text()).toMatchObject({ text: 'NEW TEXT', bubbleStyle: 'whatsapp-send' });
+    expect(canvas.props.captions).toHaveLength(count);
+    // Remove: plain meme text again, not deleted.
+    fireEvent.click(within(bubbles).getByRole('button', { name: 'Remove' }));
+    expect(canvas.props.captions).toHaveLength(count);
+    expect(text().bubbleStyle).toBeUndefined();
+    expect(text()).toMatchObject({ text: 'NEW TEXT', color: '#ffffff', stroke: '#000000' });
   }, 30000);
 
   it('deleting a caption from its pill with its sheet open closes the sheet, back to the dock', () => {
     renderEditor();
     addTextFromMenu();
-    fireEvent.click(within(layerToolbar()).getByText('Style'));
-    expect(sheet('Style')).toBeTruthy();
-    fireEvent.click(within(layerToolbar()).getByText('Delete'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(pill('Layers'));
+    expect(sheet('Layers')).toBeTruthy();
+    fireEvent.click(pill('Delete'));
     expect(canvas.props.captions).toHaveLength(2);
-    expect(screen.queryByRole('dialog', { name: 'Style' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Layers' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Text' })).toBeNull();
     expect(bar()).toBeTruthy();
   }, 30000);
@@ -542,8 +553,8 @@ describe('MemeEditor', () => {
   it('Layers on the floating toolbar lists every layer, top first; select, reorder, hide and lock', () => {
     renderEditor();
     addTextFromMenu();
-    for (const name of ['Font', 'Style', 'Color', 'Copy', 'Layers', 'Delete']) expect(within(layerToolbar()).getByText(name)).toBeTruthy();
-    fireEvent.click(within(layerToolbar()).getByText('Layers'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(pill('Layers'));
     const panel = sheet('Layers');
     const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick').textContent);
     expect(rows()).toEqual(['NEW TEXT', 'BOTTOM TEXT', 'TOP TEXT']);
@@ -564,7 +575,7 @@ describe('MemeEditor', () => {
     renderEditor();
     act(() => canvas.props.onAddDrawing({ id: 'shape-a', type: 'shape', shape: 'arrow', color: '#fff', size: 4, points: [{ x: 0, y: 0 }, { x: 40, y: 0 }] }));
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
-    fireEvent.click(within(layerToolbar()).getByText('Layers'));
+    fireEvent.click(pill('Layers'));
     const shapes = screen.getByRole('list', { name: 'Shapes' });
     expect(within(shapes).getByText('Arrow')).toBeTruthy();
     fireEvent.click(within(shapes).getByLabelText('Hide Arrow'));
@@ -593,7 +604,7 @@ describe('MemeEditor', () => {
   it('renames a layer from the Layers sheet, and undo restores its automatic name', async () => {
     renderEditor();
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
-    fireEvent.click(within(layerToolbar()).getByText('Layers'));
+    fireEvent.click(pill('Layers'));
     const panel = sheet('Layers');
     const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick').textContent);
     expect(rows()).toContain('TOP TEXT');
@@ -767,7 +778,7 @@ describe('MemeEditor', () => {
     openSection('Draw on the meme');
     expect(canvas.props.isDrawingMode).toBe(false);
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
-    expect(within(layerToolbar()).getByText('Font')).toBeTruthy();
+    expect(pill('Edit')).toBeTruthy();
     act(() => canvas.props.onSelectLayer(null));
     expect(strip('Draw tools')).toBeTruthy();
 
@@ -1409,10 +1420,10 @@ describe('MemeEditor', () => {
     // Add Text adds a caption to the sticker.
     fireEvent.click(within(textRow()).getByText('Add Text'));
     expect(canvas.props.captions).toHaveLength(initialCount + 1);
-    // A selected caption's tools have no Copy or Layers here.
+    // A selected caption's pill has no Layers here: Edit, Bubble and Delete.
     act(() => canvas.props.onSelectLayer(canvas.props.captions.at(-1).id));
     expect(within(layerToolbar()).queryByRole('button', { name: /Layers|Copy|Duplicate/ })).toBeNull();
-    expect(within(layerToolbar()).getByRole('button', { name: /Delete/ })).toBeTruthy();
+    expect([...layerToolbar().querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Edit', 'Bubble', 'Delete']);
     // They show above the tools' dock, which stays; Export stays in the header.
     expect(screen.getByRole('navigation', { name: 'Sticker tools' })).toBeTruthy();
     expect(layerToolbar().compareDocumentPosition(screen.getByRole('navigation', { name: 'Sticker tools' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1716,7 +1727,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(layerToolbar()).getByText('Edit'));
     act(() => canvas.props.onSelectLayer(canvas.props.captions[1].id));
     expect(screen.queryByRole('dialog', { name: 'Media' })).toBeNull();
-    expect(within(layerToolbar()).getByText('Font')).toBeTruthy();
+    expect(pill('Layers')).toBeTruthy();
   }, 30000);
 
 });

@@ -1,4 +1,4 @@
-import { Trash2, FileText, SlidersHorizontal, Copy, Scissors, ScanFace, Ellipsis, Layers, Palette, CaseSensitive, Baseline, PenLine, Shrink, Expand, MoveHorizontal } from 'lucide-react';
+import { Trash2, FileText, SlidersHorizontal, Copy, Scissors, ScanFace, Ellipsis, Layers, Palette, PenLine, Shrink, Expand, MoveHorizontal } from 'lucide-react';
 import { BackgroundIcon, BubbleIcon, FiltersIcon } from './editorIcons';
 import { FloatingToolbar } from '../../ui';
 import type { ToolbarItem } from '../../ui';
@@ -8,8 +8,9 @@ import type { EditorActions } from './selection';
 import { primeKeyboard } from './textWriterKeyboard';
 
 // The selected layer's quick tools, a pill sitting just above the dock in place of the tab's tool
-// strip (EditorPanels). A caption's Font, Style and Color each open the Text sheet with just their
-// sections; the pill scrolls sideways if tools don't fit. A sheet opened here keeps the pill above
+// strip (EditorPanels). A caption's has Edit (the writing mode, TextWriter, where every text tool is),
+// Bubble for a speech bubble, then Layers and Delete (tapping the empty canvas or a dock tab deselects
+// it). Pills scroll sideways if tools don't fit. A sheet opened here keeps the pill above
 // it, its button lit; tapping that button again closes the sheet. In a grid layout a photo's pill has,
 // before More, one Fit / Fill / Stretch switch: it names how the photo sits in its panel now (Fit: the
 // whole picture inside it; Fill: the panel covered exactly, the picture cropped; Stretch: the whole
@@ -41,17 +42,11 @@ export default function LayerToolbar({ actions }: { actions: EditorActions }) {
   const dup: ToolbarItem = { id: 'duplicate', label: 'Copy', title: 'Duplicate', Icon: Copy, iconOnly: true, onClick: () => actions.handleDuplicateLayer(id) };
   let items: ToolbarItem[] = [];
   if (kind === 'caption' && caption) {
-    const isBubble = Boolean(caption.bubbleStyle);
+    // A text's pill, as every layer's: Edit (the writing mode, TextWriter, holding every text tool),
+    // Bubble (the bubble styles: picking one turns plain text into a bubble), then Layers and Delete.
     items = [
-      // Edit opens the writing mode (TextWriter): the words large, with the keyboard up.
-      { id: 'edit', label: 'Edit', title: 'Edit the words', Icon: PenLine, onClick: () => { primeKeyboard(); openWriter(caption.id); } },
-      { id: 'font', label: 'Font', title: 'Font and my saved styles', Icon: CaseSensitive, ...opens('text', 'font') },
-      ...(isBubble ? [] : [
-        { id: 'style', label: 'Style', title: 'Size, bold, italic, underline, case, effects, alignment and spacing', Icon: Baseline, ...opens('text', 'style') },
-      ]),
-      { id: 'color', label: 'Color', title: 'Colour, outline, the box behind the text and opacity', icon: <span className="ie-color-dot" style={{ background: caption.color || '#ffffff' }} />, ...opens('text', 'color') },
-      ...(isBubble ? [{ id: 'bubble', label: 'Bubble', title: 'Bubble style', Icon: BubbleIcon, ...opens('bubble') }] : []),
-      dup,
+      { id: 'edit', label: 'Edit', title: 'Edit the words, font, colour and effects', Icon: PenLine, onClick: () => { primeKeyboard(); openWriter(caption.id); } },
+      { id: 'bubble', label: 'Bubble', title: caption.bubbleStyle ? 'Bubble style' : 'Make it a speech bubble', Icon: BubbleIcon, ...opens('bubble') },
       layers,
       del,
     ];

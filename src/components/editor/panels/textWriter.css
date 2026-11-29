@@ -1,7 +1,8 @@
 /* The writing mode (TextWriter.tsx): the canvas dimmed behind, the words in the middle with the size
-   slider at the right, and the dock at the foot: a grabber, a pill of tools with a round orange Done
-   beside it, and under them either the keyboard (the dock sits on it, --tw-keyboard) or the picked
-   tool's panel, as tall as the keyboard last was (--tw-panel-h). Always dark, as the editor is. No
+   slider at the right, and the dock at the foot: a pill of tools with a round orange Done beside it,
+   floating on the keyboard while it is up (--tw-keyboard), or, with the picked tool's panel under
+   them, a sheet with a grabber. The panel is as tall as the keyboard last was but at most 240px or
+   a third of the screen (--tw-panel-h), its contents compact. Always dark, as the editor is. No
    glass: solid surfaces. */
 
 .tw {
@@ -43,10 +44,8 @@
 .tw .tw-field {
   box-sizing: border-box;
   width: 100%;
-  max-width: 640px;
   min-height: 1.3em;
-  /* Centred while it fits; once it's taller than the space, it scrolls from its first line. */
-  margin: auto;
+  margin: 0;
   border: 0;
   border-radius: 0.2em;
   outline: none;
@@ -59,6 +58,25 @@
   caret-color: #ff5a36;
   text-wrap: balance;
   transition: font-size 0.12s ease;
+}
+
+/* The words and, for Arch and Smile, the bent copy laid over them. Centred while they fit; once
+   taller than the space, they scroll from their first line. */
+.tw-words {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+}
+
+.tw-curve {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .tw .tw-field:focus-visible {
@@ -108,6 +126,21 @@
   border-radius: 28px 28px 0 0;
   background: #1c1c1e;
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* With the keyboard up there is no sheet: the pill and Done float on its top edge, no grabber. */
+.tw[data-panel='keyboard'] .tw-dock {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tw[data-panel='keyboard'] .tw-grab {
+  display: none;
+}
+
+.tw[data-panel='keyboard'] .tw-tools {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 /* With a tool's panel and no keyboard, the dock reaches the screen's foot (past the home bar). */
@@ -227,15 +260,29 @@
   transform: scale(0.92);
 }
 
-/* ---- A tool's panel, where the keyboard was ---- */
+/* ---- A tool's panel, where the keyboard was ----
+   One system for all six: groups under small grey headings, colours in one 9-column grid of rings,
+   previews on dark cards, iOS sliders. What's picked is white: a white chip (fonts, segments) or a
+   white ring with a dark gap (colours, cards). Orange stays for the pill and Done. */
 
 .tw-panel {
   box-sizing: border-box;
-  height: var(--tw-panel-h, 280px);
+  height: min(var(--tw-panel-h, 240px), 34dvh);
   margin: 12px -12px 0;
-  padding: 4px 16px 0;
+  padding: 6px 16px 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   animation: tw-panel-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.tw-panel > * {
+  max-width: 560px;
+  margin-inline: auto;
 }
 
 @keyframes tw-panel-in {
@@ -245,24 +292,77 @@
   }
 }
 
+.tw-stack {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 14px;
+}
+
+.tw-sec {
+  display: grid;
+  gap: 10px;
+}
+
+.tw-heading {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: rgba(235, 235, 245, 0.6);
+}
+
+.tw-note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: #ff8a80;
+}
+
+/* Fonts: cards of a big "Aa" in each font over its name. */
 .tw-fonts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .tw-font {
-  height: 48px;
-  padding: 0 12px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 2px;
+  height: 64px;
+  padding: 6px 8px 8px;
   border: 0;
   border-radius: 14px;
   background: #2c2c2e;
   color: #fff;
-  font-size: var(--fs-lg);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-font:active,
+.tw-card:active,
+.tw-gradient:active,
+.tw-swatch:active {
+  transform: scale(0.95);
+}
+
+.tw-font-aa {
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+
+.tw-font-name {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: rgba(235, 235, 245, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
 
 .tw-font[aria-pressed='true'] {
@@ -270,32 +370,162 @@
   color: #000;
 }
 
+.tw-font[aria-pressed='true'] .tw-font-name {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.tw-font--upload {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+
+/* My styles: Save first, then a sample "Aa" in each saved look with a small x to remove it. */
+.tw-styles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tw-style {
+  position: relative;
+}
+
+.tw-style-use {
+  width: 48px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: #2c2c2e;
+  font-size: var(--fs-lg);
+  cursor: pointer;
+}
+
+.tw-style-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid #1c1c1e;
+  border-radius: 50%;
+  background: #636366;
+  color: #fff;
+  cursor: pointer;
+}
+
+.tw-style-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* Segmented controls: Style's format and alignment, Colour's Solid / Gradient. */
+.tw-format {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tw-seg {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 140px;
+  padding: 3px;
+  border-radius: 13px;
+  background: #2c2c2e;
+}
+
+.tw-seg-btn {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tw-seg-btn[aria-pressed='true'],
+.tw-seg-btn[aria-checked='true'] {
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.tw-seg--words .tw-seg-btn {
+  height: 32px;
+}
+
+.tw-glyph {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.tw-glyph--bold { font-weight: 800; }
+.tw-glyph--italic { font-style: italic; }
+.tw-glyph--underline { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Colours: one grid of nine across in every panel, so rows line up from tool to tool. */
 .tw-swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px 4px;
   justify-items: center;
 }
 
 .tw-swatch {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
   cursor: pointer;
   overflow: hidden;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
 
 .tw-swatch[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3), 0 0 0 3px #1c1c1e, 0 0 0 5px #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 0 2.5px #1c1c1e, 0 0 0 4.5px #fff;
 }
 
 .tw-swatch--any {
   background: conic-gradient(#ff3b30, #ffd60a, #30d158, #00c7be, #0a84ff, #bf5af2, #ff375f, #ff3b30);
+}
+
+/* The wheel's centre, so it reads as "pick any" rather than one more colour. */
+.tw-swatch--any::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: #1c1c1e;
+  pointer-events: none;
 }
 
 .tw-swatch--any input {
@@ -307,81 +537,138 @@
   cursor: pointer;
 }
 
-/* No outline: a white ring with a red slash. */
+/* None: a dark disc with a red slash. */
 .tw-swatch--none {
-  background: linear-gradient(135deg, transparent 46%, #ff3b30 46%, #ff3b30 54%, transparent 54%), #2c2c2e;
+  background: linear-gradient(135deg, transparent 45%, #ff453a 45%, #ff453a 55%, transparent 55%), #2c2c2e;
 }
 
-.tw-tiles {
+/* Gradients: wide chips, each named on its own colours. */
+.tw-gradients {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.tw-tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 56px;
-  padding: 0 14px;
+.tw-gradient {
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  background: #2c2c2e;
+  border-radius: 14px;
   color: #fff;
   font: inherit;
-  font-size: var(--fs-base);
-  font-weight: 650;
-  text-align: left;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
 
-.tw-tile[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px #ff5a36;
-}
-
-.tw-tile-sample {
+/* Cards with a preview (Box, Effects). */
+.tw-card {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 30px;
-  border-radius: 7px;
-  font-family: Impact, 'Arial Black', sans-serif;
-  font-size: var(--fs-lg);
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #fff;
-  -webkit-text-stroke: 1px #000;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-card-stage {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: 14px;
+  background: #2c2c2e;
+  overflow: hidden;
+  transition: box-shadow 0.18s ease;
+}
+
+.tw-card-name {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: rgba(235, 235, 245, 0.6);
+  text-align: center;
+}
+
+.tw-card[aria-pressed='true'] .tw-card-stage,
+.tw-gradient[aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px #1c1c1e, 0 0 0 4.5px #fff;
+}
+
+.tw-card[aria-pressed='true'] .tw-card-name {
+  color: #fff;
+}
+
+/* Box: each box drawn on a photo-like backdrop. */
+.tw-boxes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tw-box-stage {
+  background:
+    radial-gradient(120% 90% at 20% 15%, rgba(255, 196, 140, 0.55), transparent 60%),
+    radial-gradient(100% 80% at 85% 90%, rgba(70, 120, 170, 0.6), transparent 60%),
+    #4a4e57;
+}
+
+.tw-box-word {
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+  color: #fff;
+  -webkit-text-stroke: 1.2px #000;
   paint-order: stroke fill;
 }
 
-.tw-tile--black .tw-tile-sample {
+.tw-box--black .tw-box-word {
   background: #000;
   -webkit-text-stroke: 0;
 }
 
-.tw-tile--white .tw-tile-sample {
+.tw-box--white .tw-box-word {
   background: #fff;
   color: #000;
   -webkit-text-stroke: 0;
 }
 
-.tw-tile--banner .tw-tile-sample {
-  width: 46px;
-  border-radius: 2px;
-  background: #fff;
-  color: #000;
-  -webkit-text-stroke: 0;
-}
-
-.tw-outline {
+.tw-box--banner .tw-box-word {
+  align-self: stretch;
   display: grid;
-  gap: 18px;
+  place-items: center;
+  width: 100%;
+  margin-block: 13px;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  -webkit-text-stroke: 0;
+  box-sizing: border-box;
 }
 
+/* Effects: each effect's own name, drawn in that effect, on a card. */
+.tw-effects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.tw-effect-stage {
+  font-size: var(--fs-base);
+}
+
+/* Sliders: label, an iOS track white up to the knob, and the value. */
 .tw-range {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 68px 1fr 46px;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: rgba(235, 235, 245, 0.64);
@@ -389,27 +676,57 @@
 
 .tw-range input {
   width: 100%;
-  accent-color: #ff5a36;
-}
-
-.tw-effects {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tw-effect {
-  height: 48px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 14px;
-  background: #2c2c2e;
-  font-size: var(--fs-lg);
+  height: 28px;
+  margin: 0;
+  background: transparent;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.tw-effect[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px #ff5a36;
+.tw-range input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #fff var(--fill, 0%), rgba(255, 255, 255, 0.18) var(--fill, 0%));
+}
+
+.tw-range input::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.tw-range input::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.tw-range input::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.tw-range input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.tw-range output {
+  text-align: right;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The field iOS focuses during the opening tap (textWriterKeyboard.ts): out of sight, 16px so iOS

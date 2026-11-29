@@ -1,8 +1,8 @@
 // The writing mode, where a caption's words are typed: the words large over the dimmed canvas with a
-// size slider at the right, and a dock above the keyboard. The dock's pill holds the tools: Keyboard,
-// Fonts, Colour, Box, Outline, Effects and Align (which steps left, centre, right), with a round
-// orange Done beside it. Picking a tool puts its panel where the keyboard was (as tall as the keyboard
-// last was); Keyboard, or a tap on the words, brings the keyboard back. The canvas behind updates as
+// size slider at the right, and a dock above the keyboard. The dock's pill holds Keyboard and the
+// text's six tools (TextTools.tsx, shared with the editor's selected-text toolbar), with a round
+// orange Done beside them. Picking a tool puts its panel where the keyboard was (as tall as the
+// keyboard last was); Keyboard, or a tap on the words, brings the keyboard back. The canvas behind updates as
 // you go. New text ("NEW TEXT") opens selected, so the first letter replaces it. Done, Escape or a tap
 // on the dimmed space closes it; words left empty remove the caption.
 //
@@ -10,43 +10,23 @@
 // tap on the caption already selected (useCanvasInteraction), through the UI store's openWriter. It is
 // the only place a caption's words are typed. Styles: textWriter.css.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Check, Keyboard, Sparkles } from 'lucide-react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { Check, Keyboard } from 'lucide-react';
 import ModalPortal from '../../ModalPortal';
-import { FONTS } from '../../../data/stickers';
-import { TEXT_EFFECTS } from '../constants';
-import { getContrastStroke } from '../memeEditorUtils';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
-import { captionBgPatch } from './captionBox';
-import type { CaptionBg } from './captionBox';
 import type { TextCaption } from './TextControls';
+import { TextToolButtons, TextToolPanel } from './TextTools';
+import type { TextTool } from './textToolNames';
 import type { EditorActions } from './selection';
 import { PRIMER_ID } from './textWriterKeyboard';
+import { arcOf, writerLook } from './writerLook';
+import type { Shade } from './writerLook';
 import './textWriter.css';
 
 const PLACEHOLDER = 'NEW TEXT';
 
-type Panel = 'keyboard' | 'font' | 'color' | 'box' | 'outline' | 'effects';
-
-const TEXT_COLORS = [
-  '#ffffff', '#000000', '#8e8e93', '#ff3b30', '#ff5a36', '#ff9f0a', '#ffd60a', '#30d158',
-  '#00c7be', '#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#a2845e', '#ffb3c7', '#b4f461',
-];
-const OUTLINE_COLORS = ['#000000', '#ffffff', '#ff2a5f', '#ffe600', '#00f0ff', '#7c3aed'];
-
-const ALIGNS = [
-  { id: 'left', label: 'Align left', Icon: AlignLeft },
-  { id: 'center', label: 'Align centre', Icon: AlignCenter },
-  { id: 'right', label: 'Align right', Icon: AlignRight },
-] as const;
-
-const BOXES: { id: CaptionBg; label: string }[] = [
-  { id: 'none', label: 'No box' },
-  { id: 'black', label: 'Black box' },
-  { id: 'white', label: 'White box' },
-  { id: 'banner', label: 'Banner' },
-];
+type Panel = 'keyboard' | TextTool;
 
 // The size slider's range, in the caption's own font size (as the Style sheet's).
 const SIZE_MIN = 16;
@@ -55,12 +35,10 @@ const SIZE_MAX = 160;
 const PREVIEW_SCALE = 0.75;
 const PREVIEW_MIN = 14;
 const PREVIEW_MAX = 72;
+// A tool's panel is as tall as the keyboard was, but no taller than this (a phone's keyboard can be
+// half the screen) or a third of the screen (textWriter.css).
+const PANEL_MAX = 240;
 
-const boxOf = (c: TextCaption): CaptionBg =>
-  c.bgStyle === 'banner' ? 'banner' : c.bgColor === 'black' || c.bgColor === '#000000' ? 'black' : c.bgColor === 'white' || c.bgColor === '#ffffff' ? 'white' : 'none';
-const hasStroke = (c: TextCaption) => Boolean(c.stroke && c.stroke !== 'transparent' && c.stroke !== 'none');
-const sameColour = (a: unknown, b: string) => String(a || '').toLowerCase() === b.toLowerCase();
-const familyName = (f = '') => f.split(',')[0].replace(/["']/g, '').trim();
 const keepFocus = (e: ReactMouseEvent | ReactPointerEvent) => e.preventDefault();
 
 // How far the on-screen keyboard reaches up from the bottom of the window.
@@ -124,6 +102,70 @@ function SizeSlider({ value, onChange }: { value: number; onChange: (v: number) 
       <span className="tw-size-wedge" aria-hidden="true" />
       <span className="tw-size-knob" aria-hidden="true" style={{ top: `${(1 - frac) * 100}%` }} />
     </div>
+  );
+}
+
+// Arch and Smile: the words drawn bent along their arc over the field (whose own words go
+// see-through while typing goes on in it), with the caption's fill, outline and shadows.
+function CurvedWords({ text, style, shades, curve, px }: { text: string; style: CSSProperties; shades: Shade[]; curve: number; px: number }) {
+  const line = text.replace(/\s*\n\s*/g, ' ');
+  const font = `${style.fontStyle || ''} ${style.fontWeight || 700} ${px}px ${style.fontFamily}`;
+  let width = line.length * px * 0.55;
+  try {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (ctx) {
+      ctx.font = font;
+      width = ctx.measureText(line).width;
+    }
+  } catch {
+    // jsdom has no canvas: the guess above stands.
+  }
+  width += line.length * px * Number(String(style.letterSpacing || '0').replace('em', '') || 0);
+  const { radius, span } = arcOf(Math.max(1, width), curve);
+  const half = span / 2;
+  const sag = radius * (1 - Math.cos(half));
+  const w = Math.max(2 * radius * Math.sin(half), width * 0.6) + px * 1.2;
+  const h = sag + px * 1.6;
+  const arch = curve > 0;
+  const cx = w / 2;
+  const cy = arch ? px * 1.1 + radius : h - px * 0.35 - radius;
+  const ex = radius * Math.sin(half);
+  const ey = arch ? cy - radius * Math.cos(half) : cy + radius * Math.cos(half);
+  const path = `M ${cx - ex} ${ey} A ${radius} ${radius} 0 0 ${arch ? 1 : 0} ${cx + ex} ${ey}`;
+  const hollow = style.color === 'transparent' && !style.backgroundImage;
+  const stroke = typeof style.WebkitTextStroke === 'string' ? style.WebkitTextStroke.split(' ').slice(1).join(' ') : '';
+  const gradient = typeof style.backgroundImage === 'string' ? style.backgroundImage.match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) : null;
+  return (
+    <svg
+      className="tw-curve"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden="true"
+      style={{ filter: shades.length ? shades.map((s) => `drop-shadow(${s.x}px ${s.y}px ${s.blur}px ${s.color})`).join(' ') : undefined, opacity: style.opacity }}
+    >
+      <defs>
+        <path id="tw-arc" d={path} />
+        {gradient && gradient.length >= 2 && (
+          <linearGradient id="tw-fill" x1="0" x2="1">
+            <stop offset="0" stopColor={gradient[0]} />
+            <stop offset="1" stopColor={gradient[1]} />
+          </linearGradient>
+        )}
+      </defs>
+      <text
+        textAnchor="middle"
+        fontSize={px}
+        fill={hollow ? 'none' : gradient ? 'url(#tw-fill)' : String(style.color)}
+        stroke={stroke || 'none'}
+        strokeWidth={stroke ? (hollow ? Math.max(2, Math.round(px * 0.05)) : px * 0.12) : 0}
+        paintOrder="stroke fill"
+        strokeLinejoin="round"
+        style={{ fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontStyle: style.fontStyle, letterSpacing: style.letterSpacing, textDecoration: style.textDecoration }}
+      >
+        <textPath href="#tw-arc" startOffset="50%">{line}</textPath>
+      </text>
+    </svg>
   );
 }
 
@@ -209,26 +251,16 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
   if (!open || !caption || !writingId) return <ModalPortal>{primer}</ModalPortal>;
 
   const set = (patch: Record<string, unknown>) => updateCaptionText(writingId, patch);
-  const align = caption.align || 'center';
-  const nextAlign = ALIGNS[(ALIGNS.findIndex((a) => a.id === align) + 1) % ALIGNS.length];
-  const AlignIcon = (ALIGNS.find((a) => a.id === align) || ALIGNS[1]).Icon;
-  const box = boxOf(caption);
-  const strokeOn = hasStroke(caption);
   const fontSize = Number(caption.fontSize || 50);
   const text = caption.text || '';
-  const boxColor = box === 'black' ? '#000000' : box === 'white' || box === 'banner' ? '#ffffff' : null;
 
-  const look = {
-    fontSize: `${Math.round(Math.min(PREVIEW_MAX, Math.max(PREVIEW_MIN, fontSize * PREVIEW_SCALE)))}px`,
-    fontFamily: caption.fontFamily || 'Impact, sans-serif',
-    color: caption.color || '#ffffff',
-    textAlign: align,
-    fontWeight: caption.bold === false ? 400 : 700,
-    fontStyle: caption.italic ? 'italic' : undefined,
-    WebkitTextStroke: strokeOn ? `0.06em ${caption.stroke}` : undefined,
-    background: boxColor || undefined,
-    padding: boxColor ? '0.12em 0.4em' : undefined,
-  } as CSSProperties;
+  const px = Math.round(Math.min(PREVIEW_MAX, Math.max(PREVIEW_MIN, fontSize * PREVIEW_SCALE)));
+  const shown = writerLook(caption as Parameters<typeof writerLook>[0], px);
+  const curved = shown.curve !== 0 && text.trim() !== '';
+  // Bent words are drawn over the field; its own letters go see-through (the caret stays).
+  const look: CSSProperties = curved
+    ? { ...shown.style, color: 'transparent', WebkitTextStroke: undefined, textShadow: undefined, filter: undefined, backgroundImage: undefined }
+    : shown.style;
 
   // A tool: its panel opens in the keyboard's place (the words lose the focus, so the keyboard goes).
   const pick = (next: Panel) => {
@@ -241,123 +273,7 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
     fieldRef.current?.blur();
   };
 
-  const tool = (id: Panel, label: string, icon: ReactNode) => (
-    <button
-      key={id}
-      type="button"
-      className="tw-tool"
-      aria-label={label}
-      aria-pressed={panel === id}
-      onClick={() => pick(id)}
-    >
-      {icon}
-    </button>
-  );
-
-  let body: ReactNode = null;
-  if (panel === 'font') {
-    body = (
-      <div className="tw-fonts" role="group" aria-label="Fonts">
-        {FONTS.map((f: { id: string; family: string }) => (
-          <button
-            key={f.id}
-            type="button"
-            className="tw-font"
-            style={{ fontFamily: f.family }}
-            aria-pressed={familyName(caption.fontFamily) === familyName(f.family)}
-            onClick={() => set({ fontFamily: f.family })}
-          >
-            {f.id}
-          </button>
-        ))}
-      </div>
-    );
-  } else if (panel === 'color') {
-    body = (
-      <div className="tw-swatches" role="group" aria-label="Text colour">
-        {TEXT_COLORS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className="tw-swatch"
-            style={{ background: c }}
-            aria-label={`Colour ${c}`}
-            aria-pressed={!caption.gradient && sameColour(caption.color || '#ffffff', c)}
-            onClick={() => set({ color: c, gradient: null, ...(strokeOn && sameColour(caption.stroke, c) ? { stroke: getContrastStroke(c) } : {}) })}
-          />
-        ))}
-        <label className="tw-swatch tw-swatch--any" aria-label="Any colour">
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(caption.color || '') ? caption.color : '#ffffff'} onChange={(e) => set({ color: e.target.value, gradient: null })} />
-        </label>
-      </div>
-    );
-  } else if (panel === 'box') {
-    body = (
-      <div className="tw-tiles" role="group" aria-label="Box behind the words">
-        {BOXES.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            className={`tw-tile tw-tile--${b.id}`}
-            aria-pressed={box === b.id}
-            // Picking the box it already has takes it off (captionBgPatch), so None always clears.
-            onClick={() => set(captionBgPatch(caption, b.id === 'none' ? (box === 'none' ? 'none' : box) : b.id))}
-          >
-            <span className="tw-tile-sample" aria-hidden="true">Aa</span>
-            {b.label}
-          </button>
-        ))}
-      </div>
-    );
-  } else if (panel === 'outline') {
-    body = (
-      <div className="tw-outline">
-        <div className="tw-swatches" role="group" aria-label="Outline colour">
-          <button type="button" className="tw-swatch tw-swatch--none" aria-label="No outline" aria-pressed={!strokeOn} onClick={() => set({ stroke: 'transparent' })} />
-          {OUTLINE_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="tw-swatch"
-              style={{ background: c }}
-              aria-label={`Outline ${c}`}
-              aria-pressed={strokeOn && sameColour(caption.stroke, c)}
-              onClick={() => set({ stroke: c })}
-            />
-          ))}
-        </div>
-        {strokeOn && (
-          <label className="tw-range">
-            <span>Thickness</span>
-            <input
-              type="range"
-              min={1}
-              max={24}
-              value={Number(caption.strokeWidth || Math.max(3, Math.round(fontSize / 7)))}
-              onChange={(e) => set({ strokeWidth: Number(e.target.value) })}
-            />
-          </label>
-        )}
-      </div>
-    );
-  } else if (panel === 'effects') {
-    body = (
-      <div className="tw-effects" role="group" aria-label="Effects">
-        {TEXT_EFFECTS.map((e: { id: string; name: string; curve?: number; renderLabel: () => ReactNode }) => (
-          <button
-            key={e.id}
-            type="button"
-            className="tw-effect"
-            aria-label={e.name}
-            aria-pressed={caption.effect ? caption.effect === e.id : e.id === 'flat' && !caption.curve}
-            onClick={() => set({ effect: e.id, curve: e.curve || 0 })}
-          >
-            {e.renderLabel()}
-          </button>
-        ))}
-      </div>
-    );
-  }
+  const body = panel !== 'keyboard' ? <TextToolPanel tool={panel} caption={caption} set={set} /> : null;
 
   return (
     <ModalPortal>
@@ -368,9 +284,10 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
         aria-modal="true"
         aria-label="Write text"
         data-panel={panel}
-        style={{ '--tw-keyboard': `${keyboard}px`, '--tw-panel-h': `${keyboardHeight.current || 280}px` } as CSSProperties}
+        style={{ '--tw-keyboard': `${keyboard}px`, '--tw-panel-h': `${Math.min(keyboardHeight.current || PANEL_MAX, PANEL_MAX)}px` } as CSSProperties}
       >
         <div className="tw-stage" onPointerDown={(e) => { if (e.target === e.currentTarget) done(); }}>
+          <div className="tw-words">
           <textarea
             ref={fieldRef}
             className="tw-field"
@@ -384,6 +301,8 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
             enterKeyHint="enter"
             style={look}
           />
+          {curved && <CurvedWords text={text} style={shown.style} shades={shown.shades} curve={shown.curve} px={px} />}
+          </div>
           <SizeSlider value={fontSize} onChange={(v) => set({ fontSize: v })} />
         </div>
 
@@ -392,15 +311,10 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
           {/* Tapping the bar keeps the focus where it is, so the keyboard doesn't drop under a tap. */}
           <div className="tw-bar" onMouseDown={keepFocus}>
             <div className="tw-tools" role="toolbar" aria-label="Writing tools">
-              {tool('keyboard', 'Keyboard', <Keyboard size={20} strokeWidth={2.2} aria-hidden="true" />)}
-              {tool('font', 'Fonts', <span className="tw-ico-aa" aria-hidden="true">Aa</span>)}
-              {tool('color', 'Colour', <span className="tw-ico-wheel" aria-hidden="true" />)}
-              {tool('box', 'Box', <span className="tw-ico-box" aria-hidden="true">A</span>)}
-              {tool('outline', 'Outline', <span className="tw-ico-outline" aria-hidden="true">A</span>)}
-              {tool('effects', 'Effects', <Sparkles size={19} strokeWidth={2.2} aria-hidden="true" />)}
-              <button type="button" className="tw-tool" aria-label={`${nextAlign.label} (now ${align})`} onClick={() => set({ align: nextAlign.id })}>
-                <AlignIcon size={20} strokeWidth={2.2} aria-hidden="true" />
+              <button type="button" className="tw-tool" aria-label="Keyboard" aria-pressed={panel === 'keyboard'} onClick={() => pick('keyboard')}>
+                <Keyboard size={20} strokeWidth={2.2} aria-hidden="true" />
               </button>
+              <TextToolButtons active={panel} onPick={pick} />
             </div>
             <button type="button" className="tw-done" aria-label="Done" onClick={done}>
               <Check size={24} strokeWidth={3} aria-hidden="true" />
