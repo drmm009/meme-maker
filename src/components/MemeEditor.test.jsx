@@ -571,18 +571,50 @@ describe('MemeEditor', () => {
     expect(canvas.props.activeLayerId).toBe(canvas.props.captions.find((c) => c.text === 'TOP TEXT').id);
   }, 30000);
 
-  it('Layers: Select picks several to group, ungroup or delete; shapes have their own list', () => {
+  it('Layers: a shape sits among the layers and moves under and over them', () => {
+    renderEditor();
+    act(() => canvas.props.onAddDrawing({ id: 'pen-a', type: 'pen', color: '#fff', size: 4, points: [{ x: 0, y: 0 }] }));
+    act(() => canvas.props.onAddDrawing({ id: 'shape-a', type: 'shape', shape: 'arrow', color: '#fff', size: 4, points: [{ x: 0, y: 0 }, { x: 40, y: 0 }] }));
+    act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
+    fireEvent.click(pill('Layers'));
+    const panel = sheet('Layers');
+    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick').textContent);
+    const arrow = () => canvas.props.drawings.find((d) => d.id === 'shape-a');
+    // New, it is over every layer, so it can't go further up.
+    expect(rows()).toEqual(['Arrow', 'BOTTOM TEXT', 'TOP TEXT']);
+    expect(within(panel).getByLabelText('Bring Arrow forward').disabled).toBe(true);
+
+    fireEvent.click(within(panel).getByLabelText('Send Arrow backward'));
+    expect(rows()).toEqual(['BOTTOM TEXT', 'Arrow', 'TOP TEXT']);
+    const [top, bottom] = canvas.props.captions;
+    expect(arrow().zIndex).toBeGreaterThan(top.zIndex);
+    expect(arrow().zIndex).toBeLessThan(bottom.zIndex);
+    fireEvent.click(within(panel).getByLabelText('Send Arrow backward'));
+    expect(rows()).toEqual(['BOTTOM TEXT', 'TOP TEXT', 'Arrow']);
+    expect(arrow().zIndex).toBeLessThan(canvas.props.captions[0].zIndex);
+    // The freehand stroke stays where it was in the drawings.
+    expect(canvas.props.drawings.map((d) => d.id)).toEqual(['pen-a', 'shape-a']);
+
+    // Back to the top: over every layer again, with no number.
+    fireEvent.click(within(panel).getByLabelText('Bring Arrow forward'));
+    fireEvent.click(within(panel).getByLabelText('Bring Arrow forward'));
+    expect(rows()).toEqual(['Arrow', 'BOTTOM TEXT', 'TOP TEXT']);
+    expect(arrow().zIndex).toBeUndefined();
+  }, 30000);
+
+  it('Layers: Select picks several to group, ungroup or delete; shapes are listed but not picked', () => {
     renderEditor();
     act(() => canvas.props.onAddDrawing({ id: 'shape-a', type: 'shape', shape: 'arrow', color: '#fff', size: 4, points: [{ x: 0, y: 0 }, { x: 40, y: 0 }] }));
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
     fireEvent.click(pill('Layers'));
-    const shapes = screen.getByRole('list', { name: 'Shapes' });
-    expect(within(shapes).getByText('Arrow')).toBeTruthy();
-    fireEvent.click(within(shapes).getByLabelText('Hide Arrow'));
+    const layersList = screen.getByRole('list', { name: 'Layers' });
+    expect(within(layersList).getByText('Arrow')).toBeTruthy();
+    fireEvent.click(within(layersList).getByLabelText('Hide Arrow'));
     expect(canvas.props.drawings[0].hidden).toBe(true);
 
     fireEvent.click(within(sheet('Layers')).getByRole('button', { name: 'Select' }));
     const list = screen.getByRole('list', { name: 'Layers' });
+    expect(within(list).queryByText('Arrow')).toBeNull();
     fireEvent.click(within(list).getByText('TOP TEXT'));
     fireEvent.click(within(list).getByText('BOTTOM TEXT'));
     const bar = screen.getByRole('group', { name: 'Arrange chosen layers' });
@@ -843,7 +875,7 @@ describe('MemeEditor', () => {
     renderEditor();
     act(() => canvas.props.onAddDrawing({ id: 'arrow-1', type: 'shape', shape: 'arrow', color: '#ffffff', size: 6, points: [{ x: 0, y: 0 }, { x: 80, y: 0 }] }));
     act(() => canvas.props.onSelectLayer('arrow-1'));
-    expect(['Style', 'Copy', 'Delete'].every((name) => within(layerToolbar()).queryByText(name))).toBe(true);
+    expect(['Style', 'Copy', 'Layers', 'Delete'].every((name) => within(layerToolbar()).queryByText(name))).toBe(true);
 
     fireEvent.click(within(layerToolbar()).getByText('Copy'));
     expect(canvas.props.drawings).toHaveLength(2);

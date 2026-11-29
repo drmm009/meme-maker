@@ -8,6 +8,7 @@ import { getDragCenter, getDragStart, getRotation, moveLayer, resizeCaption, res
 import { paintStrokeDot, paintStrokeSegment, startStroke } from './freehand';
 import { isTooSmall, paintDragDrawing, paintDragGuide, startDragDrawing } from '../draw/shapes';
 import { dragDrawingHandle, hitDrawingAt, hitDrawingHandle, isDragDrawing, moveDrawingPoints } from './drawingHits';
+import { drawingStack, layersTop } from './layerStack';
 import { groupMates } from '../../editor/panels/arrange';
 import { fitCaptionsToBands } from '../layout/canvasLayout';
 import { pinchChange, pinchPatch } from './layerPinch';
@@ -163,13 +164,21 @@ export function useCanvasInteraction({
   };
 
   // A shape or censor region (of `type`, if given) under the pointer: the selected one's ends and
-  // corners first, then the topmost one. Grabbing selects it and starts moving or resizing it.
-  const grabDrawing = (coords, canvas, type) => {
+  // corners first, then the topmost one (in the layer stack, interaction/layerStack), unless the
+  // layer `under` the pointer (a hitLayerAt result) is above it. Grabbing selects it and starts
+  // moving or resizing it.
+  const grabDrawing = (coords, canvas, type, under = null) => {
     const scale = screenScale(canvas);
     const active = drawings.find((d) => d.id === activeLayerId && isDragDrawing(d) && (!type || d.type === type));
     const handle = active ? hitDrawingHandle(active, coords, DRAWING_HANDLE_PX * scale) : null;
-    const target = handle ? active : hitDrawingAt(drawings, coords, DRAWING_SLACK_PX * scale, type);
+    const stack = drawingStack(drawings, layersTop(captions, stickers, imageLayers)).sort((a, b) => a.z - b.z);
+    const target = handle ? active : hitDrawingAt(stack.map((s) => s.d), coords, DRAWING_SLACK_PX * scale, type);
     if (!target) return false;
+    if (!handle && under) {
+      const layer = [...captions, ...stickers, ...(imageLayers || [])].find((l) => l.id === under.id);
+      const z = stack.find((s) => s.d.id === target.id)?.z ?? Infinity;
+      if (layer && (layer.zIndex ?? 0) > z) return false;
+    }
     if (onSelectLayer) onSelectLayer(target.id);
     // A locked one is picked, not moved.
     if (target.locked) return true;
@@ -276,9 +285,11 @@ export function useCanvasInteraction({
       onUpdateCaptionBounds(handleHit.id, { hasCustomWidth: false, width: 0.9 });
       return;
     }
-    // Shapes and censor regions are drawn over the layers, so they are picked first.
-    if (!handleHit && grabDrawing(coords, canvas)) return;
-    const hit = handleHit || hitLayerAt(scene, coords) || hitBandCaption(captions, coords, bands);
+    // A shape or censor region is picked first unless a layer above it in the stack is under the
+    // pointer too.
+    const layerHit = handleHit ? null : hitLayerAt(scene, coords);
+    if (!handleHit && grabDrawing(coords, canvas, undefined, layerHit)) return;
+    const hit = handleHit || layerHit || hitBandCaption(captions, coords, bands);
 
     if (!hit) {
       if (onSelectLayer) onSelectLayer(null);

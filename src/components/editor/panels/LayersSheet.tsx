@@ -1,9 +1,9 @@
 import { useState, useRef } from 'react';
 import { ArrowUp, ArrowDown, Eye, EyeOff, Lock, LockOpen, ListChecks, Check, Square, SquareCheck, Link2, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, Group, Ungroup, Trash2, Pencil, Layers } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Sheet, Section } from '../../ui';
+import { Sheet } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
-import { drawingRows, layerRows } from './layerRows';
+import { layerRows } from './layerRows';
 import type { LayerRow } from './layerRows';
 import type { EditorActions } from './selection';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
@@ -41,10 +41,11 @@ function RowTools({ row, first, last, onUp, onDown, onToggle, onRename }: {
   );
 }
 
-// The Layers sheet: every layer, topmost first, with shapes and censor regions (always drawn on
-// top) in their own list. Tap one to select it; move it up or down; hide it (not drawn, exported or
-// tappable) or lock it (selectable, not draggable). Select picks several to line up (align,
-// spread), group (they then move together), ungroup or delete.
+// The Layers sheet: every layer, topmost first, shapes and censor regions among them where they sit
+// (a new one is on top; moved down, it can go under text, stickers and photos). Tap one to select
+// it; move it up or down; hide it (not drawn, exported or tappable) or lock it (selectable, not
+// draggable). Select picks several of the other layers to line up (align, spread), group (they then
+// move together), ungroup or delete.
 export default function LayersSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const captions: MemeCaption[] = useMemeEditorStore((s: { captions: MemeCaption[] }) => s.captions);
   const stickers: MemeSticker[] = useMemeEditorStore((s: { stickers: MemeSticker[] }) => s.stickers);
@@ -53,14 +54,13 @@ export default function LayersSheet({ actions, onClose }: { actions: EditorActio
   const activeLayerId: string | null = useMemeEditorStore((s: { activeLayerId: string | null }) => s.activeLayerId);
   const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
   const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const setDrawings = useMemeEditorStore((s: { setDrawings: (d: unknown[]) => void }) => s.setDrawings);
-  const pushHistory = useMemeEditorStore((s: { pushHistory: () => void }) => s.pushHistory);
-  const rows = layerRows(captions, stickers, images);
-  const shapes = drawingRows(drawings);
+  const all = layerRows(captions, stickers, images, drawings);
+  // Select mode lines up and groups text, stickers and photos: shapes stay out of it.
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const cancellingRef = useRef(false);
+  const rows = selecting ? all.filter((r) => r.key !== 'drawings') : all;
   const chosen = picked.filter((id) => rows.some((r) => r.id === id));
 
   const finishRename = () => {
@@ -71,7 +71,7 @@ export default function LayersSheet({ actions, onClose }: { actions: EditorActio
     const r = renaming;
     if (!r) return;
     setRenaming(null);
-    const targetRow = [...shapes, ...rows].find((item) => item.id === r.id);
+    const targetRow = all.find((item) => item.id === r.id);
     if (!targetRow) return;
     const trimmed = r.name.trim();
     patchLayer(targetRow.key, targetRow.id, { layerName: trimmed || undefined });
@@ -87,27 +87,17 @@ export default function LayersSheet({ actions, onClose }: { actions: EditorActio
     setSelecting(false);
     setPicked([]);
   };
-  // Shapes are drawn in list order: the last is on top.
-  const moveShape = (id: string, by: 1 | -1) => {
-    const i = drawings.findIndex((d) => (d as { id?: string }).id === id);
-    const j = i + by;
-    if (i < 0 || j < 0 || j >= drawings.length) return;
-    const next = [...drawings];
-    [next[i], next[j]] = [next[j], next[i]];
-    setDrawings(next);
-    pushHistory();
-  };
   const grouped = chosen.some((id) => rows.find((r) => r.id === id)?.groupId);
 
   return (
     <Sheet Icon={Layers}
       className="ie-layers-sheet ie-tool-sheet"
       title="Layers"
-      badge={rows.length + shapes.length ? String(rows.length + shapes.length) : undefined}
-      action={rows.length > 1 || selecting ? (selecting ? { label: 'Done', Icon: Check, variant: 'plain', onClick: stopSelecting } : { label: 'Select', Icon: ListChecks, variant: 'plain', onClick: () => { setRenaming(null); setSelecting(true); } }) : undefined}
+      badge={all.length ? String(all.length) : undefined}
+      action={all.filter((r) => r.key !== 'drawings').length > 1 || selecting ? (selecting ? { label: 'Done', Icon: Check, variant: 'plain', onClick: stopSelecting } : { label: 'Select', Icon: ListChecks, variant: 'plain', onClick: () => { setRenaming(null); setSelecting(true); } }) : undefined}
       onClose={onClose}
     >
-      {!rows.length && !shapes.length && <p className="ie-empty">No layers yet. Add text, a sticker or a photo.</p>}
+      {!all.length && <p className="ie-empty">No layers yet. Add text, a sticker or a photo.</p>}
 
       {selecting && (
         <div className="ie-arrange" role="group" aria-label="Arrange chosen layers">
@@ -133,54 +123,6 @@ export default function LayersSheet({ actions, onClose }: { actions: EditorActio
             <button type="button" className="ui-btn ui-btn--danger" disabled={!chosen.length} onClick={() => { actions.handleDeleteLayers(chosen); setPicked([]); }}><Trash2 size={16} />Delete</button>
           </div>
         </div>
-      )}
-
-      {shapes.length > 0 && (
-        <Section title="Drawn on top">
-          <ul className="ie-layers" aria-label="Shapes">
-            {shapes.map((row, i) => (
-              <li key={row.id} className={`ie-layer-row${row.id === activeLayerId ? ' is-on' : ''}${row.hidden ? ' is-hidden' : ''}`}>
-                {renaming?.id === row.id ? (
-                  <div className="ie-layer-pick">
-                    <row.Icon size={17} />
-                    <input
-                      ref={(el) => {
-                        if (el) el.select();
-                      }}
-                      className="ui-field ie-layer-rename"
-                      aria-label={`New name for ${row.label}`}
-                      value={renaming.name}
-                      autoFocus
-                      onChange={(e) => setRenaming({ id: row.id, name: e.target.value })}
-                      onBlur={finishRename}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') finishRename();
-                        if (e.key === 'Escape') {
-                          cancellingRef.current = true;
-                          setRenaming(null);
-                        }
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <button type="button" className="ie-layer-pick" onClick={() => setActiveLayerId(row.id)} aria-pressed={row.id === activeLayerId}>
-                    <row.Icon size={17} />
-                    <span>{row.label}</span>
-                  </button>
-                )}
-                <RowTools
-                  row={row}
-                  first={i === 0}
-                  last={i === shapes.length - 1}
-                  onUp={() => moveShape(row.id, 1)}
-                  onDown={() => moveShape(row.id, -1)}
-                  onToggle={(patch) => patchLayer('drawings', row.id, patch)}
-                  onRename={() => startRename(row)}
-                />
-              </li>
-            ))}
-          </ul>
-        </Section>
       )}
 
       {rows.length > 0 && (

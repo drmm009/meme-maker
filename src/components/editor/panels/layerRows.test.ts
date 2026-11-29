@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layerRows, drawingRows } from './layerRows';
+import { layerRows } from './layerRows';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
 import type { ShapeDrawing } from '../../canvas/draw/shapes';
 
@@ -37,13 +37,23 @@ describe('layerRows', () => {
       ['c1', 'Punchline'],
     ]);
 
-    const shapes = drawingRows([
+    const shapes = layerRows([], [], [], [
       { id: 'd1', type: 'shape', shape: 'arrow', color: '#fff', size: 4, points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], layerName: 'Pointing arrow' } as ShapeDrawing,
       { id: 'd2', type: 'shape', shape: 'rect', color: '#fff', size: 4, points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], layerName: '   ' } as ShapeDrawing,
     ]);
-    expect(shapes.map((s) => [s.id, s.label])).toEqual([
+    expect(shapes.map((r) => [r.id, r.label])).toEqual([
       ['d2', 'Box'],
       ['d1', 'Pointing arrow'],
     ]);
+  });
+
+  it('puts shapes among the layers where they sit: placed ones by their number, the rest on top', () => {
+    const shape = (id: string, zIndex?: number) => ({ id, type: 'shape', shape: 'arrow', color: '#fff', size: 4, points: [{ x: 0, y: 0 }, { x: 10, y: 10 }], ...(zIndex === undefined ? {} : { zIndex }) }) as ShapeDrawing;
+    const rows = layerRows([cap('a', 0), cap('b', 1)], [], [], [
+      { id: 'pen', type: 'pen', points: [] },
+      shape('under-b', 0.5),
+      shape('top'),
+    ]);
+    expect(rows.map((r) => r.id)).toEqual(['top', 'b', 'under-b', 'a']);
   });
 });

@@ -3,6 +3,8 @@ import { paintSticker } from './paintSticker';
 import { paintCaption } from './paintCaption';
 import { isCtxFilterSupported } from '../../../data/photoFilters';
 import { blurredCopy } from '../draw/photoEffects';
+import { paintDragDrawing } from '../draw/shapes';
+import { isPlaced } from '../interaction/layerStack';
 
 // Keeps canvas.activeLayerBox current and fires 'activelayerbox' on the canvas when it changes.
 export function reportActiveLayerBox(canvas, box) {
@@ -18,6 +20,9 @@ export function paintLayers({
   activeLayerId, baseImgRef, canvas, captions, dragTarget,
   getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, imageCacheRef, imageLayers,
   isDragging, isDrawingMode, loadingMediaRef, renderCanvas, stickers, targetCtx,
+  // Shapes and censor regions placed among the layers (interaction/layerStack); the rest are
+  // painted over every layer afterwards (paintDrawings).
+  drawings = [],
   // False while a shape is selected instead: the scene reports that one's box.
   reportBox = true
 }) {
@@ -38,14 +43,18 @@ export function paintLayers({
   const allLayers = [
     ...(imageLayers || []).map(l => ({ ...l, _type: 'imageLayer', zIndex: l.zIndex || 0 })),
     ...(stickers || []).map(l => ({ ...l, _type: 'sticker', zIndex: l.zIndex || 0 })),
-    ...(captions || []).map(l => ({ ...l, _type: 'caption', zIndex: l.zIndex || 0 }))
+    ...(captions || []).map(l => ({ ...l, _type: 'caption', zIndex: l.zIndex || 0 })),
+    ...(drawings || []).filter(isPlaced).map(d => ({ ...d, _type: 'drawing' }))
   ];
 
   allLayers.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
 
   allLayers.forEach((layer) => {
     if (layer.hidden) return;
-    if (layer._type === 'imageLayer') {
+    if (layer._type === 'drawing') {
+      // A censor region blurs what is drawn so far: the layers under it.
+      paintDragDrawing(targetCtx, layer);
+    } else if (layer._type === 'imageLayer') {
       paintImageLayer({
         activeLayerId, baseImgRef, canvas, getImageLayerCenterY, imageCacheRef, isDrawingMode,
         layer, loadingMediaRef, renderCanvas, reportActiveBox, reportBox: reportLayerBox, setActiveHandleDrawer, targetCtx

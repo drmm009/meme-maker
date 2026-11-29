@@ -4,6 +4,7 @@ import { isSocialCardCaption, isVideoUrl } from '../memeEditorUtils';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore';
 import { duplicateDrawing, isDragDrawing } from '../../canvas/interaction/drawingHits';
+import { drawingStack, layersTop, stackNumbers } from '../../canvas/interaction/layerStack';
 import { fitLayerScale, panelPlacement } from '../../canvas/interaction/layerBoxes';
 import { inPanel, panelRects } from '../../canvas/layout/panels';
 import { emptyPanelOf, newLayerPosition } from './newLayerPosition';
@@ -163,30 +164,46 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     pushHistory();
   };
 
-  // Get all layers sorted in ascending visual stack order (0 = back, length-1 = front)
+  // Get all layers sorted in ascending visual stack order (0 = back, length-1 = front), shapes and
+  // censor regions among them (canvas/interaction/layerStack).
   const getOrderedLayers = (caps = captions, stks = stickers, imgs = imageLayers) => {
     const list = [
       ...(imgs || []).map(l => ({ ...l, _type: 'imageLayer', zIndex: l.zIndex ?? 0 })),
       ...(stks || []).map(s => ({ ...s, _type: 'sticker', zIndex: s.zIndex ?? 0 })),
-      ...(caps || []).map(c => ({ ...c, _type: 'caption', zIndex: c.zIndex ?? 0 }))
+      ...(caps || []).map(c => ({ ...c, _type: 'caption', zIndex: c.zIndex ?? 0 })),
+      ...drawingStack(drawings, layersTop(caps, stks, imgs)).map(({ d, z }) => ({ ...d, _type: 'drawing', zIndex: z })),
     ];
     list.sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
     return list;
   };
 
-  // Re-indexes list and applies state + history
+  // Re-indexes list and applies state + history. Layers get 0, 1, 2…; a shape a number between the
+  // layers around it, or none above the topmost layer (then it stays over every layer). The
+  // drawings keep their list order (freehand strokes are among them).
   const commitLayerStack = (orderedList) => {
+    const numbers = stackNumbers(orderedList.map((i) => (i._type === 'drawing' ? 'drawing' : 'layer')));
     orderedList.forEach((item, index) => {
-      item.zIndex = index;
+      item.zIndex = numbers[index];
     });
 
     const nextCaps = orderedList.filter(i => i._type === 'caption').map(({ _type, ...rest }) => rest);
     const nextStks = orderedList.filter(i => i._type === 'sticker').map(({ _type, ...rest }) => rest);
     const nextImgs = orderedList.filter(i => i._type === 'imageLayer').map(({ _type, ...rest }) => rest);
+    const placed = new Map(orderedList.filter(i => i._type === 'drawing').map((i) => [i.id, i.zIndex]));
 
     setCaptions(nextCaps);
     setStickers(nextStks);
     setImageLayers(nextImgs);
+    if (placed.size) {
+      setDrawings((drawings || []).flatMap((d) => {
+        if (!isDragDrawing(d)) return [d];
+        if (!placed.has(d.id)) return [];
+        const next = { ...d };
+        delete next.zIndex;
+        const z = placed.get(d.id);
+        return [z === undefined ? next : { ...next, zIndex: z }];
+      }));
+    }
     pushHistory();
   };
 
@@ -247,11 +264,13 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   const handleDuplicateLayer = (targetId) => {
     const idToDup = (typeof targetId === 'string' && targetId) ? targetId : activeLayerId;
     if (!idToDup) return;
-    // A shape or censor region: the copy goes on top.
+    // A shape or censor region: the copy goes on top (no place among the layers).
     const drawing = (drawings || []).find((d) => d.id === idToDup && isDragDrawing(d));
     if (drawing) {
       const newId = `${drawing.type}-${Date.now()}`;
-      setDrawings([...drawings, duplicateDrawing(drawing, newId)]);
+      const copy = duplicateDrawing(drawing, newId);
+      delete copy.zIndex;
+      setDrawings([...drawings, copy]);
       setActiveLayerId(newId);
       pushHistory();
       return;
