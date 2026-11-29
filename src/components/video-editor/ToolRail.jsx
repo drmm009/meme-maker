@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
-import { BackgroundIcon, FiltersIcon, HeaderFooterIcon } from '../editor/panels/editorIcons';
+import { BackgroundIcon, BubbleIcon, FiltersIcon, HeaderFooterIcon } from '../editor/panels/editorIcons';
 import { useSmoothHeight } from '../editor/panels/useSmoothHeight';
 import { useEditorStore, clipEffectBase, sourceTimeMs } from '../../store/useVideoEditorStore';
 import { clipOpacity } from '../../model/videoProject';
@@ -32,6 +32,7 @@ import { flashCanvas } from './preview/flashBus';
 import { VideoBackgroundAside, VideoBackgroundPanel } from './VideoBackgroundPanel';
 import VideoBandsPanel from './VideoBandsPanel';
 import VideoMemeStylePanel from './VideoMemeStylePanel';
+import VideoBubblePanel from './VideoBubblePanel';
 import { PHOTO_MOTIONS } from '../../utils/photoMotion';
 import { DEFAULT_END_CARD, endCardClip, isEndCard, renderEndCard } from '../../utils/brandCard';
 import { captureFrame, renderClipEffect } from '../../utils/clipEffects';
@@ -309,6 +310,8 @@ const SHEETS = {
   transition: { title: 'Transition', Icon: ArrowRightLeft, Panel: TransitionPanel },
   background: { title: 'Background', Icon: PaintBucket, Panel: BackgroundPanel },
   bands: { title: 'Header & footer', Icon: HeaderFooterIcon, Panel: VideoBandsPanel },
+  // A text's bubble styles, as the image editor's Bubble (VideoBubblePanel).
+  bubble: { title: 'Bubbles', Icon: BubbleIcon, Panel: VideoBubblePanel },
   // The image editor's Meme style for video: the bars and a styled text together.
   memestyle: { title: 'Meme style', Icon: LayoutTemplate, Panel: VideoMemeStylePanel },
   // Not a clip's: its `Aside` (the on/off switch) shows with nothing selected (`global`).
@@ -393,6 +396,7 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
     // every text tool are.
     tools.push(
       { id: 'edit', label: 'Edit', title: 'Edit the words, font, colour and effects', Icon: PenLine, onClick: () => openVideoWriter(item.id) },
+      { id: 'bubble', label: 'Bubble', title: item.bubbleStyle ? 'Bubble style' : 'Make it a speech bubble', Icon: BubbleIcon, ...opens('bubble', Boolean(item.bubbleStyle)) },
       { id: 'animate', label: 'Animate', Icon: Sparkles, ...opens('animation', Boolean(item.animation)) },
     );
   }

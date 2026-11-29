@@ -708,3 +708,10 @@
   transition: opacity 0.35s ease;
 }
 .ie-browse-thumb.is-ready video { opacity: 1; }
+/* No picture to be had at all (ClipsSheet): a faint film mark in the middle of the card. */
+.ie-browse-thumb .vt-clip-none {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: rgba(255, 255, 255, 0.22);
+}

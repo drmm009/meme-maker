@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clapperboard, LayoutGrid, Play, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import BrowseSheet, { BrowseEmpty, ResultsHead, Shelf, Thumb } from '../editor/panels/BrowseSheet';
+import BrowseSheet, { BrowseEmpty, ResultsHead, Shelf } from '../editor/panels/BrowseSheet';
 import { VIDEO_MEME_TEMPLATES } from '../../data/videoTemplates';
 
 export interface VideoClip {
@@ -19,15 +19,21 @@ const CLIPS = VIDEO_MEME_TEMPLATES as VideoClip[];
 const CATEGORIES = [...new Set(CLIPS.map((c) => c.category))].map((id) => ({ id, label: id, items: CLIPS.filter((c) => c.category === id) }));
 const SHELF_SIZE = 10;
 
+// How long a card waits on the meme site before trying the next picture: the site sometimes neither
+// serves nor refuses (a request just hangs), which left cards shimmering for good.
+const THUMB_WAIT_MS = 5000;
+const FRAME_WAIT_MS = 8000;
+
 // A clip's picture: its thumbnail, or, when that can't be had (the meme site no longer serves many
-// of them), a frame from half a second into the clip itself, loaded only once the card is near view.
+// of them), a frame from half a second into the clip itself, loaded only once the card is near view;
+// with neither, a quiet card with a film mark rather than an endless shimmer.
 function ClipThumb({ clip }: { clip: VideoClip }) {
-  const [noThumb, setNoThumb] = useState(false);
+  const [stage, setStage] = useState<'thumb' | 'frame' | 'none'>('thumb');
+  const [ready, setReady] = useState(false);
   const [near, setNear] = useState(false);
-  const [frame, setFrame] = useState<'loading' | 'ready' | 'failed'>('loading');
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!noThumb || near) return undefined;
+    if (near) return undefined;
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setNear(true);
@@ -41,23 +47,33 @@ function ClipThumb({ clip }: { clip: VideoClip }) {
     }, { rootMargin: '200px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [noThumb, near]);
+  }, [near]);
+  // Near view and still nothing: give up on this picture and try the next.
+  useEffect(() => {
+    if (!near || ready || stage === 'none') return undefined;
+    const t = setTimeout(() => setStage(stage === 'thumb' ? 'frame' : 'none'), stage === 'thumb' ? THUMB_WAIT_MS : FRAME_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [near, ready, stage]);
 
-  if (!noThumb) return <Thumb src={clip.thumbnailUrl} className="ie-card-media vt-clip-media" onError={() => setNoThumb(true)} />;
+  const state = ready ? 'ready' : stage === 'none' ? 'failed' : 'loading';
   return (
-    <span ref={ref} className={`ie-browse-thumb is-${frame} ie-card-media vt-clip-media`}>
-      {near && (
+    <span ref={ref} className={`ie-browse-thumb is-${state} ie-card-media vt-clip-media`}>
+      {stage === 'thumb' && (
+        <img src={clip.thumbnailUrl} alt="" loading="lazy" decoding="async" onLoad={() => setReady(true)} onError={() => setStage('frame')} />
+      )}
+      {stage === 'frame' && near && (
         <video
           src={`${clip.videoUrl}#t=0.5`}
           muted
           playsInline
           preload="metadata"
           aria-hidden="true"
-          onLoadedData={() => setFrame('ready')}
-          onSeeked={() => setFrame('ready')}
-          onError={() => setFrame('failed')}
+          onLoadedData={() => setReady(true)}
+          onSeeked={() => setReady(true)}
+          onError={() => setStage('none')}
         />
       )}
+      {stage === 'none' && <Clapperboard className="vt-clip-none" size={26} strokeWidth={1.6} aria-hidden="true" />}
     </span>
   );
 }

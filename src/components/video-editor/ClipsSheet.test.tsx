@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import ClipsSheet from './ClipsSheet';
 
 afterEach(cleanup);
@@ -15,5 +15,24 @@ describe('ClipsSheet', () => {
     const video = card.querySelector('video')!;
     expect(video.getAttribute('src')).toMatch(/\.mp4#t=0\.5$/);
     expect(card.querySelector('img')).toBeNull();
+  });
+
+  it('moves on when the meme site neither serves nor refuses, ending on a film mark rather than a shimmer', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ClipsSheet onPick={vi.fn()} onClose={vi.fn()} />);
+      const card = within(screen.getByRole('dialog', { name: 'Clips' })).getAllByRole('button').find((b) => b.classList.contains('ie-card'))!;
+      const media = () => card.querySelector('.ie-browse-thumb')!;
+      expect(media().classList.contains('is-loading')).toBe(true);
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(card.querySelector('img')).toBeNull();
+      expect(card.querySelector('video')).not.toBeNull();
+      act(() => { vi.advanceTimersByTime(8000); });
+      expect(card.querySelector('video')).toBeNull();
+      expect(media().classList.contains('is-failed')).toBe(true);
+      expect(card.querySelector('.vt-clip-none')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
