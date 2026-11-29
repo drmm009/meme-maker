@@ -105,6 +105,8 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
       return;
     }
     const { bgColor, textColor, fontFamily, stroke, strokeWidth, width } = getPresetProps(styleId);
+    // Plain text becoming a bubble takes the bubble's width and drops looks a bubble doesn't draw.
+    const fromText = !activeCaption.bubbleStyle;
 
     updateActiveCaptionProps({
       bubbleStyle: styleId,
@@ -113,9 +115,25 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
       fontFamily: fontFamily,
       stroke: stroke,
       strokeWidth: strokeWidth,
-      width: activeCaption.width || width,
+      width: fromText ? width : activeCaption.width || width,
+      ...(fromText ? { bgStyle: undefined, gradient: null, effect: undefined, curve: 0, hasCustomWidth: false } : {}),
     });
   };
 
-  return { handleAddBubble, handleApplyBubbleStyle };
+  // Remove on the bubble sheet: a bubble added as one (its id `bubble-…`) goes; text made into a
+  // bubble goes back to plain meme text, its words kept. Returns whether the layer is to be deleted.
+  const handleRemoveBubble = () => {
+    if (!activeCaption || String(activeCaption.id).startsWith('bubble-')) return true;
+    updateActiveCaptionProps({
+      bubbleStyle: undefined,
+      bgColor: undefined,
+      color: '#ffffff',
+      stroke: '#000000',
+      strokeWidth: undefined,
+      fontFamily: 'Impact, sans-serif',
+    });
+    return false;
+  };
+
+  return { handleAddBubble, handleApplyBubbleStyle, handleRemoveBubble };
 }

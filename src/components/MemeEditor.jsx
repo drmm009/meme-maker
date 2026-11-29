@@ -144,13 +144,13 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   const { handleAddDrawing, handleClearDrawings, handleUndoDrawing } = useDrawingActions();
   const { handleAddCaption, handleToggleTextCase, updateActiveCaptionProps, handleSetCaptionBg } = useCaptionActions({ activeCaption });
   const { commitAddImageLayer, handleAddImageLayer, handleFileUploadImageLayer, handleFitImageToPanel, updateActiveImageLayer, moveLayer, handleDeleteLayer, handleDuplicateLayer, handleRotateLayer, handleFlipActiveLayer, handleToggleDieCutSticker, handleSetDieCutColor, updateSlotTransform, handleAddSticker, handleAddGraphicSticker } = useLayerActions({ activeCaption, activeImageLayer, activeSticker, updateActiveCaptionProps, canvasRef });
-  const { handleAddBubble, handleApplyBubbleStyle } = useBubbleActions({ activeCaption, updateActiveCaptionProps });
+  const { handleAddBubble, handleApplyBubbleStyle, handleRemoveBubble } = useBubbleActions({ activeCaption, updateActiveCaptionProps });
 
   // Everything the panels can do, in one object (see editor/panels/selection.ts).
   const media = useMediaInput({ handleAddImageLayer });
 
   const actions = {
-    handleAddCaption, handleToggleTextCase, updateActiveCaptionProps, handleSetCaptionBg, handleAddBubble, handleApplyBubbleStyle,
+    handleAddCaption, handleToggleTextCase, updateActiveCaptionProps, handleSetCaptionBg, handleAddBubble, handleApplyBubbleStyle, handleRemoveBubble,
     handleAddTweetCard, handleAddInstagramCard, handleAddWhatsAppCard,
     handleSetCanvasBgColor, handleSetCanvasBgGradient, handleToggleCanvasHeader, handleToggleCanvasFooter, handleToggleCanvasFlip, handleWatermarkImageUpload,
     handleApplyMainPhotoCrop, handleRestoreMainPhoto, handleReplaceImageLayer,

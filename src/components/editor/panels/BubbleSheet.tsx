@@ -144,13 +144,16 @@ function BubblePreview({ preset, text }: { preset: BubblePreset; text: string })
 
 // Text > Bubble: chat and speech bubble styles for captions.
 // Cards preview real shapes with matching tails, beaks, and thought dots.
-// Tapping a card adds/applies the bubble style; tapping the active one removes it.
+// Tapping a card adds/applies the bubble style (a selected plain text becomes that bubble); tapping
+// the active one removes it.
 export default function BubbleSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const { id, caption } = useSelection();
   const current = caption?.bubbleStyle as string | undefined;
   const words = typeof caption?.text === 'string' && caption.text.length <= 26 ? caption.text : '';
 
+  // A bubble added as one goes; text made into a bubble goes back to plain text (handleRemoveBubble).
   const removeBubble = () => {
+    if (actions.handleRemoveBubble && !actions.handleRemoveBubble()) return;
     const targetId = id || caption?.id;
     if (targetId) {
       actions.handleDeleteLayer?.(targetId);
