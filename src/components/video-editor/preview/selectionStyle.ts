@@ -1,8 +1,10 @@
 import Konva from 'konva';
 
 // How a selected layer's box looks on the preview (every Transformer in the video editor), as the
-// image editor's (canvas/render/handles.js): a rounded orange frame with a soft shadow; resize dots on
-// the bottom corners, white ringed in orange; slim white bars ringed in orange on the sides; and a
+// image editor's (canvas/render/handles.js): a rounded orange frame (radius 10) with a soft shadow,
+// fitted to a text's box and 6px clear of a picture; one resize dot on the bottom-right corner, white
+// ringed in orange; slim white bars ringed in orange on the sides (a text's and a sticker's left and
+// right, a photo's or video's all four); and a
 // dark action pill floating above the top: Copy, Rotate (Konva's rotate knob, dragged) and a red
 // Delete, turning with the layer. Turning snaps to straight angles. Sizes are in screen pixels (the Transformer draws
 // unscaled).
@@ -12,7 +14,7 @@ const DELETE = '#ff6b61';
 const PILL_BG = 'rgba(28, 28, 30, 0.94)';
 const PILL_RULE = 'rgba(255, 255, 255, 0.22)';
 const FRAME_WIDTH = 2;
-const RADIUS = 14;
+const RADIUS = 10;
 const HANDLE = 14;
 const SIDE_LONG = 18;
 const SIDE_SHORT = 6;
@@ -163,18 +165,24 @@ function drawFrame(ctx: Konva.Context, shape: Konva.Shape) {
   ctx.fillStrokeShape(shape);
 }
 
+// The handles a text and a sticker have (as the image editor's): the side bars left and right, and
+// the resize dot at the bottom-right.
+export const TEXT_ANCHORS = ['middle-left', 'middle-right', 'bottom-right'];
+export const STICKER_ANCHORS = TEXT_ANCHORS;
+
 export const SELECTION_PROPS = {
   borderStroke: FRAME,
   borderStrokeWidth: FRAME_WIDTH,
-  // A little room between the layer and its frame, so the corner buttons don't cover small text.
-  padding: 8,
+  // A little room between a picture and its frame (a text's frame fits its box: CanvasText).
+  padding: 6,
   rotateLineVisible: false,
   // The action pill's middle, this far above the frame, so the pill clears it.
   rotateAnchorOffset: 32,
   rotationSnaps: [0, 90, 180, 270],
   rotationSnapTolerance: 5,
-  // Copy and Delete are in the action pill above.
-  enabledAnchors: ['middle-left', 'middle-right', 'top-center', 'bottom-center', 'bottom-left', 'bottom-right'],
+  // Copy and Delete are in the action pill above; a photo's or video's side bars on all four sides and
+  // one resize dot.
+  enabledAnchors: ['middle-left', 'middle-right', 'top-center', 'bottom-center', 'bottom-right'],
   anchorStyleFunc: styleAnchor,
 };
 
@@ -276,7 +284,7 @@ export function decorateSelection(tr: Konva.Transformer | null, actions: Selecti
   const roomAbove = () => {
     const node = tr.nodes()[0];
     if (!node) return true;
-    return node.getClientRect().y - SELECTION_PROPS.padding >= SELECTION_PROPS.rotateAnchorOffset + PILL_H / 2;
+    return node.getClientRect().y - tr.padding() >= SELECTION_PROPS.rotateAnchorOffset + PILL_H / 2;
   };
   const update = tr.update.bind(tr);
   tr.update = () => {

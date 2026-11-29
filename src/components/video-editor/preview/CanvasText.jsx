@@ -5,7 +5,7 @@ import { onTextFontsLoaded, textBitmap, textImageAttrs } from '../../../utils/te
 import { useEditorStore } from '../../../store/useVideoEditorStore';
 import { clipOpacity } from '../../../model/videoProject';
 import { useTextPlayback } from './useTextPlayback';
-import { SELECTION_PROPS, decorateSelection } from './selectionStyle';
+import { SELECTION_PROPS, TEXT_ANCHORS, decorateSelection } from './selectionStyle';
 import { useTextGestures } from './useTextGestures';
 
 // Picture pixels per stage unit for the preview: the stage's scale on this screen, in quarter steps
@@ -128,8 +128,10 @@ const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasD
         <Transformer
           ref={trRef}
           {...SELECTION_PROPS}
+          // The frame fits the text's box, as the image editor's caption frame does.
+          padding={0}
           keepRatio={true}
-          enabledAnchors={['middle-left', 'middle-right', 'bottom-left', 'bottom-right']}
+          enabledAnchors={TEXT_ANCHORS}
           flipEnabled={false}
           boundBoxFunc={boundBoxFunc}
           anchorDragBoundFunc={anchorDragBoundFunc}

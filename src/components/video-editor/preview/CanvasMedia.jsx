@@ -11,7 +11,7 @@ import { useFrameEffects } from './useFrameEffects';
 import { drawGifFrame, useGifFrames } from './useGifFrames';
 import { hasStickerLook, stickerLookImage } from '../../../utils/stickerLook';
 import { blurSubjectUrl, hasPhotoPicture, photoNodeAttrs, photoPicture } from '../../../utils/photoLook';
-import { SELECTION_PROPS, decorateSelection } from './selectionStyle';
+import { SELECTION_PROPS, STICKER_ANCHORS, decorateSelection } from './selectionStyle';
 
 // A photo, sticker (animated GIFs included) or video on the preview: draggable and resizable when
 // selected, shown only during its time on the timeline. Videos play from a hidden <video>
@@ -162,6 +162,8 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
         <Transformer
           ref={trRef}
           {...SELECTION_PROPS}
+          // A sticker's side bars left and right only, as the image editor's.
+          {...(item.type === 'sticker' ? { enabledAnchors: STICKER_ANCHORS } : {})}
           // Limit minimum size
           boundBoxFunc={(oldBox, newBox) => (newBox.width < 10 || newBox.height < 10 ? oldBox : newBox)}
         />
