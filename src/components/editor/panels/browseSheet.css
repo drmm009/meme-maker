@@ -656,13 +656,18 @@
 }
 
 /* A sheet laid over the canvas (Export): from the bottom, as tall as it needs, on a dim that closes
-   it; glass like the full-height sheets, the blur dimmed less since the dim already darkens it. */
+   it; glass like the full-height sheets, the blur dimmed less since the dim already darkens it. The
+   dim covers the whole screen, the top bar too (the editor's container is the fixed box). */
 .ie-panels.ie-panels--over {
   position: absolute;
   inset: 0;
   z-index: 60;
   max-height: none;
   justify-content: flex-end;
+}
+.meme-editor-container .ie-panels.ie-panels--over {
+  position: fixed;
+  z-index: 200;
 }
 .ie-panels-dim {
   position: absolute;

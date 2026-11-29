@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Share2, Copy, Save, X, PenLine } from 'lucide-react';
-import { Sheet, Section, Row, Slider, SegmentedControl, Switch } from '../../ui';
+import { Download, Share2, Copy, Save, X, PenLine, FolderHeart } from 'lucide-react';
+import { Sheet, Row, Slider, SegmentedControl, Switch } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { downloadImageHelper } from '../../../utils/downloadHelper';
 import { triggerConfetti } from '../hooks/useExport';
@@ -59,8 +59,8 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
   }, [format, prefs.quality, prefs.width, prefs.transparent]);
 
   const widths: { value: string; label: string }[] = [
-    { value: 'full', label: `Full ${w}` },
-    ...([720, 480] as const).filter((n) => n < w).map((n) => ({ value: String(n), label: String(n) })),
+    { value: 'full', label: `${w} px` },
+    ...([720, 480] as const).filter((n) => n < w).map((n) => ({ value: String(n), label: `${n} px` })),
   ];
 
   // Copy: Safari only lets a tap write to the clipboard if the write starts during the tap, so the
@@ -174,52 +174,41 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
     );
   }
 
+  // The meme's export, kept simple: its name, the format, the size, see-through where it can be, a
+  // line saying what the file will be, then Download with Share, Copy and Save beside it.
   return (
     <Sheet Icon={Download} title="Export" onClose={onClose} className="ie-export-sheet">
-      <Section>
-        <div className="ie-export-name-wrap">
-          <label className="ie-export-name-label">
-            <PenLine size={15} className="ie-export-name-icon" aria-hidden="true" />
-            <input
-              type="text"
-              className="ie-export-name-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Meme name"
-              aria-label="Meme name"
-              maxLength={60}
-            />
-            {name ? (
-              <button
-                type="button"
-                className="ie-export-name-clear"
-                onClick={() => setName('')}
-                aria-label="Clear file name"
-                title="Clear"
-              >
-                <X size={14} />
-              </button>
-            ) : null}
-            <span className="ie-export-name-ext">.{ext}</span>
-          </label>
-        </div>
-        <Row label="Format">
-          <SegmentedControl ariaLabel="File format" variant="fill" value={format} options={moving ? [...FORMATS, ...MOTION_FORMATS] : FORMATS} onChange={(f) => set({ format: f })} />
-        </Row>
-        {moving && !motion && <p className="ie-empty">Your meme moves: GIF and MP4 keep it moving.</p>}
+      <div className="ie-export-form">
+        <label className="ie-export-name">
+          <input
+            type="text"
+            className="ie-export-name-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Meme name"
+            aria-label="Meme name"
+            maxLength={60}
+          />
+          {name ? (
+            <button type="button" className="ie-export-name-clear" onClick={() => setName('')} aria-label="Clear file name" title="Clear">
+              <X size={13} strokeWidth={2.6} />
+            </button>
+          ) : null}
+          <span className="ie-export-name-ext">.{ext}</span>
+        </label>
+        <SegmentedControl ariaLabel="File format" variant="fill" value={format} options={moving ? [...FORMATS, ...MOTION_FORMATS] : FORMATS} onChange={(f) => set({ format: f })} />
+        {moving && !motion && <p className="ie-export-note">Your meme moves: GIF and MP4 keep it moving.</p>}
+        {motion !== 'gif' && (
+          <SegmentedControl ariaLabel="Image width" variant="fill" value={String(prefs.width)} options={widths} onChange={(v) => set({ width: (v === 'full' ? 'full' : Number(v)) as ExportWidth })} />
+        )}
         {!motion && format !== 'png' && (
           <Row label="Quality">
             <Slider label="Quality" min={0.5} max={1} step={0.05} value={prefs.quality} onChange={(quality) => set({ quality })} format={(v) => `${Math.round(v * 100)}%`} />
           </Row>
         )}
         {!motion && format !== 'jpeg' && (
-          <Row label="See-through" end>
+          <Row label="Transparent background" end>
             <Switch label="Transparent background" checked={Boolean(prefs.transparent)} onChange={(transparent) => set({ transparent })} />
-          </Row>
-        )}
-        {motion !== 'gif' && (
-          <Row label="Size">
-            <SegmentedControl ariaLabel="Image width" variant="fill" value={String(prefs.width)} options={widths} onChange={(v) => set({ width: (v === 'full' ? 'full' : Number(v)) as ExportWidth })} />
           </Row>
         )}
         <p className="ie-export-info" aria-live="polite">
@@ -228,65 +217,31 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
             : `${typeLabel} · ${size.w} × ${size.h} · ${info ? `≈ ${formatBytes(info.bytes)}` : 'measuring…'}`}
           {!motion && fellBack ? ' (this browser can\'t write WebP)' : ''}
         </p>
-      </Section>
-      <div className="ie-export-actions">
-        <button
-          type="button"
-          className="ie-export-btn-primary"
-          disabled={busy}
-          onClick={() => run('download')}
-          aria-label="Download"
-        >
+      </div>
+      {/* Download, and beside it Share, Copy and Save (to the gallery) as round icons. */}
+      <div className="ie-export-actions ie-export-actions--inline">
+        <button type="button" className="ie-export-btn-primary" disabled={busy} onClick={() => run('download')} aria-label="Download">
           <Download size={18} strokeWidth={2.2} aria-hidden="true" />
           <span>Download</span>
         </button>
-        <div className="ie-export-actions-row">
-          <button
-            type="button"
-            className="ie-export-action-btn"
-            disabled={busy}
-            onClick={() => run('share')}
-            aria-label="Share"
-          >
-            <Share2 size={16} strokeWidth={2} aria-hidden="true" />
-            <span>Share</span>
+        <button type="button" className="ie-export-icon-btn" disabled={busy} onClick={() => run('share')} aria-label="Share" title="Share">
+          <Share2 size={19} strokeWidth={2} aria-hidden="true" />
+        </button>
+        {!motion && (
+          <button type="button" className="ie-export-icon-btn" disabled={busy} onClick={copy} aria-label="Copy" title="Copy as PNG">
+            <Copy size={19} strokeWidth={2} aria-hidden="true" />
           </button>
-          {!motion && (
-            <button
-              type="button"
-              className="ie-export-action-btn"
-              disabled={busy}
-              onClick={copy}
-              aria-label="Copy"
-            >
-              <Copy size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Copy</span>
-            </button>
-          )}
-          {!motion && (
-            <button
-              type="button"
-              className="ie-export-action-btn"
-              disabled={busy}
-              onClick={() => actions.saveToGallery?.(name)}
-              aria-label="Save to Gallery"
-            >
-              <Save size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Save to Gallery</span>
-            </button>
-          )}
-          {progress !== null && (
-            <button
-              type="button"
-              className="ie-export-action-btn ie-export-action-btn--cancel"
-              onClick={() => { cancelled.current = true; }}
-              aria-label="Cancel"
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Cancel</span>
-            </button>
-          )}
-        </div>
+        )}
+        {!motion && (
+          <button type="button" className="ie-export-icon-btn" disabled={busy} onClick={() => actions.saveToGallery?.(name)} aria-label="Save to Gallery" title="Save to Gallery">
+            <FolderHeart size={19} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
+        {progress !== null && (
+          <button type="button" className="ie-export-icon-btn ie-export-icon-btn--cancel" onClick={() => { cancelled.current = true; }} aria-label="Cancel" title="Cancel">
+            <X size={19} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </Sheet>
   );
