@@ -62,4 +62,44 @@
   color: #facc15;
 }
 
+/* ---- The image editor's Templates (and Pick a meme): Sticker Studio's Templates look
+   (sst-templates, stickerStudioPage.css) in the editor's orange: its mark, the picked chip, the rank
+   tags and See all, white ink on the orange; an orange glow at the top. ---- */
+.sst-templates.ie-tpl-orange {
+  --sst-green: #ff5a36;
+  --sst-green-ink: #ffffff;
+  background:
+    radial-gradient(ellipse 90% 40% at 50% -6%, rgba(255, 90, 54, 0.16) 0%, rgba(13, 14, 18, 0) 70%),
+    #111216 !important;
+}
+.ie-tpl-orange .ie-browse-title-icon { color: #ff5a36 !important; }
+.ie-tpl-orange .ie-shelf-see-all { color: #ff7a5c; }
+.ie-tpl-orange .ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.ie-tpl-orange .ie-browse-thumb.is-loading,
+.ie-tpl-orange .ie-browse-thumb.is-failed {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 90, 54, 0.08), transparent 60%),
+    linear-gradient(160deg, #26282e, #1a1b20);
+}
+/* As tall as Sticker Studio's: over the whole editor, its top bar too (the studio's page has none),
+   the title and close kept below the notch. The editor's container is the fixed box here. */
+.meme-editor-container .ie-panels.ie-panels--full:has(> .ie-tpl-orange) {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+}
 
+/* Stickers and Emoji in this look (EditorPanels' EDITOR_LIBRARY_LOOK): the sheet, head, search,
+   chips and shelves as Templates', but a sticker stays a small tile (two rows a shelf), not a
+   picture card: its own size, a soft tile, no dark fade. */
+.sst-templates .ie-shelf-rail.ie-shelf-rail--two-row { gap: 8px; }
+.sst-templates .ie-shelf-rail--two-row .ie-shelf-card,
+.sst-templates .ie-shelf-card.ie-shelf-card--small { flex: none; flex-basis: auto; width: 68px; height: 68px; }
+.sst-templates .ie-card.ie-card--sticker.ie-browse-item {
+  border-radius: var(--ui-radius-md, 16px);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+.sst-templates .ie-card.ie-card--sticker.ie-browse-item::after { content: none; }

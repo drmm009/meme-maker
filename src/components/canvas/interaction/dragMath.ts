@@ -286,3 +286,17 @@ export function moveLayer({ target, start, dx, dy, captions, stickers, imageLaye
   }
   return { x, y, guides: { horizontal, vertical } };
 }
+
+// What a caption's move adds beyond its x and y. A header/footer caption dragged out of its band
+// keeps its own position from then on (hasCustomPos). As it leaves, one with no outline (made for
+// its bar) gets a black one, so it stays readable on the picture; a meme style's caption
+// (editor/memeStyles) keeps its look instead, at the size its band fitted it to (autoFit, maxLines).
+export function leaveBandPatch(
+  cap: Pick<MemeCaption, 'isHeaderCaption' | 'isFooterCaption' | 'hasCustomPos' | 'stroke' | 'styleCaption' | 'autoFit' | 'maxLines'> | null | undefined
+): Partial<MemeCaption> {
+  if (!cap || !(cap.isHeaderCaption || cap.isFooterCaption)) return {};
+  if (cap.hasCustomPos) return { hasCustomPos: true };
+  if (cap.styleCaption) return { hasCustomPos: true, autoFit: cap.autoFit, maxLines: cap.maxLines };
+  const bare = !cap.stroke || cap.stroke === 'transparent' || cap.stroke === 'none';
+  return { hasCustomPos: true, ...(bare ? { stroke: '#000000' } : {}) };
+}

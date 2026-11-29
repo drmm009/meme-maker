@@ -25,7 +25,8 @@ function EmojiCard({ emoji, onPick }: { emoji: EmojiItem; onPick: (e: EmojiItem)
 // Media > Emoji: the ones used lately, the popular meme ones, then every emoji grouped like a phone
 // keyboard, each as two rows of small tiles with See all; a group or a search shows a grid. A pick
 // adds the emoji as a sticker (it's then selected, with its floating tools).
-export default function EmojiSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
+// `look`: the image editor's own look for the sheet (the Templates sheet's, EditorPanels).
+export default function EmojiSheet({ actions, onClose, look }: { actions: EditorActions; onClose: () => void; look?: string }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [library, setLibrary] = useState<LibraryEmoji[]>([]);
@@ -67,7 +68,7 @@ export default function EmojiSheet({ actions, onClose }: { actions: EditorAction
 
   return (
     <BrowseSheet
-      className="ie-emoji-sheet"
+      className={`ie-emoji-sheet${look ? ` ${look}` : ''}`}
       title="Emoji"
       Icon={Smile}
       onClose={onClose}
