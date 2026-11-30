@@ -260,6 +260,11 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
                 Credits &amp; licences
               </button>
             )}
+            {/* Pages of their own (public/privacy, public/terms), opened beside the app; a row of their own. */}
+            <div className="acc-legal">
+              <a className="acc-credits" href="./privacy/" target="_blank" rel="noopener">Privacy</a>
+              <a className="acc-credits" href="./terms/" target="_blank" rel="noopener">Terms</a>
+            </div>
           </div>
         </div>
       </div>
