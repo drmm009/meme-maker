@@ -8,18 +8,21 @@ afterEach(() => {
 });
 
 describe('HomeTools', () => {
-  it('renders the makers as cards, each with its icon, name and a line about it', () => {
+  it('renders the makers as cards in the order they are laid out, each with its cut-out, name and a line about it', () => {
     render(<HomeTools onAction={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Makers' });
     const cards = within(nav).getAllByRole('button');
-    expect(cards.map((b) => b.getAttribute('aria-label'))).toEqual(['Meme video', 'Stickers', 'Face swap', 'AI meme', 'GIF maker']);
+    expect(cards.map((b) => b.getAttribute('aria-label'))).toEqual(['Meme video', 'Face swap', 'AI meme', 'GIF maker', 'Stickers']);
     for (const card of cards) {
-      expect(card.querySelector('.hh-tool-icon svg')).toBeTruthy();
+      expect(card.querySelector('.hh-tool-art img')?.getAttribute('src')).toMatch(/images\/makers\/\w+\.webp$/);
+      expect(card.querySelector('.hh-tool-go svg')).toBeTruthy();
       // The line about the maker is its description, read after its name.
       const about = document.getElementById(card.getAttribute('aria-describedby') || '');
       expect(about?.textContent?.length).toBeGreaterThan(8);
     }
     expect(within(nav).getByText('Cut out a photo in one tap')).toBeTruthy();
+    // The big card's name in two parts, the second in its colour.
+    expect(cards[0].querySelector('.hh-tool-label em')?.textContent).toBe('Video');
   });
 
   it('has a heading in the shelves\' style above the cards', () => {

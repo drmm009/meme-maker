@@ -1,231 +1,430 @@
-/* Home's makers (HomeTools.tsx), as the Creator sheet's Image and Video cards (creatorSheet.css): a
-   real meme photo filling each card, a hairline round it, the maker's icon on a frosted badge in its
-   corner, its name and a line about it on a dark fade at the foot; Meme video has the VIDEO · 0:12
-   pill with three bobbing sound bars in its colour. A bento grid: on a phone Meme video is a big tall
-   card on the left with Stickers and Face swap stacked beside it, AI meme and GIF maker side by side
-   under them; from 640px Meme video stands tall on the left with the other four two by two beside it. */
+/* Home's makers (HomeTools.tsx): a bento of colour cards. Each is its maker's colour, deep at the edges
+   and glowing where its cut-out stands; the cut-out (a meme person with a white sticker edge) stands in
+   the corner and pops a little out of the card's top; hand-drawn marks (makerDoodles.tsx) sit round
+   it, some behind it and some in front; the name, a line about the maker and an arrow on the left.
+   On a phone: Meme video wide on top, Face swap tall on the left with AI meme and GIF maker stacked
+   beside it, Stickers wide at the foot. From 900px, four columns: Meme video and Stickers two wide,
+   Face swap two tall between them and AI meme and GIF maker on the right. */
 
 .hh-makers {
   margin-bottom: 22px;
 }
 
 .hh-tools {
+  /* Room above each card for its cut-out to stand out of it. */
+  --pop: 14px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 104px;
-  gap: 10px;
-  margin-top: 12px;
+  grid-template-areas:
+    'video video'
+    'face ai'
+    'face gif'
+    'stk stk';
+  grid-template-rows: 204px 150px 150px 150px;
+  gap: 14px 12px;
+  margin-top: calc(12px + var(--pop));
   font-family: 'Plus Jakarta Sans', sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
 .hh-tool {
   --tool-color: #ff5a36;
+  --tool-ink: #ffffff;
+  --about: rgba(255, 255, 255, 0.8);
+  --radius: 26px;
+  --art-h: 100%;
+  --art-right: 0px;
+  --art-bottom: 0px;
+  --text-w: 62%;
   position: relative;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: block;
   min-width: 0;
   height: 100%;
   padding: 0;
-  overflow: hidden;
   border: none;
-  border-radius: 18px;
-  background: #111114;
+  border-radius: var(--radius);
   color: #ffffff;
   font: inherit;
   text-align: left;
   cursor: pointer;
   isolation: isolate;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 30px -22px color-mix(in srgb, var(--tool-color) 70%, #000000);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Each maker's own colour (its sound bars and focus ring). */
-.hh-tool--video { --tool-color: #38bdf8; }
-.hh-tool--stickers { --tool-color: #2fd39b; }
-.hh-tool--faceswap { --tool-color: #ff6a48; }
-.hh-tool--ai { --tool-color: #a78bfa; }
-.hh-tool--gif { --tool-color: #a8d834; }
+/* Each maker: its colour, where on the grid, and its glow. */
+.hh-tool--video {
+  grid-area: video;
+  --tool-color: #8b5cf6;
+  --tool-ink: #b9a2ff;
+  --about: rgba(236, 229, 255, 0.82);
+  --text-w: 52%;
+  --art-h: 94%;
+  --art-right: -58px;
+  background: radial-gradient(120% 150% at 88% 34%, #5a35c8 0%, #2c1a64 46%, #170e34 100%);
+}
 
-/* A hairline round the picture, so a light one keeps its edge on the page. */
-.hh-tool::before {
-  content: '';
+.hh-tool--faceswap {
+  grid-area: face;
+  --tool-color: #ff6a48;
+  --about: rgba(255, 228, 220, 0.82);
+  --text-w: 100%;
+  --art-h: 54%;
+  --art-right: -26px;
+  background: radial-gradient(130% 90% at 70% 86%, #a7391f 0%, #4b1a11 52%, #1f0d0a 100%);
+}
+
+.hh-tool--ai {
+  grid-area: ai;
+  --tool-color: #f5a524;
+  --about: rgba(255, 241, 214, 0.86);
+  --text-w: 62%;
+  --art-h: 64%;
+  --art-right: -24px;
+  --art-bottom: -20px;
+  background: radial-gradient(120% 120% at 92% 70%, #e39320 0%, #8a4f0d 44%, #2e1a05 100%);
+}
+
+.hh-tool--gif {
+  grid-area: gif;
+  --tool-color: #a8d834;
+  --about: rgba(236, 250, 214, 0.82);
+  --text-w: 76%;
+  --art-h: 64%;
+  --art-right: -22px;
+  --art-bottom: -20px;
+  background: radial-gradient(120% 120% at 88% 60%, #4a7d1f 0%, #1d3311 50%, #0e1a0a 100%);
+}
+
+.hh-tool--stickers {
+  grid-area: stk;
+  --tool-color: #2fd39b;
+  --about: rgba(214, 250, 236, 0.82);
+  --text-w: 54%;
+  --art-h: calc(100% + 2px);
+  --art-right: 14px;
+  background: radial-gradient(110% 150% at 84% 50%, #13896a 0%, #0c3a2d 50%, #081d17 100%);
+}
+
+/* The marks behind and in front of the cut-out, kept inside the card. */
+.hh-tool-bg {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  overflow: hidden;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   pointer-events: none;
 }
 
-/* The dark fade the name sits on. */
-.hh-tool::after {
-  content: '';
+.hh-mark {
   position: absolute;
-  inset: 40% 0 0;
-  z-index: -1;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.88));
+  z-index: 3;
+  display: block;
+}
+
+/* The cut-out: anchored to the card's foot and right, allowed out of its top only. */
+.hh-tool-art {
+  position: absolute;
+  inset: calc(var(--pop) * -1) 0 0 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius) var(--radius);
   pointer-events: none;
 }
 
-.hh-tool-picture {
+.hh-tool-art img {
   position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
+  right: var(--art-right);
+  bottom: var(--art-bottom);
+  height: var(--art-h);
+  width: auto;
+  max-width: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.38));
+  transform-origin: 50% 100%;
   user-select: none;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Where each picture's subject sits. */
-.hh-tool--video .hh-tool-picture { object-position: 78% 35%; }
-/* The big card: two rows tall. */
-.hh-tool--video { grid-row: span 2; }
-.hh-tool--stickers .hh-tool-picture { object-position: 45% 30%; }
-.hh-tool--faceswap .hh-tool-picture { object-position: 45% 30%; }
-.hh-tool--ai .hh-tool-picture { object-position: 50% 25%; }
-.hh-tool--gif .hh-tool-picture { object-position: 62% 30%; }
-
-/* Frosted chips on the picture: the maker's icon top left, the video's pill top right. */
-.hh-tool-icon,
-.hh-tool-pill {
-  position: absolute;
-  top: 8px;
-  display: inline-flex;
-  align-items: center;
-  background: rgba(20, 20, 24, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-}
-
-.hh-tool-icon {
-  left: 8px;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  color: #ffffff;
-}
-
-.hh-tool-icon svg {
-  width: 15px;
-  height: 15px;
-}
-
-.hh-tool-pill {
-  right: 8px;
-  gap: 5px;
-  height: 22px;
-  padding: 0 8px 0 7px;
-  border-radius: 999px;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* Three little sound bars that bob, in the video's colour. */
-.hh-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
-}
-
-.hh-bars i {
-  width: 2.5px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--tool-color);
-  transform-origin: bottom;
-  animation: hh-bar 1s ease-in-out infinite;
-}
-
-.hh-bars i:nth-child(2) { animation-delay: -0.35s; }
-.hh-bars i:nth-child(3) { animation-delay: -0.7s; }
-
-@keyframes hh-bar {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
+.hh-tool--stickers .hh-tool-art img {
+  transform: rotate(-5deg);
 }
 
 .hh-tool-text {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  padding: 0 11px 10px;
+  align-items: flex-start;
+  padding: 14px 14px 13px;
+  pointer-events: none;
+}
+
+.hh-tool-mark {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 6px;
+  color: var(--tool-color);
 }
 
 .hh-tool-label {
+  max-width: var(--text-w);
   font-size: var(--fs-lg);
-  font-weight: 850;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  text-wrap: balance;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.hh-tool-label em {
+  display: block;
+  font-style: normal;
+  color: var(--tool-ink);
 }
 
 .hh-tool-about {
-  display: -webkit-box;
-  overflow: hidden;
+  max-width: var(--text-w);
+  margin-top: 4px;
   font-size: var(--fs-xs);
   font-weight: 500;
-  line-height: 1.25;
-  color: rgba(255, 255, 255, 0.78);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  color: var(--about);
+  text-wrap: pretty;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* The arrow: at the foot, a dark round button (the big card's a white pill). */
+.hh-tool-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: rgba(8, 8, 10, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.hh-tool-go svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Meme video: the big name in two colours, a white arrow pill. */
+.hh-tool--video .hh-tool-text {
+  padding: 18px 18px 16px;
+}
+
+.hh-tool--video .hh-tool-label {
+  font-size: var(--fs-2xl);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.hh-tool--video .hh-tool-about {
+  margin-top: 8px;
+  font-size: var(--fs-sm);
+}
+
+.hh-tool--video .hh-tool-go {
+  width: 54px;
+  height: 36px;
+  background: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+  color: #121214;
+}
+
+.hh-tool--video .hh-mark--blob {
+  z-index: 0;
+  right: -14%;
+  bottom: -26%;
+  width: 66%;
+  height: 92%;
+  color: var(--tool-color);
+  opacity: 0.85;
+}
+
+.hh-tool--video .hh-mark--spark {
+  left: 112px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+  color: var(--tool-ink);
+}
+
+.hh-tool--video .hh-mark--crown {
+  right: 12px;
+  top: 12px;
+  width: 46px;
+  height: 36px;
+  color: #ffd34d;
+  transform: rotate(14deg);
+}
+
+.hh-tool--video .hh-mark--play {
+  left: 50%;
+  top: 46%;
+  width: 34px;
+  height: 37px;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+/* Face swap: its mark bigger, motion marks by the hands. */
+.hh-tool--faceswap .hh-tool-mark {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 10px;
+  color: #ffa48c;
+}
+
+.hh-tool--faceswap .hh-tool-label {
+  font-size: var(--fs-xl);
+}
+
+.hh-tool--faceswap .hh-tool-about {
+  max-width: 130px;
+  font-size: var(--fs-sm);
+}
+
+.hh-tool--faceswap .hh-mark--motion {
+  left: 12%;
+  bottom: 24%;
+  width: 18px;
+  height: 26px;
+  color: #ff9a7f;
+}
+
+.hh-tool--ai .hh-tool-mark {
+  color: #ffe08a;
+}
+
+.hh-tool--ai .hh-mark--spark {
+  right: 10px;
+  top: 12px;
+  width: 22px;
+  height: 22px;
+  color: #ffe08a;
+  transform: scaleX(-1);
+}
+
+.hh-tool--gif .hh-tool-mark {
+  width: 40px;
+  height: 25px;
+  color: #c4f04d;
+}
+
+.hh-tool--gif .hh-tool-about {
+  max-width: 62%;
+}
+
+.hh-tool--gif .hh-mark--motion {
+  right: 4px;
+  top: 26%;
+  width: 16px;
+  height: 22px;
+  color: #c4f04d;
+}
+
+.hh-tool--stickers .hh-tool-mark {
+  width: 46px;
+  height: 29px;
+  color: #6ff0c2;
+}
+
+.hh-tool--stickers .hh-tool-label {
+  font-size: var(--fs-xl);
+}
+
+.hh-tool--stickers .hh-mark--blob {
+  z-index: 0;
+  right: -6%;
+  bottom: -30%;
+  width: 54%;
+  height: 110%;
+  color: var(--tool-color);
+  opacity: 0.32;
 }
 
 .hh-tool:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .hh-tool:focus-visible {
   outline: 2px solid var(--tool-color);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 @media (hover: hover) {
-  .hh-tool:hover .hh-tool-picture {
-    transform: scale(1.04);
+  .hh-tool:hover .hh-tool-art img {
+    transform: translateY(-4px) scale(1.02);
+  }
+
+  .hh-tool--stickers:hover .hh-tool-art img {
+    transform: translateY(-4px) rotate(-2deg) scale(1.02);
+  }
+
+  .hh-tool:hover .hh-tool-go svg {
+    transform: translateX(3px);
   }
 }
 
-/* The big card's name a size up. */
-.hh-tool--video .hh-tool-label { font-size: var(--fs-xl); }
-
-/* A wider screen: Meme video tall on the left, the other four two by two beside it. */
+/* A bigger phone or a tablet: the same layout, taller. */
 @media (min-width: 640px) {
   .hh-tools {
-    grid-template-columns: 1.3fr 1fr 1fr;
-    grid-auto-rows: 132px;
-    gap: 12px;
+    grid-template-rows: 236px 176px 176px 176px;
+    gap: 16px 14px;
   }
+
+  .hh-tool-label { font-size: var(--fs-xl); }
+  .hh-tool-about { font-size: var(--fs-sm); }
 }
 
-@media (min-width: 1000px) {
+/* Wide: four columns, Face swap two tall in the middle of the right half. */
+@media (min-width: 900px) {
   .hh-tools {
-    grid-auto-rows: 150px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      'video video face ai'
+      'stk stk face gif';
+    grid-template-rows: 236px 236px;
+    gap: 20px 16px;
   }
+
+  .hh-tool--video .hh-tool-text,
+  .hh-tool--stickers .hh-tool-text {
+    padding: 22px 22px 20px;
+  }
+
+  .hh-tool--video .hh-mark--spark { left: 118px; top: 14px; width: 34px; height: 34px; }
+  .hh-tool--video .hh-mark--crown { width: 56px; height: 44px; right: 18px; }
+  .hh-tool--video .hh-mark--play { width: 44px; height: 48px; }
+  .hh-tool--stickers .hh-tool-label { font-size: var(--fs-2xl); }
+  .hh-tool--faceswap .hh-tool-text { padding: 20px; }
+  .hh-tool--faceswap { --art-h: 54%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hh-tool,
-  .hh-tool-picture {
+  .hh-tool-art img,
+  .hh-tool-go svg {
     transition: none;
   }
 
   .hh-tool:active {
     transform: none;
-  }
-
-  .hh-bars i {
-    animation: none;
   }
 }
