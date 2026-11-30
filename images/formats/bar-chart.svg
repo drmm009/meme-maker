@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: a bar chart of five bars. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <g stroke="#e5e7eb" stroke-width="3">
+    <line x1="110" y1="720" x2="1040" y2="720"/>
+    <line x1="110" y1="560" x2="1040" y2="560"/>
+    <line x1="110" y1="400" x2="1040" y2="400"/>
+    <line x1="110" y1="240" x2="1040" y2="240"/>
+  </g>
+  <g>
+    <rect x="150" y="800" width="120" height="80" rx="10" fill="#a1a1aa"/>
+    <rect x="330" y="730" width="120" height="150" rx="10" fill="#fcd34d"/>
+    <rect x="510" y="620" width="120" height="260" rx="10" fill="#fb923c"/>
+    <rect x="690" y="360" width="120" height="520" rx="10" fill="#a3e635"/>
+    <rect x="870" y="240" width="120" height="640" rx="10" fill="#22c55e"/>
+  </g>
+  <g stroke="#111827" stroke-width="7" stroke-linecap="round">
+    <line x1="110" y1="200" x2="110" y2="880"/>
+    <line x1="110" y1="880" x2="1040" y2="880"/>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: two buttons and one sweating chooser. Drawn for the app. -->
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cbd5e1"/><stop offset="1" stop-color="#94a3b8"/>
+    </linearGradient>
+    <radialGradient id="red" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#fca5a5"/><stop offset="0.5" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#93c5fd"/><stop offset="0.5" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="580" fill="url(#panel)"/>
+  <g fill="#64748b"><circle cx="40" cy="40" r="12"/><circle cx="1040" cy="40" r="12"/><circle cx="40" cy="540" r="12"/><circle cx="1040" cy="540" r="12"/></g>
+  <rect x="110" y="70" width="380" height="190" rx="14" fill="#fffbeb" stroke="#475569" stroke-width="5" transform="rotate(-3 300 165)"/>
+  <rect x="590" y="70" width="380" height="190" rx="14" fill="#fffbeb" stroke="#475569" stroke-width="5" transform="rotate(3 780 165)"/>
+  <ellipse cx="300" cy="440" rx="140" ry="52" fill="#334155"/>
+  <ellipse cx="300" cy="408" rx="118" ry="58" fill="url(#red)"/>
+  <ellipse cx="780" cy="440" rx="140" ry="52" fill="#334155"/>
+  <ellipse cx="780" cy="408" rx="118" ry="58" fill="url(#blue)"/>
+  <rect y="580" width="1080" height="500" fill="#fef3c7"/>
+  <circle cx="540" cy="790" r="160" fill="#fcd34d" stroke="#b45309" stroke-width="6"/>
+  <path d="M455 725 q25 -22 50 0" fill="none" stroke="#78350f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M575 725 q25 -22 50 0" fill="none" stroke="#78350f" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="480" cy="762" r="15" fill="#1f2937"/>
+  <circle cx="600" cy="762" r="15" fill="#1f2937"/>
+  <path d="M465 868 q25 -20 50 0 q25 20 50 0 q25 -20 50 0" fill="none" stroke="#78350f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M690 680 q18 30 0 46 q-18 -16 0 -46z" fill="#38bdf8"/>
+  <path d="M395 705 q14 24 0 36 q-14 -12 0 -36z" fill="#38bdf8"/>
+  <path d="M712 780 q12 20 0 30 q-12 -10 0 -30z" fill="#38bdf8"/>
+</svg>

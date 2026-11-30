@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: two-circle Venn diagram. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <circle cx="400" cy="600" r="320" fill="#38bdf8" fill-opacity="0.42" stroke="#0369a1" stroke-width="6"/>
+  <circle cx="680" cy="600" r="320" fill="#f472b6" fill-opacity="0.42" stroke="#be185d" stroke-width="6"/>
+</svg>
