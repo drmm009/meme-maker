@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <!-- MemeLime original format: a yes / no flowchart where every road leads to the same place. Drawn for the app. -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#111827"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="1350" fill="#fafaf9"/>
+  <g fill="none" stroke="#111827" stroke-width="7" stroke-linejoin="round">
+    <path d="M540 200 V262" marker-end="url(#arrow)"/>
+    <path d="M280 440 H180 V692" marker-end="url(#arrow)"/>
+    <path d="M800 440 H900 V692" marker-end="url(#arrow)"/>
+    <path d="M180 900 V990 H540"/>
+    <path d="M900 900 V990 H540 V1092" marker-end="url(#arrow)"/>
+  </g>
+  <rect x="290" y="60" width="500" height="140" rx="70" fill="#fde68a" stroke="#111827" stroke-width="6"/>
+  <path d="M540 270 L800 440 L540 610 L280 440 Z" fill="#bfdbfe" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="30" y="700" width="300" height="200" rx="22" fill="#bbf7d0" stroke="#111827" stroke-width="6"/>
+  <rect x="750" y="700" width="300" height="200" rx="22" fill="#fecaca" stroke="#111827" stroke-width="6"/>
+  <rect x="240" y="1100" width="600" height="190" rx="22" fill="#ddd6fe" stroke="#111827" stroke-width="6"/>
+  <g font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="34" fill="#111827" text-anchor="middle">
+    <text x="215" y="425">YES</text>
+    <text x="865" y="425">NO</text>
+  </g>
+</svg>

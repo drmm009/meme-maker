@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: four levels, each brighter than the last. Drawn for the app. -->
+  <defs>
+    <radialGradient id="g2" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fef08a"/><stop offset="1" stop-color="#fef08a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g3" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#facc15"/><stop offset="1" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g4" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#a5f3fc"/><stop offset="0.6" stop-color="#a855f7" stop-opacity="0.8"/><stop offset="1" stop-color="#1e1b4b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="540" height="1080" fill="#ffffff"/>
+  <rect x="540" y="0" width="540" height="270" fill="#1f2937"/>
+  <rect x="540" y="270" width="540" height="270" fill="#1e293b"/>
+  <rect x="540" y="540" width="540" height="270" fill="#1e1b4b"/>
+  <rect x="540" y="810" width="540" height="270" fill="#0b0720"/>
+  <circle cx="810" cy="135" r="38" fill="#6b7280"/>
+  <circle cx="810" cy="405" r="110" fill="url(#g2)"/>
+  <circle cx="810" cy="405" r="46" fill="#fde047"/>
+  <circle cx="810" cy="675" r="135" fill="url(#g3)"/>
+  <g stroke="#fde68a" stroke-width="6" stroke-linecap="round" opacity="0.9">
+    <line x1="810" y1="560" x2="810" y2="590"/><line x1="810" y1="760" x2="810" y2="790"/>
+    <line x1="695" y1="675" x2="725" y2="675"/><line x1="895" y1="675" x2="925" y2="675"/>
+  </g>
+  <circle cx="810" cy="945" r="250" fill="url(#g4)"/>
+  <g fill="#ffffff"><circle cx="640" cy="850" r="4"/><circle cx="1000" cy="880" r="5"/><circle cx="690" cy="1040" r="3"/><circle cx="960" cy="1030" r="4"/><circle cx="1040" cy="960" r="3"/><circle cx="600" cy="960" r="3"/></g>
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.85">
+    <line x1="810" y1="830" x2="810" y2="858"/><line x1="810" y1="1032" x2="810" y2="1060"/>
+    <line x1="695" y1="945" x2="723" y2="945"/><line x1="897" y1="945" x2="925" y2="945"/>
+    <line x1="735" y1="870" x2="755" y2="890"/><line x1="865" y1="1000" x2="885" y2="1020"/>
+    <line x1="885" y1="870" x2="865" y2="890"/><line x1="735" y1="1020" x2="755" y2="1000"/>
+  </g>
+  <g stroke="#111827" stroke-width="6">
+    <line x1="0" y1="270" x2="1080" y2="270"/><line x1="0" y1="540" x2="1080" y2="540"/><line x1="0" y1="810" x2="1080" y2="810"/>
+    <line x1="540" y1="0" x2="540" y2="1080"/>
+  </g>
+</svg>

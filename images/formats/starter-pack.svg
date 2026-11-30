@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: starter pack, with exam-night doodles drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <line x1="40" y1="150" x2="1040" y2="150" stroke="#111111" stroke-width="5"/>
+  <!-- A cup of chai -->
+  <g>
+    <path d="M232 205 q-10 -22 0 -40 M268 205 q-10 -22 0 -40 M304 205 q-10 -22 0 -40" fill="none" stroke="#a8a29e" stroke-width="6" stroke-linecap="round"/>
+    <path d="M320 245 h28 a34 34 0 0 1 0 68 h-28" fill="none" stroke="#c2410c" stroke-width="14"/>
+    <rect x="200" y="225" width="128" height="135" rx="18" fill="#f97316"/>
+    <rect x="200" y="225" width="128" height="22" rx="8" fill="#9a3412"/>
+  </g>
+  <!-- A laptop with the same PDF open three times -->
+  <g>
+    <rect x="690" y="200" width="240" height="150" rx="10" fill="#1f2937"/>
+    <rect x="702" y="212" width="216" height="126" fill="#e5e7eb"/>
+    <rect x="702" y="212" width="70" height="18" fill="#ef4444"/>
+    <rect x="775" y="212" width="70" height="18" fill="#f87171"/>
+    <rect x="848" y="212" width="70" height="18" fill="#fca5a5"/>
+    <g stroke="#9ca3af" stroke-width="6" stroke-linecap="round"><line x1="720" y1="252" x2="900" y2="252"/><line x1="720" y1="274" x2="880" y2="274"/><line x1="720" y1="296" x2="900" y2="296"/><line x1="720" y1="318" x2="850" y2="318"/></g>
+    <path d="M665 350 h290 l-20 22 h-250 z" fill="#374151"/>
+  </g>
+  <!-- A clock showing 2 -->
+  <g>
+    <circle cx="270" cy="545" r="78" fill="#ffffff" stroke="#1f2937" stroke-width="10"/>
+    <g stroke="#1f2937" stroke-width="7" stroke-linecap="round"><line x1="270" y1="545" x2="270" y2="490"/><line x1="270" y1="545" x2="305" y2="525"/></g>
+    <circle cx="270" cy="545" r="8" fill="#1f2937"/>
+    <g fill="#1f2937"><circle cx="270" cy="482" r="4"/><circle cx="333" cy="545" r="4"/><circle cx="270" cy="608" r="4"/><circle cx="207" cy="545" r="4"/></g>
+  </g>
+  <!-- A highlighter that has run dry -->
+  <g transform="rotate(-35 810 545)">
+    <rect x="700" y="515" width="170" height="60" rx="12" fill="#fde047"/>
+    <rect x="860" y="522" width="60" height="46" rx="8" fill="#a3a3a3"/>
+    <path d="M700 525 l-40 15 v10 l40 15 z" fill="#d6d3d1"/>
+  </g>
+  <!-- A phone ringing its alarm -->
+  <g>
+    <rect x="488" y="770" width="104" height="170" rx="18" fill="#111827"/>
+    <rect x="498" y="788" width="84" height="132" rx="8" fill="#fef2f2"/>
+    <path d="M540 820 a22 22 0 0 1 22 22 v20 l8 10 h-60 l8 -10 v-20 a22 22 0 0 1 22 -22z" fill="#ef4444"/>
+    <circle cx="540" cy="880" r="6" fill="#ef4444"/>
+    <g stroke="#ef4444" stroke-width="6" stroke-linecap="round"><path d="M462 800 q-14 18 0 36" fill="none"/><path d="M618 800 q14 18 0 36" fill="none"/></g>
+  </g>
+</svg>
