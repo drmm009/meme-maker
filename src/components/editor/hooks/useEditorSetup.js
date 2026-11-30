@@ -3,6 +3,7 @@ import { fetchOpenSourceMemes } from '../../../services/memeService';
 import { isSocialCardCaption } from '../memeEditorUtils';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import { ensureFontLoaded } from './useCustomFonts';
 
 // Editor start-up: load the template (a social-card template starts with its card selected; the
 // card's Details form is already open, see buildInitialUi), start on the Text tab, and fetch the
@@ -25,6 +26,10 @@ export function useEditorSetup(template) {
       setActiveLayerId(null);
     }
     setActiveTab('text');
+    // A canvas doesn't make the page download a web font, so the fonts the template's captions
+    // start in (Montserrat, Permanent Marker…) are asked for here and the meme redrawn once they
+    // arrive, instead of showing a fallback until the next edit.
+    new Set((template?.defaultCaptions || []).map((c) => c.fontFamily).filter(Boolean)).forEach(ensureFontLoaded);
     // The mode only matters as the session opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template, setActiveTemplate, setActiveLayerId, setActiveTab]);

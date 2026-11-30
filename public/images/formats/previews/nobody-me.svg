@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- Card preview for the "Nobody: / Me:" format: its drawing is plain white, so the card shows the sample text. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <g font-family="Montserrat, Arial, Helvetica, sans-serif" font-weight="700" fill="#111111">
+    <text x="90" y="195" font-size="72">Nobody:</text>
+    <text x="90" y="335" font-size="72">Absolutely no one:</text>
+    <text x="90" y="475" font-size="72">Me at 3 AM:</text>
+    <g font-style="italic" font-size="64">
+      <text x="90" y="660">*opens the fridge for the</text>
+      <text x="90" y="745">fifth time to see if</text>
+      <text x="90" y="830">anything new appeared*</text>
+    </g>
+  </g>
+</svg>

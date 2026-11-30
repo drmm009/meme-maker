@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
 import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
-import { Zap, Briefcase, Flame, Heart, Share2 } from 'lucide-react';
+import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
 import HeroCarousel from './home/HeroCarousel';
 import AiMemePrompt from './home/AiMemePrompt';
 import TemplateShelf from './pages/TemplateShelf';
@@ -116,6 +116,11 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   const socialShelfTemplates = useMemo(() => {
     return templatesList.filter(t => t.category === 'social' || (t.tags && t.tags.includes('social'))).slice(0, 6);
+  }, [templatesList]);
+
+  // MemeLime's own formats (data/memeFormats.ts), in their own order.
+  const formatsShelfTemplates = useMemo(() => {
+    return templatesList.filter(t => t.category === 'formats').slice(0, 15);
   }, [templatesList]);
 
   const workShelfTemplates = useMemo(() => {
@@ -309,6 +314,17 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             onToggleFavorite={toggleFavoriteId}
             onSelectTemplate={onSelectTemplate}
             onSeeAll={() => handleShelfSeeAll('social')}
+          />
+
+          <TemplateShelf
+            title="Meme Formats"
+            subtitle="Our own formats, ready to fill in"
+            Icon={Shapes}
+            templates={formatsShelfTemplates}
+            favorites={favorites}
+            onToggleFavorite={toggleFavoriteId}
+            onSelectTemplate={onSelectTemplate}
+            onSeeAll={() => handleShelfSeeAll('formats')}
           />
 
           <TemplateShelf

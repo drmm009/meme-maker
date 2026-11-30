@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: tier list. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#27272a"/>
+  <g font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="112" text-anchor="middle" fill="#18181b">
+    <rect x="0" y="0" width="200" height="216" fill="#ff7f7f"/><text x="100" y="148">S</text>
+    <rect x="0" y="216" width="200" height="216" fill="#ffbf7f"/><text x="100" y="364">A</text>
+    <rect x="0" y="432" width="200" height="216" fill="#ffdf7f"/><text x="100" y="580">B</text>
+    <rect x="0" y="648" width="200" height="216" fill="#fff27f"/><text x="100" y="796">C</text>
+    <rect x="0" y="864" width="200" height="216" fill="#bfff7f"/><text x="100" y="1012">D</text>
+  </g>
+  <g stroke="#0a0a0a" stroke-width="6">
+    <line x1="0" y1="216" x2="1080" y2="216"/>
+    <line x1="0" y1="432" x2="1080" y2="432"/>
+    <line x1="0" y1="648" x2="1080" y2="648"/>
+    <line x1="0" y1="864" x2="1080" y2="864"/>
+    <line x1="200" y1="0" x2="200" y2="1080"/>
+  </g>
+</svg>

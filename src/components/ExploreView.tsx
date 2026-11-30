@@ -15,6 +15,7 @@ import {
   Flame,
   Heart,
   Search,
+  Shapes,
   Share2,
   Sparkles,
   Star,
@@ -67,6 +68,7 @@ const SORT_OPTIONS = [
 const SHELVES = [
   { id: 'trending', label: 'Trending Memes', size: 10, Icon: Flame, subtitle: 'Updated today' },
   { id: 'social', label: 'Social Media Cards', size: 8, Icon: Share2, subtitle: 'Twitter, WhatsApp & Instagram' },
+  { id: 'formats', label: 'Meme Formats', size: 15, Icon: Shapes, subtitle: 'Our own formats, ready to fill in' },
   { id: 'videos', label: 'Motion Video Templates', size: 8, Icon: Clapperboard, subtitle: 'Motion clips & video templates' },
   { id: 'work', label: 'Work & 9-to-5 Memes', size: 10, Icon: Briefcase, subtitle: 'Relatable 9-to-5 & tech humor' },
   { id: 'reaction', label: 'Expressive Reactions', size: 10, Icon: Zap, subtitle: 'Timeless internet gold' },
@@ -79,6 +81,7 @@ const SHELVES = [
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   trending: Flame,
   social: Share2,
+  formats: Shapes,
   videos: Clapperboard,
   work: Briefcase,
   reaction: Zap,
