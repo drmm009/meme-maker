@@ -34,6 +34,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         maximumFileSizeToCacheInBytes: 5000000,
+        // The privacy and terms pages (public/privacy, public/terms) are pages of their own, not the
+        // app: opening them must never be answered with the app's index.html.
+        navigateFallbackDenylist: [/\/(privacy|terms)(\/|$)/],
         // Not downloaded up front: the wasm engines, FFmpeg's core script and the emoji list
         // (emojibase's data.json, the data-* chunk). They are big and only some people use them;
         // the rule below keeps each one once it has loaded.
