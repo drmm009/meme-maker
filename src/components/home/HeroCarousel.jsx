@@ -1,9 +1,14 @@
 // Home's carousel of feature slides (heroSlides.js): one card at a time, moving on by itself unless
-// hovered or touched, with arrows, swipe and dots. A slide's buttons call `onAction` with what to
-// open; its Upload button clicks the hidden file input here.
+// hovered or touched, with arrows, swipe and dots. Each slide is a dark banner glowing in its colour
+// behind a MemeLime character on a blob, with yellow doodles; heading, tagline and buttons on the
+// left. A slide's buttons call `onAction` with what to open; its Upload button clicks the hidden file
+// input here.
 import { useState, useEffect, useRef } from 'react';
 import { Sparkles, ChevronRight, ChevronLeft } from 'lucide-react';
-import { STUDIO_HERO_SLIDES, slidePicture } from './heroSlides';
+import { STUDIO_HERO_SLIDES } from './heroSlides';
+import { Crown, SparkLines } from './makerDoodles';
+
+const slideName = (slide) => `${slide.titleMain} ${slide.titleWords.map(([w]) => w).join('').trim()}`;
 
 export default function HeroCarousel({ onAction: handleFeatureClick, uploadInputRef: cutoutFileInputRef, onUploadSelected: handleCutoutImageSelected }) {
   // Carousel State & Touch/Autoplay controls for Hero Banner Studio Features
@@ -58,13 +63,12 @@ export default function HeroCarousel({ onAction: handleFeatureClick, uploadInput
     }
     touchStartRef.current = { x: null, y: null };
   };
-  const currentSlide = STUDIO_HERO_SLIDES[activeSlideIndex] || STUDIO_HERO_SLIDES[0];
 
   return (
     <section className="features-carousel-section" aria-label="Studio Features Showcase">
       {/* Flagship Hero Banner Carousel with Primary Orange Glow Glass Effect */}
       <div 
-        className={`hero-banner-wrapper ${currentSlide.glowTheme}`}
+        className="hero-banner-wrapper"
         onMouseEnter={() => setIsCarouselHovered(true)}
         onMouseLeave={() => setIsCarouselHovered(false)}
         onTouchStart={(e) => { setIsCarouselHovered(true); handleTouchStart(e); }}
@@ -103,22 +107,21 @@ export default function HeroCarousel({ onAction: handleFeatureClick, uploadInput
                   <div
                     key={slide.id}
                     className={`hero-slide-inner slide-${slide.id} ${isActive ? 'active' : ''}`}
+                    style={{ '--slide-accent': slide.accent, ...(slide.artWidth ? { '--art-w': slide.artWidth } : {}) }}
                   >
-                    {slidePicture(slide.picture) && (
-                      <img
-                        className={`hero-slide-pic${slide.mirror ? ' is-mirrored' : ''}`}
-                        src={slidePicture(slide.picture)}
-                        alt=""
-                        style={slide.focus ? { objectPosition: slide.focus } : undefined}
-                        loading={idx === 0 ? 'eager' : 'lazy'}
-                        draggable={false}
-                      />
-                    )}
-                    <span className="hero-slide-shade" aria-hidden="true" />
+                    <span className="hero-slide-blob" aria-hidden="true" />
+                    <img
+                      className="hero-slide-art"
+                      src={slide.art}
+                      alt=""
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      draggable={false}
+                    />
+                    <SparkLines className="hero-mark hero-mark--burst" />
+                    {slide.crown && <Crown className="hero-mark hero-mark--crown" />}
                     <div className="hero-card-header">
                       <div className="hero-text-content">
-                        <div className={`hero-free-badge ${slide.badgeClass}`}>
-                          <span className={`hero-free-dot ${slide.badgeDotClass}`} />
+                        <div className="hero-free-badge hero-badge-glass">
                           <span>{slide.badgeText}</span>
                         </div>
                         <h2 className="hero-title">
@@ -127,9 +130,9 @@ export default function HeroCarousel({ onAction: handleFeatureClick, uploadInput
                           </span>
                           <br />
                           <span className="hero-title-line hero-title-line-2">
-                            <span className={`hero-title-gradient ${slide.titleGradClass}`}>
-                              {slide.titleGradient}
-                            </span>
+                            {slide.titleWords.map(([word, colour]) => (
+                              <span key={word} className={`hero-title-word word-${colour}`}>{word}</span>
+                            ))}
                           </span>
                         </h2>
                         <p className="hero-tagline">{slide.tagline}</p>
@@ -197,7 +200,7 @@ export default function HeroCarousel({ onAction: handleFeatureClick, uploadInput
                 type="button"
                 className={`hero-indicator-dot ${idx === activeSlideIndex ? 'active' : ''}`}
                 onClick={() => handleDotClick(idx)}
-                aria-label={`Slide ${idx + 1}: ${slide.titleMain} ${slide.titleGradient}`}
+                aria-label={`Slide ${idx + 1}: ${slideName(slide)}`}
                 aria-selected={idx === activeSlideIndex}
                 role="tab"
               />

@@ -1123,49 +1123,120 @@
   color: #475569 !important;
 }
 
-/* ── Home's carousel cards on meme photos: each slide sits on a picture from our templates
-   (STUDIO_HERO_SLIDES' picture), under a dark fade so its heading, tagline and buttons read;
-   no drawings, glint sweep or pulsing dots. ── */
+/* ── Home's carousel slides (heroSlides.js): a dark banner glowing in the slide's colour
+   (--slide-accent) behind one of MemeLime's characters, which stands at the right on a soft blob of
+   that colour with yellow doodles round it; badge, heading, tagline and buttons on the left, clear
+   of it. The banner is dark in both themes. No glint sweep or pulsing dots. ── */
 .features-carousel-section .hero-banner::after { display: none !important; animation: none !important; }
 .features-carousel-section .hero-free-dot,
 .features-carousel-section .hero-free-dot::after { animation: none !important; }
+.features-carousel-section .hero-banner,
+[data-theme='light'] .features-carousel-section .hero-banner {
+  background: #0d0c12 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
 .features-carousel-section .hero-slide-inner {
+  --slide-accent: #8b5cf6;
   min-height: 236px;
   justify-content: flex-end !important;
   overflow: hidden;
+  background:
+    radial-gradient(70% 120% at 88% 70%, color-mix(in srgb, var(--slide-accent) 34%, transparent) 0%, transparent 70%),
+    radial-gradient(60% 90% at 0% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
+    #0d0c12;
 }
-.hero-slide-pic {
+/* The blob behind the character: the slide's colour, tilted, running off the banner's foot. */
+.hero-slide-blob {
   position: absolute;
-  inset: 0;
   z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 30%;
+  right: -6%;
+  bottom: -28%;
+  width: 40%;
+  height: 112%;
+  border-radius: 48% 52% 38% 62% / 46% 40% 60% 54%;
+  background: var(--slide-accent);
+  opacity: 0.55;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+/* The character: at the banner's foot on the right, as tall as fits, never wider than its share. */
+.hero-slide-art {
+  position: absolute;
+  z-index: 1;
+  right: 3%;
+  bottom: 0;
+  height: 94%;
+  width: var(--art-w, 44%);
+  object-fit: contain;
+  object-position: 100% 100%;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
   user-select: none;
   pointer-events: none;
 }
-.hero-slide-shade {
+.hero-mark {
   position: absolute;
-  inset: 0;
   z-index: 1;
-  /* Dark behind the text on the left, clear over the character on the right; a little at the foot
-     for the dots. */
-  background:
-    linear-gradient(to top, rgba(8, 8, 10, 0.55) 0%, rgba(8, 8, 10, 0) 26%),
-    linear-gradient(to right, rgba(8, 8, 10, 0.94) 0%, rgba(8, 8, 10, 0.82) 34%, rgba(8, 8, 10, 0.38) 56%, rgba(8, 8, 10, 0) 74%);
+  color: #facc15;
   pointer-events: none;
 }
-.hero-slide-pic.is-mirrored { transform: scaleX(-1); }
-/* The text keeps to the left, off the character. */
-.features-carousel-section .hero-slide-inner .hero-text-content { max-width: 64% !important; }
+.hero-mark--burst { right: 36%; top: 16px; width: 30px; height: 30px; }
+.hero-mark--crown { right: 14px; top: 14px; width: 40px; height: 32px; transform: rotate(12deg); }
+/* A wide banner: the blob and the burst stay by the character rather than spreading across it. */
+@media (min-width: 900px) {
+  .hero-slide-blob { width: 26%; right: -2%; }
+  .hero-mark--burst { right: 24%; }
+}
+/* The badge: a dark glass pill. */
+.features-carousel-section .hero-badge-glass,
+[data-theme='light'] .features-carousel-section .hero-banner .hero-badge-glass {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+[data-theme='light'] .features-carousel-section .hero-banner .hero-badge-glass span { color: #ffffff !important; }
+/* The heading: a white first line, then its words in their own colours. */
+.features-carousel-section .hero-title { font-size: var(--fs-xl) !important; font-weight: 900 !important; }
 @media (min-width: 640px) {
-  .features-carousel-section .hero-slide-inner .hero-text-content { max-width: 56% !important; }
+  .features-carousel-section .hero-title { font-size: var(--fs-2xl) !important; }
+}
+.features-carousel-section .hero-title-line-1,
+.features-carousel-section .hero-title-line-2 {
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+.features-carousel-section .hero-title-line-2 { margin-top: 0 !important; }
+.features-carousel-section .hero-badge-glass { white-space: nowrap; }
+/* The second button: dark with a thin light edge, solid over the character. */
+.features-carousel-section .studio-pill-dark,
+[data-theme='light'] .features-carousel-section .studio-pill-dark {
+  background: #15141c !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+[data-theme='light'] .features-carousel-section .studio-pill-dark .studio-pill-icon { color: #ffffff !important; }
+.features-carousel-section .hero-title-main,
+[data-theme='light'] .features-carousel-section .hero-banner .hero-title-main { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+.hero-title-word { -webkit-text-fill-color: currentColor !important; background: none !important; }
+.word-white { color: #ffffff; }
+.word-violet { color: #a78bfa; }
+.word-lime { color: #a3e635; }
+.word-pink { color: #f472b6; }
+.word-yellow { color: #facc15; }
+.word-green { color: #4ade80; }
+.word-amber { color: #fbbf24; }
+/* The text keeps to the left, off the character. */
+.features-carousel-section .hero-slide-inner .hero-text-content { max-width: 58% !important; }
+@media (min-width: 640px) {
+  .features-carousel-section .hero-slide-inner .hero-text-content { max-width: 52% !important; }
 }
 .features-carousel-section .hero-slide-inner .hero-card-header,
 .features-carousel-section .hero-slide-inner .hero-actions { position: relative; z-index: 2; }
-.features-carousel-section .hero-slide-inner .hero-tagline { color: rgba(255, 255, 255, 0.84) !important; }
-/* The dots sit on the photo's dark foot, not on a strip of their own. */
+.features-carousel-section .hero-slide-inner .hero-tagline,
+[data-theme='light'] .features-carousel-section .hero-banner .hero-tagline { color: rgba(255, 255, 255, 0.8) !important; }
+/* The dots sit on the banner's foot, not on a strip of their own. */
 .features-carousel-section .hero-carousel-indicators {
   position: absolute !important;
   left: 0;

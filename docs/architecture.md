@@ -16,7 +16,22 @@ Browser-first meme maker: React 19 + Vite 8, canvas-2D image editor, FFmpeg WASM
 
 ## Layout
 - `src/App.jsx` — top-level view switching (discovery, editor, explore, gallery, social). The editor's Back button returns to the view it was opened from (`editorFrom`: Home, Explore, the layout builder…), or Home when the app opened straight into a maker's link
-- Home's hero carousel (`TemplateDiscovery.jsx`, `STUDIO_HERO_SLIDES`): 6 feature slides (Start creating, Meme videos, Stickers, Face swap, Social cards, AI punchlines). Each sits on a sharp meme photo from our templates (a slide's `picture` is a template id in `MEME_TEMPLATES`, 930–2100px imgflip/memegen images: Always Has Been, I Bet He's Thinking About Other Women, Is This A Pigeon, Roll Safe, Distracted Boyfriend, X X Everywhere) with its character at the right: `focus` is the photo's object-position and `mirror` flips one whose character is on the left (Is This A Pigeon, Roll Safe, X X Everywhere). A dark fade on the left sits behind the badge, two-line heading (text kept to the left 64%, 56% on wide screens), tagline and buttons, clear over the character; the dot indicators sit on the photo's foot. No drawings, glint sweep or pulsing dots. Desktop navigation arrows; autoplay pauses on hover or touch.
+- Home's hero carousel (`home/HeroCarousel.jsx`, slides in `home/heroSlides.js`): seven feature slides.
+  - **The slides, in order:**
+
+    | Heading | Button | Opens | Character |
+    |---|---|---|---|
+    | Explore Templates | Explore Templates | Explore, all templates (`handleShelfSeeAll('all')`) | cat in shades |
+    | Edit Like a Pro | Start Creating | the image editor | Shiba at a laptop, its logo painted over |
+    | Edit Videos Too | Create Viral Video, Upload | the video editor | cat in headphones |
+    | Powerful AI Tools | AI Punchlines | the AI meme maker | astonished cat |
+    | Add Fun Stickers | Generate Stickers, Upload | the sticker maker | duck in pixel shades |
+    | Share & Go Viral | Social Cards | the social card maker | pointing Shiba |
+    | Swap Your Face Into Any Meme | Face Swap, Upload | the face swap maker | Shiba with crossed arms |
+  - **The banner:** dark in both themes (`#0d0c12`), glowing in the slide's own colour (`accent`, `--slide-accent`). The character (`art`, `public/images/hero/hero-*.webp`, cut out of the owner's character art) stands at the right on a tilted blob of that colour, with a yellow burst doodle (and a crown, `crown`), from `makerDoodles.tsx`. A wide character gets more of the width (`artWidth`, `--art-w`); on wide screens the blob and burst stay by it.
+  - **The text:** on the left, kept off the character (58% wide, 52% from 640px): a dark glass badge on one line, then the heading. Its first line is white; its second is `titleWords`, each word in its own solid colour (`word-*`: violet, lime, pink, yellow, green, amber). The heading has no black strip behind it. A tagline follows, then the buttons; the second button (Upload) is solid dark with a thin light edge.
+  - **Kept out of the art:** the mock-ups' third-party marks, namely the "This is fine" dog, the Apple logo, and the Instagram and WhatsApp logos.
+  - **Controls:** the dot indicators sit on the banner's foot. There's no glint sweep and no pulsing dots. Desktop shows navigation arrows, and autoplay pauses on hover or touch.
 - `src/components/home/HomeTools.tsx` — on Home (`TemplateDiscovery.jsx`), below the Trending shelf: a heading as the shelves' (`ex-section-head`: Make your own beside a Sparkles icon on a grey disc, and a subline), then the five makers (social cards have their own shelf, not a card) as a bento of colour cards (`homeTools.css`), in reading order Meme video, Face swap, AI meme, GIF maker, Stickers.
   - **Phone:** Meme video wide on top, Face swap tall on the left with AI meme and GIF maker stacked beside it, Stickers wide at the foot (rows 204/150/150/150px, taller from 640px).
   - **From 900px:** four columns, Meme video and Stickers two wide on the left, Face swap two tall, AI meme and GIF maker on the right.
