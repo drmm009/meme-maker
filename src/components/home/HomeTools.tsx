@@ -30,11 +30,11 @@ interface ToolItem {
 
 // In the order they're laid out (and read).
 const TOOLS: ToolItem[] = [
-  { action: 'video', label: 'Meme video', title: ['Meme', 'Video'], about: 'Trim clips, add captions and sound', art: './images/makers/video.webp' },
-  { action: 'faceswap', label: 'Face swap', title: ['Face Swap'], about: 'Put your face in any meme', Mark: FaceScan, art: './images/makers/faceswap.webp' },
-  { action: 'ai', label: 'AI meme', title: ['AI Meme'], about: 'Type an idea, get the captions', Mark: Sparkles, art: './images/makers/ai.webp' },
-  { action: 'gif', label: 'GIF maker', title: ['GIF Maker'], about: 'Turn a clip into a GIF', Mark: GifBadge, art: './images/makers/gif.webp' },
-  { action: 'stickers', label: 'Stickers', title: ['Stickers'], about: 'Cut out a photo in one tap', Mark: ScissorsCut, art: './images/makers/stickers.webp' },
+  { action: 'video', label: 'Meme video', title: ['Meme', 'Video'], about: 'Trim clips, add captions and sound', art: './images/makers/cast-video.webp' },
+  { action: 'faceswap', label: 'Face swap', title: ['Face Swap'], about: 'Put your face in any meme', Mark: FaceScan, art: './images/makers/cast-faceswap.webp' },
+  { action: 'ai', label: 'AI meme', title: ['AI Meme'], about: 'Type an idea, get the captions', Mark: Sparkles, art: './images/makers/cast-ai.webp' },
+  { action: 'gif', label: 'GIF maker', title: ['GIF Maker'], about: 'Turn a clip into a GIF', Mark: GifBadge, art: './images/makers/cast-gif.webp' },
+  { action: 'stickers', label: 'Stickers', title: ['Stickers'], about: 'Cut out a photo in one tap', Mark: ScissorsCut, art: './images/makers/cast-stickers.webp' },
 ];
 
 // The drawn marks round each card's cut-out.
