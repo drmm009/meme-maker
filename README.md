@@ -20,6 +20,12 @@ Browser-first meme studio: templates, custom multi-panel builder, canvas-2D imag
 - Meme formats in the catalog come from `src/data/memeFormats.ts`: after changing them, `node scripts/catalog/formatsToSql.ts > supabase/migrations/<timestamp>_seed_formats.sql` and push.
 - Apply new migrations to the live database: `npx supabase db push --remote` (without `--remote` the CLI aims at a local database). After `npx supabase login` it signs in with a temporary login role, so no database password is needed (add `--dry-run` to preview first). It connects through the IPv4 pooler, since the direct database address is IPv6-only.
 
+## Files (Cloudflare R2)
+- memelime.com's DNS runs at Cloudflare (nameservers `ruth`/`sid.ns.cloudflare.com`; the GitHub Pages records are DNS only, not proxied). memelime.app still redirects at Spaceship.
+- Bucket `memelime-media` (Asia-Pacific), served at **https://cdn.memelime.com** (TLS 1.2+, cached a day). Its CORS rules are `cloudflare/r2-cors.json`: memelime.com, the Android app (`https://localhost`) and local dev may load files, so the editor can draw and export them. Re-apply with `npx wrangler r2 bucket cors set memelime-media --file cloudflare/r2-cors.json`.
+- The published site's `.env.local` sets `VITE_MEDIA_BASE=https://cdn.memelime.com/`, so catalog pictures come from the CDN. The 15 format pictures (and the two card previews) are there at the same paths as in `public/`; the app's built-in list keeps its own copies for offline use. When a format picture changes, upload it again.
+- Upload a file (after `npx wrangler login`): `npx wrangler r2 object put memelime-media/<path> --file <file> --content-type <type> --remote`. Catalog rows store `<path>`; the app adds `VITE_MEDIA_BASE`.
+
 ## Notes
 - Gallery + favorites + watermark live in `localStorage` (5MB quota — keep exports small).
 - AI captions: from the built-in curated library for now; a backend will write them later.

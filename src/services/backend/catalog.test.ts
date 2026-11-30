@@ -2,6 +2,10 @@
 import { describe, it, expect } from 'vitest';
 import { catalogTemplate, overlayCatalog } from './catalog';
 import type { CatalogRow } from './catalog';
+import { MEDIA_BASE } from './config';
+
+// Files are served from VITE_MEDIA_BASE ('./' by default; the CDN in the published site's .env.local).
+const at = (path: string) => `${MEDIA_BASE}${path}`;
 
 const row = (over: Partial<CatalogRow> = {}): CatalogRow => ({
   id: 'format-tier-list',
@@ -32,8 +36,8 @@ describe('catalog templates', () => {
       id: 'format-tier-list',
       name: 'Tier List',
       category: 'formats',
-      imageUrl: './images/formats/tier-list.svg',
-      fallbackUrl: './images/formats/tier-list.svg',
+      imageUrl: at('images/formats/tier-list.svg'),
+      fallbackUrl: at('images/formats/tier-list.svg'),
       width: 1080,
       height: 1080,
       aspectRatio: '1:1',
@@ -48,13 +52,13 @@ describe('catalog templates', () => {
 
   it('gives a card preview when the row has one, and lets the row win over its options', () => {
     const t = catalogTemplate(row({ preview_path: 'images/formats/previews/x.svg', options: { name: 'Not this', tag: 'new' } }));
-    expect(t.previewUrl).toBe('./images/formats/previews/x.svg');
+    expect(t.previewUrl).toBe(at('images/formats/previews/x.svg'));
     expect(t.name).toBe('Tier List');
   });
 
   it('turns a clip row into a video template', () => {
     const t = catalogTemplate(row({ id: 'clip-laugh', kind: 'video', media_path: 'clips/laugh.mp4', thumb_path: 'clips/laugh.webp', duration_ms: 2400 }));
-    expect(t).toMatchObject({ type: 'video', videoUrl: './clips/laugh.mp4', thumbnailUrl: './clips/laugh.webp', durationMs: 2400 });
+    expect(t).toMatchObject({ type: 'video', videoUrl: at('clips/laugh.mp4'), thumbnailUrl: at('clips/laugh.webp'), durationMs: 2400 });
     expect(t).not.toHaveProperty('imageUrl');
   });
 
