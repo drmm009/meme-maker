@@ -11,6 +11,13 @@ Browser-first meme studio: templates, custom multi-panel builder, canvas-2D imag
 
 ## Env (.env, see .env.example)
 - `VITE_GIPHY_API_KEY=` optional. Without it, GIF search shows a disabled state and video templates fall back to local only. No hardcoded keys are shipped.
+- `VITE_SUPABASE_URL=`, `VITE_SUPABASE_PUBLISHABLE_KEY=` optional (not read by the app yet). Only the publishable key; never the secret key.
+
+## Database (Supabase)
+- Project `memelime` in Mumbai (ap-south-1). Schema changes are SQL files in `supabase/migrations/`, applied in name order. Never edit one that has been pushed; add a new one.
+- Tested in `npm test` against PGlite (`supabase/tests/`); no Docker needed.
+- First time on a computer: `npx supabase login`, then `npx supabase link --project-ref <ref>` (the ref is in the project's dashboard URL; it asks for the database password).
+- Apply new migrations to the live database: `npx supabase db push --remote` (without `--remote` the CLI aims at a local database). It asks for the database password and connects through the IPv4 pooler, since the direct database address is IPv6-only.
 
 ## Notes
 - Gallery + favorites + watermark live in `localStorage` (5MB quota — keep exports small).
