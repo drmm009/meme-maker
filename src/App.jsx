@@ -30,6 +30,7 @@ import { LayoutGrid, FolderHeart, User, Sun, Moon, Bell, Plus, Users, Compass, H
 // `motion` used by pages that load later still works inside LazyMotion).
 import { LazyMotion, domAnimation, m as motion, AnimatePresence } from 'framer-motion';
 import { GIF_MAKER_LINK } from './components/gif-maker/gifPlan';
+import { recordTemplateEvent } from './services/backend/catalog';
 import './App.css';
 
 function App() {
@@ -337,6 +338,7 @@ function App() {
   // Handlers
   const handleSelectTemplate = (template) => {
     setSelectedTemplate(template);
+    recordTemplateEvent(template?.id, 'open');
     if (template.type === 'video') {
       setVideoSessionKey((k) => k + 1);
       setHasOpenedVideoEditor(true);

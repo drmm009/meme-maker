@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, Share2, Copy, Save, X, PenLine, FolderHeart } from 'lucide-react';
 import { Sheet, Row, Slider, SegmentedControl, Switch } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { recordTemplateEvent } from '../../../services/backend/catalog';
 import { downloadImageHelper } from '../../../utils/downloadHelper';
 import { triggerConfetti } from '../hooks/useExport';
 import { fileNameFor, formatBytes, outputSize } from './exportImage';
@@ -40,6 +42,8 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
   const size = motion ? motionSize(w, h, motion, prefs.width) : outputSize(w, h, prefs.width);
   const set = (patch: Partial<ExportPrefs>) => setExportPrefs({ ...prefs, ...patch });
   const sticker = useEditorUiStore((s: { mode: string }) => s.mode) === 'sticker';
+  // The template this meme started from, for the catalog's use counts.
+  const templateId = useMemeEditorStore((s: { activeTemplate?: { id?: unknown } | null }) => s.activeTemplate?.id);
   const ext = motion || (format === 'jpeg' ? 'jpg' : format);
 
   // What the file will be like with these choices (GIFs and MP4s only once they are made).
@@ -71,6 +75,7 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
       if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('No clipboard');
       const png: Promise<Blob> = actions.exportBlob({ ...prefs, format: 'png' });
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      recordTemplateEvent(templateId, 'export');
       triggerConfetti();
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') console.warn('[export] copy', e);
@@ -104,6 +109,7 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
       } else {
         await downloadImageHelper(blob, fileName);
       }
+      recordTemplateEvent(templateId, 'export');
       triggerConfetti();
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') console.warn('[export]', e);

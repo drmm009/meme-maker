@@ -81,6 +81,15 @@ Browser-first meme maker: React 19 + Vite 8, canvas-2D image editor, FFmpeg WASM
   - **`20261130120100_categories.sql`** adds the starting categories: Explore's, plus Animals, Funny, Anime and Green Screen.
   - **Tests:** `supabase/tests/` runs the migrations on PGlite (Postgres in WebAssembly) in `npm test` and checks every rule. `testDb.ts` stubs Supabase's roles, `auth.users` and `auth.uid()`.
   - **Content rule (decided 2026-11-30):** only rights-cleared media is hosted. Imgflip and memegen stay a live extra in the app.
+  - **`20261201090000_seed_formats.sql`** puts the 15 meme formats in as published templates (generated from `src/data/memeFormats.ts` by `scripts/catalog/formatsToSql.ts`; pictures at `images/formats/…` on the site).
+- `src/services/backend/` — the app's side of the backend, as plain fetches to Supabase's REST API (no client library).
+  - **`config.ts`:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (from `.env.local`; unset, everything stays on the device as before) and `VITE_MEDIA_BASE` (where catalog files are served from, default the site itself; later `https://cdn.memelime.com/`). `mediaUrl` turns a catalog path into a URL.
+  - **`rest.ts`:** `restGet` and `rpc`, each giving up after a few seconds.
+  - **`catalog.ts`:**
+    - `fetchCatalog` loads the published templates once a session (`editorial_score` first) and keeps a copy in localStorage (`memelime_catalog_v1`) for when the backend can't be reached.
+    - `catalogTemplate` turns a row into the app's template shape: `options` spread in first, pictures as `imageUrl`/`previewUrl`, clips as `type: 'video'` with `videoUrl`/`thumbnailUrl`.
+    - `overlayCatalog` lays them over the built-in list: same id replaced in place, new ones after. `fetchOpenSourceMemes` (`services/memeService.js`) does this before adding Imgflip and memegen, so Home, Explore and the editor all see the catalog.
+    - `recordTemplateEvent(id, 'open' | 'export' | 'save')` counts use of catalog templates only, sending just the id and the event (`record_template_event`). App counts opens, the Export sheet counts downloads, shares and copies, and `useExport` counts saves to My Studio.
 - `src/data/` — static content: templates, video templates, stickers, sounds, filters, AI caption fallbacks. The curated picture templates (`templates.js`) are joined at runtime by `fetchOpenSourceMemes` (`src/services/memeService.js`) with Imgflip's top 100 and memegen.link's ~200 blank templates (`src/utils/memeTemplateSources.ts`, tested: mapping, category guess, starting captions, one copy per meme by a loose name match; either site may be down). About 300 in all; both sites send CORS headers, so templates export.
 - `src/data/memeFormats.ts` — MemeLime's own meme formats, all 15 drawn for the app, so they're ours to host (`source: 'own'`).
   - **The formats:** Tier List, Alignment Chart, Venn Diagram, Nobody / Me, Tough Choice, Level Up, Starter Pack, Pain Scale, Pie Chart, Bar Chart, Line Graph, Iceberg (4:5), Flowchart (4:5), Hot Take Sign and My Week.

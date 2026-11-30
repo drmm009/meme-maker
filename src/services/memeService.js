@@ -1,5 +1,6 @@
 import { MEME_TEMPLATES as LOCAL_TEMPLATES } from '../data/templates';
 import { fromImgflip, fromMemegen, mergeTemplates } from '../utils/memeTemplateSources';
+import { fetchCatalog, overlayCatalog } from './backend/catalog';
 
 // In-memory cache for open-source API templates
 let cachedTemplates = null;
@@ -18,24 +19,27 @@ const fetchJson = async (url, ms = 8000) => {
 };
 
 /**
- * The curated templates plus Imgflip's top 100 and memegen.link's ~200, each meme once
- * (see utils/memeTemplateSources). Either site may be down; whatever loads is used, and with
- * neither the curated templates alone.
+ * The curated templates with MemeLime's catalog from the database laid over them (services/backend/
+ * catalog: a catalog template replaces the built-in one with its id, new ones follow), then
+ * Imgflip's top 100 and memegen.link's ~200, each meme once (see utils/memeTemplateSources). Any
+ * source may be down; whatever loads is used, and with none the curated templates alone.
  */
 export async function fetchOpenSourceMemes() {
   if (cachedTemplates) {
     return cachedTemplates;
   }
 
-  const [imgflip, memegen] = await Promise.allSettled([
+  const [imgflip, memegen, catalog] = await Promise.allSettled([
     fetchJson('https://api.imgflip.com/get_memes').then((data) => (data.success && Array.isArray(data.data?.memes) ? data.data.memes.map(fromImgflip) : [])),
     fetchJson('https://api.memegen.link/templates').then((list) => (Array.isArray(list) ? list.filter((t) => t?.id && t?.blank).map(fromMemegen) : [])),
+    fetchCatalog(),
   ]);
   for (const r of [imgflip, memegen]) {
     if (r.status === 'rejected') console.warn('A meme template source is offline; using the others:', r.reason);
   }
   const online = [imgflip, memegen].flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  const merged = mergeTemplates(LOCAL_TEMPLATES, online);
+  const ours = catalog.status === 'fulfilled' ? catalog.value : [];
+  const merged = mergeTemplates(overlayCatalog(LOCAL_TEMPLATES, ours), online);
   // Keep trying next time while nothing online came through.
   if (online.length) cachedTemplates = merged;
   return merged;

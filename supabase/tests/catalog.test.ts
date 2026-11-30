@@ -54,11 +54,27 @@ describe('categories', () => {
 });
 
 describe('templates', () => {
+  // The seeded meme formats (format-*) are published too; these tests' own templates are the rest.
+  const OWN = `select id from public.templates where id not like 'format-%' order by id`;
+
   it('shows only published templates to the app', async () => {
     await actAs(db, 'anon');
-    expect(await ids('select id from public.templates order by id')).toEqual(['cat-wave', 'clip-laugh']);
+    expect(await ids(OWN)).toEqual(['cat-wave', 'clip-laugh']);
     await actAs(db, 'authenticated', ALICE);
-    expect(await ids('select id from public.templates order by id')).toEqual(['cat-wave', 'clip-laugh']);
+    expect(await ids(OWN)).toEqual(['cat-wave', 'clip-laugh']);
+  });
+
+  it('starts with MemeLime\'s 15 meme formats published, pictures on our own storage', async () => {
+    await actAs(db, 'anon');
+    const formats = await rows<{ id: string; category_id: string; media_path: string; source: string }>(
+      `select id, category_id, media_path, source from public.templates where id like 'format-%' order by id`
+    );
+    expect(formats).toHaveLength(15);
+    for (const f of formats) {
+      expect(f.category_id).toBe('formats');
+      expect(f.source).toBe('own');
+      expect(f.media_path).toMatch(/^images\/formats\/[a-z-]+\.svg$/);
+    }
   });
 
   it('cannot be changed from the app', async () => {
