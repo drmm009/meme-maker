@@ -246,7 +246,10 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   const handleFeatureClick = (feature) => {
     const actionKey = typeof feature === 'string' ? feature : (feature?.action || feature?.id);
-    if (actionKey === 'stickers' || actionKey === 'faceswap') {
+    if (actionKey === 'explore') {
+      // Every template, on Explore (or the grid here, when there's no Explore page).
+      handleShelfSeeAll('all');
+    } else if (actionKey === 'stickers' || actionKey === 'faceswap') {
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
       const template = makerTemplate(actionKey === 'stickers' ? 'sticker' : 'faceswap', templatesList);
       if (onSelectTemplate && template) onSelectTemplate(template);

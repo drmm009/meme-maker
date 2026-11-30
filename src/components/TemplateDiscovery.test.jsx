@@ -37,10 +37,22 @@ describe('TemplateDiscovery', () => {
 
   it('renders hero actions and curated shelves without search bar', () => {
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
-    expect(screen.getAllByText(/unleash your/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/trending memes/i)).toBeTruthy();
+    expect(screen.getAllByText(/swap your face/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
     expect(screen.queryByPlaceholderText(/search templates/i)).toBeNull();
   }, 60000);
+
+  it('shows each carousel slide with its own character, and its first slide opens Explore', () => {
+    const onNavigateExplore = vi.fn();
+    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
+    const art = [...container.querySelectorAll('.hero-slide-art')].map((img) => img.getAttribute('src'));
+    expect(art).toHaveLength(7);
+    for (const src of art) expect(src).toMatch(/images\/hero\/hero-[a-z]+\.webp$/);
+    // No meme photos behind the slides any more.
+    expect(container.querySelector('.hero-slide-pic')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Explore Templates' }));
+    expect(onNavigateExplore).toHaveBeenLastCalledWith('all');
+  });
 
   it('navigates to explore when See all is clicked', () => {
     const onNavigateExplore = vi.fn();
