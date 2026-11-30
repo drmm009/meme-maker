@@ -1,13 +1,14 @@
 // Home's makers, below the Trending shelf: a heading as the shelves' (pages/TemplateShelf.tsx: "Make
-// your own" beside its icon on a grey disc), then
-// Meme video, Stickers, Face swap, AI meme and GIF maker as photo cards, as the Creator sheet's Image
-// and Video (social cards have their own shelf on Home, not a card). Each is a meme picture filling
-// the card, the maker's icon on a frosted badge in its corner, its name and a line saying what it
-// does on a dark fade at the foot; Meme video also has the VIDEO · 0:12 pill with bobbing sound bars.
-// Laid out as a bento grid: Meme video a big tall card, the rest smaller around it (homeTools.css).
+// your own" beside its icon on a grey disc), then Meme video, Face swap, AI meme, GIF maker and
+// Stickers as a bento of colour cards (social cards have their own shelf on Home, not a card). Each
+// card is its maker's colour, a meme person cut out with a white sticker edge (public/images/makers)
+// standing in its corner and popping a little out of its top, a few hand-drawn marks
+// (makerDoodles.tsx), its name, a line saying what it does and an arrow. Meme video is the wide card
+// on top, its name in two colours; the layout is in homeTools.css.
 import { useId } from 'react';
-import { Clapperboard, ImagePlay, ScanFace, Scissors, Sparkles, Wand2 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { ArrowRight, Sparkles as SparklesIcon } from 'lucide-react';
+import { Blob, Crown, FaceScan, GifBadge, MotionMarks, PlayMark, ScissorsCut, SparkLines, Sparkles } from './makerDoodles';
 import '../pages/iosLook.css';
 import '../pages/templateShelf.css';
 import './homeTools.css';
@@ -17,19 +18,46 @@ export type ToolAction = 'video' | 'stickers' | 'faceswap' | 'ai' | 'gif';
 interface ToolItem {
   action: ToolAction;
   label: string;
+  // The name as shown: a second word on its own line in the card's colour (the big card).
+  title: [string, string?];
   about: string;
-  Icon: LucideIcon;
-  // A meme picture of its kind, filling the card (public/images).
-  picture: string;
+  // The maker's mark beside its name (a drawn icon), if it has one.
+  Mark?: ComponentType<{ className?: string }>;
+  // A meme person cut out with a white sticker edge (public/images/makers).
+  art: string;
 }
 
+// In the order they're laid out (and read).
 const TOOLS: ToolItem[] = [
-  { action: 'video', label: 'Meme video', about: 'Trim clips, add captions and sound', Icon: Clapperboard, picture: './images/Magnus-Carlsen-table-slam-1024x419.webp' },
-  { action: 'stickers', label: 'Stickers', about: 'Cut out a photo in one tap', Icon: Scissors, picture: './images/aura-farming-kid.webp' },
-  { action: 'faceswap', label: 'Face swap', about: 'Put your face in any meme', Icon: ScanFace, picture: './images/akshay-kumar-disguised-reaction-1024x955.jpg' },
-  { action: 'ai', label: 'AI meme', about: 'Type an idea, get the captions', Icon: Wand2, picture: './images/drake-smile.jpg' },
-  { action: 'gif', label: 'GIF maker', about: 'Turn a clip into a GIF', Icon: ImagePlay, picture: './images/Akshay-Kumar-Dance-at-Baraat-1024x428.webp' },
+  { action: 'video', label: 'Meme video', title: ['Meme', 'Video'], about: 'Trim clips, add captions and sound', art: './images/makers/video.webp' },
+  { action: 'faceswap', label: 'Face swap', title: ['Face Swap'], about: 'Put your face in any meme', Mark: FaceScan, art: './images/makers/faceswap.webp' },
+  { action: 'ai', label: 'AI meme', title: ['AI Meme'], about: 'Type an idea, get the captions', Mark: Sparkles, art: './images/makers/ai.webp' },
+  { action: 'gif', label: 'GIF maker', title: ['GIF Maker'], about: 'Turn a clip into a GIF', Mark: GifBadge, art: './images/makers/gif.webp' },
+  { action: 'stickers', label: 'Stickers', title: ['Stickers'], about: 'Cut out a photo in one tap', Mark: ScissorsCut, art: './images/makers/stickers.webp' },
 ];
+
+// The drawn marks round each card's cut-out.
+function CardMarks({ action }: { action: ToolAction }) {
+  switch (action) {
+    case 'video':
+      return (
+        <>
+          <Blob className="hh-mark hh-mark--blob" />
+          <SparkLines className="hh-mark hh-mark--spark" />
+          <Crown className="hh-mark hh-mark--crown" />
+          <PlayMark className="hh-mark hh-mark--play" />
+        </>
+      );
+    case 'faceswap':
+      return <MotionMarks className="hh-mark hh-mark--motion" flip />;
+    case 'ai':
+      return <SparkLines className="hh-mark hh-mark--spark" />;
+    case 'gif':
+      return <MotionMarks className="hh-mark hh-mark--motion" />;
+    default:
+      return <Blob className="hh-mark hh-mark--blob" />;
+  }
+}
 
 export default function HomeTools({ onAction }: { onAction: (action: ToolAction) => void }) {
   const id = useId();
@@ -38,7 +66,7 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
       <div className="ex-section-head">
         <div className="ex-head-left">
           <span className="ex-head-icon" aria-hidden="true">
-            <Sparkles size={18} />
+            <SparklesIcon size={18} />
           </span>
           <div className="ex-head-words">
             <h2 id={`${id}-title`} className="ios-section-title">
@@ -50,7 +78,7 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
       </div>
 
       <nav className="hh-tools" aria-label="Makers">
-        {TOOLS.map(({ action, label, about, Icon, picture }) => (
+        {TOOLS.map(({ action, label, title, about, Mark, art }) => (
           <button
             key={action}
             type="button"
@@ -59,19 +87,22 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
             aria-label={label}
             aria-describedby={`${id}-${action}`}
           >
-            <img className="hh-tool-picture" src={picture} alt="" draggable={false} decoding="async" />
-            <span className="hh-tool-icon" aria-hidden="true">
-              <Icon strokeWidth={2.2} />
+            <span className="hh-tool-bg" aria-hidden="true">
+              <CardMarks action={action} />
             </span>
-            {action === 'video' && (
-              <span className="hh-tool-pill" aria-hidden="true">
-                <span className="hh-bars"><i /><i /><i /></span>
-                VIDEO · 0:12
-              </span>
-            )}
+            <span className="hh-tool-art" aria-hidden="true">
+              <img src={art} alt="" draggable={false} decoding="async" />
+            </span>
             <span className="hh-tool-text">
-              <span className="hh-tool-label">{label}</span>
+              {Mark && <Mark className="hh-tool-mark" />}
+              <span className="hh-tool-label">
+                {title[0]}
+                {title[1] && <em>{title[1]}</em>}
+              </span>
               <span className="hh-tool-about" id={`${id}-${action}`}>{about}</span>
+              <span className="hh-tool-go" aria-hidden="true">
+                <ArrowRight strokeWidth={2.6} />
+              </span>
             </span>
           </button>
         ))}
