@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
-import { listRecentVideoDrafts, loadVideoDraft, promoteRecentVideoDraft, restoreProject, saveVideoDraft } from '../../utils/videoDraftStore';
+import { deleteRecentVideoDraft, listRecentVideoDrafts, loadVideoDraft, promoteRecentVideoDraft, restoreProject, saveVideoDraft } from '../../utils/videoDraftStore';
 import { DEFAULT_VIDEO_BAND } from '../../utils/videoBands';
 
 const SAVE_DELAY_MS = 700;
@@ -100,5 +100,11 @@ export function useVideoDraft() {
     setOlder([]);
   };
 
-  return { offer, older, restore, dismiss };
+  // Deletes one of the older drafts for good (the banner's bin, after its Delete).
+  const remove = (id) => {
+    deleteRecentVideoDraft(id).catch(() => {});
+    setOlder((list) => list.filter((d) => d.id !== id));
+  };
+
+  return { offer, older, restore, dismiss, remove };
 }

@@ -48,7 +48,7 @@ export function bandRects(header: VideoBand | null | undefined, footer: VideoBan
 export const BANDS = 'bands' as const;
 
 // What stays under the bars: clips and photos (not the end card, which closes the video whole).
-const underBands = (item: { type?: string; endCard?: unknown }) => (item.type === 'video' || item.type === 'image') && !item.endCard;
+export const underBands = (item: { type?: string; endCard?: unknown }) => (item.type === 'video' || item.type === 'image') && !item.endCard;
 
 // A draw order (bottom to top) with the bars in their place: the clips and photos, the bars, then
 // the rest (stickers, text, the end card). Without bars, the order as it is.

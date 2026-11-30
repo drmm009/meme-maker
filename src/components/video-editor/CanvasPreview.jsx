@@ -9,7 +9,7 @@ import CanvasMedia from './preview/CanvasMedia';
 import CanvasText from './preview/CanvasText';
 import GridOverlay from './preview/GridOverlay';
 import { BANDS, bandRects, bandsOn, withBands } from '../../utils/videoBands';
-import { frameHole, paintVideoFrame } from '../../utils/videoFrame';
+import { frameFit, frameHole, paintVideoFrame } from '../../utils/videoFrame';
 import CanvasFlash from './preview/CanvasFlash';
 import { STAGE_WIDTH } from '../../model/videoProject';
 import { useStageFit } from './preview/useStageFit';
@@ -73,6 +73,43 @@ const CanvasPreview = forwardRef((props, ref) => {
     setActiveItem(id);
   };
 
+  // One entry of the draw order as its Konva node: the bars' layer (the header and footer bars and a
+  // meme style's frame), a text, or a photo, video or sticker.
+  const renderClip = (item) => (item === BANDS ? (
+    <Group key="video-bands" listening={false}>
+      {bandRects(videoHeader, videoFooter, STAGE_WIDTH, stageHeight).map((r, i) => <Rect key={i} {...r} listening={false} />)}
+      {videoFrame && (
+        <Shape
+          listening={false}
+          sceneFunc={(ctx) => {
+            const hole = frameHole(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
+            if (hole) paintVideoFrame(ctx._context, videoFrame, hole, STAGE_WIDTH, stageHeight);
+          }}
+        />
+      )}
+    </Group>
+  ) : item.type === 'text' ? (
+    <CanvasText
+      key={item.id}
+      item={item}
+      isSelected={activeItemId === item.id}
+      onSelect={select(item.id)}
+      onEditStart={(clip) => openVideoWriter(clip.id)}
+      onChange={(newAttrs) => updateItem(item.id, newAttrs)}
+      canvasDimensions={logicalDimensions}
+    />
+  ) : (
+    // Photo, video or sticker
+    <CanvasMedia
+      key={item.id}
+      item={item}
+      canvasDimensions={logicalDimensions}
+      isSelected={activeItemId === item.id}
+      onSelect={select(item.id)}
+      onChange={(newAttrs) => updateItem(item.id, newAttrs)}
+    />
+  ));
+
   return (
     <div
       className="canvas-container"
@@ -109,41 +146,20 @@ const CanvasPreview = forwardRef((props, ref) => {
             <Rect x={0} y={0} width={STAGE_WIDTH} height={stageHeight} fill={backgroundColor || '#ffffff'} listening={false} />
 
             {/* All clips stay mounted; each shows itself only during its time on the timeline. The
-                header and footer bars sit over the clips and photos, under stickers and text. */}
-            {withBands(drawOrder(items), bandsOn(videoHeader, videoFooter, videoFrame)).map((item) => (item === BANDS ? (
-              <Group key="video-bands" listening={false}>
-                {bandRects(videoHeader, videoFooter, STAGE_WIDTH, stageHeight).map((r, i) => <Rect key={i} {...r} listening={false} />)}
-                {videoFrame && (
-                  <Shape
-                    listening={false}
-                    sceneFunc={(ctx) => {
-                      const hole = frameHole(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
-                      if (hole) paintVideoFrame(ctx._context, videoFrame, hole, STAGE_WIDTH, stageHeight);
-                    }}
-                  />
-                )}
-              </Group>
-            ) : item.type === 'text' ? (
-              <CanvasText
-                key={item.id}
-                item={item}
-                isSelected={activeItemId === item.id}
-                onSelect={select(item.id)}
-                onEditStart={(clip) => openVideoWriter(clip.id)}
-                onChange={(newAttrs) => updateItem(item.id, newAttrs)}
-                canvasDimensions={logicalDimensions}
-              />
-            ) : (
-              // Photo, video or sticker
-              <CanvasMedia
-                key={item.id}
-                item={item}
-                canvasDimensions={logicalDimensions}
-                isSelected={activeItemId === item.id}
-                onSelect={select(item.id)}
-                onChange={(newAttrs) => updateItem(item.id, newAttrs)}
-              />
-            )))}
+                header and footer bars sit over the clips and photos, under stickers and text; with
+                a meme style's frame, the clips and photos under them fit inside it. */}
+            {(() => {
+              const ordered = withBands(drawOrder(items), bandsOn(videoHeader, videoFooter, videoFrame));
+              const fit = frameFit(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
+              const cut = fit ? ordered.indexOf(BANDS) : -1;
+              if (cut <= 0) return ordered.map(renderClip);
+              return [
+                <Group key="framed-clips" x={fit.x} y={fit.y} scaleX={fit.scale} scaleY={fit.scale}>
+                  {ordered.slice(0, cut).map(renderClip)}
+                </Group>,
+                ...ordered.slice(cut).map(renderClip),
+              ];
+            })()}
             {layoutId && <GridOverlay layoutId={layoutId} width={STAGE_WIDTH} height={stageHeight} />}
             {(watermarkItem || watermarkLogo) && (
               <Group listening={false}>

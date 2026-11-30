@@ -186,6 +186,13 @@ export async function listRecentVideoDrafts(): Promise<{ id: string; savedAt: nu
     .map((d) => ({ id: d.id, savedAt: d.savedAt, clips: d.project.items.length }));
 }
 
+// Deletes a recent draft for good (the banner's older drafts' bin), and the files only it used.
+export const deleteRecentVideoDraft = (id: string): Promise<unknown> => serially(async () => {
+  if (!id.startsWith(RECENT_PREFIX)) return;
+  await run(DRAFTS, 'readwrite', (s) => s.delete(id));
+  await dropUnusedMedia();
+});
+
 // Brings a recent draft back as the current one (it is being restored), the current one taking its
 // place among the recent ones, in one go: a restored session saves only once edited, so left without
 // an edit, neither draft is lost.

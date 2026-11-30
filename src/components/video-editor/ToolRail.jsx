@@ -2,7 +2,7 @@ import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useStat
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
   Gauge, Volume1, Volume2, VolumeX, Palette, RotateCw, Crop, Copy, Trash2,
-  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate
+  Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate, Newspaper
 } from 'lucide-react';
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
@@ -32,6 +32,7 @@ import { flashCanvas } from './preview/flashBus';
 import { VideoBackgroundAside, VideoBackgroundPanel } from './VideoBackgroundPanel';
 import VideoBandsPanel from './VideoBandsPanel';
 import VideoMemeStylePanel from './VideoMemeStylePanel';
+import VideoNewsPanel from './VideoNewsPanel';
 import VideoBubblePanel from './VideoBubblePanel';
 import { PHOTO_MOTIONS } from '../../utils/photoMotion';
 import { DEFAULT_END_CARD, endCardClip, isEndCard, renderEndCard } from '../../utils/brandCard';
@@ -312,6 +313,8 @@ const SHEETS = {
   bands: { title: 'Header & footer', Icon: HeaderFooterIcon, Panel: VideoBandsPanel },
   // A text's bubble styles, as the image editor's Bubble (VideoBubblePanel).
   bubble: { title: 'Bubbles', Icon: BubbleIcon, Panel: VideoBubblePanel },
+  // A Breaking news text's channel and ticker (VideoNewsPanel).
+  news: { title: 'News bar', Icon: Newspaper, Panel: VideoNewsPanel },
   // The image editor's Meme style for video: the bars and a styled text together.
   memestyle: { title: 'Meme style', Icon: LayoutTemplate, Panel: VideoMemeStylePanel },
   // Not a clip's: its `Aside` (the on/off switch) shows with nothing selected (`global`).
@@ -396,6 +399,8 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
     // every text tool are.
     tools.push(
       { id: 'edit', label: 'Edit', title: 'Edit the words, font, colour and effects', Icon: PenLine, onClick: () => openVideoWriter(item.id) },
+      // A Breaking news bar's channel and ticker.
+      ...(item.isBreakingNews ? [{ id: 'news', label: 'News bar', title: 'The channel and ticker', Icon: Newspaper, ...opens('news') }] : []),
       { id: 'bubble', label: 'Bubble', title: item.bubbleStyle ? 'Bubble style' : 'Make it a speech bubble', Icon: BubbleIcon, ...opens('bubble', Boolean(item.bubbleStyle)) },
       { id: 'animate', label: 'Animate', Icon: Sparkles, ...opens('animation', Boolean(item.animation)) },
     );

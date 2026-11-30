@@ -674,6 +674,24 @@ describe('VideoEditor', () => {
     expect(store().items.filter((i) => i.type === 'text')).toHaveLength(1);
   });
 
+  it("edits a news bar's channel and ticker from its text's toolbar", () => {
+    act(() => store().addItem({ type: 'text', text: 'ALIENS LAND', durationMs: 2000, isBreakingNews: true, memeStyle: 'news' }));
+    const { container } = render(<VideoEditor onBack={() => {}} />);
+    fireEvent.click(clips(container)[0]);
+    fireEvent.click(clipTool('News bar'));
+    const sheet = screen.getByRole('dialog', { name: 'News bar' });
+    fireEvent.change(within(sheet).getByPlaceholderText('MEME NEWS 24'), { target: { value: 'DOGE TV' } });
+    fireEvent.change(within(sheet).getByPlaceholderText(/DEVELOPING STORY/), { target: { value: 'More at noon' } });
+    expect(store().items[0]).toMatchObject({ newsChannel: 'DOGE TV', newsTicker: 'More at noon' });
+  });
+
+  it('has no News bar for a plain text', () => {
+    const { container } = render(<VideoEditor onBack={() => {}} />);
+    addTextFromRail();
+    fireEvent.click(clips(container)[0]);
+    expect(screen.queryByRole('button', { name: 'News bar' })).toBeNull();
+  });
+
   it('turns a text into a speech bubble from its toolbar, and back into meme text', () => {
     const { container } = render(<VideoEditor onBack={() => {}} />);
     addTextFromRail();

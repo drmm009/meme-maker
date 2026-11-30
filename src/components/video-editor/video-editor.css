@@ -2042,3 +2042,10 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .vt-link-bar.is-busy span { animation-duration: 3s; }
 }
+
+/* A Breaking news text's News bar sheet (VideoNewsPanel): the channel and ticker, each a label over the
+   watermark name's pill field (panels.css .vt-wm-name). */
+.vt-news { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 18px; }
+.vt-news-field { display: flex; flex-direction: column; gap: 6px; }
+.vt-news-label { padding-left: 4px; color: var(--ui-muted, #a5a6ad); font-size: 13px; font-weight: 600; }
+.vt-news .vt-wm-name input { text-transform: uppercase; }

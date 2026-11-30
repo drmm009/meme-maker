@@ -167,6 +167,10 @@ export async function listRecentDrafts(mode: EditorMode = 'full'): Promise<MemeD
     .sort((a, b) => b.savedAt - a.savedAt);
 }
 
+// Deletes a recent draft for good (the banner's older drafts' bin). Only a recent one.
+export const deleteRecentDraft = (id: string): Promise<undefined> =>
+  (id.startsWith('recent-') ? run('readwrite', (s) => s.delete(id)) : Promise.resolve(undefined));
+
 // Brings a recent draft back as the mode's current one (it is being restored), the current one
 // taking its place among the recent ones, in one go: a restored session saves only once edited, so
 // left without an edit, neither draft is lost.

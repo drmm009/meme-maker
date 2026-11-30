@@ -46,3 +46,7 @@ _old/
 
 # A local agent skill, not shared with the repo
 .agents/skills/frontend-design/
+
+# Playwright (npm run e2e) output
+test-results/
+playwright-report/
