@@ -39,7 +39,6 @@ const ON_SCALE = [
   'src/components/NotificationsModal.css',
   'src/components/CreditsModal.css',
   'src/components/editor/panels/textWriter.css',
-  'src/components/home/aiPrompt.css',
   'src/components/BottomSheet.css',
 ];
 

@@ -12,7 +12,7 @@ describe('HomeTools', () => {
     render(<HomeTools onAction={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Makers' });
     const cards = within(nav).getAllByRole('button');
-    expect(cards.map((b) => b.getAttribute('aria-label'))).toEqual(['Meme video', 'Face swap', 'AI meme', 'GIF maker', 'Stickers']);
+    expect(cards.map((b) => b.getAttribute('aria-label'))).toEqual(['Meme video', 'Face swap', 'GIF maker', 'Stickers']);
     for (const card of cards) {
       // One of MemeLime's cartoon characters (public/images/makers), not a photo of a real person.
       expect(card.querySelector('.hh-tool-art img')?.getAttribute('src')).toMatch(/images\/makers\/cast-\w+\.webp$/);
@@ -34,7 +34,7 @@ describe('HomeTools', () => {
   it('invokes onAction with correct action key on click', () => {
     const onAction = vi.fn();
     render(<HomeTools onAction={onAction} />);
-    const pairs: [string, string][] = [['Meme video', 'video'], ['Stickers', 'stickers'], ['Face swap', 'faceswap'], ['AI meme', 'ai'], ['GIF maker', 'gif']];
+    const pairs: [string, string][] = [['Meme video', 'video'], ['Stickers', 'stickers'], ['Face swap', 'faceswap'], ['GIF maker', 'gif']];
     for (const [name, action] of pairs) {
       fireEvent.click(screen.getByRole('button', { name }));
       expect(onAction).toHaveBeenCalledWith(action);

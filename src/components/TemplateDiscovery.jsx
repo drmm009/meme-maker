@@ -4,7 +4,6 @@ import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
 import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
 import HeroCarousel from './home/HeroCarousel';
-import AiMemePrompt from './home/AiMemePrompt';
 import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
 import { safeGet, safeSet } from '../utils/storage';
@@ -301,9 +300,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
           {/* The makers as tiles, below trending */}
           <HomeTools onAction={handleFeatureClick} />
-
-          {/* 3. AI MEME STUDIO GENERATOR CONTAINER (BELOW TRENDING MEMES) */}
-          <AiMemePrompt onOpen={openAiMeme} />
 
           <TemplateShelf
             title="Social Media Cards"
