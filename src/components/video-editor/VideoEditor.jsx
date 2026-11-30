@@ -209,6 +209,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     store.setLayoutId(template.slots?.length ? template.layoutId || null : null);
     store.setVideoHeader(template.videoHeader || DEFAULT_VIDEO_BAND);
     store.setVideoFooter(template.videoFooter || DEFAULT_VIDEO_BAND);
+    store.setVideoFrame(null);
     // A layout from Choose Canvas Layout comes in the shape picked there, which then stays.
     const picked = template.category === 'custom' && template.width > 0 && template.height > 0;
     useEditorStore.setState({ canvasShapePicked: picked });
@@ -218,7 +219,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
       loadSavedVideo(template.savedVideoId).then((saved) => {
         if (!saved) return;
         const project = restoreProject(saved.video, saved.media, (blob) => URL.createObjectURL(blob));
-        useEditorStore.setState({ watermark: null, videoHeader: DEFAULT_VIDEO_BAND, videoFooter: DEFAULT_VIDEO_BAND, ...project, playhead: 0, isPlaying: false, activeItemId: null });
+        useEditorStore.setState({ watermark: null, videoHeader: DEFAULT_VIDEO_BAND, videoFooter: DEFAULT_VIDEO_BAND, videoFrame: null, ...project, playhead: 0, isPlaying: false, activeItemId: null });
         useEditorStore.temporal.getState().clear();
       }).catch((e) => console.warn('[video] could not open the saved video', e));
       return;
@@ -283,7 +284,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
           useEditorStore.getState().setExportProgress(progress);
           if (info) setExportInfo(info);
         },
-        { format, resolution, backgroundColor: store.backgroundColor, layoutSlots: store.layoutSlots, videoHeader: store.videoHeader, videoFooter: store.videoFooter, download: false }
+        { format, resolution, backgroundColor: store.backgroundColor, layoutSlots: store.layoutSlots, videoHeader: store.videoHeader, videoFooter: store.videoFooter, videoFrame: store.videoFrame, download: false }
       );
       setExported(result);
       setExportDone(true);

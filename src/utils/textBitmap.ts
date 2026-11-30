@@ -23,7 +23,12 @@ export const DEFAULT_TEXT_LOOK = { fontFamily: 'Impact, sans-serif', color: '#ff
 // and rotation stay with Konva (the clip's group), so they're left out here.
 export function captionOf(item: Partial<TextClip>, scale: number, text = item.text ?? ''): MemeCaption {
   const s = (v: number | undefined) => (typeof v === 'number' ? v * scale : v);
+  // A news bar (Meme style > Breaking news) draws its fixed sizes at this scale too.
+  const news = item.isBreakingNews
+    ? { isBreakingNews: true, newsChannel: item.newsChannel, newsTicker: item.newsTicker, chyronScale: scale }
+    : {};
   return {
+    ...news,
     id: item.id || 'text',
     text,
     x: 0.5,

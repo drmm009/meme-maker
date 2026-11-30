@@ -646,18 +646,30 @@ describe('VideoEditor', () => {
     render(<VideoEditor onBack={() => {}} />);
     addFrom('Canvas', 'Meme style');
     const styles = () => screen.getByRole('radiogroup', { name: 'Meme styles' });
-    expect(within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name').textContent)).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Subtitle']);
+    expect(within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name').textContent)).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news', 'Subtitle', 'Poster']);
     fireEvent.click(within(styles()).getByRole('radio', { name: /^Caption/ }));
     const text = () => store().items.find((i) => i.type === 'text');
     expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'caption', align: 'left', color: '#111111' });
     expect(store().videoHeader).toMatchObject({ enabled: true, bgColor: '#ffffff' });
+    // Its frame round the picture, in the same colour.
+    expect(store().videoFrame).toEqual({ id: 'caption', color: '#ffffff' });
     expect(within(styles()).getByRole('radio', { name: /^Caption/ }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Frame colour' })).getByRole('radio', { name: '#8b5cf6' }));
     expect(store().videoHeader.bgColor).toBe('#8b5cf6');
+    expect(store().videoFrame).toEqual({ id: 'caption', color: '#8b5cf6' });
     expect(text().color).toBe('#ffffff');
+    // Breaking news: the text becomes the news bar's headline, no bars or frame.
+    fireEvent.click(within(styles()).getByRole('radio', { name: /^Breaking news/ }));
+    expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'news', isBreakingNews: true });
+    expect(store().videoFrame).toBeNull();
+    // Poster: the black frame, the text its title under the picture.
+    fireEvent.click(within(styles()).getByRole('radio', { name: /^Poster/ }));
+    expect(store().videoFrame).toEqual({ id: 'poster', color: '#000000' });
+    expect(text()).toMatchObject({ memeStyle: 'poster', isBreakingNews: undefined, fontFamily: 'Times New Roman, serif' });
     // Classic: no bars, the same text over the picture.
     fireEvent.click(within(styles()).getByRole('radio', { name: /^Classic/ }));
     expect(store().videoHeader.enabled).toBe(false);
+    expect(store().videoFrame).toBeNull();
     expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'classic', fontFamily: 'Impact, sans-serif' });
     expect(store().items.filter((i) => i.type === 'text')).toHaveLength(1);
   });

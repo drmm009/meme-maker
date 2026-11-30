@@ -2,7 +2,10 @@
 // across the top and/or the bottom of the canvas. A bar sits over the clips and photos and under the
 // stickers and text, so a caption written on it shows. The preview (CanvasPreview), the WebCodecs
 // export (sceneRenderer) and the FFmpeg export (ffmpegExport) all place it with withBands and draw
-// it with bandRects. Heights are in the preview's 800-wide stage units.
+// it with bandRects. A meme style's frame round the picture (utils/videoFrame) is painted in the same
+// layer, after the bars. Heights are in the preview's 800-wide stage units.
+import { frameHole, paintVideoFrame } from './videoFrame';
+import type { VideoFrame } from './videoFrame';
 
 export interface VideoBand {
   enabled: boolean;
@@ -18,7 +21,7 @@ export const BAND_SWATCHES = ['#000000', '#ffffff', '#6b7280', '#1e293b', '#ff5a
 export const MIN_BAND_HEIGHT = 40;
 export const MAX_BAND_HEIGHT = 300;
 
-export const bandsOn = (header?: VideoBand | null, footer?: VideoBand | null): boolean => Boolean(header?.enabled || footer?.enabled);
+export const bandsOn = (header?: VideoBand | null, footer?: VideoBand | null, frame?: VideoFrame | null): boolean => Boolean(header?.enabled || footer?.enabled || frame);
 
 export interface BandRect {
   x: number;
@@ -54,10 +57,12 @@ export function withBands<T extends { type?: string; endCard?: unknown }>(ordere
   return [...ordered.filter(underBands), BANDS, ...ordered.filter((i) => !underBands(i))];
 }
 
-// The bars as a transparent PNG data URL the size of the export (for FFmpeg), or null with none on.
-export function bandsImage(header: VideoBand | null | undefined, footer: VideoBand | null | undefined, width: number, height: number, unit: number): string | null {
+// The bars and the frame as a transparent PNG data URL the size of the export (for FFmpeg), or null
+// with none on.
+export function bandsImage(header: VideoBand | null | undefined, footer: VideoBand | null | undefined, width: number, height: number, unit: number, frame: VideoFrame | null = null): string | null {
   const rects = bandRects(header, footer, width, height, unit);
-  if (!rects.length || typeof document === 'undefined') return null;
+  const hole = frameHole(frame, header, footer, width, height, unit);
+  if ((!rects.length && !hole) || typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -67,6 +72,7 @@ export function bandsImage(header: VideoBand | null | undefined, footer: VideoBa
     ctx.fillStyle = r.fill;
     ctx.fillRect(r.x, r.y, r.width, r.height);
   }
+  if (frame && hole) paintVideoFrame(ctx, frame, hole, width, height, unit);
   return canvas.toDataURL('image/png');
 }
 

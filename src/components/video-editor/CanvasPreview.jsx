@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle, useMemo } from 'react';
-import { Stage, Layer, Rect, Group, Image as KonvaImage } from 'react-konva';
+import { Stage, Layer, Rect, Group, Shape, Image as KonvaImage } from 'react-konva';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { useShallow } from 'zustand/react/shallow';
 import { drawOrder } from '../../utils/layerOrder';
@@ -9,6 +9,7 @@ import CanvasMedia from './preview/CanvasMedia';
 import CanvasText from './preview/CanvasText';
 import GridOverlay from './preview/GridOverlay';
 import { BANDS, bandRects, bandsOn, withBands } from '../../utils/videoBands';
+import { frameHole, paintVideoFrame } from '../../utils/videoFrame';
 import CanvasFlash from './preview/CanvasFlash';
 import { STAGE_WIDTH } from '../../model/videoProject';
 import { useStageFit } from './preview/useStageFit';
@@ -35,7 +36,7 @@ function WatermarkLogo({ clip }) {
 }
 
 const CanvasPreview = forwardRef((props, ref) => {
-  const { items, activeItemId, setActiveItem, updateItem, canvasAspectRatio, backgroundColor, layoutId, watermark, videoHeader, videoFooter } = useEditorStore(
+  const { items, activeItemId, setActiveItem, updateItem, canvasAspectRatio, backgroundColor, layoutId, watermark, videoHeader, videoFooter, videoFrame } = useEditorStore(
     useShallow(state => ({
       items: state.items,
       activeItemId: state.activeItemId,
@@ -46,7 +47,8 @@ const CanvasPreview = forwardRef((props, ref) => {
       layoutId: state.layoutId,
       watermark: state.watermark,
       videoHeader: state.videoHeader,
-      videoFooter: state.videoFooter
+      videoFooter: state.videoFooter,
+      videoFrame: state.videoFrame
     }))
   );
   const containerRef = useRef(null);
@@ -108,9 +110,18 @@ const CanvasPreview = forwardRef((props, ref) => {
 
             {/* All clips stay mounted; each shows itself only during its time on the timeline. The
                 header and footer bars sit over the clips and photos, under stickers and text. */}
-            {withBands(drawOrder(items), bandsOn(videoHeader, videoFooter)).map((item) => (item === BANDS ? (
+            {withBands(drawOrder(items), bandsOn(videoHeader, videoFooter, videoFrame)).map((item) => (item === BANDS ? (
               <Group key="video-bands" listening={false}>
                 {bandRects(videoHeader, videoFooter, STAGE_WIDTH, stageHeight).map((r, i) => <Rect key={i} {...r} listening={false} />)}
+                {videoFrame && (
+                  <Shape
+                    listening={false}
+                    sceneFunc={(ctx) => {
+                      const hole = frameHole(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
+                      if (hole) paintVideoFrame(ctx._context, videoFrame, hole, STAGE_WIDTH, stageHeight);
+                    }}
+                  />
+                )}
               </Group>
             ) : item.type === 'text' ? (
               <CanvasText

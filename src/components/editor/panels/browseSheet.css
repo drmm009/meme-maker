@@ -55,7 +55,7 @@
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-card-media--paper {
-  background-color: rgba(255, 255, 255, 0.04) !important;
+  background-color: rgba(255, 255, 255, 0.04);
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-browse-search input {

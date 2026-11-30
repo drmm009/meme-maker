@@ -12,6 +12,18 @@ export const keepsPrevious = (prev: { savedAt: number } | null | undefined, sess
 export const overflowDrafts = (list: { id: string; savedAt: number }[], max: number): string[] =>
   [...list].sort((a, b) => b.savedAt - a.savedAt).slice(max).map((d) => d.id);
 
+// The kept drafts to delete when they're kept by age (the video editor's, whose drafts hold their
+// clip files): the newest `keep` always stay, then others up to `max` while younger than `maxAgeMs`.
+// A burst of sessions in one day then can't push out last week's work as soon as a count would.
+export const staleDrafts = (
+  list: { id: string; savedAt: number }[],
+  { keep, max, maxAgeMs, now = Date.now() }: { keep: number; max: number; maxAgeMs: number; now?: number },
+): string[] =>
+  [...list]
+    .sort((a, b) => b.savedAt - a.savedAt)
+    .filter((d, i) => i >= keep && (i >= max || now - d.savedAt > maxAgeMs))
+    .map((d) => d.id);
+
 // A session's start and the saved time of the draft it continues (a restored one), for its first save.
 export interface DraftSession {
   start: number;

@@ -69,7 +69,7 @@
   height: 36px;
   padding: 0 13px;
   border: none;
-  border-radius: 999px !important;
+  border-radius: 999px;
   background: transparent;
   color: rgba(235, 235, 245, 0.6);
   font: inherit;
@@ -87,7 +87,7 @@
   height: 44px;
   padding: 0;
   border: none;
-  border-radius: 999px !important;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
   cursor: pointer;

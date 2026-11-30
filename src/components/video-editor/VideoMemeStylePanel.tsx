@@ -7,6 +7,7 @@ import { applyVideoMemeStyle, VIDEO_MEME_STYLES, videoStyleTextIndex, STAGE_W } 
 import type { VideoMemeStyleId } from '../../utils/videoMemeStyles';
 import { textBoxSize } from '../../utils/videoPanels';
 import type { VideoBand } from '../../utils/videoBands';
+import type { VideoFrame } from '../../utils/videoFrame';
 
 type Clip = { id: string; type: string; text?: string; memeStyle?: string; thumbnailUrl?: string; url?: string } & Record<string, unknown>;
 interface Store {
@@ -16,6 +17,7 @@ interface Store {
   canvasAspectRatio: number;
   setVideoHeader: (b: VideoBand) => void;
   setVideoFooter: (b: VideoBand) => void;
+  setVideoFrame: (f: VideoFrame | null) => void;
   updateItem: (id: string, patch: Record<string, unknown>) => void;
   addItem: (item: Record<string, unknown>) => void;
 }
@@ -26,13 +28,15 @@ function applyVideoStyle(id: VideoMemeStyleId, color: string): void {
   const out = applyVideoMemeStyle(s, id, color, (text) => textBoxSize(text as never));
   s.setVideoHeader(out.videoHeader);
   s.setVideoFooter(out.videoFooter);
+  s.setVideoFrame(out.videoFrame);
   if (out.update) s.updateItem(out.update.id, out.update.patch);
   else if (out.add) s.addItem(out.add);
 }
 
 // Canvas > Meme style: the image editor's Meme style cards (MemeStyleSheet's StylePreview, drawn
-// with this video's picture and caption) for the styles video can draw, Caption, Polaroid, Classic,
-// Black bars and Subtitle, then the bar colours for a style with bars. A pick applies at once.
+// with this video's picture and caption), all seven (Caption, Polaroid, Classic, Black bars,
+// Breaking news, Subtitle, Poster), then the frame or bar colours for a style that has them. A pick
+// applies at once.
 export default function VideoMemeStylePanel() {
   const items = useEditorStore((s: Store) => s.items);
   const header = useEditorStore((s: Store) => s.videoHeader);
