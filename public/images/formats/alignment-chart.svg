@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: alignment chart. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <rect x="0" y="0" width="360" height="360" fill="#dcfce7"/>
+  <rect x="360" y="0" width="360" height="360" fill="#ecfccb"/>
+  <rect x="720" y="0" width="360" height="360" fill="#fef9c3"/>
+  <rect x="0" y="360" width="360" height="360" fill="#e0f2fe"/>
+  <rect x="360" y="360" width="360" height="360" fill="#f4f4f5"/>
+  <rect x="720" y="360" width="360" height="360" fill="#fae8ff"/>
+  <rect x="0" y="720" width="360" height="360" fill="#ffedd5"/>
+  <rect x="360" y="720" width="360" height="360" fill="#fee2e2"/>
+  <rect x="720" y="720" width="360" height="360" fill="#fecdd3"/>
+  <g stroke="#18181b" stroke-width="8">
+    <line x1="360" y1="0" x2="360" y2="1080"/>
+    <line x1="720" y1="0" x2="720" y2="1080"/>
+    <line x1="0" y1="360" x2="1080" y2="360"/>
+    <line x1="0" y1="720" x2="1080" y2="720"/>
+  </g>
+  <rect x="4" y="4" width="1072" height="1072" fill="none" stroke="#18181b" stroke-width="8"/>
+  <g font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="30" text-anchor="middle" fill="#18181b">
+    <text x="180" y="54">LAWFUL GOOD</text><text x="540" y="54">NEUTRAL GOOD</text><text x="900" y="54">CHAOTIC GOOD</text>
+    <text x="180" y="414">LAWFUL NEUTRAL</text><text x="540" y="414">TRUE NEUTRAL</text><text x="900" y="414">CHAOTIC NEUTRAL</text>
+    <text x="180" y="774">LAWFUL EVIL</text><text x="540" y="774">NEUTRAL EVIL</text><text x="900" y="774">CHAOTIC EVIL</text>
+  </g>
+</svg>

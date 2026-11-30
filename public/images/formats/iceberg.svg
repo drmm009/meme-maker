@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <!-- MemeLime original format: the iceberg, five levels deep. Drawn for the app. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#bae6fd"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/><stop offset="0.45" stop-color="#0369a1"/><stop offset="1" stop-color="#082f49"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#7dd3fc"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="300" fill="url(#sky)"/>
+  <rect y="300" width="1080" height="1050" fill="url(#sea)"/>
+  <path d="M300 300 L250 520 L170 800 L200 1080 L330 1300 L760 1320 L900 1100 L930 820 L850 540 L780 300 Z" fill="url(#ice)" fill-opacity="0.92"/>
+  <path d="M380 300 L450 215 L505 160 L560 190 L620 145 L700 300 Z" fill="#f8fafc" stroke="#bae6fd" stroke-width="4"/>
+  <path d="M0 300 q45 -14 90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0" fill="none" stroke="#e0f2fe" stroke-width="6"/>
+  <g stroke="#ffffff" stroke-width="4" stroke-dasharray="18 14" opacity="0.5">
+    <line x1="0" y1="570" x2="1080" y2="570"/>
+    <line x1="0" y1="830" x2="1080" y2="830"/>
+    <line x1="0" y1="1090" x2="1080" y2="1090"/>
+  </g>
+</svg>

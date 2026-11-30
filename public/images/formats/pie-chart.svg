@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: a pie chart (70 / 20 / 10) with a legend. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <g stroke="#ffffff" stroke-width="6" stroke-linejoin="round">
+    <path d="M380 600 L380 300 A300 300 0 1 1 94.68 692.71 Z" fill="#8b5cf6"/>
+    <path d="M380 600 L94.68 692.71 A300 300 0 0 1 203.66 357.29 Z" fill="#f59e0b"/>
+    <path d="M380 600 L203.66 357.29 A300 300 0 0 1 380 300 Z" fill="#22c55e"/>
+  </g>
+  <rect x="750" y="445" width="52" height="52" rx="8" fill="#8b5cf6"/>
+  <rect x="750" y="575" width="52" height="52" rx="8" fill="#f59e0b"/>
+  <rect x="750" y="705" width="52" height="52" rx="8" fill="#22c55e"/>
+</svg>

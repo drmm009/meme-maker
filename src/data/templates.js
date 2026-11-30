@@ -1,3 +1,6 @@
+// MemeLime's own formats (memeFormats.ts) follow the social cards.
+import { MEME_FORMATS } from './memeFormats';
+
 export const MEME_TEMPLATES = [
   {
     "id": "social-tweet-card",
@@ -132,6 +135,7 @@ export const MEME_TEMPLATES = [
       }
     ]
   },
+  ...MEME_FORMATS,
   {
     "id": "demotivational-poster",
     "name": "Demotivational Poster",

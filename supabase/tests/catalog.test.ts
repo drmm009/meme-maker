@@ -48,7 +48,8 @@ describe('categories', () => {
     const list = await ids('select id from public.categories order by sort');
     expect(list[0]).toBe('social');
     expect(list).toContain('green-screen');
-    expect(list).toHaveLength(11);
+    expect(list).toContain('formats');
+    expect(list).toHaveLength(12);
   });
 });
 
