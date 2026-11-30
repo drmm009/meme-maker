@@ -2,9 +2,9 @@
    and glowing where its cut-out stands; the cut-out (a meme person with a white sticker edge) stands in
    the corner and pops a little out of the card's top; hand-drawn marks (makerDoodles.tsx) sit round
    it, some behind it and some in front; the name, a line about the maker and an arrow on the left.
-   On a phone: Meme video wide on top, Face swap tall on the left with AI meme and GIF maker stacked
-   beside it, Stickers wide at the foot. From 900px, four columns: Meme video and Stickers two wide,
-   Face swap two tall between them and AI meme and GIF maker on the right. */
+   On a phone: Meme video wide on top, Face swap and GIF maker side by side and both tall, Stickers
+   wide at the foot. From 900px, four columns: Meme video and Stickers two wide on the left, Face swap
+   and GIF maker two tall on the right. */
 
 .hh-makers {
   margin-bottom: 22px;
@@ -17,7 +17,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
     'video video'
-    'face ai'
+    'face gif'
     'face gif'
     'stk stk';
   grid-template-rows: 204px 150px 150px 150px;
@@ -78,22 +78,12 @@
   background: radial-gradient(130% 90% at 70% 86%, #a7391f 0%, #4b1a11 52%, #1f0d0a 100%);
 }
 
-.hh-tool--ai {
-  grid-area: ai;
-  --tool-color: #f5a524;
-  --about: rgba(255, 241, 214, 0.86);
-  --text-w: 62%;
-  --art-h: 62%;
-  --art-right: 0px;
-  background: radial-gradient(120% 120% at 92% 70%, #e39320 0%, #8a4f0d 44%, #2e1a05 100%);
-}
-
 .hh-tool--gif {
   grid-area: gif;
   --tool-color: #a8d834;
   --about: rgba(236, 250, 214, 0.82);
-  --text-w: 76%;
-  --art-h: 50%;
+  --text-w: 100%;
+  --art-h: 36%;
   --art-right: 0px;
   background: radial-gradient(120% 120% at 88% 60%, #4a7d1f 0%, #1d3311 50%, #0e1a0a 100%);
 }
@@ -293,19 +283,6 @@
   color: #ff9a7f;
 }
 
-.hh-tool--ai .hh-tool-mark {
-  color: #ffe08a;
-}
-
-.hh-tool--ai .hh-mark--spark {
-  right: 10px;
-  top: 12px;
-  width: 22px;
-  height: 22px;
-  color: #ffe08a;
-  transform: scaleX(-1);
-}
-
 .hh-tool--gif .hh-tool-mark {
   width: 40px;
   height: 25px;
@@ -379,7 +356,7 @@
   .hh-tools {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas:
-      'video video face ai'
+      'video video face gif'
       'stk stk face gif';
     grid-template-rows: 236px 236px;
     gap: 20px 16px;

@@ -1,20 +1,21 @@
 // Home's makers, below the Trending shelf: a heading as the shelves' (pages/TemplateShelf.tsx: "Make
-// your own" beside its icon on a grey disc), then Meme video, Face swap, AI meme, GIF maker and
-// Stickers as a bento of colour cards (social cards have their own shelf on Home, not a card). Each
-// card is its maker's colour, one of MemeLime's cartoon characters as a sticker with a white edge
-// (public/images/makers: the shades cat, the Shiba, the penguin, the panda and the headphones cat)
+// your own" beside its icon on a grey disc), then Meme video, Face swap, GIF maker and Stickers as a
+// bento of colour cards (social cards have their own shelf on Home, and the AI meme maker opens from
+// the carousel and the Creator sheet, not a card). Each card is its maker's colour, one of MemeLime's
+// cartoon characters as a sticker with a white edge (public/images/makers: the shades cat, the Shiba,
+// the panda and the headphones cat)
 // standing in its corner and popping a little out of its top, a few hand-drawn marks
 // (makerDoodles.tsx), its name, a line saying what it does and an arrow. Meme video is the wide card
 // on top, its name in two colours; the layout is in homeTools.css.
 import { useId } from 'react';
 import type { ComponentType } from 'react';
 import { ArrowRight, Sparkles as SparklesIcon } from 'lucide-react';
-import { Blob, FaceScan, GifBadge, MotionMarks, ScissorsCut, SparkLines, Sparkles } from './makerDoodles';
+import { Blob, FaceScan, GifBadge, MotionMarks, ScissorsCut, SparkLines } from './makerDoodles';
 import '../pages/iosLook.css';
 import '../pages/templateShelf.css';
 import './homeTools.css';
 
-export type ToolAction = 'video' | 'stickers' | 'faceswap' | 'ai' | 'gif';
+export type ToolAction = 'video' | 'stickers' | 'faceswap' | 'gif';
 
 interface ToolItem {
   action: ToolAction;
@@ -32,7 +33,6 @@ interface ToolItem {
 const TOOLS: ToolItem[] = [
   { action: 'video', label: 'Meme video', title: ['Meme', 'Video'], about: 'Trim clips, add captions and sound', art: './images/makers/cast-video.webp' },
   { action: 'faceswap', label: 'Face swap', title: ['Face Swap'], about: 'Put your face in any meme', Mark: FaceScan, art: './images/makers/cast-faceswap.webp' },
-  { action: 'ai', label: 'AI meme', title: ['AI Meme'], about: 'Type an idea, get the captions', Mark: Sparkles, art: './images/makers/cast-ai.webp' },
   { action: 'gif', label: 'GIF maker', title: ['GIF Maker'], about: 'Turn a clip into a GIF', Mark: GifBadge, art: './images/makers/cast-gif.webp' },
   { action: 'stickers', label: 'Stickers', title: ['Stickers'], about: 'Cut out a photo in one tap', Mark: ScissorsCut, art: './images/makers/cast-stickers.webp' },
 ];
@@ -50,8 +50,6 @@ function CardMarks({ action }: { action: ToolAction }) {
       );
     case 'faceswap':
       return <MotionMarks className="hh-mark hh-mark--motion" flip />;
-    case 'ai':
-      return <SparkLines className="hh-mark hh-mark--spark" />;
     case 'gif':
       return <MotionMarks className="hh-mark hh-mark--motion" />;
     default:
