@@ -106,18 +106,18 @@ export default function HeroCarousel({ onAction: handleFeatureClick, uploadInput
                 return (
                   <div
                     key={slide.id}
-                    className={`hero-slide-inner slide-${slide.id} ${isActive ? 'active' : ''}`}
-                    style={{ '--slide-accent': slide.accent, ...(slide.artWidth ? { '--art-w': slide.artWidth } : {}) }}
+                    className={`hero-slide-inner slide-${slide.id}${slide.card ? ' slide-card' : ''} ${isActive ? 'active' : ''}`}
+                    style={{ '--slide-accent': slide.accent }}
                   >
-                    <span className="hero-slide-blob" aria-hidden="true" />
+                    {!slide.card && <span className="hero-slide-blob" aria-hidden="true" />}
                     <img
-                      className="hero-slide-art"
+                      className={slide.card ? 'hero-slide-card' : 'hero-slide-art'}
                       src={slide.art}
                       alt=""
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       draggable={false}
                     />
-                    <SparkLines className="hero-mark hero-mark--burst" />
+                    {!slide.card && <SparkLines className="hero-mark hero-mark--burst" />}
                     {slide.crown && <Crown className="hero-mark hero-mark--crown" />}
                     <div className="hero-card-header">
                       <div className="hero-text-content">

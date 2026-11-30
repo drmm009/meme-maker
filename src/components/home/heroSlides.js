@@ -1,11 +1,12 @@
 import { LayoutGrid, Upload, Sparkles, Video, Smile, Wand2, Share2, Scissors } from 'lucide-react';
 
-/* --- Home's carousel slides: a dark banner with the slide's colour glowing behind one of MemeLime's
-   characters (`art`, public/images/hero: cut out of the owner's own character art), standing at the
-   right on a blob of that colour, with yellow doodles round it (`crown` adds a crown; a wide character gets
-   more of the banner's width, `artWidth`). On the left a
-   badge, the heading (a white first line, then `titleWords`: words in their own colours), a tagline
-   and the slide's buttons. `title` names the main button (its label and what screen readers hear). --- */
+/* --- Home's carousel slides: a dark banner glowing in the slide's colour (`accent`), its picture at
+   the right (`art`, public/images/hero, from the owner's own character art). Most show a whole
+   colour card with its character popping out of the top (`card`: card-*.webp, cropped as they are);
+   Face swap shows a cut-out character on a blob of its colour with yellow doodles (`crown` adds a
+   crown). On the left a badge, the heading (a white first line, then `titleWords`: words in their
+   own colours), a tagline and the slide's buttons. `title` names the main button (its label and what
+   screen readers hear). --- */
 export const STUDIO_HERO_SLIDES = [
   {
     id: 'explore',
@@ -16,8 +17,8 @@ export const STUDIO_HERO_SLIDES = [
     titleWords: [['Templates', 'violet']],
     tagline: 'Trending memes, ready to use.',
     accent: '#8b5cf6',
-    art: './images/hero/hero-explore.webp',
-    artWidth: '60%',
+    art: './images/hero/card-explore.webp',
+    card: true,
     icon: LayoutGrid,
     primaryVariant: 'pill-sunset'
   },
@@ -30,9 +31,8 @@ export const STUDIO_HERO_SLIDES = [
     titleWords: [['a ', 'white'], ['Pro', 'lime']],
     tagline: 'Crop, add text, stickers & more.',
     accent: '#22c55e',
-    art: './images/hero/hero-edit.webp',
-    artWidth: '56%',
-    crown: true,
+    art: './images/hero/card-edit.webp',
+    card: true,
     icon: Sparkles,
     primaryVariant: 'pill-sunset studio-pill-long'
   },
@@ -45,8 +45,8 @@ export const STUDIO_HERO_SLIDES = [
     titleWords: [['Too', 'pink']],
     tagline: 'Create hilarious memes with video.',
     accent: '#ec4899',
-    art: './images/hero/hero-video.webp',
-    artWidth: '54%',
+    art: './images/hero/card-video.webp',
+    card: true,
     icon: Video,
     primaryVariant: 'pill-cyan',
     secondaryLabel: 'Upload',
@@ -63,7 +63,8 @@ export const STUDIO_HERO_SLIDES = [
     titleWords: [['AI Tools', 'violet']],
     tagline: 'Remove backgrounds, write captions & more.',
     accent: '#7c3aed',
-    art: './images/hero/hero-ai.webp',
+    art: './images/hero/card-ai.webp',
+    card: true,
     icon: Wand2,
     primaryVariant: 'studio-pill-ai'
   },
@@ -76,7 +77,8 @@ export const STUDIO_HERO_SLIDES = [
     titleWords: [['Stickers', 'yellow']],
     tagline: 'Make it more expressive.',
     accent: '#eab308',
-    art: './images/hero/hero-stickers.webp',
+    art: './images/hero/card-stickers.webp',
+    card: true,
     icon: Scissors,
     primaryVariant: 'pill-mint',
     secondaryLabel: 'Upload',
@@ -93,7 +95,8 @@ export const STUDIO_HERO_SLIDES = [
     titleWords: [['Go Viral', 'green']],
     tagline: 'Make post and chat cards to share with the world.',
     accent: '#16a34a',
-    art: './images/hero/hero-share.webp',
+    art: './images/hero/card-share.webp',
+    card: true,
     icon: Share2,
     primaryVariant: 'pill-fuchsia'
   },

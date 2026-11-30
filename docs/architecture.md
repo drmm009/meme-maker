@@ -21,14 +21,17 @@ Browser-first meme maker: React 19 + Vite 8, canvas-2D image editor, FFmpeg WASM
 
     | Heading | Button | Opens | Character |
     |---|---|---|---|
-    | Explore Templates | Explore Templates | Explore, all templates (`handleShelfSeeAll('all')`) | cat in shades |
-    | Edit Like a Pro | Start Creating | the image editor | Shiba at a laptop, its logo painted over |
-    | Edit Videos Too | Create Viral Video, Upload | the video editor | cat in headphones |
-    | Powerful AI Tools | AI Punchlines | the AI meme maker | astonished cat |
-    | Add Fun Stickers | Generate Stickers, Upload | the sticker maker | duck in pixel shades |
-    | Share & Go Viral | Social Cards | the social card maker | pointing Shiba |
-    | Swap Your Face Into Any Meme | Face Swap, Upload | the face swap maker | Shiba with crossed arms |
-  - **The banner:** dark in both themes (`#0d0c12`), glowing in the slide's own colour (`accent`, `--slide-accent`). The character (`art`, `public/images/hero/hero-*.webp`, cut out of the owner's character art) stands at the right on a tilted blob of that colour, with a yellow burst doodle (and a crown, `crown`), from `makerDoodles.tsx`. A wide character gets more of the width (`artWidth`, `--art-w`); on wide screens the blob and burst stay by it.
+    | Explore Templates | Explore Templates | Explore, all templates (`handleShelfSeeAll('all')`) | cat in shades, yellow card |
+    | Edit Like a Pro | Start Creating | the image editor | Shiba at a laptop, purple card, the laptop's logo painted over |
+    | Edit Videos Too | Create Viral Video, Upload | the video editor | cat in headphones, pink card |
+    | Powerful AI Tools | AI Punchlines | the AI meme maker | astonished cat, blue card |
+    | Add Fun Stickers | Generate Stickers, Upload | the sticker maker | duck in pixel shades, green card |
+    | Share & Go Viral | Social Cards | the social card maker | pointing Shiba, violet card |
+    | Swap Your Face Into Any Meme | Face Swap, Upload | the face swap maker | Shiba with crossed arms, cut out |
+  - **The banner:** dark in both themes (`#0d0c12`), glowing in the slide's own colour (`accent`, `--slide-accent`).
+  - **The picture, at the right:**
+    - **Six slides** (`card`) show a whole colour card with its character popping out of the top (`.hero-slide-card`, `public/images/hero/card-*.webp`). Each is cropped as it is from the owner's card art, only its black surround made transparent. It sits centred on the banner's height, half its width on a phone and 80% of its height from 640px, tilted 3°, and these slides keep their words to the left half (`slide-card`).
+    - **Face swap** shows a cut-out character (`.hero-slide-art`, `hero-faceswap.webp`) on a tilted blob of its colour, with a yellow burst doodle and a crown from `makerDoodles.tsx`. On wide screens the blob and burst stay by it.
   - **The text:** on the left, kept off the character (58% wide, 52% from 640px): a dark glass badge on one line, then the heading. Its first line is white; its second is `titleWords`, each word in its own solid colour (`word-*`: violet, lime, pink, yellow, green, amber). The heading has no black strip behind it. A tagline follows, then the buttons; the second button (Upload) is solid dark with a thin light edge.
   - **Kept out of the art:** the mock-ups' third-party marks, namely the "This is fine" dog, the Apple logo, and the Instagram and WhatsApp logos.
   - **Controls:** the dot indicators sit on the banner's foot. There's no glint sweep and no pulsing dots. Desktop shows navigation arrows, and autoplay pauses on hover or touch.
