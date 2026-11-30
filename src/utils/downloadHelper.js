@@ -20,8 +20,8 @@ export const downloadImageHelper = async (dataUrl, filename = 'meme.png') => {
       try {
         await navigator.share({
           files: [file],
-          title: 'Meme Creator',
-          text: 'Created with Meme Creator Studio'
+          title: 'MemeLime',
+          text: 'Made with MemeLime'
         });
         setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
         return;

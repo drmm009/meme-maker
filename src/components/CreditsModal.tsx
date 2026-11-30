@@ -34,7 +34,7 @@ export default function CreditsModal({ onClose }: CreditsModalProps) {
             <button type="button" className="btn-close" onClick={onClose} title="Close" aria-label="Close">✕</button>
           </div>
 
-          <p className="credits-lead">Meme Creator Studio is built on these free projects and services. Thank you to everyone who made them.</p>
+          <p className="credits-lead">MemeLime is built on these free projects and services. Thank you to everyone who made them.</p>
 
           {CREDIT_GROUPS.map((group) => (
             <section key={group.title} className="credits-group ui-theme" aria-label={group.title}>

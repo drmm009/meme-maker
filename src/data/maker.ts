@@ -24,7 +24,7 @@ export interface MakerSupport {
 export const MAKER = {
   // Words between asterisks show in orange.
   intro: 'I’m just another software developer who loves memes.',
-  built: 'I built *Meme Studio* as my little contribution to the meme community, to make creating and sharing memes a little easier.',
+  built: 'I built *MemeLime* as my little contribution to the meme community, to make creating and sharing memes a little easier.',
   quote: 'It’s my way of giving back to a community that never fails to *make me laugh*.',
   outro: 'Hope you have fun with it!',
   signoff: 'Stay meme-y',
@@ -45,11 +45,11 @@ export const hasSupport = (s: MakerSupport = MAKER.support): boolean => Boolean(
 
 // A UPI payment link (upi://pay), which a phone hands to its UPI app.
 export const upiLink = (s: MakerSupport, amount?: number): string => {
-  const params = new URLSearchParams({ pa: s.upiId, pn: s.upiName, cu: 'INR', tn: 'Keep Meme Studio free' });
+  const params = new URLSearchParams({ pa: s.upiId, pn: s.upiName, cu: 'INR', tn: 'Keep MemeLime free' });
   if (amount) params.set('am', String(amount));
   return `upi://pay?${params.toString()}`;
 };
 
 // An email to the feedback address, with a subject filled in.
 export const feedbackLink = (email: string): string =>
-  `mailto:${email}?subject=${encodeURIComponent('Meme Studio: an idea, a wish or a complaint')}`;
+  `mailto:${email}?subject=${encodeURIComponent('MemeLime: an idea, a wish or a complaint')}`;

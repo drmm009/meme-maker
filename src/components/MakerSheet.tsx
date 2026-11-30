@@ -3,7 +3,7 @@
 // the cat; "Made with ♥" at the foot of the sign-in sheet opens it too, as "Meet the maker". In the
 // pages' iOS look, frosted, from the bottom on a phone and centred on a wide screen: a tabby cat in
 // pixel deal-with-it shades peeking over an orange circle, with sparkles; "I'm just another software
-// developer who loves memes."; a card on why Meme Studio was built (a laptop); a quote pill (the cat,
+// developer who loves memes."; a card on why MemeLime was built (a laptop); a quote pill (the cat,
 // small); "Hope you have fun with it!" and a tilted "Stay meme-y" pill; ideas, wishes and complaints by
 // email (data/maker.ts; until the address is set, Email me says it's coming soon); Help keep it free,
 // hidden for now (support.show). Escape, a tap outside or dragging the grabber down closes it.
@@ -332,7 +332,7 @@ export default function MakerSheet({ onClose, found = false, maker = MAKER }: Ma
               <Heart size={17} aria-hidden="true" />
               Help keep it free
             </h3>
-            <p className="mk-support-text">If Meme Studio made you laugh, a small tip helps keep it free for everyone.</p>
+            <p className="mk-support-text">If MemeLime made you laugh, a small tip helps keep it free for everyone.</p>
 
             {hasSupport(support) ? (
               <>

@@ -10,7 +10,7 @@ web
 Casual creators on their phone. They make a quick meme, sticker or GIF to drop into a chat or post on social, often in a spare minute, then come back later to find, re-share or tweak what they made. No account; everything they save stays on their device.
 
 ## Product Purpose
-Meme Creator Studio lets anyone make memes, stickers, GIFs and short meme videos in the browser (installable as a PWA and wrapped for Android), with no sign-up and no server. Success is a finished meme in the user's hands, downloaded or shared, in as few taps as possible.
+MemeLime (memelime.com; formerly Meme Creator Studio) lets anyone make memes, stickers, GIFs and short meme videos in the browser (installable as a PWA and wrapped for Android), with no sign-up and no server. Success is a finished meme in the user's hands, downloaded or shared, in as few taps as possible.
 
 ## Positioning
 Everything runs on the device: the image editor, background removal, face swap and video export (FFmpeg in the browser) work without uploading the user's pictures anywhere.

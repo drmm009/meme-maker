@@ -44,7 +44,7 @@ describe('Meet the maker', () => {
     expect(document.querySelectorAll('.mk-bit').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.mk-cat').length).toBe(2);
     expect(screen.getByText('I’m just another software developer who loves memes.')).toBeTruthy();
-    expect(screen.getByText('Meme Studio', { selector: 'em' })).toBeTruthy();
+    expect(screen.getByText('MemeLime', { selector: 'em' })).toBeTruthy();
     expect(screen.getByText(MAKER.signoff)).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
     expect(document.body.textContent).not.toContain('Jimmy');
@@ -69,7 +69,7 @@ describe('Meet the maker', () => {
     unmount();
     render(<MakerSheet onClose={() => {}} maker={withEmail} />);
     expect(screen.getByRole('link', { name: /Email me/ }).getAttribute('href')).toBe(feedbackLink('ideas@example.com'));
-    expect(feedbackLink('ideas@example.com')).toMatch(/^mailto:ideas@example\.com\?subject=Meme%20Studio/);
+    expect(feedbackLink('ideas@example.com')).toMatch(/^mailto:ideas@example\.com\?subject=MemeLime/);
     expect(screen.getByText('ideas@example.com')).toBeTruthy();
   });
 

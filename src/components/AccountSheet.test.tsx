@@ -17,7 +17,7 @@ describe('AccountSheet', () => {
         <AccountSheet onClose={() => {}} />
       </>
     );
-    expect(screen.getByRole('dialog', { name: 'Sign in to Meme Studio' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Sign in to MemeLime' })).toBeTruthy();
     expect(screen.getByText('For now, your saves stay on this device.')).toBeTruthy();
     const signIn = screen.getByRole('button', { name: 'Sign In' }) as HTMLButtonElement;
     expect(signIn.disabled).toBe(true);
@@ -38,7 +38,7 @@ describe('AccountSheet', () => {
     expect(within(card).getByRole('button', { name: 'Account' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
-    expect(screen.getByRole('dialog', { name: 'Sign in to Meme Studio' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Sign in to MemeLime' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });
 

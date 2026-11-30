@@ -23,7 +23,7 @@ async function keepFile(blob: Blob, fileName: string): Promise<'shared' | 'downl
   const file = new File([blob], fileName, { type: 'application/octet-stream' });
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
   if (touch && canShareFile(file)) {
-    const result = await shareFile(file, { title: 'Meme Studio backup' }).catch(() => 'unsupported');
+    const result = await shareFile(file, { title: 'MemeLime backup' }).catch(() => 'unsupported');
     if (result === 'shared') return 'shared';
     if (result === 'cancelled') return 'cancelled';
   }

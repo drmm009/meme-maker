@@ -48,9 +48,9 @@ export default defineConfig({
         ]
       },
       manifest: {
-        name: 'Meme Maker',
-        short_name: 'MemeMaker',
-        description: 'A premium mobile meme generator',
+        name: 'MemeLime',
+        short_name: 'MemeLime',
+        description: 'Make memes, stickers, GIFs and meme videos',
         start_url: './',
         scope: './',
         display: 'standalone',
