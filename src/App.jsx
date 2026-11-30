@@ -637,7 +637,6 @@ function App() {
               <div className="brand-text-block">
                 <div className="brand-title-row">
                   <h1 className="brand-title">MEME</h1>
-                  <span className="brand-pro-badge">PRO</span>
                 </div>
                 <span className="brand-tagline">Lime</span>
               </div>

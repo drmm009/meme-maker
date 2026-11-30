@@ -63,8 +63,8 @@
   --tool-ink: #b9a2ff;
   --about: rgba(236, 229, 255, 0.82);
   --text-w: 52%;
-  --art-h: 94%;
-  --art-right: -58px;
+  --art-h: 78%;
+  --art-right: 0px;
   background: radial-gradient(120% 150% at 88% 34%, #5a35c8 0%, #2c1a64 46%, #170e34 100%);
 }
 
@@ -73,8 +73,8 @@
   --tool-color: #ff6a48;
   --about: rgba(255, 228, 220, 0.82);
   --text-w: 100%;
-  --art-h: 54%;
-  --art-right: -26px;
+  --art-h: 56%;
+  --art-right: 0px;
   background: radial-gradient(130% 90% at 70% 86%, #a7391f 0%, #4b1a11 52%, #1f0d0a 100%);
 }
 
@@ -83,9 +83,8 @@
   --tool-color: #f5a524;
   --about: rgba(255, 241, 214, 0.86);
   --text-w: 62%;
-  --art-h: 64%;
-  --art-right: -24px;
-  --art-bottom: -20px;
+  --art-h: 62%;
+  --art-right: 0px;
   background: radial-gradient(120% 120% at 92% 70%, #e39320 0%, #8a4f0d 44%, #2e1a05 100%);
 }
 
@@ -94,9 +93,8 @@
   --tool-color: #a8d834;
   --about: rgba(236, 250, 214, 0.82);
   --text-w: 76%;
-  --art-h: 64%;
-  --art-right: -22px;
-  --art-bottom: -20px;
+  --art-h: 50%;
+  --art-right: 0px;
   background: radial-gradient(120% 120% at 88% 60%, #4a7d1f 0%, #1d3311 50%, #0e1a0a 100%);
 }
 
@@ -105,8 +103,8 @@
   --tool-color: #2fd39b;
   --about: rgba(214, 250, 236, 0.82);
   --text-w: 54%;
-  --art-h: calc(100% + 2px);
-  --art-right: 14px;
+  --art-h: 68%;
+  --art-right: 0px;
   background: radial-gradient(110% 150% at 84% 50%, #13896a 0%, #0c3a2d 50%, #081d17 100%);
 }
 
@@ -146,10 +144,6 @@
   transform-origin: 50% 100%;
   user-select: none;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hh-tool--stickers .hh-tool-art img {
-  transform: rotate(-5deg);
 }
 
 .hh-tool-text {
@@ -265,22 +259,13 @@
   color: var(--tool-ink);
 }
 
-.hh-tool--video .hh-mark--crown {
-  right: 12px;
-  top: 12px;
-  width: 46px;
-  height: 36px;
+.hh-tool--video .hh-mark--burst {
+  right: 10px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
   color: #ffd34d;
-  transform: rotate(14deg);
-}
-
-.hh-tool--video .hh-mark--play {
-  left: 50%;
-  top: 46%;
-  width: 34px;
-  height: 37px;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  transform: scaleX(-1);
 }
 
 /* Face swap: its mark bigger, motion marks by the hands. */
@@ -373,10 +358,6 @@
     transform: translateY(-4px) scale(1.02);
   }
 
-  .hh-tool--stickers:hover .hh-tool-art img {
-    transform: translateY(-4px) rotate(-2deg) scale(1.02);
-  }
-
   .hh-tool:hover .hh-tool-go svg {
     transform: translateX(3px);
   }
@@ -410,11 +391,10 @@
   }
 
   .hh-tool--video .hh-mark--spark { left: 118px; top: 14px; width: 34px; height: 34px; }
-  .hh-tool--video .hh-mark--crown { width: 56px; height: 44px; right: 18px; }
-  .hh-tool--video .hh-mark--play { width: 44px; height: 48px; }
+  .hh-tool--video .hh-mark--burst { width: 36px; height: 36px; right: 14px; }
   .hh-tool--stickers .hh-tool-label { font-size: var(--fs-2xl); }
   .hh-tool--faceswap .hh-tool-text { padding: 20px; }
-  .hh-tool--faceswap { --art-h: 54%; }
+  .hh-tool--faceswap { --art-h: 56%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

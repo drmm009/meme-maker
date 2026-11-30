@@ -17,7 +17,7 @@ Browser-first meme studio: templates, custom multi-panel builder, canvas-2D imag
 - Project `memelime` in Mumbai (ap-south-1). Schema changes are SQL files in `supabase/migrations/`, applied in name order. Never edit one that has been pushed; add a new one.
 - Tested in `npm test` against PGlite (`supabase/tests/`); no Docker needed.
 - First time on a computer: `npx supabase login`, then `npx supabase link --project-ref <ref>` (the ref is in the project's dashboard URL; it asks for the database password).
-- Apply new migrations to the live database: `npx supabase db push --remote` (without `--remote` the CLI aims at a local database). It asks for the database password and connects through the IPv4 pooler, since the direct database address is IPv6-only.
+- Apply new migrations to the live database: `npx supabase db push --remote` (without `--remote` the CLI aims at a local database). After `npx supabase login` it signs in with a temporary login role, so no database password is needed (add `--dry-run` to preview first). It connects through the IPv4 pooler, since the direct database address is IPv6-only.
 
 ## Notes
 - Gallery + favorites + watermark live in `localStorage` (5MB quota — keep exports small).

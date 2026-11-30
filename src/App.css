@@ -100,25 +100,6 @@
   margin: 0;
 }
 
-.brand-pro-badge {
-  background: linear-gradient(135deg, #ff5e36, #ec4899);
-  color: #ffffff;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 2px 5px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  box-shadow: 0 2px 8px rgba(255, 94, 54, 0.4);
-}
-
-[data-theme='light'] .brand-pro-badge {
-  background: rgba(0, 0, 0, 0.08);
-  color: #475569;
-  box-shadow: none;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
 .brand-tagline {
   color: var(--text-main);
   font-size: var(--fs-base);
