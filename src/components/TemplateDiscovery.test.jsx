@@ -42,12 +42,14 @@ describe('TemplateDiscovery', () => {
     expect(screen.queryByPlaceholderText(/search templates/i)).toBeNull();
   }, 60000);
 
-  it('shows each carousel slide with its own character, and its first slide opens Explore', () => {
+  it('shows each carousel slide with its own picture, and its first slide opens Explore', () => {
     const onNavigateExplore = vi.fn();
     const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
-    const art = [...container.querySelectorAll('.hero-slide-art')].map((img) => img.getAttribute('src'));
-    expect(art).toHaveLength(7);
-    for (const src of art) expect(src).toMatch(/images\/hero\/hero-[a-z]+\.webp$/);
+    // Six whole colour cards, and Face swap's cut-out character.
+    const cards = [...container.querySelectorAll('.hero-slide-card')].map((img) => img.getAttribute('src'));
+    expect(cards).toHaveLength(6);
+    for (const src of cards) expect(src).toMatch(/images\/hero\/card-[a-z]+\.webp$/);
+    expect([...container.querySelectorAll('.hero-slide-art')].map((img) => img.getAttribute('src'))).toEqual(['./images/hero/hero-faceswap.webp']);
     // No meme photos behind the slides any more.
     expect(container.querySelector('.hero-slide-pic')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Explore Templates' }));

@@ -1166,12 +1166,31 @@
   right: 3%;
   bottom: 0;
   height: 94%;
-  width: var(--art-w, 44%);
+  width: 44%;
   object-fit: contain;
   object-position: 100% 100%;
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
   user-select: none;
   pointer-events: none;
+}
+/* A whole colour card with its character popping out of the top: at the right, centred on the
+   banner's height, tilted a touch; the words keep to the left half beside it. */
+.hero-slide-card {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  top: 50%;
+  width: 50%;
+  height: auto;
+  transform: translateY(-54%) rotate(3deg);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+  user-select: none;
+  pointer-events: none;
+}
+.features-carousel-section .slide-card .hero-text-content { max-width: 50% !important; }
+@media (min-width: 640px) {
+  .hero-slide-card { width: auto; height: 80%; right: 4%; }
+  .features-carousel-section .slide-card .hero-text-content { max-width: 52% !important; }
 }
 .hero-mark {
   position: absolute;
