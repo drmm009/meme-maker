@@ -10,7 +10,7 @@ import { drawOrder } from '../../../utils/layerOrder';
 import { gridLines } from '../../../utils/gridLines';
 import { BANDS, bandRects, bandsOn, withBands } from '../../../utils/videoBands';
 import type { VideoBand } from '../../../utils/videoBands';
-import { frameHole, paintVideoFrame } from '../../../utils/videoFrame';
+import { frameFit, frameHole, paintVideoFrame } from '../../../utils/videoFrame';
 import type { VideoFrame } from '../../../utils/videoFrame';
 import { applyTextFrame, loadTextFonts, textBitmap, textImageAttrs } from '../../../utils/textBitmap';
 import type { TextBitmap } from '../../../utils/textBitmap';
@@ -146,11 +146,20 @@ export async function createSceneRenderer({ items, width, height, aspect, backgr
     container.remove();
   };
 
+  // With a meme style's frame, the clips and photos under the bars go in a group fitted to it.
+  const fit = frameFit(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
+  let target: Konva.Layer | Konva.Group = layer;
+  if (fit) {
+    target = new Konva.Group({ x: fit.x, y: fit.y, scaleX: fit.scale, scaleY: fit.scale });
+    layer.add(target);
+  }
+
   try {
     for (const item of withBands(drawOrder(items), bandsOn(videoHeader, videoFooter, videoFrame))) {
       // The header and footer bars and a meme style's frame, over the clips and photos and under
       // stickers and text.
       if (item === BANDS) {
+        target = layer;
         for (const r of bandRects(videoHeader, videoFooter, STAGE_WIDTH, stageHeight)) layer.add(new Konva.Rect(r));
         const hole = frameHole(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
         if (videoFrame && hole) {
@@ -171,14 +180,14 @@ export async function createSceneRenderer({ items, width, height, aspect, backgr
         // Its opacity outside the group the animation fades, as in the preview.
         const holder = new Konva.Group({ opacity: clipOpacity(item) });
         holder.add(group);
-        layer.add(holder);
+        target.add(holder);
         texts.push({ item, group, node, whole, chars: Infinity });
         continue;
       }
       if (item.type === 'audio' || !item.url) continue;
       // A photo's frame is drawn by its node, as in the preview.
       const node = new Konva.Image({ ...mediaAttrs(item), ...(item.type === 'image' ? photoNodeAttrs(item) : {}), image: undefined });
-      layer.add(node);
+      target.add(node);
       const entry: MediaEntry = { item, node, effects: effectsFor(item), canvases: { canvas: null, scratch: null } };
       if (item.type === 'video') {
         entry.video = await loadVideo(item.url);

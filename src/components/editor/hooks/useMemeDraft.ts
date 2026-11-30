@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
-import { DRAFT_FIELDS, layerCount, listRecentDrafts, loadMemeDraft, promoteRecentDraft, restoreDocument, saveMemeDraft } from '../../../utils/memeDraftStore';
+import { DRAFT_FIELDS, deleteRecentDraft, layerCount, listRecentDrafts, loadMemeDraft, promoteRecentDraft, restoreDocument, saveMemeDraft } from '../../../utils/memeDraftStore';
 import type { MemeDraft, MemeDraftDocument } from '../../../utils/memeDraftStore';
 import type { EditorMode } from '../editorModes';
 
@@ -147,5 +147,12 @@ export function useMemeDraft({ restored, onRestore, getMode = () => 'full' }: {
     setOlder([]);
   };
 
-  return { offer, older, restore, dismiss };
+  // Deletes one of the older drafts for good (the banner's bin, after its Delete).
+  const remove = (id: string) => {
+    deleteRecentDraft(id).catch(() => {});
+    olderRef.current = olderRef.current.filter((d) => d.id !== id);
+    setOlder((list) => list.filter((d) => d.id !== id));
+  };
+
+  return { offer, older, restore, dismiss, remove };
 }

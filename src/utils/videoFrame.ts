@@ -66,3 +66,46 @@ export function paintVideoFrame(ctx: CanvasRenderingContext2D, frame: VideoFrame
   }
   ctx.restore();
 }
+
+// How the picture fits the frame: the part of the stage between the header and footer bars, scaled
+// to cover the frame's hole and centred on it (as the image editor's picture covers its frame).
+// Applied to the clips and photos under the bars: a Konva group's transform in the preview and the
+// WebCodecs export, each clip's own place and size in the FFmpeg export (fitUnderFrame). Null with
+// no frame.
+export interface FrameFit {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export function frameFit(
+  frame: VideoFrame | null | undefined,
+  header: VideoBand | null | undefined,
+  footer: VideoBand | null | undefined,
+  width: number,
+  height: number,
+): FrameFit | null {
+  const hole = frameHole(frame, header, footer, width, height);
+  if (!hole) return null;
+  const barH = (band: VideoBand | null | undefined) => (band?.enabled ? Math.min(height / 2, Math.max(0, band.height)) : 0);
+  const top = barH(header);
+  const areaH = Math.max(1, height - top - barH(footer));
+  const scale = Math.max(hole.width / width, hole.height / areaH);
+  return {
+    x: hole.x + (hole.width - width * scale) / 2,
+    y: hole.y + (hole.height - areaH * scale) / 2 - top * scale,
+    scale,
+  };
+}
+
+// A clip placed as the group transform would place it (stage units), for the FFmpeg export.
+export function fitUnderFrame<T extends { x?: number; y?: number; width?: number; height?: number }>(item: T, fit: FrameFit | null): T {
+  if (!fit) return item;
+  return {
+    ...item,
+    x: fit.x + (item.x ?? 0) * fit.scale,
+    y: fit.y + (item.y ?? 0) * fit.scale,
+    width: (item.width ?? 0) * fit.scale,
+    height: (item.height ?? 0) * fit.scale,
+  };
+}

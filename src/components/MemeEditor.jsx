@@ -246,6 +246,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
           onRestore={() => draft.restore()}
           older={draft.older.map((d) => ({ id: d.id, details: [d.name, timeAgo(d.savedAt)] }))}
           onRestoreOlder={(id) => draft.restore(id)}
+          onDeleteOlder={(id) => draft.remove(id)}
           onDismiss={draft.dismiss}
         />
       )}

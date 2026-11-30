@@ -35,4 +35,24 @@ describe('DraftOffer', () => {
     render(<DraftOffer title="Continue editing?" details={['2 clips']} onRestore={() => {}} onDismiss={() => {}} />);
     expect(screen.queryByRole('button', { name: /older/ })).toBeNull();
   });
+
+  it("deletes an older draft only after its bin's Delete", () => {
+    const onDeleteOlder = vi.fn();
+    render(
+      <DraftOffer
+        title="Continue editing?"
+        details={['Drake', '2 h ago']}
+        onRestore={() => {}}
+        onDismiss={() => {}}
+        older={[{ id: 'recent-current-1', details: ['Doge', '1 d ago'] }]}
+        onRestoreOlder={() => {}}
+        onDeleteOlder={onDeleteOlder}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /\+1 older/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Doge · 1 d ago' }));
+    expect(onDeleteOlder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDeleteOlder).toHaveBeenCalledWith('recent-current-1');
+  });
 });

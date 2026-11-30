@@ -1,7 +1,8 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import { generateGridImage } from './gridHelper';
-import { BANDS, bandsImage, bandsOn, withBands } from './videoBands';
+import { BANDS, bandsImage, bandsOn, underBands, withBands } from './videoBands';
+import { fitUnderFrame, frameFit } from './videoFrame';
 import { isGifUrl } from './gif';
 import { ExportCancelledError, etaSeconds, overallPercent, parseFfmpegTime } from './exportProgress';
 import { downloadBlob } from './shareFile';
@@ -204,7 +205,12 @@ const exportWithFFmpeg = async (items = [], durationMs = 7000, canvasAspectRatio
       filesToDelete.push(name);
     };
 
-    const visualItems = items.filter(item => !item.hidden && (item.type === 'video' || item.type === 'image' || item.type === 'sticker'));
+    // With a meme style's frame, the clips and photos under the bars are placed fitted to it (as the
+    // preview's group, utils/videoFrame).
+    const fit = frameFit(videoFrame, videoHeader, videoFooter, canvasWidthRef, canvasWidthRef / (canvasAspectRatio || 16 / 9));
+    const visualItems = items
+      .filter(item => !item.hidden && (item.type === 'video' || item.type === 'image' || item.type === 'sticker'))
+      .map((item) => (fit && underBands(item) ? fitUnderFrame(item, fit) : item));
     // Auto captions share one image-sequence input (see captionTrack); other text is one input each.
     const { track: captionTrack, rest: textItems } = splitCaptionTrack(items.filter(item => !item.hidden && item.type === 'text'));
     const audioItems = items.filter(item => !item.hidden && item.type === 'audio');

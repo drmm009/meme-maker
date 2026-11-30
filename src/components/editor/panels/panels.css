@@ -893,14 +893,6 @@ div.ie-layer-pick { cursor: default; }
   color: #ffffff;
 }
 
-.ie-panels--sheet .ui-btn.is-active,
-.ie-panels--sheet .ui-btn.is-on {
-  background: var(--ui-accent, #ff5a36) !important;
-  border-color: var(--ui-accent, #ff5a36) !important;
-  color: #ffffff !important;
-  box-shadow: 0 1px 6px color-mix(in srgb, var(--ui-accent, #ff5a36) 35%, transparent);
-}
-
 .ie-panels--sheet .ui-btn--danger {
   color: #ff4d4f;
   border-color: rgba(255, 77, 79, 0.4);

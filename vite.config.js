@@ -8,7 +8,8 @@ export default defineConfig({
   // The speech worker imports transformers.js at runtime, which needs an ES module worker.
   worker: { format: 'es' },
   test: {
-    exclude: ['node_modules/**', 'dist/**', 'android/**', '_old/**'],
+    // e2e/ is Playwright's (npm run e2e), in a real browser.
+    exclude: ['node_modules/**', 'dist/**', 'android/**', '_old/**', 'e2e/**'],
     testTimeout: 30000,
     isolate: false
   },

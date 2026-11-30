@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { frameHole } from './videoFrame';
+import { fitUnderFrame, frameFit, frameHole } from './videoFrame';
 import { bandsOn } from './videoBands';
 
 const off = { enabled: false, bgColor: '#000000', height: 120 };
@@ -20,5 +20,20 @@ describe('videoFrame', () => {
   it('puts the bars layer in the draw order for a frame alone', () => {
     expect(bandsOn(off, off)).toBe(false);
     expect(bandsOn(off, off, { id: 'polaroid', color: '#ffffff' })).toBe(true);
+  });
+
+  it('fits the picture between the bars over the hole, as the image editor covers its frame', () => {
+    const header = { enabled: true, bgColor: '#ffffff', height: 100 };
+    const fit = frameFit({ id: 'caption', color: '#ffffff' }, header, off, 800, 450);
+    // 800 x 350 between the bars, scaled to cover the 744 x 294 hole and centred on it.
+    expect(fit?.scale).toBeCloseTo(0.93);
+    expect(fit?.x).toBeCloseTo(28);
+    expect(fit?.y).toBeCloseTo(128 + (294 - 350 * 0.93) / 2 - 100 * 0.93);
+    // A clip filling the picture area lands over the hole.
+    const clip = fitUnderFrame({ x: 0, y: 100, width: 800, height: 350 }, fit);
+    expect(clip.x).toBeCloseTo(28);
+    expect(clip.width).toBeCloseTo(744);
+    expect(clip.y + clip.height / 2).toBeCloseTo(128 + 294 / 2);
+    expect(frameFit(null, header, off, 800, 450)).toBeNull();
   });
 });

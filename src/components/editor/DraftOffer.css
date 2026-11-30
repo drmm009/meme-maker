@@ -1,7 +1,8 @@
 /* The "Continue editing?" offer (DraftOffer.tsx), in both editors: a frosted dark card under the
    top bar, as wide as the screen allows; the history mark on a soft orange tile, the question and a
-   muted line under it (with "+N older" when earlier drafts are kept), then a compact orange Restore
-   pill and a small round close; the older drafts open under it, each with a quiet Restore. Always dark, as
+   muted line under it (wrapping to two lines rather than cutting a name short, then "+N older" on its
+   own line when earlier drafts are kept), then a compact orange Restore pill and a small round close;
+   the older drafts open under it, each with a quiet Restore and a bin (a red Delete once tapped). Always dark, as
    the editors are. Where it sits is each editor's (.meme-draft-offer here, .vt-draft in the video
    editor's CSS). */
 .draft-offer {
@@ -53,23 +54,17 @@
   white-space: nowrap;
 }
 
-.draft-offer-text small {
-  display: flex;
-  align-items: center;
+.draft-offer-line {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
   color: rgba(235, 235, 245, 0.55);
   font-size: var(--fs-xs);
   font-weight: 550;
-  white-space: nowrap;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-
-.draft-offer-line {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.draft-offer-more { flex: none; }
 
 .draft-offer-restore {
   flex: none;
@@ -118,13 +113,15 @@
 .draft-offer-more {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 2px;
-  margin-left: 6px;
+  margin-top: 1px;
   padding: 0;
   border: none;
   background: none;
   color: #ff7a5c;
   font: inherit;
+  font-size: var(--fs-xs);
   font-weight: 650;
   cursor: pointer;
 }
@@ -133,6 +130,8 @@
 
 .draft-offer-older {
   display: grid;
+  /* Rows no wider than the card: a long name is cut short, not the buttons. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 10px 0 0;
   padding: 8px 0 0;
@@ -173,6 +172,21 @@
 }
 
 .draft-offer-older button:hover { background: rgba(255, 255, 255, 0.14); }
+
+/* The bin, round; once tapped, a red Delete in its place. */
+.draft-offer-older .draft-offer-bin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  color: rgba(235, 235, 245, 0.7);
+}
+
+.draft-offer-older .draft-offer-delete {
+  background: #ff453a;
+}
+
+.draft-offer-older .draft-offer-delete:hover { background: #ff5a50; }
 
 @keyframes draft-offer-in {
   from {

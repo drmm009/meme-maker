@@ -40,6 +40,21 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  # End to end in a real browser (e2e/, npm run e2e): a draft saved and restored, a GIF and an MP4
+  # exported.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
   python-syntax:
     runs-on: ubuntu-latest
     steps:
