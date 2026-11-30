@@ -19,6 +19,7 @@
     "@capacitor/core": "^8.5.0",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
+    "@supabase/auth-js": "^2.120.0",
     "canvas-confetti": "^1.9.4",
     "d3-delaunay": "^6.0.4",
     "emojibase-data": "^16.0.3",

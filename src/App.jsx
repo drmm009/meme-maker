@@ -31,6 +31,7 @@ import { LayoutGrid, FolderHeart, User, Sun, Moon, Bell, Plus, Users, Compass, H
 import { LazyMotion, domAnimation, m as motion, AnimatePresence } from 'framer-motion';
 import { GIF_MAKER_LINK } from './components/gif-maker/gifPlan';
 import { recordTemplateEvent } from './services/backend/catalog';
+import { startAuth } from './services/backend/auth';
 import './App.css';
 
 function App() {
@@ -84,6 +85,22 @@ function App() {
 
   // Modals state
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  // A sign-in problem to show in the sheet (Google's round trip came back with an error).
+  const [accountNotice, setAccountNotice] = useState('');
+
+  // Accounts (services/backend/auth): pick up a sign-in coming back from Google, or a session kept on
+  // this device. Coming back signed in, or with a problem, opens the sign-in sheet to show it.
+  useEffect(() => {
+    let live = true;
+    startAuth().then(({ justSignedIn, error }) => {
+      if (!live) return;
+      if (error) setAccountNotice(error);
+      if (justSignedIn || error) setAccountModalOpen(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [creditsOpen, setCreditsOpen] = useState(false);
   // Meet the maker: null, or how it was opened (found by the cube's secret taps, or not).
   const [maker, setMaker] = useState(null);
@@ -960,7 +977,8 @@ function App() {
       {accountModalOpen && (
         <Suspense fallback={null}>
           <AccountSheet
-            onClose={() => setAccountModalOpen(false)}
+            notice={accountNotice}
+            onClose={() => { setAccountModalOpen(false); setAccountNotice(''); }}
             onOpenCredits={() => { setAccountModalOpen(false); setCreditsOpen(true); }}
             onOpenMaker={(found) => { setAccountModalOpen(false); setMaker({ found }); }}
           />

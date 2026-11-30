@@ -11,7 +11,7 @@ Browser-first meme studio: templates, custom multi-panel builder, canvas-2D imag
 
 ## Env (.env, see .env.example)
 - `VITE_GIPHY_API_KEY=` optional. Without it, GIF search shows a disabled state and video templates fall back to local only. No hardcoded keys are shipped.
-- `VITE_SUPABASE_URL=`, `VITE_SUPABASE_PUBLISHABLE_KEY=` optional: the template catalog comes from Supabase when set (in `.env.local` for builds, so the published site has them). Only the publishable key; never the secret key. `VITE_MEDIA_BASE=` where catalog files are served from (default the site itself).
+- `VITE_SUPABASE_URL=`, `VITE_SUPABASE_PUBLISHABLE_KEY=` optional: the template catalog and Google sign-in come from Supabase when set (in `.env.local` for builds, so the published site has them). Only the publishable key; never the secret key. `VITE_MEDIA_BASE=` where catalog files are served from (default the site itself).
 
 ## Database (Supabase)
 - Project `memelime` in Mumbai (ap-south-1). Schema changes are SQL files in `supabase/migrations/`, applied in name order. Never edit one that has been pushed; add a new one.

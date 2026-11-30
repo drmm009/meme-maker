@@ -1,18 +1,20 @@
 // The sign-in sheet (accountSheet.css), opened by Sign in on My Studio's account card and the
 // header's account button. In the pages' iOS look, frosted, from the bottom on a phone and centred on
 // a wide screen; Escape, a tap outside or dragging the grabber down closes it.
-// Signed out: the app's mark, "Sign in to MemeLime", Continue with Google and Apple greyed out with
-// a Soon tag (there is no server for them yet), "or", email and password and an orange Sign in, a
-// line that saves stay on this device for now, then "Made with ♥" (Meet the maker,
-// MakerSheet.tsx; five quick taps on the mark open it too, with confetti) and Credits & licences.
-// Signed in (a profile kept on this device only, utils/localProfile.ts; no password is stored): the
-// user's initial, name and email, the same line, Sign out and Credits & licences.
+// Signed out: the app's mark, "Sign in to MemeLime", Continue with Google (a real MemeLime account,
+// services/backend/auth; "Soon" where there's no backend or in the Android app), then Apple and email
+// greyed out with a Soon tag, a line that saves stay on this device for now, then "Made with ♥" (Meet
+// the maker, MakerSheet.tsx; five quick taps on the mark open it too, with confetti), Credits &
+// licences, Privacy and Terms. Signed in (utils/localProfile.ts): the user's initial, name and email,
+// the same line, Sign out and Delete account (asked twice; the account goes from the server, saves
+// on the device stay). A sign-in problem shows as a red line.
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { CloudAlert, Eye, EyeOff, Heart } from 'lucide-react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { CloudAlert, Heart, Mail } from 'lucide-react';
 import useSecretTaps from './useSecretTaps';
 import ModalPortal from './ModalPortal';
-import { signInLocally, signOutLocally, useLocalProfile } from '../utils/localProfile';
+import { useLocalProfile } from '../utils/localProfile';
+import { deleteAccount, googleSignInAvailable, signInWithGoogle, signOut } from '../services/backend/auth';
 import './pages/iosLook.css';
 import './accountSheet.css';
 
@@ -79,16 +81,21 @@ interface AccountSheetProps {
   onOpenCredits?: () => void;
   // Meet the maker: `found` when opened by the cube's secret taps.
   onOpenMaker?: (found: boolean) => void;
+  // A message to show as the sheet opens, such as a sign-in that came back from Google with a problem.
+  notice?: string;
 }
 
 const NO_MAKER = () => {};
 
-export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: AccountSheetProps) {
+type Busy = 'google' | 'signout' | 'delete' | null;
+
+export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, notice }: AccountSheetProps) {
   const profile = useLocalProfile();
   const secret = useSecretTaps(onOpenMaker ? () => onOpenMaker(true) : NO_MAKER);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const googleOn = googleSignInAvailable();
+  const [busy, setBusy] = useState<Busy>(null);
+  const [error, setError] = useState(notice || '');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [dragY, setDragY] = useState(0);
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragFrom = useRef<number | null>(null);
@@ -108,13 +115,39 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
     };
   }, []);
 
-  const ready = /\S+@\S+\.\S+/.test(email.trim()) && password.length > 0;
+  // Off to Google; the page comes back signed in (App picks it up with startAuth).
+  const google = async () => {
+    setError('');
+    setBusy('google');
+    try {
+      await signInWithGoogle();
+    } catch {
+      setBusy(null);
+      setError("Couldn't open Google sign-in. Check your connection and try again.");
+    }
+  };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!ready) return;
-    signInLocally(email);
-    setPassword('');
+  const leave = async () => {
+    setError('');
+    setBusy('signout');
+    try {
+      await signOut();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async () => {
+    setError('');
+    setBusy('delete');
+    try {
+      await deleteAccount();
+      setConfirmDelete(false);
+    } catch (err) {
+      setError((err as Error)?.message || "Your account couldn't be deleted just now. Please try again.");
+    } finally {
+      setBusy(null);
+    }
   };
 
   const onGrab = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -138,6 +171,12 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
       For now, your saves stay on this device.
     </p>
   );
+
+  const errorLine = error ? (
+    <p className="acc-error" role="alert">
+      {error}
+    </p>
+  ) : null;
 
   return (
     <ModalPortal>
@@ -173,9 +212,39 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
               </h2>
               <p className="acc-email">{profile.email}</p>
               {deviceLine}
-              <button type="button" className="acc-btn acc-btn--signout" onClick={signOutLocally}>
-                Sign Out
-              </button>
+              {confirmDelete ? (
+                <div className="acc-confirm" role="group" aria-labelledby="acc-confirm-title">
+                  <p id="acc-confirm-title" className="acc-confirm-title">
+                    Delete your MemeLime account?
+                  </p>
+                  <p className="acc-confirm-text">
+                    Your account goes from our servers for good. Memes saved on this device stay here.
+                  </p>
+                  <button type="button" className="acc-btn acc-btn--danger" onClick={remove} disabled={busy !== null}>
+                    {busy === 'delete' ? 'Deleting…' : 'Delete Account'}
+                  </button>
+                  <button
+                    type="button"
+                    className="acc-btn acc-btn--quiet"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={busy !== null}
+                  >
+                    Keep Account
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button type="button" className="acc-btn acc-btn--signout" onClick={leave} disabled={busy !== null}>
+                    {busy === 'signout' ? 'Signing out…' : 'Sign Out'}
+                  </button>
+                  {profile.account && (
+                    <button type="button" className="acc-delete" onClick={() => setConfirmDelete(true)}>
+                      Delete account
+                    </button>
+                  )}
+                </>
+              )}
+              {errorLine}
             </div>
           ) : (
             <>
@@ -184,18 +253,29 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
                 <h2 id="acc-title" className="acc-title">
                   Sign in to MemeLime
                 </h2>
-                <p className="acc-sub">Soon you’ll keep your memes safe on all your devices.</p>
+                <p className="acc-sub">Use your Google account. Backing up your memes to it is coming soon.</p>
               </div>
 
               <div className="acc-providers">
-                <button type="button" className="acc-btn acc-btn--provider" disabled aria-describedby="acc-soon">
+                <button
+                  type="button"
+                  className="acc-btn acc-btn--provider"
+                  disabled={!googleOn || busy === 'google'}
+                  aria-describedby={googleOn ? undefined : 'acc-soon'}
+                  onClick={google}
+                >
                   <GoogleMark />
-                  Continue with Google
-                  <span className="acc-soon">Soon</span>
+                  {busy === 'google' ? 'Opening Google…' : 'Continue with Google'}
+                  {!googleOn && <span className="acc-soon">Soon</span>}
                 </button>
                 <button type="button" className="acc-btn acc-btn--provider" disabled aria-describedby="acc-soon">
                   <AppleMark />
                   Continue with Apple
+                  <span className="acc-soon">Soon</span>
+                </button>
+                <button type="button" className="acc-btn acc-btn--provider" disabled aria-describedby="acc-soon">
+                  <Mail size={19} aria-hidden="true" />
+                  Continue with email
                   <span className="acc-soon">Soon</span>
                 </button>
                 <span id="acc-soon" className="acc-sr">
@@ -203,48 +283,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
                 </span>
               </div>
 
-              <div className="acc-or" aria-hidden="true">
-                <span>or</span>
-              </div>
-
-              <form className="acc-form" onSubmit={submit} noValidate>
-                <label className="acc-field">
-                  <span className="acc-sr">Email</span>
-                  <input
-                    className="acc-input"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    placeholder="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </label>
-                <label className="acc-field">
-                  <span className="acc-sr">Password</span>
-                  <input
-                    className="acc-input acc-input--password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="acc-eye"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                  >
-                    {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                  </button>
-                </label>
-                <button type="submit" className="acc-btn acc-btn--primary" disabled={!ready}>
-                  Sign In
-                </button>
-              </form>
-
+              {errorLine}
               {deviceLine}
             </>
           )}

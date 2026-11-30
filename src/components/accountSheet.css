@@ -1,8 +1,9 @@
 /* The sign-in sheet (AccountSheet.tsx), in the pages' iOS look (pages/iosLook.css): frosted glass from
-   the bottom (centred on a wide screen), no border. The app's mark and a large title, Google and Apple
-   greyed out with a Soon tag, "or", grouped email and password fields and an orange Sign In with
-   black text, an amber line that saves stay on this device, and Credits & licences. Signed in: the
-   user's initial in an orange circle, their name and email, and Sign Out in red. */
+   the bottom (centred on a wide screen), no border. The app's mark and a large title; Google, Apple and
+   email as white buttons (greyed out with a Soon tag until they work), an amber line that saves stay on
+   this device, and the foot. Signed in: the user's initial in an orange circle, their name and email,
+   Sign Out in red and a quiet Delete account, which asks again in a red-tinted box. Problems show as a
+   red line (.acc-error). */
 
 .acc-backdrop {
   position: fixed;
@@ -144,98 +145,6 @@
   color: #ffffff;
 }
 
-.acc-or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 18px 4px;
-  font-size: var(--fs-sm);
-  font-weight: 650;
-  color: var(--ios-label-2);
-}
-
-.acc-or::before,
-.acc-or::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--ios-separator);
-}
-
-/* ---- Email and password, grouped like an iOS form ---- */
-
-.acc-form {
-  display: grid;
-}
-
-.acc-field {
-  position: relative;
-  display: block;
-}
-
-.acc-input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 52px;
-  padding: 0 16px;
-  border: 0;
-  background: var(--ios-fill);
-  color: var(--ios-label);
-  font: inherit;
-  font-size: var(--fs-lg);
-  font-weight: 550;
-  outline: none;
-}
-
-.acc-field:first-of-type .acc-input {
-  border-radius: 16px 16px 0 0;
-  box-shadow: inset 0 -1px 0 var(--ios-separator);
-}
-
-.acc-field:nth-of-type(2) .acc-input {
-  border-radius: 0 0 16px 16px;
-}
-
-.acc-input--password { padding-right: 52px; }
-
-.acc-input::placeholder { color: var(--ios-label-2); }
-
-.acc-input:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ios-accent);
-}
-
-.acc-field:first-of-type .acc-input:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ios-accent);
-}
-
-.acc-eye {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--ios-label-2);
-  cursor: pointer;
-}
-
-.acc-btn--primary {
-  margin-top: 14px;
-  background: var(--ios-accent);
-  color: #000000;
-  font-weight: 800;
-}
-
-.acc-btn--primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 /* ---- Signed in ---- */
 
 .acc-avatar {
@@ -263,6 +172,73 @@
   margin-top: 18px;
   background: var(--ios-fill);
   color: var(--ios-red);
+}
+
+.acc-btn--signout:disabled,
+.acc-btn--danger:disabled,
+.acc-btn--quiet:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* Delete account: a plain text button under Sign Out; it asks again before anything goes. */
+.acc-delete {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ios-label-2);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.acc-delete:active { opacity: 0.6; }
+
+.acc-confirm {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ios-red) 12%, transparent);
+  text-align: center;
+}
+
+.acc-confirm-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--ios-label);
+}
+
+.acc-confirm-text {
+  margin: 0 0 4px;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ios-label-2);
+}
+
+.acc-btn--danger {
+  background: var(--ios-red);
+  color: #ffffff;
+}
+
+.acc-btn--quiet {
+  background: var(--ios-fill);
+  color: var(--ios-label);
+}
+
+.acc-error {
+  margin: 14px 0 0;
+  font-size: var(--fs-base);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ios-red);
+  text-align: center;
 }
 
 /* ---- The foot ---- */

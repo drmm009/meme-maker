@@ -203,3 +203,39 @@ describe('takedown requests', () => {
     expect(await rows<{ status: string }>('select status from public.takedown_requests')).toEqual([{ status: 'open' }]);
   });
 });
+
+describe('deleting an account', () => {
+  const CAROL = '00000000-0000-4000-8000-00000000000c';
+  const signIn = (actor: string, action = 'login') => JSON.stringify({ actor_id: actor, action });
+
+  it('takes the profile and favourites with it, and forgets the sign-in records', async () => {
+    await actAs(db, 'postgres');
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [CAROL, 'carol@example.com']);
+    await db.query('insert into auth.audit_log_entries (payload, ip_address) values ($1, $4), ($2, $4), ($3, $4)', [
+      signIn(CAROL),
+      signIn(ALICE),
+      JSON.stringify({ actor_id: '00000000-0000-0000-0000-000000000000', action: 'user_deleted', traits: { user_id: CAROL, user_email: 'carol@example.com' } }),
+      '203.0.113.7',
+    ]);
+    await actAs(db, 'authenticated', CAROL);
+    await db.query(`insert into public.favorites (template_id) values ('cat-wave')`);
+
+    // What the delete-account function does: delete the account, then forget its sign-ins.
+    await actAs(db, 'postgres');
+    await db.query('delete from auth.users where id = $1', [CAROL]);
+    await actAs(db, 'service_role');
+    expect((await rows<{ n: number }>('select public.forget_sign_ins($1) as n', [CAROL]))[0].n).toBe(2);
+
+    await actAs(db, 'postgres');
+    expect(await ids('select id from public.profiles where id = $1', [CAROL])).toEqual([]);
+    expect(await rows('select * from public.favorites where user_id = $1', [CAROL])).toEqual([]);
+    expect((await rows<{ actor: string }>(`select payload ->> 'actor_id' as actor from auth.audit_log_entries`)).map((r) => r.actor)).toEqual([ALICE]);
+  });
+
+  it('forgetting sign-ins is for the server only', async () => {
+    for (const [role, id] of [['anon', ''], ['authenticated', ALICE]] as const) {
+      await actAs(db, role, id);
+      await expect(db.query('select public.forget_sign_ins($1)', [BOB])).rejects.toThrow(/permission denied/);
+    }
+  });
+});
