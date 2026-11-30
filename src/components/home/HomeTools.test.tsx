@@ -15,7 +15,7 @@ describe('HomeTools', () => {
     expect(cards.map((b) => b.getAttribute('aria-label'))).toEqual(['Meme video', 'Face swap', 'AI meme', 'GIF maker', 'Stickers']);
     for (const card of cards) {
       // One of MemeLime's cartoon characters (public/images/makers), not a photo of a real person.
-      expect(card.querySelector('.hh-tool-art img')?.getAttribute('src')).toMatch(/images\/makers\/\w+\.webp$/);
+      expect(card.querySelector('.hh-tool-art img')?.getAttribute('src')).toMatch(/images\/makers\/cast-\w+\.webp$/);
       expect(card.querySelector('.hh-tool-go svg')).toBeTruthy();
       // The line about the maker is its description, read after its name.
       const about = document.getElementById(card.getAttribute('aria-describedby') || '');
