@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
-import { forgetRecentVideoDraft, listRecentVideoDrafts, loadVideoDraft, restoreProject, saveVideoDraft } from '../../utils/videoDraftStore';
+import { listRecentVideoDrafts, loadVideoDraft, promoteRecentVideoDraft, restoreProject, saveVideoDraft } from '../../utils/videoDraftStore';
 import { DEFAULT_VIDEO_BAND } from '../../utils/videoBands';
 
 const SAVE_DELAY_MS = 700;
@@ -8,12 +8,14 @@ const SAVE_DELAY_MS = 700;
 const projectChanged = (s, p) =>
   s.items !== p.items || s.canvasAspectRatio !== p.canvasAspectRatio || s.layoutSlots !== p.layoutSlots
   || s.backgroundColor !== p.backgroundColor || s.watermark !== p.watermark
-  || s.videoHeader !== p.videoHeader || s.videoFooter !== p.videoFooter;
+  || s.videoHeader !== p.videoHeader || s.videoFooter !== p.videoFooter || s.videoFrame !== p.videoFrame;
 
 // Auto-saves the project after each edit and offers to bring back the previous draft, or one of the
-// two before it (`older`): this session's first save keeps the draft it replaces among them
+// few before it (`older`): this session's first save keeps the draft it replaces among them
 // (utils/draftHistory), unless it is the draft restored here. Call it after the template hand-off so
-// the hand-off itself doesn't count as an edit.
+// the hand-off itself doesn't count as an edit. Only edits count: a change that leaves no undo step
+// (a draft restored, a video opened from My Studio, each loaded and then its history cleared) is
+// not saved over the draft until the person edits it.
 export function useVideoDraft() {
   const [offer, setOffer] = useState(null); // { savedAt, clips } of a draft that can be restored
   const [older, setOlder] = useState([]); // [{ id, savedAt, clips }] of the drafts before it
@@ -31,6 +33,8 @@ export function useVideoDraft() {
       timer = null;
       const state = useEditorStore.getState();
       if (!state.items.length) return;
+      const { pastStates, futureStates } = useEditorStore.temporal.getState();
+      if (!pastStates.length && !futureStates.length) return;
       const session = firstSave ? sessionRef.current : undefined;
       firstSave = false;
       saveVideoDraft(state, session).catch((e) => console.warn('[video draft] save failed', e));
@@ -67,12 +71,13 @@ export function useVideoDraft() {
 
   const apply = (saved) => {
     const project = restoreProject(saved.draft, saved.media, (blob) => URL.createObjectURL(blob));
-    useEditorStore.setState({ watermark: null, videoHeader: DEFAULT_VIDEO_BAND, videoFooter: DEFAULT_VIDEO_BAND, ...project, playhead: 0, isPlaying: false, activeItemId: null });
+    useEditorStore.setState({ watermark: null, videoHeader: DEFAULT_VIDEO_BAND, videoFooter: DEFAULT_VIDEO_BAND, videoFrame: null, ...project, playhead: 0, isPlaying: false, activeItemId: null });
     useEditorStore.temporal.getState().clear();
   };
 
-  // The draft on offer, or (`id`) one of the older ones: that one carries on as the current draft,
-  // and the current one is kept among the older ones by this session's first save.
+  // The draft on offer, or (`id`) one of the older ones: that one carries on as the current draft
+  // (an older one swapped with the current one first, promoteRecentVideoDraft), so this session's
+  // first save doesn't keep it again.
   const restore = (id) => {
     if (!id) {
       const saved = savedRef.current;
@@ -81,10 +86,10 @@ export function useVideoDraft() {
       apply(saved);
       return;
     }
-    loadVideoDraft(id).then((saved) => {
+    loadVideoDraft(id).then(async (saved) => {
       if (!saved) return;
-      forgetRecentVideoDraft(id).catch(() => {});
-      sessionRef.current.continuing = null;
+      await promoteRecentVideoDraft(id).catch(() => {});
+      sessionRef.current.continuing = saved.draft.savedAt;
       apply(saved);
     }).catch(() => {});
   };

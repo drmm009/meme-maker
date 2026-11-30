@@ -99,6 +99,9 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   // A value, or a function of the bar as it is.
   setVideoHeader: (band) => set((state) => ({ videoHeader: typeof band === 'function' ? band(state.videoHeader) : band })),
   setVideoFooter: (band) => set((state) => ({ videoFooter: typeof band === 'function' ? band(state.videoFooter) : band })),
+  // A meme style's frame round the picture (utils/videoFrame), or null.
+  videoFrame: null,
+  setVideoFrame: (frame) => set({ videoFrame: frame }),
   setDraggingTime: (time) => set({ draggingTime: time }),
   setIsExporting: (exporting) => set({ isExporting: exporting }),
   setExportProgress: (progress) => set({ exportProgress: progress }),
@@ -402,6 +405,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
     watermark: state.watermark,
     videoHeader: state.videoHeader,
     videoFooter: state.videoFooter,
+    videoFrame: state.videoFrame,
     gridOverlayUrl: state.gridOverlayUrl
   }),
   limit: 20,

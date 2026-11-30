@@ -96,7 +96,7 @@
 .ie-cf-card .ie-cf-input:hover { background: var(--cf-hover) !important; }
 .ie-cf-card .ie-cf-input:focus { background: var(--cf-hover) !important; box-shadow: inset 0 0 0 1.5px var(--ui-accent, #ff5e36) !important; }
 .ie-cf-card .ie-cf-input--sub,
-.ie-cf-card .ie-cf-input--meta { color: var(--cf-muted) !important; }
+.ie-cf-card .ie-cf-input--meta { color: var(--cf-muted); }
 .ie-cf-input--name { font-weight: 700; }
 .ie-cf-input--sub, .ie-cf-input--meta { color: var(--cf-muted); }
 /* Text boxes grow with their words where the browser can, rather than scroll. */
@@ -141,15 +141,15 @@
 .ie-cf-msg--sent .ie-cf-bubble { border-radius: 14px 4px 14px 14px; background: var(--cf-out); }
 .ie-cf-card .ie-cf-bubble textarea.ie-cf-input { min-height: 46px; font-size: 16px; }
 .ie-cf-bubble-meta { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
-.ie-cf-card .ie-cf-bubble-meta .ie-cf-input { width: 92px; padding: 1px 4px !important; text-align: right; }
+.ie-cf-card .ie-cf-bubble-meta .ie-cf-input { width: 92px; padding: 1px 4px; text-align: right; }
 .ie-cf-tick { flex: none; margin-right: 4px; color: var(--cf-muted); }
 .ie-cf-tick--blue { color: #53bdeb; }
 .ie-cf-msg-tools { display: flex; align-items: center; gap: 6px; }
 .ie-cf-msg--sent .ie-cf-msg-tools { flex-direction: row-reverse; }
 /* Who sent it: a quiet switch under each bubble, so the orange stays for what's picked elsewhere. */
-.ie-cf-card .ie-cf-msg-tools .ui-seg { padding: 2px; border: none !important; background: var(--cf-hover) !important; box-shadow: none !important; }
+.ie-cf-card .ie-cf-msg-tools .ui-seg { padding: 2px; border: none; background: var(--cf-hover); box-shadow: none; }
 .ie-cf-card .ie-cf-msg-tools .ui-seg-btn { min-height: 26px; padding: 0 12px; color: var(--cf-muted) !important; font-size: var(--ui-fs-footnote, 13px); }
-.ie-cf-card .ie-cf-msg-tools .ui-seg-btn.is-on { background: var(--cf-head) !important; color: var(--cf-text) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important; }
+.ie-cf-card .ie-cf-msg-tools .ui-seg-btn.is-on { background: var(--cf-head) !important; color: var(--cf-text) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
 
 .ie-card-message-remove {
   flex: 0 0 auto;
@@ -159,7 +159,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 50% !important;
+  border-radius: 50%;
   background: var(--cf-hover);
   color: var(--cf-muted);
   cursor: pointer;
@@ -177,7 +177,7 @@
   margin-top: 2px;
   padding: 0 16px;
   border: none;
-  border-radius: var(--ui-radius-full, 999px) !important;
+  border-radius: var(--ui-radius-full, 999px);
   background: var(--cf-head);
   color: var(--cf-text);
   font: inherit;
@@ -354,7 +354,7 @@
   align-items: center;
   justify-content: center;
   padding: 5px 10px;
-  border-radius: 8px !important;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
   font-size: var(--ui-fs-label, 12px);
@@ -375,7 +375,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px !important;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--ui-muted, rgba(255, 255, 255, 0.6));
   cursor: pointer;

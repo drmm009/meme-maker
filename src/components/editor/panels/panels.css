@@ -418,7 +418,7 @@
 
 .ie-layer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The Layers sheet's Select mode: line the chosen layers up, group or delete them. */
-.ie-arrange { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 12px; border-radius: var(--ui-radius-md, 16px) !important; background: rgba(255, 255, 255, 0.04); }
+.ie-arrange { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 12px; border-radius: var(--ui-radius-md, 16px); background: rgba(255, 255, 255, 0.04); }
 .ie-arrange .ie-inline-label { margin: 0; }
 .ie-arrange-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .ie-layers { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; padding: 0; list-style: none; }
@@ -755,7 +755,7 @@ div.ie-layer-pick { cursor: default; }
   color: #ffffff;
 }
 .ie-panels--sheet .ui-tile.is-on svg {
-  color: #ffffff !important;
+  color: #ffffff;
   stroke: #ffffff;
 }
 
@@ -973,7 +973,7 @@ div.ie-layer-pick { cursor: default; }
 }
 .vt-wm-logo:active { transform: scale(0.94); }
 .vt-wm-logo.is-open { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22); color: var(--ui-text, #f4f4f6); }
-.vt-wm-logo.is-set { color: var(--ui-accent, #ff5a36) !important; box-shadow: inset 0 0 0 2px var(--ui-accent, #ff5a36) !important; }
+.vt-wm-logo.is-set { color: var(--ui-accent, #ff5a36); box-shadow: inset 0 0 0 2px var(--ui-accent, #ff5a36); }
 .vt-wm-logo img { width: 100%; height: 100%; object-fit: cover; }
 .vt-wm-mark { display: inline-grid; flex: none; }
 .vt-wm-mark svg { width: 100%; height: 100%; }
@@ -1032,7 +1032,7 @@ div.ie-layer-pick { cursor: default; }
   transition: background 0.15s, color 0.15s, transform 0.15s ease;
 }
 .vt-wm-logo-pick:active { transform: scale(0.95); }
-.vt-wm-logo-pick.is-on { background: var(--ui-accent, #ff5a36) !important; color: #fff !important; }
+.vt-wm-logo-pick.is-on { background: var(--ui-accent, #ff5a36); color: #fff; }
 .vt-wm-nologo { color: var(--ui-muted, #a5a6ad); }
 .vt-wm-corners { display: flex; gap: 2px; width: 100%; height: 40px; padding: 3px; box-sizing: border-box; border-radius: 14px; background: #000; }
 .vt-wm-corner {
@@ -1617,7 +1617,7 @@ div.ie-layer-pick { cursor: default; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 :is(.ie-panels--sheet, .vt-sheet) .ie-flip-pill:hover:not(.is-on) { background: rgba(255, 255, 255, 0.1); }
-:is(.ie-panels--sheet, .vt-sheet) .ie-flip-pill.is-on { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 16%, transparent) !important; color: var(--ui-accent, #ff5a36) !important; }
+:is(.ie-panels--sheet, .vt-sheet) .ie-flip-pill.is-on { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 16%, transparent); color: var(--ui-accent, #ff5a36); }
 
 /* The text layer's sheets (TextSheet: Font, Style, Align, Color, Box, and all of them from the
    Text strip's Edit), on the tool-sheet look: a heading, filled tiles that turn orange when on,
@@ -1908,8 +1908,8 @@ div.ie-layer-pick { cursor: default; }
 .ie-panels--sheet .ie-photo-sheet .ui-tile:hover:not(:disabled):not(.is-on) { background: rgba(255, 255, 255, 0.1); transform: none; }
 .ie-panels--sheet .ie-photo-sheet .ui-tile:active { transform: scale(0.96); }
 .ie-panels--sheet .ie-photo-sheet .ui-tile.is-on {
-  background: var(--ui-accent, #ff5a36) !important;
-  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--ui-accent, #ff5a36) 70%, transparent) !important;
+  background: var(--ui-accent, #ff5a36);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--ui-accent, #ff5a36) 70%, transparent);
 }
 .ie-panels--sheet .ie-photo-sheet .ie-adjust-grid { gap: 10px 16px; padding-bottom: 2px; }
 .ie-panels--sheet .ie-photo-sheet .ie-adjust-grid + .ui-row { margin-top: 10px; }

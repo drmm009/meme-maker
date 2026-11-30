@@ -56,7 +56,7 @@ const lines = layout.lines.map((line) => line.text);
 let { boxWidth, boxHeight } = layout;
 
 if (cap.isBreakingNews) {
-  boxWidth = Math.max(300, (cap.width || 0.94) * canvas.width);
+  boxWidth = Math.max(300 * (cap.chyronScale || 1), (cap.width || 0.94) * canvas.width);
   boxHeight = getBreakingNewsHeight(cap);
   drawBreakingNewsChyron(targetCtx, boxWidth, cap);
 } else if (cap.isTweetCard) {

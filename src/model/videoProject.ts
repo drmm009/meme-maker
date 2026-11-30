@@ -3,6 +3,7 @@
 // unless a field says otherwise.
 import { resolveFilter } from '../utils/clipFilters';
 import type { VideoBand } from '../utils/videoBands';
+import type { VideoFrame } from '../utils/videoFrame';
 
 // The stage's width in those units; its height is STAGE_WIDTH / the canvas aspect ratio.
 export const STAGE_WIDTH = 800;
@@ -227,6 +228,11 @@ export interface TextClip extends ClipBase, Placed {
   autoCaption?: boolean;
   // The meme style that laid it out (utils/videoMemeStyles); optional, so no migration.
   memeStyle?: string;
+  // Breaking news's bar (the image editor's chyron, canvas/draw/chyron): the text is its headline.
+  // Version 6.
+  isBreakingNews?: boolean;
+  newsChannel?: string;
+  newsTicker?: string;
 }
 
 export interface AudioClip extends ClipBase, Media {
@@ -258,11 +264,13 @@ export interface VideoProject {
   // The header and footer bars (utils/videoBands); version 5. Missing means off.
   videoHeader?: VideoBand;
   videoFooter?: VideoBand;
+  // A meme style's frame round the picture (utils/videoFrame); version 6. Missing means none.
+  videoFrame?: VideoFrame | null;
 }
 
 // Saved projects carry this. Bump it when the saved shape changes, and teach
 // migrateVideoProject to upgrade the previous version.
-export const VIDEO_PROJECT_VERSION = 5;
+export const VIDEO_PROJECT_VERSION = 6;
 
 const CLIP_TYPES = new Set<ClipType>(['video', 'image', 'sticker', 'text', 'audio']);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -292,6 +300,9 @@ export function migrateVideoProject(raw: unknown, version = 0): VideoProject | n
   // carry an effect (`fx`), none before.
   // 4 -> 5: the header and footer bars (`videoHeader`, `videoFooter`), optional and off when missing,
   // so a version 4 project needs nothing.
+  // 5 -> 6: a meme style's frame (`videoFrame`) and a text's news bar (`isBreakingNews`,
+  // `newsChannel`, `newsTicker`), optional and none when missing, so a version 5 project needs
+  // nothing.
   return { ...project, items: version < 3 ? v2.map((c) => (c.type === 'image' ? upgradePhotoFilter(c) : c)) : v2 };
 }
 

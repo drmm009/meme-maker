@@ -7,7 +7,7 @@
   --ui-surface-3: #000;
 }
 .meme-editor-container .ui-sheet:not(.ui-sheet-ghost):not(.ie-browse-sheet) {
-  background: var(--ui-surface, #1c1c1e) !important;
+  background: var(--ui-surface, #1c1c1e);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

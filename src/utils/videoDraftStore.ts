@@ -5,7 +5,7 @@
 // Uploaded files only exist as blob: URLs, which die with the page, so their Blobs are stored too.
 import { VIDEO_PROJECT_VERSION, migrateVideoProject } from '../model/videoProject';
 import type { Clip, VideoProject } from '../model/videoProject';
-import { keepsPrevious, overflowDrafts } from './draftHistory';
+import { keepsPrevious, staleDrafts } from './draftHistory';
 import type { DraftSession } from './draftHistory';
 
 const DB_NAME = 'meme-creator-video';
@@ -15,12 +15,16 @@ const PROJECTS = 'projects';
 const MEDIA = 'media';
 const DRAFT_ID = 'current';
 
-export const PROJECT_KEYS = ['items', 'duration', 'canvasAspectRatio', 'backgroundColor', 'layoutId', 'layoutSlots', 'gridOverlayUrl', 'watermark', 'videoHeader', 'videoFooter'] as const;
+export const PROJECT_KEYS = ['items', 'duration', 'canvasAspectRatio', 'backgroundColor', 'layoutId', 'layoutSlots', 'gridOverlayUrl', 'watermark', 'videoHeader', 'videoFooter', 'videoFrame'] as const;
 
-// How many drafts before the current one are kept ('recent-<savedAt>' in the drafts store; a new
-// session's first save moves the draft it replaces there: utils/draftHistory). Few, as each keeps its
-// clips' files.
+// The drafts before the current one ('recent-<savedAt>' in the drafts store; a new session's first
+// save moves the draft it replaces there: utils/draftHistory), kept by age as each keeps its clips'
+// files: the newest RECENT_VIDEO_DRAFTS always, then others up to RECENT_VIDEO_MAX while they're
+// younger than RECENT_VIDEO_DAYS.
 export const RECENT_VIDEO_DRAFTS = 2;
+export const RECENT_VIDEO_MAX = 5;
+export const RECENT_VIDEO_DAYS = 3;
+const RECENT_KEEP = { keep: RECENT_VIDEO_DRAFTS, max: RECENT_VIDEO_MAX, maxAgeMs: RECENT_VIDEO_DAYS * 24 * 60 * 60 * 1000 };
 const RECENT_PREFIX = 'recent-';
 
 // The saved record. `version` is the project format (absent on drafts saved before versioning).
@@ -162,7 +166,7 @@ async function writeVideoDraft(state: Partial<VideoProject> & Record<string, unk
     const prev = await run<VideoDraft | undefined>(DRAFTS, 'readonly', (s) => s.get(DRAFT_ID));
     if (prev?.project?.items?.length && keepsPrevious(prev, session.start, session.continuing ?? null)) {
       await run(DRAFTS, 'readwrite', (s) => s.put({ ...prev, id: `${RECENT_PREFIX}${prev.savedAt}` }));
-      const stale = overflowDrafts(await recentRecords(), RECENT_VIDEO_DRAFTS);
+      const stale = staleDrafts(await recentRecords(), RECENT_KEEP);
       if (stale.length) await run(DRAFTS, 'readwrite', (s) => { stale.forEach((id) => s.delete(id)); return s.count(); });
     }
   }
@@ -182,8 +186,19 @@ export async function listRecentVideoDrafts(): Promise<{ id: string; savedAt: nu
     .map((d) => ({ id: d.id, savedAt: d.savedAt, clips: d.project.items.length }));
 }
 
-// Takes a recent draft out of the list (it is being restored, and carries on as the current one).
-export const forgetRecentVideoDraft = (id: string): Promise<unknown> => serially(() => run(DRAFTS, 'readwrite', (s) => s.delete(id)));
+// Brings a recent draft back as the current one (it is being restored), the current one taking its
+// place among the recent ones, in one go: a restored session saves only once edited, so left without
+// an edit, neither draft is lost.
+export const promoteRecentVideoDraft = (id: string): Promise<unknown> => serially(async () => {
+  const recent = await run<VideoDraft>(DRAFTS, 'readonly', (s) => s.get(id));
+  if (!recent) return;
+  const current = await run<VideoDraft>(DRAFTS, 'readonly', (s) => s.get(DRAFT_ID));
+  await run(DRAFTS, 'readwrite', (s) => {
+    s.delete(id);
+    if (current?.project?.items?.length) s.put({ ...current, id: `${RECENT_PREFIX}${current.savedAt}` });
+    return s.put({ ...recent, id: DRAFT_ID });
+  });
+});
 
 // The saved draft (or, by `id`, a recent one), its project upgraded to the current version, and its
 // files; null when there is none, it's empty, or it can't be read.

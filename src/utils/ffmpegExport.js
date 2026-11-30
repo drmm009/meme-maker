@@ -180,7 +180,7 @@ const renderTextToPNG = async (item, w, h, ratio, frame = REST_FRAME) => {
 // The whole render in FFmpeg: fetches each clip into FFmpeg's file system and hands it to the
 // command builder (exportGraph), then runs FFmpeg. Used for GIFs, and for MP4s when the browser
 // can't encode them itself.
-const exportWithFFmpeg = async (items = [], durationMs = 7000, canvasAspectRatio = 16/9, canvasDimensions = { width: 800, height: 600 }, layoutId = null, onProgress = () => {}, { format = 'mp4', backgroundColor = '#ffffff', download = true, resolution = 720, videoHeader = null, videoFooter = null } = {}) => {
+const exportWithFFmpeg = async (items = [], durationMs = 7000, canvasAspectRatio = 16/9, canvasDimensions = { width: 800, height: 600 }, layoutId = null, onProgress = () => {}, { format = 'mp4', backgroundColor = '#ffffff', download = true, resolution = 720, videoHeader = null, videoFooter = null, videoFrame = null } = {}) => {
   const isGifOut = format === 'gif';
   try {
     cancelRequested = false;
@@ -281,7 +281,7 @@ const exportWithFFmpeg = async (items = [], durationMs = 7000, canvasAspectRatio
 
     // The header and footer bars as one full-canvas still.
     const addBands = async () => {
-      const url = bandsImage(videoHeader, videoFooter, canvasW, canvasH, konvaRatio);
+      const url = bandsImage(videoHeader, videoFooter, canvasW, canvasH, konvaRatio, videoFrame);
       if (!url) return;
       const fileName = `bands_${graph.nextIndex}.png`;
       await writeFile(fileName, new Uint8Array(await (await fetch(url)).arrayBuffer()));
@@ -290,7 +290,7 @@ const exportWithFFmpeg = async (items = [], durationMs = 7000, canvasAspectRatio
 
     // Everything visible, bottom to top in the same order as the preview (the bars over the clips
     // and photos, under stickers and text).
-    for (const item of withBands(drawOrder([...visualItems, ...textItems]), bandsOn(videoHeader, videoFooter))) {
+    for (const item of withBands(drawOrder([...visualItems, ...textItems]), bandsOn(videoHeader, videoFooter, videoFrame))) {
       if (item === BANDS) {
         await addBands();
         continue;
@@ -491,7 +491,7 @@ const mixSound = async (picture, sounds, { width, height, durationMs, onProgress
 // MP4 drawn frame by frame with the preview's own renderer and encoded by the browser
 // (webCodecsExport), with the sound mixed in by FFmpeg (skipped, with FFmpeg never loaded, when
 // the project is silent).
-const exportWithWebCodecs = async (items, durationMs, canvasAspectRatio, layoutId, onProgress, { backgroundColor = '#ffffff', download = true, resolution = 720, layoutSlots = [], videoHeader = null, videoFooter = null } = {}) => {
+const exportWithWebCodecs = async (items, durationMs, canvasAspectRatio, layoutId, onProgress, { backgroundColor = '#ffffff', download = true, resolution = 720, layoutSlots = [], videoHeader = null, videoFooter = null, videoFrame = null } = {}) => {
   cancelRequested = false;
   let phaseStart = performance.now();
   const report = (phase, fraction) => onProgress(overallPercent(phase, fraction), { phase, etaSec: etaSeconds(performance.now() - phaseStart, fraction) });
@@ -507,7 +507,7 @@ const exportWithWebCodecs = async (items, durationMs, canvasAspectRatio, layoutI
 
   const { encodeProjectVideo } = await import('./webCodecsExport');
   const picture = await encodeProjectVideo({
-    items, width, height, aspect, durationMs: safeDurationMs, backgroundColor, layoutId, layoutSlots, videoHeader, videoFooter,
+    items, width, height, aspect, durationMs: safeDurationMs, backgroundColor, layoutId, layoutSlots, videoHeader, videoFooter, videoFrame,
     onLoaded: () => {
       report('preparing', 1);
       phaseStart = performance.now();
