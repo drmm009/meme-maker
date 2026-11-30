@@ -60,7 +60,7 @@ describe('studio backup', () => {
 
   it('refuses a file that is not a backup', async () => {
     await expect(readBackup(new Blob(['hello there, not a backup']))).rejects.toBeInstanceOf(BackupError);
-    await expect(readBackup(new Blob(['x']))).rejects.toThrow('not a Meme Studio backup');
+    await expect(readBackup(new Blob(['x']))).rejects.toThrow('not a MemeLime backup');
   });
 
   it('refuses a cut-off backup', async () => {
@@ -80,6 +80,6 @@ describe('studio backup', () => {
   });
 
   it('names the file by date', () => {
-    expect(backupFileName(new Date(2026, 10, 9))).toBe('meme-studio-backup-2026-11-09.memestudio');
+    expect(backupFileName(new Date(2026, 10, 9))).toBe('memelime-backup-2026-11-09.memestudio');
   });
 });

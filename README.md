@@ -1,4 +1,4 @@
-# Meme Creator Studio
+# MemeLime
 
 Browser-first meme studio: templates, custom multi-panel builder, canvas-2D image editor, Konva video editor, FFmpeg video export, local gallery. PWA + Capacitor wrapper.
 
@@ -7,7 +7,7 @@ Browser-first meme studio: templates, custom multi-panel builder, canvas-2D imag
 - `npm run dev` (Vite, default `http://localhost:5173`)
 - `npm run build` / `npm run preview`
 - `npm run lint` (oxlint)
-- Deploy: `npm run deploy` (`gh-pages -d dist`)
+- Deploy: `npm run deploy` (`gh-pages -d dist`) to GitHub Pages at https://memelime.com (`public/CNAME`); memelime.app redirects there
 
 ## Env (.env, see .env.example)
 - `VITE_GIPHY_API_KEY=` optional. Without it, GIF search shows a disabled state and video templates fall back to local only. No hardcoded keys are shipped.

@@ -1,7 +1,7 @@
 // The sign-in sheet (accountSheet.css), opened by Sign in on My Studio's account card and the
 // header's account button. In the pages' iOS look, frosted, from the bottom on a phone and centred on
 // a wide screen; Escape, a tap outside or dragging the grabber down closes it.
-// Signed out: the app's mark, "Sign in to Meme Studio", Continue with Google and Apple greyed out with
+// Signed out: the app's mark, "Sign in to MemeLime", Continue with Google and Apple greyed out with
 // a Soon tag (there is no server for them yet), "or", email and password and an orange Sign in, a
 // line that saves stay on this device for now, then "Made with ♥" (Meet the maker,
 // MakerSheet.tsx; five quick taps on the mark open it too, with confetti) and Credits & licences.
@@ -182,7 +182,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker }: Ac
               <div className="acc-head">
                 <AppMark onTap={onOpenMaker ? secret.onTap : undefined} tap={secret.tap} />
                 <h2 id="acc-title" className="acc-title">
-                  Sign in to Meme Studio
+                  Sign in to MemeLime
                 </h2>
                 <p className="acc-sub">Soon you’ll keep your memes safe on all your devices.</p>
               </div>

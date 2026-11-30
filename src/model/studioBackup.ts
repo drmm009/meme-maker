@@ -105,10 +105,10 @@ async function bytesOf(blob: Blob): Promise<Uint8Array> {
 // The backup in a file made by packBackup. Throws a BackupError when it isn't one, or is from a
 // newer version of the app.
 export async function readBackup(file: Blob): Promise<StudioBackup> {
-  if (file.size < PREFIX) throw new BackupError('This is not a Meme Studio backup.');
+  if (file.size < PREFIX) throw new BackupError('This is not a MemeLime backup.');
   const prefix = await bytesOf(file.slice(0, PREFIX));
   if (new TextDecoder().decode(prefix.subarray(0, MAGIC.length)) !== MAGIC) {
-    throw new BackupError('This is not a Meme Studio backup.');
+    throw new BackupError('This is not a MemeLime backup.');
   }
   const length = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength).getUint32(MAGIC.length, true);
   const start = PREFIX + length;
@@ -120,7 +120,7 @@ export async function readBackup(file: Blob): Promise<StudioBackup> {
     throw new BackupError('This backup is damaged or incomplete.');
   }
   if (header?.app !== MAGIC || typeof header.version !== 'number') {
-    throw new BackupError('This is not a Meme Studio backup.');
+    throw new BackupError('This is not a MemeLime backup.');
   }
   if (header.version > BACKUP_VERSION) {
     throw new BackupError('This backup was made by a newer version of the app. Update the app, then try again.');
@@ -144,8 +144,8 @@ export async function readBackup(file: Blob): Promise<StudioBackup> {
   };
 }
 
-// The file name for a backup made at `date`: meme-studio-backup-2026-11-19.memestudio.
+// The file name for a backup made at `date`: memelime-backup-2026-11-19.memestudio.
 export const backupFileName = (date: Date): string => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `meme-studio-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}${BACKUP_EXTENSION}`;
+  return `memelime-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}${BACKUP_EXTENSION}`;
 };

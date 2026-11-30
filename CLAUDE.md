@@ -1,6 +1,6 @@
-# Meme Creator Studio
+# MemeLime
 
-Browser-first meme maker: React 19 + Vite 8, canvas-2D image editor, FFmpeg WASM video export, PWA, wrapped for Android with Capacitor. No backend — everything runs client-side.
+MemeLime (formerly Meme Creator Studio), at https://memelime.com. Browser-first meme maker: React 19 + Vite 8, canvas-2D image editor, FFmpeg WASM video export, PWA, wrapped for Android with Capacitor. No backend — everything runs client-side.
 
 **Detailed feature map:** `docs/architecture.md`. Read the section for the area you're touching before working there; don't read it all up front.
 
