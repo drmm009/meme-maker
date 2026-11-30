@@ -83,7 +83,7 @@ describe('TemplateDiscovery', () => {
     const onOpenGifMaker = vi.fn();
     render(<TemplateDiscovery onSelectTemplate={onSelectTemplate} onCreateCustom={onCreateCustom} onOpenGifMaker={onOpenGifMaker} />);
     const tiles = screen.getByRole('navigation', { name: 'Makers' });
-    for (const name of ['Meme video', 'Stickers', 'Face swap', 'GIF maker']) {
+    for (const name of ['Meme video', 'Stickers', 'Face swap', 'AI meme', 'GIF maker']) {
       expect(within(tiles).getByRole('button', { name })).toBeTruthy();
     }
     // Social cards have their own shelf on Home, not a tile.
