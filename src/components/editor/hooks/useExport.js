@@ -3,6 +3,7 @@ import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { useEditorUiStoreApi } from '../store/useEditorUiStore';
 import { renderExport, wantsTransparency } from '../export/exportImage';
 import { renderMotion } from '../export/motionExport';
+import { recordTemplateEvent } from '../../../services/backend/catalog';
 
 // Loaded the first time there is something to celebrate.
 export const triggerConfetti = () => {
@@ -80,6 +81,7 @@ export function useExport({ canvasRef, template, onSaveToGallery, imageFit, isNa
       setTimeout(() => uiStore.getState().setPasteToast(false), 5000);
       return;
     }
+    recordTemplateEvent(template?.id, 'save');
     triggerConfetti();
   };
 
