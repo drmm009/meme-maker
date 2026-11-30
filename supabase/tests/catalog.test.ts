@@ -40,7 +40,9 @@ beforeAll(async () => {
   await insertTemplate(template('cat-wave', { status: 'published' }));
   await insertTemplate(template('cat-draft'));
   await insertTemplate(template('clip-laugh', { kind: 'video', category_id: 'funny', media_path: 'clips/laugh.mp4', duration_ms: 2400, status: 'published' }));
-});
+  // Starting Postgres in WebAssembly and running every migration can take a while when the whole
+  // suite runs at once.
+}, 60000);
 
 describe('categories', () => {
   it('are readable by anyone, in order', async () => {
