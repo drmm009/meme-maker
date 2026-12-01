@@ -6,6 +6,10 @@ import type { ComponentType } from 'react';
 
 const auth = vi.hoisted(() => ({
   googleSignInAvailable: vi.fn(() => true),
+  emailSignInAvailable: vi.fn(() => true),
+  looksLikeEmail: (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim()),
+  sendEmailCode: vi.fn(async (_email: string) => {}),
+  verifyEmailCode: vi.fn(async (_email: string, _code: string) => {}),
   signInWithGoogle: vi.fn(async () => {}),
   signOut: vi.fn(async () => {}),
   deleteAccount: vi.fn(async () => {}),
@@ -24,6 +28,11 @@ beforeEach(async () => {
   StudioAccountCard = (await import('./StudioAccountCard')).default;
   profiles = await import('../utils/localProfile');
   auth.googleSignInAvailable.mockReturnValue(true);
+  auth.emailSignInAvailable.mockReturnValue(true);
+  auth.sendEmailCode.mockReset().mockResolvedValue(undefined);
+  auth.verifyEmailCode.mockReset().mockImplementation(async (email: string) => {
+    profiles.setAccountProfile({ email, name: email.split('@')[0] });
+  });
   auth.signInWithGoogle.mockReset().mockResolvedValue(undefined);
   auth.signOut.mockReset().mockImplementation(async () => profiles.signOutLocally());
   auth.deleteAccount.mockReset().mockImplementation(async () => profiles.signOutLocally());
@@ -35,18 +44,65 @@ afterEach(() => {
 });
 
 describe('AccountSheet', () => {
-  it('signs in with Google; Apple and email are coming soon, and there is no password form', () => {
+  it('signs in with a code by email: email, Send Code, then six digits sign in', async () => {
+    render(<AccountSheet onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }));
+    const send = screen.getByRole('button', { name: 'Send Code' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
+    expect(send.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: ' sam@example.com ' } });
+    fireEvent.click(send);
+    expect(auth.sendEmailCode).toHaveBeenCalledWith('sam@example.com');
+
+    expect(await screen.findByRole('dialog', { name: 'Check your email' })).toBeTruthy();
+    expect(screen.getByText('sam@example.com')).toBeTruthy();
+    expect((screen.getByRole('button', { name: /Send a new code in 60s/ }) as HTMLButtonElement).disabled).toBe(true);
+    // Digits only, and it signs in once all six are in.
+    fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '12a-34' } });
+    expect((screen.getByLabelText('6-digit code') as HTMLInputElement).value).toBe('1234');
+    expect(auth.verifyEmailCode).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } });
+    expect(auth.verifyEmailCode).toHaveBeenCalledWith('sam@example.com', '123456');
+    expect(await screen.findByRole('dialog', { name: 'sam' })).toBeTruthy();
+  });
+
+  it('says what went wrong with a code, and lets you start over with another email', async () => {
+    auth.verifyEmailCode.mockRejectedValue(new Error("That code isn't right or has expired. Check it, or send a new one."));
+    render(<AccountSheet onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send Code' }));
+    fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '999999' } });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/isn't right or has expired/);
+    expect((screen.getByLabelText('6-digit code') as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Use a different email' }));
+    expect(screen.getByLabelText('Email')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Other ways to sign in' }));
+    expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeTruthy();
+  });
+
+  it('shows why a code could not be sent', async () => {
+    auth.sendEmailCode.mockRejectedValue(new Error('Too many codes asked for. Please wait a minute, then try again.'));
+    render(<AccountSheet onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send Code' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Too many codes/);
+    expect(screen.getByLabelText('Email')).toBeTruthy();
+  });
+
+  it('signs in with Google; Apple is coming soon, and there is no password form', () => {
     render(<AccountSheet onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Sign in to MemeLime' })).toBeTruthy();
     expect(screen.getByText('For now, your saves stay on this device.')).toBeTruthy();
     const google = screen.getByRole('button', { name: /Continue with Google/ }) as HTMLButtonElement;
     expect(google.disabled).toBe(false);
     expect(google.textContent).not.toContain('Soon');
-    for (const name of [/Continue with Apple/, /Continue with email/]) {
-      const button = screen.getByRole('button', { name }) as HTMLButtonElement;
-      expect(button.disabled).toBe(true);
-      expect(button.textContent).toContain('Soon');
-    }
+    const apple = screen.getByRole('button', { name: /Continue with Apple/ }) as HTMLButtonElement;
+    expect(apple.disabled).toBe(true);
+    expect(apple.textContent).toContain('Soon');
+    expect((screen.getByRole('button', { name: /Continue with email/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByLabelText('Password')).toBeNull();
 
     fireEvent.click(google);

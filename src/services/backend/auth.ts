@@ -129,6 +129,42 @@ export async function accountSession(): Promise<{ token: string; userId: string 
   return session ? { token: session.access_token, userId: session.user.id } : null;
 }
 
+// ---- Sign in with a code by email (works in the Android app too: nothing leaves the page) ----
+
+export const emailSignInAvailable = (): boolean => backendConfigured();
+
+export const looksLikeEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+
+// A sign-in problem in words a person can act on (the library's codes: rate limits, wrong or old codes).
+export function emailAuthMessage(err: { code?: string; status?: number; message?: string } | null | undefined): string {
+  const code = err?.code || '';
+  const message = (err?.message || '').toLowerCase();
+  if (err?.status === 429 || code.includes('rate_limit') || message.includes('rate limit') || message.includes('security purposes')) {
+    return 'Too many codes asked for. Please wait a minute, then try again.';
+  }
+  if (code === 'otp_expired' || message.includes('expired') || message.includes('invalid')) {
+    return "That code isn't right or has expired. Check it, or send a new one.";
+  }
+  if (code === 'email_address_invalid' || message.includes('email address')) return "That email address doesn't look right.";
+  if (code === 'signup_disabled' || code === 'email_provider_disabled') return 'Email sign-in is switched off just now. Please use Google.';
+  return "Couldn't sign in just now. Check your connection and try again.";
+}
+
+// Emails a 6-digit code to `email` (making their account the first time). Throws with a message to show.
+export async function sendEmailCode(email: string): Promise<void> {
+  const auth = await getClient();
+  const { error } = await auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  if (error) throw new Error(emailAuthMessage(error));
+}
+
+// Signs in with the code from the email. The sheet shows the account once the session arrives.
+export async function verifyEmailCode(email: string, code: string): Promise<void> {
+  const auth = await getClient();
+  const { data, error } = await auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
+  if (error || !data.session) throw new Error(emailAuthMessage(error));
+  showSession(data.session);
+}
+
 // Off to Google; it comes back to this page, where startAuth finishes the sign-in.
 export async function signInWithGoogle(): Promise<void> {
   const auth = await getClient();
