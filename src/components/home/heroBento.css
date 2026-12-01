@@ -193,10 +193,10 @@
 
 .hb-main-art {
   position: absolute;
-  right: -20px;
-  bottom: -6px;
-  height: 78%;
-  max-height: 128px;
+  right: 2px;
+  bottom: -2px;
+  height: 92%;
+  max-height: 148px;
   z-index: 1;
   pointer-events: none;
 }
@@ -252,8 +252,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  max-width: 184px;
+  gap: 5px;
+  max-width: 225px;
   margin-top: 2px;
 }
 
@@ -471,9 +471,9 @@
 }
 
 .hb-tile-art--ai {
-  right: 0;
-  bottom: -4px;
-  height: 58%;
+  right: 4px;
+  bottom: -2px;
+  height: 52%;
 }
 
 .hb-tile-art--ai img {

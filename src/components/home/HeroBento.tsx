@@ -38,20 +38,30 @@ export interface HeroBentoProps {
 
 function ClapperArt() {
   return (
-    <svg className="hb-clapper-svg" viewBox="0 0 120 110" aria-hidden="true">
+    <svg className="hb-clapper-svg" viewBox="0 0 124 114" aria-hidden="true">
+      <defs>
+        <linearGradient id="hb-clap-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#27272a" />
+          <stop offset="100%" stopColor="#141417" />
+        </linearGradient>
+        <linearGradient id="hb-clap-play" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ff7a45" />
+          <stop offset="100%" stopColor="#ff4532" />
+        </linearGradient>
+      </defs>
       {/* Tilted top clapper arm */}
-      <g transform="rotate(-14 14 42)">
-        <rect x="12" y="24" width="96" height="17" rx="5" fill="#18181b" />
-        <path d="M26 24h14l-7 17H19zM54 24h14l-7 17H47zM82 24h14l-7 17H75z" fill="#f8fafc" />
+      <g transform="rotate(-16 14 44)">
+        <rect x="12" y="24" width="98" height="17" rx="5" fill="#18181b" />
+        <path d="M27 24h14l-7 17H20zM55 24h14l-7 17H48zM83 24h14l-7 17H76z" fill="#f8fafc" />
       </g>
       {/* Hinge & clapper body */}
-      <rect x="12" y="42" width="96" height="62" rx="12" fill="#18181b" />
-      <rect x="12" y="42" width="96" height="14" rx="4" fill="#27272a" />
-      <path d="M26 42h14l-7 14H19zM54 42h14l-7 14H47zM82 42h14l-7 14H75z" fill="#e2e8f0" />
+      <rect x="12" y="42" width="98" height="64" rx="13" fill="url(#hb-clap-body)" />
+      <rect x="12" y="42" width="98" height="14" rx="4" fill="#2e2e34" />
+      <path d="M27 42h14l-7 14H20zM55 42h14l-7 14H48zM83 42h14l-7 14H76z" fill="#e2e8f0" />
       <circle cx="20" cy="49" r="2.5" fill="#71717a" />
       {/* Orange play button */}
-      <rect x="44" y="63" width="32" height="28" rx="8" fill="#ff5a36" />
-      <path d="M56 71l11 6-11 6z" fill="#ffffff" />
+      <rect x="44" y="63" width="34" height="29" rx="9" fill="url(#hb-clap-play)" />
+      <path d="M57 71l11 6.5-11 6.5z" fill="#ffffff" />
     </svg>
   );
 }
@@ -138,7 +148,7 @@ export default function HeroBento({
             </div>
 
             <div className="hb-main-art" aria-hidden="true">
-              <img src="./images/makers/cast-video.webp" alt="" draggable={false} decoding="async" />
+              <img src="./images/hero/bento-cat.webp" alt="" draggable={false} decoding="async" />
             </div>
 
             <div className="hb-main-copy">
@@ -210,7 +220,7 @@ export default function HeroBento({
             >
               <SparkleDoodle className="hb-tile-doodle hb-tile-doodle--ai" />
               <span className="hb-tile-art hb-tile-art--ai" aria-hidden="true">
-                <img src="./images/makers/cast-faceswap.webp" alt="" draggable={false} decoding="async" />
+                <img src="./images/hero/bento-shiba.webp" alt="" draggable={false} decoding="async" />
               </span>
 
               <span className="hb-tile-copy">
