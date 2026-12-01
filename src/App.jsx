@@ -33,6 +33,8 @@ import { GIF_MAKER_LINK } from './components/gif-maker/gifPlan';
 import { recordTemplateEvent } from './services/backend/catalog';
 import { startAuth } from './services/backend/auth';
 import { getSyncStatus, noteStudioDeleted, onStudioPulled, requestStudioSync, resetStudioSync, syncStudio } from './services/backend/studioSync';
+import { requestFavoritesSync, resetFavoritesSync, syncFavorites } from './services/backend/favoritesSync';
+import { onFavoritesEdited } from './utils/favorites';
 import { useLocalProfile } from './utils/localProfile';
 import './App.css';
 
@@ -211,26 +213,34 @@ function App() {
   const fullUrlCache = React.useRef(new Map());
 
   // Cloud backup (services/backend/studioSync): while signed in to an account, memes, stickers and
-  // GIFs sync with it: now, when the app comes back to the screen or online (at most once a minute),
+  // GIFs (and starred templates, favoritesSync) sync with it: now, when the app comes back to the screen or online (at most once a minute),
   // and after each save or delete (handleSaveToGallery, handleDeleteMeme). Saves that arrive from
   // the account are listed again. Signing out forgets the account's state; saves here stay.
   const signedInAccount = useLocalProfile()?.account === true;
   useEffect(() => {
     if (!signedInAccount) {
       resetStudioSync();
+      resetFavoritesSync();
       return undefined;
     }
     syncStudio().catch(() => {});
+    // Starred templates too (services/backend/favoritesSync): now, after each star, and with backup.
+    syncFavorites().catch(() => {});
+    const offStars = onFavoritesEdited(() => requestFavoritesSync());
     const offPulled = onStudioPulled(reloadStudio);
     const nudge = () => {
       if (document.visibilityState !== 'visible') return;
       const last = getSyncStatus().lastSynced;
-      if (!last || Date.now() - last > 60000) requestStudioSync(0);
+      if (!last || Date.now() - last > 60000) {
+        requestStudioSync(0);
+        requestFavoritesSync(0);
+      }
     };
     window.addEventListener('online', nudge);
     document.addEventListener('visibilitychange', nudge);
     return () => {
       offPulled();
+      offStars();
       window.removeEventListener('online', nudge);
       document.removeEventListener('visibilitychange', nudge);
     };

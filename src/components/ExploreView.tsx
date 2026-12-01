@@ -24,7 +24,7 @@ import {
 import { MEME_TEMPLATES } from '../data/templates';
 import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
-import { safeGet, safeSet } from '../utils/storage';
+import { toggleFavorite, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import { EXPLORE_CATEGORIES } from '../data/exploreCategories';
 import SearchField from './pages/SearchField';
@@ -96,7 +96,7 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState('trending');
-  const [favorites, setFavorites] = useState<string[]>(() => safeGet('meme_favorite_templates') || []);
+  const favorites = useFavorites();
   const [templatesList, setTemplatesList] = useState<Template[]>(() => [...MEME_TEMPLATES, ...VIDEO_MEME_TEMPLATES]);
 
   const chipsRef = useRef<HTMLDivElement>(null);
@@ -155,15 +155,6 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
     };
   }, []);
 
-  const toggleFavorite = (templateId: string) => {
-    setFavorites((prev) => {
-      const next = prev.includes(templateId)
-        ? prev.filter((id) => id !== templateId)
-        : [...prev, templateId];
-      safeSet('meme_favorite_templates', next);
-      return next;
-    });
-  };
 
   // Which templates a category holds: by its own category or tag, or by words in its name.
   const matchesCategory = useCallback((t: Template, catId: string) => {

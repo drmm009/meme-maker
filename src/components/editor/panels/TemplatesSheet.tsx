@@ -5,7 +5,7 @@ import BrowseSheet, { BrowseEmpty, ResultsHead, Shelf, Thumb } from './BrowseShe
 import { TEMPLATE_TAGS, filterTemplates } from './mediaPickers';
 import type { PickerTemplate } from './mediaPickers';
 import { useEditorUiStore } from '../store/useEditorUiStore';
-import { safeGet, safeSet } from '../../../utils/storage';
+import { toggleFavorite, useFavorites } from '../../../utils/favorites';
 import type { EditorActions } from './selection';
 import './templatesSheet.css';
 
@@ -24,7 +24,6 @@ const TRENDING = { label: 'Trending now', Icon: Flame, color: '#ff3b60' };
 const SHELF_SIZE = 10;
 // The shelves under Trending, in order; a shelf with nothing in it is left out.
 const SHELVES = ['reaction', 'classics', 'multi-panel', 'social', 'images'];
-const FAVORITES_KEY = 'meme_favorite_templates';
 
 type SizedTemplate = PickerTemplate & { width?: number; height?: number };
 
@@ -112,10 +111,7 @@ interface TemplatesBrowserProps {
 export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 'Templates', className }: TemplatesBrowserProps) {
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('all');
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    const saved: unknown = safeGet(FAVORITES_KEY);
-    return Array.isArray(saved) ? saved : [];
-  });
+  const favorites = useFavorites();
 
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.id, filterTemplates(templates, '', t.id, favorites).length])), [templates, favorites]);
   const browsing = !query.trim() && tag === 'all';
@@ -136,13 +132,7 @@ export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 
     else actions.handleAddImageLayer(t.imageUrl);
     onClose();
   };
-  const star = (id: string) => {
-    setFavorites((prev) => {
-      const next = prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id];
-      safeSet(FAVORITES_KEY, next);
-      return next;
-    });
-  };
+  const star = (id: string) => toggleFavorite(id);
   const choose = (id: string) => { setTag(id); setQuery(''); };
   const backToAll = () => { setTag('all'); setQuery(''); };
   const card = (t: SizedTemplate) => ({ template: t, starred: favorites.includes(t.id), onStar: star, onPick: pick });
