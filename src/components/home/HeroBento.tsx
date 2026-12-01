@@ -1,9 +1,9 @@
 // Home's asymmetric bento hero: top search & category chips, a main hero card ("Your next meme
-// starts here.") with Image/Video/AI/Upload actions and MemeLime's shades cat, plus AI Meme and
+// starts here.") with Image/Video/AI actions and MemeLime's shades cat, plus AI Meme and
 // Video & GIF quick-launch cards. Supports drag-and-drop media and both dark & light themes.
 import { useId, useState } from 'react';
 import type { ChangeEventHandler, DragEvent, RefObject } from 'react';
-import { Clapperboard, Flame, Image as ImageIcon, Play, Sparkles, Upload } from 'lucide-react';
+import { Clapperboard, Flame, Image as ImageIcon, Play, Sparkles } from 'lucide-react';
 import SearchField from '../pages/SearchField';
 import { SparkLines, Sparkles as SparkleDoodle } from './makerDoodles';
 import '../pages/iosLook.css';
@@ -186,15 +186,6 @@ export default function HeroBento({
                 >
                   <Sparkles size={14} strokeWidth={2.2} aria-hidden="true" />
                   <span>AI</span>
-                </button>
-                <button
-                  type="button"
-                  className="hb-pill-btn hb-pill-btn--upload"
-                  onClick={() => onAction('upload')}
-                  aria-label="Upload"
-                >
-                  <Upload size={14} strokeWidth={2.3} aria-hidden="true" />
-                  <span className="hb-upload-label">Upload</span>
                 </button>
               </div>
             </div>
