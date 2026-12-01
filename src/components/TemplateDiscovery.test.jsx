@@ -36,6 +36,7 @@ describe('TemplateDiscovery', () => {
     const onNavigateExplore = vi.fn();
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
     expect(screen.getByPlaceholderText(/search memes, templates/i)).toBeTruthy();
+    expect(screen.getByText(/100% free app/i)).toBeTruthy();
     expect(screen.getByText(/your next/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start creating' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
