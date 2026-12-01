@@ -11,10 +11,11 @@ import './heroBento.css';
 
 export type HeroAction = 'creator' | 'custom' | 'upload' | 'ai' | 'video';
 
-// Main card characters cycled in a continuous loop (`hb-cast-loop` in heroBento.css).
+// Main card characters cycled in a continuous loop (`hb-cast-loop` in heroBento.css),
+// each paired with its own halo, doodle marks, and floating reaction tag.
 const HERO_CAST = [
-  { id: 'cat', src: './images/hero/bento-cat.webp' },
-  { id: 'doge', src: './images/hero/bento-doge.webp' },
+  { id: 'cat', src: './images/hero/bento-cat.webp', emoji: '😎', tag: 'Deal with it' },
+  { id: 'doge', src: './images/hero/bento-doge.webp', emoji: '✨', tag: 'Much wow' },
 ] as const;
 const CAST_STEP_SECONDS = 3.5;
 
@@ -151,26 +152,39 @@ export default function HeroBento({
             <div className="hb-main-decor" aria-hidden="true">
               <span className="hb-blob hb-blob--orange" />
               <span className="hb-blob hb-blob--violet" />
-              <SparkLines className="hb-hero-spark" />
             </div>
 
             <div className="hb-main-art" aria-hidden="true">
               {HERO_CAST.map((character, index) => (
-                <img
+                <div
                   key={character.id}
-                  src={character.src}
-                  alt=""
-                  className="hb-cast-img"
+                  className={`hb-cast-frame hb-cast-frame--${character.id}`}
                   style={{ animationDelay: `${index * -CAST_STEP_SECONDS}s` }}
-                  draggable={false}
-                  decoding="async"
-                />
+                >
+                  <span className="hb-cast-halo" />
+                  <span className="hb-cast-ring" />
+                  {character.id === 'cat' ? (
+                    <SparkLines className="hb-cast-doodle hb-cast-doodle--cat" />
+                  ) : (
+                    <SparkleDoodle className="hb-cast-doodle hb-cast-doodle--doge" />
+                  )}
+                  <span className="hb-cast-tag">
+                    <span>{character.emoji}</span>{' '}
+                    <span>{character.tag}</span>
+                  </span>
+                  <img
+                    src={character.src}
+                    alt=""
+                    className="hb-cast-img"
+                    draggable={false}
+                    decoding="async"
+                  />
+                </div>
               ))}
             </div>
 
             <div className="hb-main-copy">
               <div className="hb-eyebrow">
-                <span className="hb-eyebrow-dot" aria-hidden="true" />
                 {!isDragging && <span aria-hidden="true">🚀</span>}
                 <span>{isDragging ? 'Drop media to open' : '100% Free App'}</span>
               </div>

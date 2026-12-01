@@ -64,6 +64,8 @@ describe('TemplateDiscovery', () => {
     expect(container.querySelector('.hb-main-art img')?.getAttribute('src')).toBe('./images/hero/bento-cat.webp');
     const castSrcs = Array.from(container.querySelectorAll('.hb-main-art img')).map((img) => img.getAttribute('src'));
     expect(castSrcs).toEqual(['./images/hero/bento-cat.webp', './images/hero/bento-doge.webp']);
+    const castTags = Array.from(container.querySelectorAll('.hb-cast-tag')).map((el) => el.textContent?.trim());
+    expect(castTags).toEqual(['😎 Deal with it', '✨ Much wow']);
     expect(container.querySelector('.hb-tile-art--ai img')?.getAttribute('src')).toBe('./images/hero/bento-shiba.webp');
     expect(container.querySelector('.hb-clapper-svg')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start creating' }));
