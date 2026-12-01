@@ -60,8 +60,8 @@ describe('TemplateDiscovery', () => {
     expect(container.querySelector('.hb-main')).toBeTruthy();
     expect(container.querySelector('.hb-tile--ai')).toBeTruthy();
     expect(container.querySelector('.hb-tile--video')).toBeTruthy();
-    expect(container.querySelector('.hb-main-art img')?.getAttribute('src')).toBe('./images/makers/cast-video.webp');
-    expect(container.querySelector('.hb-tile-art--ai img')?.getAttribute('src')).toBe('./images/makers/cast-faceswap.webp');
+    expect(container.querySelector('.hb-main-art img')?.getAttribute('src')).toBe('./images/hero/bento-cat.webp');
+    expect(container.querySelector('.hb-tile-art--ai img')?.getAttribute('src')).toBe('./images/hero/bento-shiba.webp');
     expect(container.querySelector('.hb-clapper-svg')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Image' }));
     expect(onCreateCustom).toHaveBeenLastCalledWith('image');
