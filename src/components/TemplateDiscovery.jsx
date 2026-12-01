@@ -12,7 +12,7 @@ import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
 import { makerTemplate } from './editor/makers';
 
-export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker }) {
+export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
@@ -259,6 +259,9 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
       const template = makerTemplate(actionKey === 'stickers' ? 'sticker' : 'faceswap', templatesList);
       if (onSelectTemplate && template) onSelectTemplate(template);
+    } else if (actionKey === 'creator') {
+      if (onOpenCreator) onOpenCreator();
+      else if (onCreateCustom) onCreateCustom('image');
     } else if (actionKey === 'video') {
       if (onCreateCustom) onCreateCustom('video');
     } else if (actionKey === 'custom') {

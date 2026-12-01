@@ -251,52 +251,56 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  margin-top: 6px;
 }
 
-.hb-pill-btn {
+.hb-start-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 9px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: none;
-  color: var(--ios-label);
-  font-size: var(--fs-xs);
-  font-weight: 700;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff5e36 0%, #ff3b60 54%, #ec4899 100%);
+  box-shadow:
+    0 10px 24px -8px rgba(255, 75, 75, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: var(--fs-base);
+  font-weight: 800;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease);
+  transition: transform 0.18s var(--ios-ease), box-shadow 0.18s var(--ios-ease), filter 0.18s var(--ios-ease);
 }
 
-.hb-pill-btn::before {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
+.hb-start-arrow {
+  transition: transform 0.18s var(--ios-ease);
 }
 
-[data-theme='light'] .hb-pill-btn {
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.1);
+.hb-start-btn:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: 3px;
 }
 
-.hb-pill-btn:active {
-  transform: scale(0.96);
+.hb-start-btn:active {
+  transform: scale(0.97);
 }
 
 @media (hover: hover) {
-  .hb-pill-btn:hover {
-    background: var(--ios-fill-strong);
+  .hb-start-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+    box-shadow:
+      0 14px 28px -8px rgba(255, 75, 75, 0.64),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
   }
 
-  [data-theme='light'] .hb-pill-btn:hover {
-    background: #ffffff;
+  .hb-start-btn:hover .hb-start-arrow {
+    transform: translateX(2px);
   }
 }
 
@@ -601,14 +605,17 @@
 @media (prefers-reduced-motion: reduce) {
   .hb-main,
   .hb-chip,
-  .hb-pill-btn,
+  .hb-start-btn,
+  .hb-start-arrow,
   .hb-tile {
     transition: none;
   }
 
   .hb-tile:hover,
   .hb-tile:active,
-  .hb-pill-btn:active,
+  .hb-start-btn:hover,
+  .hb-start-btn:hover .hb-start-arrow,
+  .hb-start-btn:active,
   .hb-chip:active {
     transform: none;
   }

@@ -803,6 +803,7 @@ function App() {
                   setCurrentView('explore');
                 }}
                 onOpenGifMaker={() => setCurrentView('gif')}
+                onOpenCreator={() => setCreatorSheetOpen(true)}
               />
             </motion.div>
           )}

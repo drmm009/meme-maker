@@ -1,15 +1,15 @@
 // Home's asymmetric bento hero: top search & category chips, a main hero card ("Your next meme
-// starts here.") with Image/Video/AI actions and MemeLime's shades cat, plus AI Meme and
-// Video & GIF quick-launch cards. Supports drag-and-drop media and both dark & light themes.
+// starts here.") with a "Start creating" CTA (opening the Creator sheet) and MemeLime's shades
+// cat, plus AI Meme and Video & GIF quick-launch cards. Supports drag-and-drop media and dark/light themes.
 import { useId, useState } from 'react';
 import type { ChangeEventHandler, DragEvent, RefObject } from 'react';
-import { Clapperboard, Flame, Image as ImageIcon, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, Flame, Play, Sparkles } from 'lucide-react';
 import SearchField from '../pages/SearchField';
 import { SparkLines, Sparkles as SparkleDoodle } from './makerDoodles';
 import '../pages/iosLook.css';
 import './heroBento.css';
 
-export type HeroAction = 'custom' | 'upload' | 'ai' | 'video';
+export type HeroAction = 'creator' | 'custom' | 'upload' | 'ai' | 'video';
 
 interface HomeCategory {
   id: string;
@@ -165,27 +165,12 @@ export default function HeroBento({
               <div className="hb-actions">
                 <button
                   type="button"
-                  className="hb-pill-btn"
-                  onClick={() => onAction('custom')}
+                  className="hb-start-btn"
+                  onClick={() => onAction('creator')}
                 >
-                  <ImageIcon size={14} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Image</span>
-                </button>
-                <button
-                  type="button"
-                  className="hb-pill-btn"
-                  onClick={() => onAction('video')}
-                >
-                  <Clapperboard size={14} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Video</span>
-                </button>
-                <button
-                  type="button"
-                  className="hb-pill-btn"
-                  onClick={() => onAction('ai')}
-                >
-                  <Sparkles size={14} strokeWidth={2.2} aria-hidden="true" />
-                  <span>AI</span>
+                  <Sparkles size={15} strokeWidth={2.4} aria-hidden="true" />
+                  <span>Start creating</span>
+                  <ArrowRight size={15} strokeWidth={2.4} className="hb-start-arrow" aria-hidden="true" />
                 </button>
               </div>
             </div>
