@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Report a template · MemeLime</title>
+  <meta name="description" content="Tell MemeLime about a template, picture or clip that uses your work without permission." />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <!--
+    "Report a template": a page of its own like privacy/ and terms/ (no app code). Linked from Terms
+    section 4, the sign-in sheet's foot and Credits & licences; ?template=<id>&name=<name> fills in
+    which one. Sends to the report-template Edge Function (supabase/functions/report-template), which
+    checks Cloudflare Turnstile, saves the report and emails it to support@memelime.com.
+    The Turnstile site key below is public by design (it is in the app too); its secret is only in
+    Supabase.
+  -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <style>
+    :root { color-scheme: light dark; --ink: #18181b; --muted: #52525b; --bg: #fafafa; --line: #e4e4e7; --field: #ffffff; --accent: #ea580c; --ok: #15803d; --bad: #b91c1c; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #f4f4f5; --muted: #a1a1aa; --bg: #0d0c12; --line: #27272a; --field: #18171f; --accent: #fb923c; --ok: #4ade80; --bad: #f87171; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+    header a, a { color: var(--accent); }
+    header a { font-weight: 700; text-decoration: none; }
+    h1 { font-size: 32px; line-height: 1.2; margin: 18px 0 8px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    form { display: grid; gap: 18px; }
+    label { display: grid; gap: 6px; font-weight: 650; }
+    .hint { font-weight: 400; color: var(--muted); font-size: 14px; }
+    input[type=text], input[type=email], textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--ink); font: inherit; }
+    textarea { min-height: 140px; resize: vertical; }
+    input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }
+    .check input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+    button { justify-self: start; padding: 12px 22px; border: 0; border-radius: 12px; background: var(--accent); color: #000; font: inherit; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: progress; }
+    .status { margin: 0; font-weight: 650; }
+    .status.ok { color: var(--ok); }
+    .status.bad { color: var(--bad); }
+    footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><a href="../">← MemeLime</a></header>
+    <h1>Report a template</h1>
+    <p class="lead">If a template, picture, sticker or clip in MemeLime uses your work without permission, tell us here and we'll look into it and remove it where appropriate. You can also email <a href="mailto:support@memelime.com">support@memelime.com</a>.</p>
+
+    <form id="report" novalidate>
+      <label>Which template, picture or clip?
+        <span class="hint">Its name as MemeLime shows it, or a description.</span>
+        <input type="text" name="templateName" maxlength="200" required />
+      </label>
+      <input type="hidden" name="templateRef" />
+      <label>Your name or organisation
+        <input type="text" name="claimant" maxlength="200" autocomplete="name" required />
+      </label>
+      <label>Email we can reply to
+        <input type="email" name="contact" maxlength="200" autocomplete="email" required />
+      </label>
+      <label>What's wrong?
+        <span class="hint">What the work is, why it's yours, and where the original is (a link helps).</span>
+        <textarea name="reason" maxlength="4000" required></textarea>
+      </label>
+      <label class="check"><input type="checkbox" name="rightsHolder" /> I own the rights to this work, or I'm authorised to act for whoever does.</label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGau7valR2ftXa97" data-action="report-template" data-callback="reportReady" data-expired-callback="reportExpired"></div>
+      <button type="submit" disabled>Send report</button>
+      <p class="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <footer>We use what you send only to deal with this report. See our <a href="../privacy/">Privacy Policy</a> and <a href="../terms/">Terms of Use</a>.</footer>
+  </main>
+  <script>
+    (function () {
+      var ENDPOINT = 'https://ekelqujwmvovzzjcaqjs.supabase.co/functions/v1/report-template';
+      var form = document.getElementById('report');
+      var button = form.querySelector('button');
+      var status = form.querySelector('.status');
+      var token = '';
+      var params = new URLSearchParams(location.search);
+      if (params.get('template')) form.templateRef.value = params.get('template').slice(0, 200);
+      if (params.get('name')) form.templateName.value = params.get('name').slice(0, 200);
+
+      window.reportReady = function (t) { token = t; button.disabled = false; };
+      window.reportExpired = function () { token = ''; button.disabled = true; };
+      function say(text, kind) { status.textContent = text; status.className = 'status' + (kind ? ' ' + kind : ''); }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!token) { say('Please wait a moment while we check you\'re not a robot.', 'bad'); return; }
+        button.disabled = true;
+        say('Sending…');
+        fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            templateRef: form.templateRef.value,
+            templateName: form.templateName.value,
+            claimant: form.claimant.value,
+            contact: form.contact.value,
+            reason: form.reason.value,
+            rightsHolder: form.rightsHolder.checked,
+            token: token
+          })
+        })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); })
+          .then(function (res) {
+            if (res.ok) {
+              form.reset();
+              say('Thanks: your report is in (#' + res.body.id + '). We\'ll reply by email, usually within a few days.', 'ok');
+            } else {
+              say(res.body.error || 'Your report couldn\'t be sent. Please try again, or email support@memelime.com.', 'bad');
+            }
+          })
+          .catch(function () { say('Your report couldn\'t be sent. Check your connection and try again, or email support@memelime.com.', 'bad'); })
+          .then(function () {
+            // A check works once: get a fresh one for another report.
+            token = '';
+            if (window.turnstile) window.turnstile.reset();
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
