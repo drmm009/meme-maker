@@ -12,7 +12,9 @@ describe('CreditsModal', () => {
     render(<CreditsModal onClose={onClose} />);
     expect(screen.getByRole('dialog', { name: 'Credits & licences' })).toBeTruthy();
     const items = CREDIT_GROUPS.flatMap((g) => g.items);
-    expect(screen.getAllByRole('link')).toHaveLength(items.length);
+    // Every credit, plus Report it (memelime.com/report/).
+    expect(screen.getAllByRole('link')).toHaveLength(items.length + 1);
+    expect(screen.getByRole('link', { name: 'Report it' }).getAttribute('href')).toBe('./report/');
     expect(screen.getByRole('link', { name: /Fluent Emoji/ }).getAttribute('href')).toBe('https://github.com/microsoft/fluentui-emoji');
     expect(screen.getByRole('link', { name: /MediaPipe/ }).textContent).toContain('background removal');
     // No copyleft (AGPL) library is shipped.

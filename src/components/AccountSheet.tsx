@@ -483,6 +483,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
             <div className="acc-legal">
               <a className="acc-credits" href="./privacy/" target="_blank" rel="noopener">Privacy</a>
               <a className="acc-credits" href="./terms/" target="_blank" rel="noopener">Terms</a>
+              <a className="acc-credits" href="./report/" target="_blank" rel="noopener">Report a template</a>
             </div>
           </div>
         </div>

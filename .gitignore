@@ -50,3 +50,7 @@ _old/
 # Playwright (npm run e2e) output
 test-results/
 playwright-report/
+
+# The design tool's scratch: mock pages and review screenshots (its settings in .impeccable/ are tracked).
+.impeccable/mocks/
+.impeccable/review/

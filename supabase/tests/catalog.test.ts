@@ -189,18 +189,25 @@ describe('profiles', () => {
 });
 
 describe('takedown requests', () => {
-  it('can be filed by anyone but read by none of them', async () => {
-    await actAs(db, 'anon');
+  it('arrive only through the server (the report-template function), and nobody in the app reads them', async () => {
+    for (const [role, id] of [['anon', ''], ['authenticated', ALICE]] as const) {
+      await actAs(db, role, id);
+      await expect(
+        db.query('insert into public.takedown_requests (claimant, contact, reason) values ($1, $2, $3)', ['Me', 'me@example.com', 'This picture is mine, please remove it.'])
+      ).rejects.toThrow(/permission denied/);
+      await expect(db.query('select * from public.takedown_requests')).rejects.toThrow(/permission denied/);
+    }
+    await actAs(db, 'service_role');
     await db.query(
-      'insert into public.takedown_requests (template_id, claimant, contact, reason) values ($1, $2, $3, $4)',
-      ['cat-wave', 'Rights Owner Ltd', 'legal@example.com', 'This picture is ours and was used without permission.']
+      `insert into public.takedown_requests (template_id, template_ref, template_name, claimant, contact, reason, rights_holder)
+       values ($1, $1, 'Cat wave', 'Rights Owner Ltd', 'legal@example.com', 'This picture is ours and was used without permission.', true),
+              (null, 'imgflip-181913649', 'Drake Hotline Bling', 'Someone', 'a@example.com', 'This one is not licensed for reuse.', false)`,
+      ['cat-wave']
     );
-    await expect(db.query('select * from public.takedown_requests')).rejects.toThrow(/permission denied/);
-    await expect(
-      db.query(`insert into public.takedown_requests (claimant, contact, reason, status) values ('Me', 'me@example.com', 'Please mark this as done already.', 'actioned')`)
-    ).rejects.toThrow(/permission denied/);
-    await actAs(db, 'postgres');
-    expect(await rows<{ status: string }>('select status from public.takedown_requests')).toEqual([{ status: 'open' }]);
+    expect(await rows('select template_id, template_ref, status, rights_holder from public.takedown_requests order by id')).toEqual([
+      { template_id: 'cat-wave', template_ref: 'cat-wave', status: 'open', rights_holder: true },
+      { template_id: null, template_ref: 'imgflip-181913649', status: 'open', rights_holder: false },
+    ]);
   });
 });
 

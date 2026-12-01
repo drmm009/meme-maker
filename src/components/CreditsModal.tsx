@@ -54,6 +54,13 @@ export default function CreditsModal({ onClose }: CreditsModalProps) {
           ))}
 
           <p className="credits-note">{CREDITS_NOTE}</p>
+          <p className="credits-note">
+            Something here uses your work without permission?{' '}
+            <a href="./report/" target="_blank" rel="noopener">
+              Report it
+            </a>
+            .
+          </p>
         </div>
       </div>
     </ModalPortal>
