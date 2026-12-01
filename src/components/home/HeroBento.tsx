@@ -11,6 +11,13 @@ import './heroBento.css';
 
 export type HeroAction = 'creator' | 'custom' | 'upload' | 'ai' | 'video';
 
+// Main card characters cycled in a continuous loop (`hb-cast-loop` in heroBento.css).
+const HERO_CAST = [
+  { id: 'cat', src: './images/hero/bento-cat.webp' },
+  { id: 'doge', src: './images/hero/bento-doge.webp' },
+] as const;
+const CAST_STEP_SECONDS = 3.5;
+
 interface HomeCategory {
   id: string;
   label: string;
@@ -148,7 +155,17 @@ export default function HeroBento({
             </div>
 
             <div className="hb-main-art" aria-hidden="true">
-              <img src="./images/hero/bento-cat.webp" alt="" draggable={false} decoding="async" />
+              {HERO_CAST.map((character, index) => (
+                <img
+                  key={character.id}
+                  src={character.src}
+                  alt=""
+                  className="hb-cast-img"
+                  style={{ animationDelay: `${index * -CAST_STEP_SECONDS}s` }}
+                  draggable={false}
+                  decoding="async"
+                />
+              ))}
             </div>
 
             <div className="hb-main-copy">
