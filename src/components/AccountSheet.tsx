@@ -6,15 +6,17 @@
 // greyed out with a Soon tag, a line that saves stay on this device for now, then "Made with ♥" (Meet
 // the maker, MakerSheet.tsx; five quick taps on the mark open it too, with confetti), Credits &
 // licences, Privacy and Terms. Signed in (utils/localProfile.ts): the user's initial, name and email,
-// the same line, Sign out and Delete account (asked twice; the account goes from the server, saves
+// a green line that memes, stickers and GIFs back up to the account (videos stay on the device) with
+// how much of the 200 MB they use (services/backend/studioSync), Sign out and Delete account (asked twice; the account goes from the server, saves
 // on the device stay). A sign-in problem shows as a red line.
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { CloudAlert, Heart, Mail } from 'lucide-react';
+import { CloudAlert, CloudCheck, Heart, Mail } from 'lucide-react';
 import useSecretTaps from './useSecretTaps';
 import ModalPortal from './ModalPortal';
 import { useLocalProfile } from '../utils/localProfile';
 import { deleteAccount, googleSignInAvailable, signInWithGoogle, signOut } from '../services/backend/auth';
+import { useStudioSync } from '../services/backend/studioSync';
 import './pages/iosLook.css';
 import './accountSheet.css';
 
@@ -87,10 +89,15 @@ interface AccountSheetProps {
 
 const NO_MAKER = () => {};
 
+// 12.3 MB, 840 KB.
+const size = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(bytes >= 100 * 1024 * 1024 ? 0 : 1)} MB` : `${Math.max(0, Math.round(bytes / 1024))} KB`;
+
 type Busy = 'google' | 'signout' | 'delete' | null;
 
 export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, notice }: AccountSheetProps) {
   const profile = useLocalProfile();
+  const sync = useStudioSync();
   const secret = useSecretTaps(onOpenMaker ? () => onOpenMaker(true) : NO_MAKER);
   const googleOn = googleSignInAvailable();
   const [busy, setBusy] = useState<Busy>(null);
@@ -211,7 +218,24 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                 {profile.name}
               </h2>
               <p className="acc-email">{profile.email}</p>
-              {deviceLine}
+              {profile.account ? (
+                <div className="acc-cloud">
+                  <p className="acc-device acc-device--ok">
+                    <CloudCheck size={16} aria-hidden="true" />
+                    Memes, stickers and GIFs back up to your account.
+                  </p>
+                  <p className="acc-cloud-note">
+                    {sync.used !== null && sync.limit
+                      ? `${size(sync.used)} of ${size(sync.limit)} used. `
+                      : ''}
+                    {sync.phase === 'full' ? 'Backup is full: delete some saves to back up new ones. ' : ''}
+                    {sync.tooBig ? `${sync.tooBig === 1 ? '1 save is' : `${sync.tooBig} saves are`} too big to back up. ` : ''}
+                    Videos stay on this device.
+                  </p>
+                </div>
+              ) : (
+                deviceLine
+              )}
               {confirmDelete ? (
                 <div className="acc-confirm" role="group" aria-labelledby="acc-confirm-title">
                   <p id="acc-confirm-title" className="acc-confirm-title">
@@ -253,7 +277,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                 <h2 id="acc-title" className="acc-title">
                   Sign in to MemeLime
                 </h2>
-                <p className="acc-sub">Use your Google account. Backing up your memes to it is coming soon.</p>
+                <p className="acc-sub">Back up your memes, stickers and GIFs and get them on all your devices.</p>
               </div>
 
               <div className="acc-providers">

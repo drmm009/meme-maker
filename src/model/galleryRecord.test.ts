@@ -38,6 +38,15 @@ describe('migrateGalleryRecord', () => {
     expect(migrateGalleryRecord({ id: 'd', version: 2, kind: 'sticker' })?.kind).toBe('sticker');
   });
 
+  it('stamps when a save was last made, and gives older records their creation time', () => {
+    const now = galleryRecord({}, { id: 'n', name: 'N', createdAt: '2026-01-01T00:00:00.000Z', thumbnailUrl: '', imageBlob: null });
+    expect(Date.parse(now.updatedAt)).toBeGreaterThan(Date.parse('2026-01-02'));
+    const resaved = galleryRecord({}, { id: 'n', name: 'N', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-02-02T00:00:00.000Z', thumbnailUrl: '', imageBlob: null });
+    expect(resaved.updatedAt).toBe('2026-02-02T00:00:00.000Z');
+    expect(migrateGalleryRecord({ id: 'o', version: 3, kind: 'meme', createdAt: '2025-05-05T05:05:05.000Z' })?.updatedAt).toBe('2025-05-05T05:05:05.000Z');
+    expect(migrateGalleryRecord({ id: 'p', version: 3, kind: 'meme' })?.updatedAt).toBe('1970-01-01T00:00:00.000Z');
+  });
+
   it('keeps memes from a newer version as they are', () => {
     const newer = { id: 'meme-9', version: GALLERY_RECORD_VERSION + 1, layers: 'new format' };
     expect(migrateGalleryRecord(newer)).toBe(newer);

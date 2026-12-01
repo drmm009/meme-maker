@@ -257,6 +257,24 @@
 
 .acc-device svg { flex: none; }
 
+/* Signed in to an account: saves back up (green), with how much of the space they use. */
+.acc-cloud { display: grid; justify-items: center; }
+
+.acc-sheet { --acc-green: #4ade80; }
+[data-theme='light'] .acc-sheet { --acc-green: #15803d; }
+
+.acc-device--ok { color: var(--acc-green); }
+
+.acc-cloud-note {
+  max-width: 34ch;
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--ios-label-2);
+  text-align: center;
+}
+
 /* Made with ♥ and Credits & licences, then Privacy and Terms on a row of their own (.acc-legal). */
 .acc-foot {
   display: flex;

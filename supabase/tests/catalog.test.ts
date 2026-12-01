@@ -239,3 +239,58 @@ describe('deleting an account', () => {
     }
   });
 });
+
+describe('studio backup', () => {
+  const DAVE = '00000000-0000-4000-8000-00000000000d';
+  const keyOf = (user: string, id: string) => `studio/${user}/${id}/1.memestudio`;
+
+  beforeAll(async () => {
+    await actAs(db, 'postgres');
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [DAVE, 'dave@example.com']);
+  });
+
+  it('is written only by the server, and each person reads only their own', async () => {
+    await actAs(db, 'service_role');
+    await db.query(
+      `insert into public.studio_items (user_id, id, kind, name, updated_at, bytes, object_key)
+       values ($1, 'meme-1', 'meme', 'Cat', now(), 1000, $2), ($3, 'meme-2', 'gif', 'Dog', now(), 2500, $4)`,
+      [ALICE, keyOf(ALICE, 'meme-1'), DAVE, keyOf(DAVE, 'meme-2')]
+    );
+    await actAs(db, 'authenticated', ALICE);
+    expect(await ids('select id from public.studio_items')).toEqual(['meme-1']);
+    await expect(
+      db.query(`insert into public.studio_items (user_id, id, kind, updated_at, object_key) values ($1, 'x', 'meme', now(), $2)`, [ALICE, keyOf(ALICE, 'x')])
+    ).rejects.toThrow(/permission denied/);
+    await expect(db.query(`update public.studio_items set bytes = 0`)).rejects.toThrow(/permission denied/);
+    await actAs(db, 'anon');
+    await expect(db.query('select * from public.studio_items')).rejects.toThrow(/permission denied/);
+  });
+
+  it('marks when the server last changed a row, and counts only saves still there', async () => {
+    await actAs(db, 'service_role');
+    const before = (await rows<{ changed_at: Date }>(`select changed_at from public.studio_items where id = 'meme-2'`))[0].changed_at;
+    await db.query(`update public.studio_items set deleted = true, bytes = 0, object_key = null where user_id = $1 and id = 'meme-2'`, [DAVE]);
+    const after = (await rows<{ changed_at: Date }>(`select changed_at from public.studio_items where id = 'meme-2'`))[0].changed_at;
+    expect(after.getTime()).toBeGreaterThan(before.getTime());
+    expect(Number((await rows<{ n: string }>('select public.studio_bytes($1) as n', [ALICE]))[0].n)).toBe(1000);
+    expect(Number((await rows<{ n: string }>('select public.studio_bytes($1) as n', [DAVE]))[0].n)).toBe(0);
+    await actAs(db, 'authenticated', ALICE);
+    await expect(db.query('select public.studio_bytes($1)', [ALICE])).rejects.toThrow(/permission denied/);
+  });
+
+  it('refuses a save without its file, a bad id or kind, or a file outside the person\'s folder', async () => {
+    await actAs(db, 'service_role');
+    const add = (id: string, kind: string, key: string | null) =>
+      db.query(`insert into public.studio_items (user_id, id, kind, updated_at, object_key) values ($1, $2, $3, now(), $4)`, [DAVE, id, kind, key]);
+    await expect(add('ok-but-no-file', 'meme', null)).rejects.toThrow(/check constraint/);
+    await expect(add('bad id!', 'meme', keyOf(DAVE, 'x'))).rejects.toThrow(/check constraint/);
+    await expect(add('vid', 'video', keyOf(DAVE, 'vid'))).rejects.toThrow(/check constraint/);
+    await expect(add('elsewhere', 'meme', 'templates/cat.webp')).rejects.toThrow(/check constraint/);
+  });
+
+  it('goes with the account', async () => {
+    await actAs(db, 'postgres');
+    await db.query('delete from auth.users where id = $1', [DAVE]);
+    expect(await rows('select * from public.studio_items where user_id = $1', [DAVE])).toEqual([]);
+  });
+});

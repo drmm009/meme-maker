@@ -6,6 +6,7 @@ import './styles/core.css'
 import './styles/noGlass.css'
 import App from './App.jsx'
 import { applyGlassMode } from './utils/glassMode'
+import { installStaleChunkReload } from './utils/staleChunkReload'
 import React from 'react';
 
 class ErrorBoundary extends React.Component {
@@ -34,6 +35,8 @@ class ErrorBoundary extends React.Component {
 }
 
 applyGlassMode();
+// A screen that fails to load after an update: reload once into the new version.
+installStaleChunkReload();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
