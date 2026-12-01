@@ -6,7 +6,7 @@ import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
 import HeroCarousel from './home/HeroCarousel';
 import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
-import { safeGet, safeSet } from '../utils/storage';
+import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
@@ -16,11 +16,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
   const [selectedTag, setSelectedTag] = useState('featured');
   const [sortBy, setSortBy] = useState('trending');
 
-  // Favorites persistence
-  const [favorites, setFavorites] = useState(() => {
-    const saved = safeGet('meme_favorite_templates', []);
-    return Array.isArray(saved) ? saved : [];
-  });
+  // My Favorites: one list for the whole app (utils/favorites), synced with the account when signed in.
+  const favorites = useFavorites();
 
   // Responsive columns count
 
@@ -45,16 +42,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
     return () => window.removeEventListener('resize', updateDimensions);
   }, []);
 
-  // A template in or out of My Favorites (on this device, shared with Explore).
-  const toggleFavoriteId = (templateId) => {
-    setFavorites(prev => {
-      const next = prev.includes(templateId)
-        ? prev.filter(id => id !== templateId)
-        : [...prev, templateId];
-      safeSet('meme_favorite_templates', next);
-      return next;
-    });
-  };
+  // A template in or out of My Favorites (shared with Explore and the editor).
+  const toggleFavoriteId = (templateId) => toggleStar(templateId);
 
   const toggleFavorite = (e, templateId) => {
     e.stopPropagation();
