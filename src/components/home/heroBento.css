@@ -194,19 +194,59 @@
   position: absolute;
   right: -8px;
   bottom: -2px;
+  width: 150px;
   height: 78%;
   max-height: 122px;
   z-index: 1;
   pointer-events: none;
 }
 
-.hb-main-art img {
+.hb-cast-img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
   display: block;
   height: 100%;
   width: auto;
+  max-width: none;
   object-fit: contain;
+  object-position: bottom right;
+  transform-origin: bottom center;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.32));
   user-select: none;
+  will-change: transform, opacity;
+  animation: hb-cast-loop 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes hb-cast-loop {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.015);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  90% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  97% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .hb-main-copy {
@@ -536,6 +576,7 @@
   .hb-main-art {
     right: 6px;
     bottom: -4px;
+    width: 230px;
     height: 92%;
     max-height: 208px;
   }
@@ -618,5 +659,13 @@
   .hb-start-btn:active,
   .hb-chip:active {
     transform: none;
+  }
+
+  .hb-cast-img {
+    animation: none;
+  }
+
+  .hb-cast-img:not(:first-child) {
+    display: none;
   }
 }
