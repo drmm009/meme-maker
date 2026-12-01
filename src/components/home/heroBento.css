@@ -183,20 +183,20 @@
 .hb-hero-spark {
   position: absolute;
   right: 12px;
-  top: 12px;
-  width: 22px;
-  height: 22px;
+  top: 10px;
+  width: 20px;
+  height: 20px;
   color: #ff7a45;
   transform: rotate(12deg);
 }
 
 .hb-main-art {
   position: absolute;
-  right: -8px;
+  right: -10px;
   bottom: -2px;
-  width: 150px;
-  height: 78%;
-  max-height: 122px;
+  width: 160px;
+  height: 90%;
+  max-height: 148px;
   z-index: 1;
   pointer-events: none;
 }
@@ -301,7 +301,7 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, #ff5e36 0%, #ff3b60 54%, #ec4899 100%);
