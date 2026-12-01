@@ -170,8 +170,9 @@ export default function HeroBento({
 
             <div className="hb-main-copy">
               <div className="hb-eyebrow">
-                <Sparkles size={13} strokeWidth={2.5} aria-hidden="true" />
-                <span>{isDragging ? 'Drop media to open' : 'Create something funny'}</span>
+                <span className="hb-eyebrow-dot" aria-hidden="true" />
+                {!isDragging && <span aria-hidden="true">🚀</span>}
+                <span>{isDragging ? 'Drop media to open' : '100% Free App'}</span>
               </div>
               <h2 id={headingId} className="hb-title">
                 Your next
