@@ -2,10 +2,12 @@
    glass in the round Search button's grey. Its top row: a grey avatar (orange with the initial once
    signed in), the name with "Not signed in" or the email under it, and a Sign in pill in the label
    colour (white on dark, black on light). Under a hairline, a full-width row: the amber "Only on this
-   device" on the left and "Back up ›" on the right, the way into the Backup sheet. */
+   device" (or, signed in, cloud backup's state: green once backed up) on the left and "Back up ›" on
+   the right, the way into the Backup sheet. */
 
 .sac {
   --sac-amber: #ffcc33;
+  --sac-green: #4ade80;
   margin-top: 16px;
   border-radius: 22px;
   /* Frosted glass in the grey of the round Search button, the page's glow showing through. */
@@ -17,6 +19,7 @@
 
 [data-theme='light'] .sac {
   --sac-amber: #8f5a00;
+  --sac-green: #15803d;
 }
 
 .sac-main {
@@ -146,6 +149,8 @@ button.sac-backup:active { background: var(--ios-press); }
 }
 
 .sac-where svg { flex: none; }
+
+.sac-where--ok { color: var(--sac-green); }
 
 .sac-backup-go {
   display: inline-flex;

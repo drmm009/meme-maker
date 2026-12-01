@@ -5,7 +5,7 @@ import type { MemeCaption, MemeImageLayer, MemeSticker } from './memeDocument';
 
 // Saved records carry this. Bump it when the saved shape changes, and teach migrateGalleryRecord
 // to upgrade the previous version.
-export const GALLERY_RECORD_VERSION = 3;
+export const GALLERY_RECORD_VERSION = 4;
 
 // What was saved, for My Studio's tabs.
 export type GalleryKind = 'meme' | 'sticker' | 'gif';
@@ -25,6 +25,9 @@ export interface GalleryRecord {
   id: string;
   name: string;
   createdAt: string;
+  // When it was last saved (version 4; older records take createdAt). Cloud backup
+  // (services/backend/studioSync) uploads a save again when this changes, and the newest wins.
+  updatedAt: string;
   thumbnailUrl: string;
   imageBlob: Blob | null;
   rawImageUrl: string | null;
@@ -60,12 +63,13 @@ export interface SavableMeme {
 // The record to store for a meme.
 export function galleryRecord(
   meme: SavableMeme,
-  meta: Pick<GalleryRecord, 'id' | 'name' | 'createdAt' | 'thumbnailUrl' | 'imageBlob'>
+  meta: Pick<GalleryRecord, 'id' | 'name' | 'createdAt' | 'thumbnailUrl' | 'imageBlob'> & { updatedAt?: string }
 ): GalleryRecord {
   return {
     version: GALLERY_RECORD_VERSION,
     kind: isKind(meme.kind) ? meme.kind : 'meme',
     ...meta,
+    updatedAt: meta.updatedAt || new Date().toISOString(),
     rawImageUrl: meme.rawImageUrl || null,
     captions: meme.captions || [],
     stickers: meme.stickers || meme.defaultStickers || [],
@@ -101,9 +105,13 @@ export function migrateGalleryRecord(raw: unknown): GalleryRecord | null {
   // 0 -> 1: no change in shape; versioning starts here, and layer lists are always arrays.
   // 1 -> 2: records say what they are (kind), guessed from the image for older ones.
   // 2 -> 3: a custom grid's layoutDef may carry cols and rows; older records have none to add.
+  // 3 -> 4: records say when they were last saved (updatedAt), their creation time for older ones.
+  const createdAt = typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : new Date(0).toISOString();
   return {
     ...(raw as unknown as GalleryRecord),
     version: GALLERY_RECORD_VERSION,
+    createdAt,
+    updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : createdAt,
     kind: isKind(raw.kind) ? raw.kind : guessKind(raw),
     captions: list<MemeCaption>(raw.captions),
     stickers: list<MemeSticker>(raw.stickers),

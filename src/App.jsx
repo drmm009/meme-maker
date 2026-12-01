@@ -32,6 +32,8 @@ import { LazyMotion, domAnimation, m as motion, AnimatePresence } from 'framer-m
 import { GIF_MAKER_LINK } from './components/gif-maker/gifPlan';
 import { recordTemplateEvent } from './services/backend/catalog';
 import { startAuth } from './services/backend/auth';
+import { getSyncStatus, noteStudioDeleted, onStudioPulled, requestStudioSync, resetStudioSync, syncStudio } from './services/backend/studioSync';
+import { useLocalProfile } from './utils/localProfile';
 import './App.css';
 
 function App() {
@@ -141,7 +143,8 @@ function App() {
   // Mobile & Android gesture / hardware back-button history navigation
   useEffect(() => {
     if (!window.history.state?.view) {
-      window.history.replaceState({ view: 'templates' }, '', window.location.pathname);
+      // Keep the rest of the address (a sign-in coming back from Google carries its code in it).
+      window.history.replaceState({ view: 'templates' }, '', window.location.pathname + window.location.search + window.location.hash);
     }
 
     const handlePopState = (event) => {
@@ -178,7 +181,7 @@ function App() {
 
   useEffect(() => {
     if (accountModalOpen && window.history.state?.modal !== 'account') {
-      window.history.pushState({ modal: 'account', view: currentView }, '', window.location.pathname);
+      window.history.pushState({ modal: 'account', view: currentView }, '', window.location.pathname + window.location.search);
     }
   }, [accountModalOpen, currentView]);
 
@@ -206,6 +209,32 @@ function App() {
     listSavedVideos().then(setSavedVideos).catch(() => {});
   }, []);
   const fullUrlCache = React.useRef(new Map());
+
+  // Cloud backup (services/backend/studioSync): while signed in to an account, memes, stickers and
+  // GIFs sync with it: now, when the app comes back to the screen or online (at most once a minute),
+  // and after each save or delete (handleSaveToGallery, handleDeleteMeme). Saves that arrive from
+  // the account are listed again. Signing out forgets the account's state; saves here stay.
+  const signedInAccount = useLocalProfile()?.account === true;
+  useEffect(() => {
+    if (!signedInAccount) {
+      resetStudioSync();
+      return undefined;
+    }
+    syncStudio().catch(() => {});
+    const offPulled = onStudioPulled(reloadStudio);
+    const nudge = () => {
+      if (document.visibilityState !== 'visible') return;
+      const last = getSyncStatus().lastSynced;
+      if (!last || Date.now() - last > 60000) requestStudioSync(0);
+    };
+    window.addEventListener('online', nudge);
+    document.addEventListener('visibilitychange', nudge);
+    return () => {
+      offPulled();
+      window.removeEventListener('online', nudge);
+      document.removeEventListener('visibilitychange', nudge);
+    };
+  }, [signedInAccount, reloadStudio]);
 
   // Cleanup object URLs on unmount/pagehide to prevent mobile Safari memory leaks
   useEffect(() => {
@@ -554,6 +583,7 @@ function App() {
     setSavedMemes((prev) => [toMetadata(record), ...prev.filter((m) => m.id !== id)]);
     setLastBuilderView('custom-builder');
     setCurrentView('gallery');
+    requestStudioSync();
     return true;
   };
 
@@ -573,7 +603,9 @@ function App() {
       } catch { /* ignore */ }
       fullUrlCache.current.delete(id);
     }
+    noteStudioDeleted(id);
     idbDeleteMeme(id).catch((e) => console.error('Failed to delete meme from IndexedDB', e));
+    requestStudioSync();
   };
 
   // Resolve full-resolution object URL for preview/download/edit (cached per id)
@@ -826,7 +858,7 @@ function App() {
                   onDeleteVideo={handleDeleteVideo}
                   onGetVideoFile={getSavedVideoFile}
                   onBrowseTemplates={() => setCurrentView('explore')}
-                  onRestored={reloadStudio}
+                  onRestored={() => { reloadStudio(); requestStudioSync(); }}
                   onOpenAccount={() => setAccountModalOpen(true)}
                   onMake={(kind) => {
                     if (kind === 'sticker') handleSelectTemplate(makerTemplate('sticker', MEME_TEMPLATES));

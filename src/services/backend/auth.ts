@@ -24,7 +24,17 @@ function getClient(): Promise<GoTrueClient> {
         flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        // startAuth finishes a sign-in coming back from Google itself, with the code it read from the
+        // address as the page started (the app may tidy the address before this library loads).
+        detectSessionInUrl: false,
+        // The library's own log, for finding sign-in trouble: localStorage memelime_auth_debug = 1.
+        debug: (() => {
+          try {
+            return localStorage.getItem('memelime_auth_debug') === '1';
+          } catch {
+            return false;
+          }
+        })(),
       });
       auth.onAuthStateChange((_event, session) => showSession(session));
       return auth;
@@ -56,17 +66,25 @@ const inNativeApp = (): boolean => Boolean((window as Window & { Capacitor?: { i
 
 export const googleSignInAvailable = (): boolean => backendConfigured() && !inNativeApp();
 
-const returningFromSignIn = (): boolean => {
-  const q = new URLSearchParams(window.location.search);
-  return q.has('code') || q.has('error_description');
-};
+type StartResult = { justSignedIn: boolean; error?: string };
+let starting: Promise<StartResult> | null = null;
 
 // At start-up: pick up a sign-in that just came back from Google, or a session kept on this device.
 // With neither, a profile shown on this device has nothing behind it (one left by the old device-only
 // sign-in, or a session that was cleared), so it goes. Resolves to whether someone just signed in.
-export async function startAuth(): Promise<{ justSignedIn: boolean; error?: string }> {
+// Runs once a page load (a returning code can be used only once), however often it's called.
+export function startAuth(): Promise<StartResult> {
+  if (!starting) starting = startAuthOnce();
+  return starting;
+}
+
+async function startAuthOnce(): Promise<StartResult> {
   if (!backendConfigured()) return { justSignedIn: false };
-  const returning = returningFromSignIn();
+  // Read straight away, before anything changes the address.
+  const q = new URLSearchParams(window.location.search);
+  const code = q.get('code');
+  const urlError = q.get('error_description') || undefined;
+  const returning = Boolean(code || urlError);
   let stored = false;
   try {
     stored = Boolean(localStorage.getItem(STORAGE_KEY));
@@ -77,11 +95,17 @@ export async function startAuth(): Promise<{ justSignedIn: boolean; error?: stri
     if (readProfile()) signOutLocally();
     return { justSignedIn: false };
   }
-  const error = returning ? new URLSearchParams(window.location.search).get('error_description') || undefined : undefined;
+  let error = urlError;
   try {
     const auth = await getClient();
+    if (code && !urlError) {
+      // Swap Google's one-time code for a session (PKCE: with the verifier kept when the sign-in began).
+      const { error: exchangeError } = await auth.exchangeCodeForSession(code);
+      if (exchangeError) error = exchangeError.message || 'Sign-in failed. Please try again.';
+    }
     const { data } = await auth.getSession();
     showSession(data.session);
+    if (returning && !data.session && !error) error = 'Sign-in failed. Please try again.';
     return { justSignedIn: returning && Boolean(data.session), error };
   } catch (err) {
     if (import.meta.env?.DEV) console.warn('[auth]', err);
@@ -90,10 +114,19 @@ export async function startAuth(): Promise<{ justSignedIn: boolean; error?: stri
     if (returning) {
       // Tidy the address: drop the one-time code Google's round trip left in it.
       const url = new URL(window.location.href);
-      for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) url.searchParams.delete(k);
+      for (const k of ['code', 'error', 'error_code', 'error_description', 'state', 'sb_flow_id']) url.searchParams.delete(k);
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
     }
   }
+}
+
+// The signed-in person's id and current access token (refreshed by the library when it's old), for
+// calls made as them (cloud backup, services/backend/studioSync); null when nobody is signed in.
+export async function accountSession(): Promise<{ token: string; userId: string } | null> {
+  if (!backendConfigured() || !readProfile()?.account) return null;
+  const { data } = await (await getClient()).getSession();
+  const session = data.session;
+  return session ? { token: session.access_token, userId: session.user.id } : null;
 }
 
 // Off to Google; it comes back to this page, where startAuth finishes the sign-in.

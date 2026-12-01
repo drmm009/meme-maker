@@ -7,11 +7,12 @@ import type { VideoProject } from './videoProject';
 const text = async (blob: Blob | null | undefined) => (blob ? new TextDecoder().decode(new Uint8Array(await blob.arrayBuffer())) : null);
 
 const record = (id: string, imageBlob: Blob | null): GalleryRecord => ({
-  version: 3,
+  version: 4,
   kind: 'meme',
   id,
   name: `Meme ${id}`,
   createdAt: '2026-11-19T10:00:00.000Z',
+  updatedAt: '2026-11-19T10:00:00.000Z',
   thumbnailUrl: 'data:image/jpeg;base64,AAAA',
   imageBlob,
   rawImageUrl: null,
