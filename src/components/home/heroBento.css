@@ -192,10 +192,10 @@
 
 .hb-main-art {
   position: absolute;
-  right: -4px;
+  right: -8px;
   bottom: -2px;
-  height: 86%;
-  max-height: 138px;
+  height: 78%;
+  max-height: 122px;
   z-index: 1;
   pointer-events: none;
 }
