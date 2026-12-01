@@ -13,6 +13,7 @@ vi.mock('./config', () => ({
 // The sign-in library, stood in for: it swaps a code for a session.
 const lib = vi.hoisted(() => ({
   exchanged: [] as string[],
+  sent: [] as string[],
   session: null as null | { access_token: string; user: { id: string; email: string; user_metadata: Record<string, unknown> } },
 }));
 vi.mock('@supabase/auth-js', () => ({
@@ -29,6 +30,15 @@ vi.mock('@supabase/auth-js', () => ({
     async getSession() {
       return { data: { session: lib.session }, error: null };
     }
+    async signInWithOtp({ email }: { email: string }) {
+      lib.sent.push(email);
+      return { data: {}, error: email.startsWith('busy') ? { status: 429, code: 'over_email_send_rate_limit', message: 'rate limit' } : null };
+    }
+    async verifyOtp({ email, token }: { email: string; token: string }) {
+      if (token !== '123456') return { data: { session: null }, error: { code: 'otp_expired', message: 'Token has expired or is invalid' } };
+      lib.session = { access_token: 't', user: { id: 'u2', email, user_metadata: {} } };
+      return { data: { session: lib.session }, error: null };
+    }
   },
 }));
 
@@ -39,6 +49,7 @@ beforeEach(async () => {
   vi.resetModules();
   config.configured = true;
   lib.exchanged = [];
+  lib.sent = [];
   lib.session = null;
   window.history.replaceState(null, '', '/');
   auth = await import('./auth');
@@ -56,6 +67,33 @@ describe('nameFrom', () => {
     expect(auth.nameFrom({ email: 'sam@example.com', user_metadata: { name: 'Sammy' } })).toBe('Sammy');
     expect(auth.nameFrom({ email: 'sam@example.com', user_metadata: { full_name: '' } })).toBe('sam');
     expect(auth.nameFrom({})).toBe('MemeLime user');
+  });
+});
+
+describe('sign-in by email code', () => {
+  it('sends a code, then signs in with it, showing the account', async () => {
+    await auth.sendEmailCode('  ana@example.com ');
+    expect(lib.sent).toEqual(['ana@example.com']);
+    await expect(auth.verifyEmailCode('ana@example.com', '000000')).rejects.toThrow(/isn't right or has expired/);
+    await auth.verifyEmailCode('ana@example.com', '123 456');
+    expect(profiles.readProfile()).toEqual({ email: 'ana@example.com', name: 'ana', account: true });
+  });
+
+  it('turns the library\'s problems into words a person can act on', async () => {
+    await expect(auth.sendEmailCode('busy@example.com')).rejects.toThrow(/wait a minute/);
+    expect(auth.emailAuthMessage({ code: 'email_address_invalid' })).toMatch(/doesn't look right/);
+    expect(auth.emailAuthMessage({ code: 'email_provider_disabled' })).toMatch(/use Google/);
+    expect(auth.emailAuthMessage(null)).toMatch(/connection/);
+  });
+
+  it('checks an email looks like one, and works wherever there is a backend', () => {
+    expect(auth.looksLikeEmail(' sam@example.com ')).toBe(true);
+    expect(auth.looksLikeEmail('sam@example')).toBe(false);
+    expect(auth.looksLikeEmail('sam example.com')).toBe(false);
+    (window as Window & { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true };
+    expect(auth.emailSignInAvailable()).toBe(true);
+    config.configured = false;
+    expect(auth.emailSignInAvailable()).toBe(false);
   });
 });
 

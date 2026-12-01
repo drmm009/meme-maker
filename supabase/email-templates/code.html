@@ -1,0 +1,20 @@
+<!--
+  MemeLime's sign-in code email (Continue with email, src/services/backend/auth.ts sendEmailCode).
+  Pasted into the Supabase dashboard, Authentication > Emails > Templates, as BOTH:
+    - "Magic Link"      (people who already have an account)
+    - "Confirm signup"  (someone signing in for the first time)
+  Subject for both:  Your MemeLime code: {{ .Token }}
+  {{ .Token }} is the 6-digit code. Keep it plain: some mail apps strip styles.
+-->
+<div style="margin:0;padding:24px 16px;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#18181b;">
+  <div style="max-width:440px;margin:0 auto;background:#ffffff;border-radius:20px;padding:32px 28px;text-align:center;">
+    <p style="margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">MemeLime</p>
+    <p style="margin:0 0 24px;font-size:15px;color:#52525b;">Here's your code to sign in.</p>
+    <p style="margin:0 0 24px;font-size:36px;font-weight:800;letter-spacing:0.3em;font-family:'SF Mono',Menlo,Consolas,monospace;">{{ .Token }}</p>
+    <p style="margin:0 0 6px;font-size:14px;color:#52525b;">Type it into MemeLime. It works once and expires in 10 minutes.</p>
+    <p style="margin:0;font-size:14px;color:#52525b;">Didn't ask for it? You can ignore this email; nobody can sign in without the code.</p>
+  </div>
+  <p style="max-width:440px;margin:16px auto 0;font-size:12px;color:#71717a;text-align:center;">
+    MemeLime &middot; <a href="https://memelime.com" style="color:#71717a;">memelime.com</a> &middot; Questions: <a href="mailto:support@memelime.com" style="color:#71717a;">support@memelime.com</a>
+  </p>
+</div>

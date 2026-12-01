@@ -2,20 +2,31 @@
 // header's account button. In the pages' iOS look, frosted, from the bottom on a phone and centred on
 // a wide screen; Escape, a tap outside or dragging the grabber down closes it.
 // Signed out: the app's mark, "Sign in to MemeLime", Continue with Google (a real MemeLime account,
-// services/backend/auth; "Soon" where there's no backend or in the Android app), then Apple and email
-// greyed out with a Soon tag, a line that saves stay on this device for now, then "Made with ♥" (Meet
+// services/backend/auth; "Soon" where there's no backend or in the Android app), Apple greyed out with
+// a Soon tag, and Continue with email: an email field and Send Code, then the 6-digit code from the
+// email (it signs in as soon as six digits are in; Send a new code after a minute, Use a different
+// email). Then a line that saves stay on this device for now, then "Made with ♥" (Meet
 // the maker, MakerSheet.tsx; five quick taps on the mark open it too, with confetti), Credits &
 // licences, Privacy and Terms. Signed in (utils/localProfile.ts): the user's initial, name and email,
 // a green line that memes, stickers and GIFs back up to the account (videos stay on the device) with
 // how much of the 200 MB they use (services/backend/studioSync), Sign out and Delete account (asked twice; the account goes from the server, saves
 // on the device stay). A sign-in problem shows as a red line.
 import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { CloudAlert, CloudCheck, Heart, Mail } from 'lucide-react';
 import useSecretTaps from './useSecretTaps';
 import ModalPortal from './ModalPortal';
 import { useLocalProfile } from '../utils/localProfile';
-import { deleteAccount, googleSignInAvailable, signInWithGoogle, signOut } from '../services/backend/auth';
+import {
+  deleteAccount,
+  emailSignInAvailable,
+  googleSignInAvailable,
+  looksLikeEmail,
+  sendEmailCode,
+  signInWithGoogle,
+  signOut,
+  verifyEmailCode,
+} from '../services/backend/auth';
 import { useStudioSync } from '../services/backend/studioSync';
 import './pages/iosLook.css';
 import './accountSheet.css';
@@ -93,14 +104,23 @@ const NO_MAKER = () => {};
 const size = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(bytes >= 100 * 1024 * 1024 ? 0 : 1)} MB` : `${Math.max(0, Math.round(bytes / 1024))} KB`;
 
-type Busy = 'google' | 'signout' | 'delete' | null;
+type Busy = 'google' | 'signout' | 'delete' | 'send' | 'verify' | null;
+// Signed out: the sign-in choices, the email field, or the code from the email.
+type Step = 'choose' | 'email' | 'code';
+const CODE_LENGTH = 6;
+const RESEND_AFTER_S = 60;
 
 export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, notice }: AccountSheetProps) {
   const profile = useLocalProfile();
   const sync = useStudioSync();
   const secret = useSecretTaps(onOpenMaker ? () => onOpenMaker(true) : NO_MAKER);
   const googleOn = googleSignInAvailable();
+  const emailOn = emailSignInAvailable();
   const [busy, setBusy] = useState<Busy>(null);
+  const [step, setStep] = useState<Step>('choose');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [resendIn, setResendIn] = useState(0);
   const [error, setError] = useState(notice || '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -121,6 +141,51 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
+
+  // A minute before another code can be asked for.
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  const sendCode = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!looksLikeEmail(email) || busy) return;
+    setError('');
+    setBusy('send');
+    try {
+      await sendEmailCode(email);
+      setCode('');
+      setStep('code');
+      setResendIn(RESEND_AFTER_S);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const verify = async (value = code) => {
+    if (value.length < CODE_LENGTH || busy) return;
+    setError('');
+    setBusy('verify');
+    try {
+      await verifyEmailCode(email, value);
+      setStep('choose');
+    } catch (err) {
+      setError((err as Error).message);
+      setCode('');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const typeCode = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    setCode(digits);
+    if (digits.length === CODE_LENGTH) verify(digits);
+  };
 
   // Off to Google; the page comes back signed in (App picks it up with startAuth).
   const google = async () => {
@@ -275,11 +340,78 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
               <div className="acc-head">
                 <AppMark onTap={onOpenMaker ? secret.onTap : undefined} tap={secret.tap} />
                 <h2 id="acc-title" className="acc-title">
-                  Sign in to MemeLime
+                  {step === 'code' ? 'Check your email' : 'Sign in to MemeLime'}
                 </h2>
-                <p className="acc-sub">Back up your memes, stickers and GIFs and get them on all your devices.</p>
+                <p className="acc-sub">
+                  {step === 'choose' && 'Back up your memes, stickers and GIFs and get them on all your devices.'}
+                  {step === 'email' && 'We’ll email you a 6-digit code. No password needed.'}
+                  {step === 'code' && (
+                    <>
+                      Enter the 6-digit code we sent to <strong className="acc-to">{email.trim()}</strong>.
+                    </>
+                  )}
+                </p>
               </div>
 
+              {step === 'email' && (
+                <form className="acc-form" onSubmit={sendCode} noValidate>
+                  <label className="acc-sr" htmlFor="acc-email-input">
+                    Email
+                  </label>
+                  <input
+                    id="acc-email-input"
+                    className="acc-input"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoFocus
+                  />
+                  <button type="submit" className="acc-btn acc-btn--primary" disabled={!looksLikeEmail(email) || busy !== null}>
+                    {busy === 'send' ? 'Sending…' : 'Send Code'}
+                  </button>
+                  <button type="button" className="acc-link" onClick={() => { setStep('choose'); setError(''); }}>
+                    Other ways to sign in
+                  </button>
+                </form>
+              )}
+
+              {step === 'code' && (
+                <form className="acc-form" onSubmit={(e) => { e.preventDefault(); verify(); }} noValidate>
+                  <label className="acc-sr" htmlFor="acc-code-input">
+                    6-digit code
+                  </label>
+                  <input
+                    id="acc-code-input"
+                    className="acc-input acc-input--code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]*"
+                    placeholder="••••••"
+                    maxLength={CODE_LENGTH}
+                    value={code}
+                    onChange={(e) => typeCode(e.target.value)}
+                    disabled={busy === 'verify'}
+                    autoFocus
+                  />
+                  <button type="submit" className="acc-btn acc-btn--primary" disabled={code.length < CODE_LENGTH || busy !== null}>
+                    {busy === 'verify' ? 'Signing in…' : 'Sign In'}
+                  </button>
+                  <div className="acc-links">
+                    <button type="button" className="acc-link" onClick={() => sendCode()} disabled={resendIn > 0 || busy !== null}>
+                      {resendIn > 0 ? `Send a new code in ${resendIn}s` : 'Send a new code'}
+                    </button>
+                    <button type="button" className="acc-link" onClick={() => { setStep('email'); setCode(''); setError(''); }}>
+                      Use a different email
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {step === 'choose' && (
               <div className="acc-providers">
                 <button
                   type="button"
@@ -297,15 +429,22 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                   Continue with Apple
                   <span className="acc-soon">Soon</span>
                 </button>
-                <button type="button" className="acc-btn acc-btn--provider" disabled aria-describedby="acc-soon">
+                <button
+                  type="button"
+                  className="acc-btn acc-btn--provider"
+                  disabled={!emailOn}
+                  aria-describedby={emailOn ? undefined : 'acc-soon'}
+                  onClick={() => { setStep('email'); setError(''); }}
+                >
                   <Mail size={19} aria-hidden="true" />
                   Continue with email
-                  <span className="acc-soon">Soon</span>
+                  {!emailOn && <span className="acc-soon">Soon</span>}
                 </button>
                 <span id="acc-soon" className="acc-sr">
                   Coming soon
                 </span>
               </div>
+              )}
 
               {errorLine}
               {deviceLine}
