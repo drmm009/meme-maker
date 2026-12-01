@@ -3,7 +3,7 @@ import { MEME_TEMPLATES } from '../data/templates';
 import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
 import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
-import HeroCarousel from './home/HeroCarousel';
+import HeroBento from './home/HeroBento';
 import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
 import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
@@ -208,9 +208,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   const cutoutFileInputRef = useRef(null);
 
-  const handleCutoutImageSelected = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const openUploadedFile = (file) => {
+    if (!file || (!file.type.startsWith('image/') && !file.type.startsWith('video/'))) return;
     const isVideo = file.type.startsWith('video/');
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -230,6 +229,11 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleCutoutImageSelected = (e) => {
+    const file = e.target.files?.[0];
+    if (file) openUploadedFile(file);
     e.target.value = '';
   };
 
@@ -269,9 +273,14 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   return (
     <div className="template-discovery animate-fade-in">
-      {/* 1. STUDIO FEATURES: Flagship Hero Banner Carousel (ON TOP OF HOMESCREEN) */}
+      {/* 1. STUDIO FEATURES: Asymmetric Bento Hero (ON TOP OF HOMESCREEN) */}
       {!isGridView && (
-        <HeroCarousel onAction={handleFeatureClick} uploadInputRef={cutoutFileInputRef} onUploadSelected={handleCutoutImageSelected} />
+        <HeroBento
+          onAction={handleFeatureClick}
+          uploadInputRef={cutoutFileInputRef}
+          onUploadSelected={handleCutoutImageSelected}
+          onDropFile={openUploadedFile}
+        />
       )}
 
       {/* VIEW MODE 1: FEATURED SHELVES (Default Homescreen) */}

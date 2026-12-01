@@ -11,9 +11,6 @@ afterEach(() => {
 });
 
 function stubBrowserAPIs() {
-  if (typeof window !== 'undefined') {
-    window.__PAUSE_CAROUSEL__ = true;
-  }
   if (!window.matchMedia) {
     window.matchMedia = () => ({
       matches: false,
@@ -37,23 +34,24 @@ describe('TemplateDiscovery', () => {
 
   it('renders hero actions and curated shelves without search bar', () => {
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
-    expect(screen.getAllByText(/swap your face/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/drop a photo/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Blank Canvas' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
     expect(screen.queryByPlaceholderText(/search templates/i)).toBeNull();
   }, 60000);
 
-  it('shows each carousel slide with its own picture, and its first slide opens Explore', () => {
-    const onNavigateExplore = vi.fn();
-    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
-    // Six whole colour cards, and Face swap's cut-out character.
-    const cards = [...container.querySelectorAll('.hero-slide-card')].map((img) => img.getAttribute('src'));
-    expect(cards).toHaveLength(6);
-    for (const src of cards) expect(src).toMatch(/images\/hero\/card-[a-z]+\.webp$/);
-    expect([...container.querySelectorAll('.hero-slide-art')].map((img) => img.getAttribute('src'))).toEqual(['./images/hero/hero-faceswap.webp']);
-    // No meme photos behind the slides any more.
-    expect(container.querySelector('.hero-slide-pic')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Explore Templates' }));
-    expect(onNavigateExplore).toHaveBeenLastCalledWith('all');
+  it('renders the asymmetric bento hero with studio card, AI card, and video timeline card', () => {
+    const onCreateCustom = vi.fn();
+    const { container } = render(
+      <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={onCreateCustom} />
+    );
+    expect(container.querySelector('.hb-bento')).toBeTruthy();
+    expect(container.querySelector('.hb-main')).toBeTruthy();
+    expect(container.querySelector('.hb-tile--ai')).toBeTruthy();
+    expect(container.querySelector('.hb-tile--video')).toBeTruthy();
+    expect(container.querySelector('.hb-ai-art img')?.getAttribute('src')).toBe('./images/layouts/penguin.svg');
+    fireEvent.click(screen.getByRole('button', { name: 'Blank Canvas' }));
+    expect(onCreateCustom).toHaveBeenLastCalledWith('image');
   });
 
   it('navigates to explore when See all is clicked', () => {
@@ -130,37 +128,39 @@ describe('TemplateDiscovery', () => {
       />
     );
 
-    // Verify all 6 feature containers render
-    expect(screen.getByRole('button', { name: 'Generate Stickers' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Face Swap' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Create Viral Video' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /start creating/i })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Upload' }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Social Cards' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'AI Punchlines' })).toBeTruthy();
+    // Verify hero bento actions and maker tiles render
+    const hero = screen.getByRole('region', { name: 'Studio Features Showcase' });
+    expect(within(hero).getByRole('button', { name: 'Blank Canvas' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Upload' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'AI Meme' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Video and GIF' })).toBeTruthy();
 
-    // Click Face Swap
-    fireEvent.click(screen.getByRole('button', { name: 'Face Swap' }));
+    const makers = screen.getByRole('navigation', { name: 'Makers' });
+    expect(within(makers).getByRole('button', { name: 'Stickers' })).toBeTruthy();
+    expect(within(makers).getByRole('button', { name: 'Face swap' })).toBeTruthy();
+
+    // Click Face swap
+    fireEvent.click(within(makers).getByRole('button', { name: 'Face swap' }));
     expect(onSelectTemplate).toHaveBeenCalledWith(
       expect.objectContaining({ editorMode: 'faceswap' })
     );
 
-    // Click Generate Stickers
-    fireEvent.click(screen.getByRole('button', { name: 'Generate Stickers' }));
+    // Click Stickers
+    fireEvent.click(within(makers).getByRole('button', { name: 'Stickers' }));
     expect(onSelectTemplate).toHaveBeenCalledWith(
       expect.objectContaining({ editorMode: 'sticker', canvasBgColor: 'transparent', defaultCaptions: [] })
     );
 
-    // Click Video Trimming
-    fireEvent.click(screen.getByRole('button', { name: 'Create Viral Video' }));
+    // Click Video and GIF hero tile
+    fireEvent.click(within(hero).getByRole('button', { name: 'Video and GIF' }));
     expect(onCreateCustom).toHaveBeenCalledWith('video');
 
-    // Click Create Now
-    fireEvent.click(screen.getByRole('button', { name: /start creating/i }));
+    // Click Blank Canvas hero CTA
+    fireEvent.click(within(hero).getByRole('button', { name: 'Blank Canvas' }));
     expect(onCreateCustom).toHaveBeenCalledWith('image');
 
-    // Click AI Punchlines: the AI Meme maker, on an image meme (not a social card)
-    fireEvent.click(screen.getByRole('button', { name: 'AI Punchlines' }));
+    // Click AI Meme hero tile: opens the AI Meme maker on an image meme (not a social card)
+    fireEvent.click(within(hero).getByRole('button', { name: 'AI Meme' }));
     expect(onSelectTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ editorMode: 'ai', aiPrompt: '' }));
     expect(onSelectTemplate.mock.lastCall[0].category).not.toBe('social');
     expect(onOpenAiGenerator).not.toHaveBeenCalled();
