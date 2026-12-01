@@ -1,0 +1,85 @@
+# Keeps MemeLime's database awake and backs it up, every third day (and on demand: Actions >
+# "Database keep-awake and backup" > Run workflow).
+#
+# - Supabase's free plan pauses a project after a week without activity; the ping is a request every
+#   three days, so it never gets there.
+# - The backup is the database's roles, schema and data (accounts, saves list, favourites, catalog;
+#   not sign-in logs or session tokens), as one .tar.gz in the PRIVATE R2 bucket memelime-backups at
+#   db/<date>/backup.tar.gz. That bucket deletes copies after 30 days. Nothing from the database is
+#   printed to the log or stored in GitHub: this repository is public.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_PUBLISHABLE_KEY      the app's publishable key, for the ping
+#   SUPABASE_DB_URL               the Session pooler connection string, with the database password
+#   R2_BACKUP_ACCESS_KEY_ID       an R2 token that can write only to memelime-backups
+#   R2_BACKUP_SECRET_ACCESS_KEY
+#
+# Restore (into a fresh project, or after a mistake): download the file from R2, untar it, then
+#   psql "$DB_URL" -f roles.sql; psql "$DB_URL" -f schema.sql; psql "$DB_URL" -f data.sql
+name: Database keep-awake and backup
+
+on:
+  schedule:
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT_URL: https://ekelqujwmvovzzjcaqjs.supabase.co
+      R2_ENDPOINT: https://d4ac3beefc326e414163762a05f9cdba.r2.cloudflarestorage.com
+      BUCKET: memelime-backups
+    steps:
+      - name: Ping the database (keeps the project from pausing)
+        env:
+          KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          curl --fail --silent --show-error --retry 3 -o /dev/null \
+            "$PROJECT_URL/rest/v1/categories?select=id&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
+          echo "Database answered."
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Copy the database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          supabase db dump --db-url "$DB_URL" --role-only -f out/roles.sql
+          supabase db dump --db-url "$DB_URL" -f out/schema.sql
+          # Data, without sign-in logs, sessions or one-time tokens (people sign in again after a restore).
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy -s public,auth \
+            -x auth.audit_log_entries -x auth.refresh_tokens -x auth.sessions \
+            -x auth.flow_state -x auth.one_time_tokens -x auth.mfa_challenges \
+            -f out/data.sql
+          tar -czf backup.tar.gz -C out .
+          size=$(stat -c%s backup.tar.gz)
+          if [ "$size" -lt 2000 ]; then echo "Backup looks empty ($size bytes)."; exit 1; fi
+          echo "Backup is $size bytes."
+
+      - name: Store it in the private bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          key="db/$(date -u +%F)/backup.tar.gz"
+          aws s3 cp backup.tar.gz "s3://$BUCKET/$key" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          echo "Stored $key"
+          rm -rf out backup.tar.gz
