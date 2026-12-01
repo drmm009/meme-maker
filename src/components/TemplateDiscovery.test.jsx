@@ -32,15 +32,26 @@ describe('TemplateDiscovery', () => {
     stubBrowserAPIs();
   });
 
-  it('renders hero actions and curated shelves without search bar', () => {
-    render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
-    expect(screen.getByText(/drop a photo/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Blank Canvas' })).toBeTruthy();
+  it('renders search bar, category chips, hero actions and curated shelves', () => {
+    const onNavigateExplore = vi.fn();
+    render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
+    expect(screen.getByPlaceholderText(/search memes, templates/i)).toBeTruthy();
+    expect(screen.getByText(/your next/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Image' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
-    expect(screen.queryByPlaceholderText(/search templates/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /desi/i }));
+    expect(onNavigateExplore).toHaveBeenLastCalledWith('desi');
   }, 60000);
 
-  it('renders the asymmetric bento hero with studio card, AI card, and video timeline card', () => {
+  it('filters templates live when typing in the Home search bar', () => {
+    render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    const input = screen.getByPlaceholderText(/search memes, templates/i);
+    fireEvent.change(input, { target: { value: 'drake' } });
+    expect(screen.getByRole('button', { name: /back to featured/i })).toBeTruthy();
+  });
+
+  it('renders the asymmetric bento hero with cast art, AI card, and video clapperboard card', () => {
     const onCreateCustom = vi.fn();
     const { container } = render(
       <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={onCreateCustom} />
@@ -49,8 +60,10 @@ describe('TemplateDiscovery', () => {
     expect(container.querySelector('.hb-main')).toBeTruthy();
     expect(container.querySelector('.hb-tile--ai')).toBeTruthy();
     expect(container.querySelector('.hb-tile--video')).toBeTruthy();
-    expect(container.querySelector('.hb-ai-art img')?.getAttribute('src')).toBe('./images/layouts/penguin.svg');
-    fireEvent.click(screen.getByRole('button', { name: 'Blank Canvas' }));
+    expect(container.querySelector('.hb-main-art img')?.getAttribute('src')).toBe('./images/makers/cast-video.webp');
+    expect(container.querySelector('.hb-tile-art--ai img')?.getAttribute('src')).toBe('./images/makers/cast-faceswap.webp');
+    expect(container.querySelector('.hb-clapper-svg')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
     expect(onCreateCustom).toHaveBeenLastCalledWith('image');
   });
 
@@ -130,7 +143,9 @@ describe('TemplateDiscovery', () => {
 
     // Verify hero bento actions and maker tiles render
     const hero = screen.getByRole('region', { name: 'Studio Features Showcase' });
-    expect(within(hero).getByRole('button', { name: 'Blank Canvas' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Image' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Video' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'AI' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Upload' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'AI Meme' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Video and GIF' })).toBeTruthy();
@@ -155,8 +170,8 @@ describe('TemplateDiscovery', () => {
     fireEvent.click(within(hero).getByRole('button', { name: 'Video and GIF' }));
     expect(onCreateCustom).toHaveBeenCalledWith('video');
 
-    // Click Blank Canvas hero CTA
-    fireEvent.click(within(hero).getByRole('button', { name: 'Blank Canvas' }));
+    // Click Image hero pill
+    fireEvent.click(within(hero).getByRole('button', { name: 'Image' }));
     expect(onCreateCustom).toHaveBeenCalledWith('image');
 
     // Click AI Meme hero tile: opens the AI Meme maker on an image meme (not a social card)
