@@ -30,11 +30,11 @@
 
     <div class="summary">
       <ul>
-        <li><strong>Your memes, photos and videos stay on your device.</strong> We never upload them.</li>
+        <li><strong>Your memes, photos and videos stay on your device</strong> unless you sign in. If you do, the memes, stickers and GIFs in My Studio are backed up privately to your account so you get them on every device. Videos always stay on your device.</li>
         <li>Editing, background removal, face swap and video export run on your device.</li>
         <li><strong>No ads, no analytics, no tracking,</strong> and we don't sell data.</li>
         <li>The only thing we count is how often our own templates are used, without knowing who used them.</li>
-        <li><strong>Accounts are optional.</strong> If you sign in with Google, we keep your name, email and Google account ID, and you can delete your account in the app at any time.</li>
+        <li><strong>Accounts are optional.</strong> If you sign in with Google, we keep your name, email and Google account ID, plus your backed-up saves, and you can delete it all in the app at any time.</li>
       </ul>
     </div>
 
@@ -42,7 +42,7 @@
     <p>MemeLime (memelime.com, memelime.app and the MemeLime Android app) is a free meme maker run by an independent developer. In this policy "we" means the people who run MemeLime. You can reach us at <a href="mailto:support@memelime.com">support@memelime.com</a>.</p>
 
     <h2>2. What stays on your device</h2>
-    <p>These are stored only in your browser or the app's storage on your device, and never sent to us:</p>
+    <p>These are stored only in your browser or the app's storage on your device, and never sent to us, except the cloud backup you get by signing in (section 5):</p>
     <ul>
       <li>The memes, stickers, GIFs and videos you save to My Studio, and the photos, videos and sounds you add to them.</li>
       <li>Drafts the editors keep while you work, so you can pick up where you left off.</li>
@@ -55,6 +55,7 @@
     <p>Like any website, loading MemeLime means your device asks other computers for files. They receive the technical details every web request carries (your IP address, browser type and the address requested) and may keep standard logs under their own policies:</p>
     <ul>
       <li><strong>Hosting:</strong> the app is served by GitHub Pages (GitHub); memelime.com's addresses are handled by Cloudflare.</li>
+      <li><strong>Cloud backup (only when you're signed in):</strong> your memes, stickers and GIFs, as explained in section 5.</li>
       <li><strong>Our templates:</strong> MemeLime's template list comes from our database (Supabase), and its pictures and clips from cdn.memelime.com (Cloudflare).</li>
       <li><strong>Other template sources:</strong> extra meme templates load straight from Imgflip and memegen.link, and some video clips from the sites that host them.</li>
       <li><strong>Tools and fonts:</strong> fonts come from Google Fonts. The code and models behind video export and the AI tools (such as background removal) are downloaded from public code hosts (jsDelivr, unpkg and Google Cloud Storage) the first time you use them. They run on your device; your photos are not sent to these hosts.</li>
@@ -67,7 +68,7 @@
       <li>We don't show ads or use advertising or analytics trackers.</li>
       <li>We don't use cookies to track you. The app keeps its settings in your browser's storage on your device.</li>
       <li>We don't sell, rent or trade personal data.</li>
-      <li>We don't upload your photos, videos or memes.</li>
+      <li>We don't upload your photos, videos or memes, except the memes, stickers and GIFs backed up to your account when you sign in.</li>
     </ul>
 
     <h2>5. Accounts (optional)</h2>
@@ -76,9 +77,11 @@
       <li><strong>What Google shares with us:</strong> your name, email address, profile picture link and your Google account ID. We don't get your Google password, contacts, files or anything else from your Google account. Google knows you signed in to MemeLime, under <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>.</li>
       <li><strong>What we keep:</strong> those details, when your account was created and when you last signed in, and a record of your sign-ins and sign-outs (including the IP address used), kept for security. If you save favourite templates to your account, we keep that list too.</li>
       <li><strong>Where:</strong> in our database at Supabase, in its Mumbai (India) region. Supabase runs the sign-in for us and only processes this data on our behalf.</li>
-      <li><strong>What it's for:</strong> signing you in and, as we add them, account features such as backing up My Studio. We don't use it for advertising, and we won't email you anything except about your account, or if you write to us.</li>
-      <li><strong>Your memes stay on your device.</strong> Signing in doesn't upload them. If we add cloud backup, it will be something you turn on, and we'll update this policy first.</li>
-      <li><strong>Deleting your account:</strong> in the app, open the account sheet and choose <em>Delete account</em>. Your account, profile, favourites and sign-in records are deleted from our database straight away. Supabase's own short-term service logs, which may include a request from you, expire on their own. You can also email <a href="mailto:support@memelime.com">support@memelime.com</a> from the address on your account and we'll delete it for you. Memes saved on your device aren't affected.</li>
+      <li><strong>What it's for:</strong> signing you in and backing up My Studio (below). We don't use it for advertising, and we won't email you anything except about your account, or if you write to us.</li>
+      <li><strong>Cloud backup:</strong> while you're signed in, each meme, sticker and GIF you save in My Studio is copied to your account, so it appears on every device you sign in on. A copy holds the finished picture and what you need to edit it again (its text, stickers and the photos you added to it). It's stored privately in our file storage at Cloudflare (R2, in its Asia-Pacific region), and our database at Supabase keeps a list of your saves (their names, kinds, sizes and when they were saved). Only you can get to your backups, by signing in; Cloudflare stores them on our behalf. We don't look at them or use them for anything else.</li>
+      <li><strong>What isn't backed up:</strong> videos, drafts and your settings stay on the device. Each account can back up 200 MB, and a single save over 25 MB stays on the device.</li>
+      <li><strong>Deleting backups:</strong> deleting a save in My Studio deletes it from your account and your other devices. Signing out stops backing up on that device and leaves your saves there; what's already in your account stays until you delete it or the account.</li>
+      <li><strong>Deleting your account:</strong> in the app, open the account sheet and choose <em>Delete account</em>. Your account, profile, favourites, backed-up saves and sign-in records are deleted from our database and file storage straight away. Supabase's own short-term service logs, which may include a request from you, expire on their own. You can also email <a href="mailto:support@memelime.com">support@memelime.com</a> from the address on your account and we'll delete it for you. Memes saved on your devices aren't affected.</li>
     </ul>
     <p>Sign-in with email codes and in the Android app are coming later; this section will be updated if they work differently.</p>
 
@@ -93,7 +96,7 @@
     </ul>
 
     <h2>8. Security</h2>
-    <p>MemeLime is served over HTTPS. Our database only lets the app read published templates and add to the use counts, and lets a signed-in person reach their own account and nothing else. Because your memes stay on your device, keeping your device secure keeps them secure.</p>
+    <p>MemeLime is served over HTTPS. Our database only lets the app read published templates and add to the use counts, and lets a signed-in person reach their own account and backups and nothing else. Backups are kept in private storage that can only be reached through links our server makes for their owner, which expire after ten minutes. Saves on your device are as safe as your device, so please keep it secure.</p>
 
     <h2>9. Changes to this policy</h2>
     <p>If we change how MemeLime handles data, we'll update this page and the date at the top before the change takes effect.</p>
