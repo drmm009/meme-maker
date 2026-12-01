@@ -217,6 +217,15 @@
 
 .acc-link:not(:disabled):active { opacity: 0.6; }
 
+/* Turnstile's box: empty and taking no room unless Cloudflare asks the visitor to tick it. */
+.acc-captcha {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.acc-captcha:empty { display: none; }
+
 .acc-to {
   color: var(--ios-label);
   font-weight: 700;

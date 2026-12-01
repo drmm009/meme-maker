@@ -5,7 +5,8 @@
 // services/backend/auth; "Soon" where there's no backend or in the Android app), Apple greyed out with
 // a Soon tag, and Continue with email: an email field and Send Code, then the 6-digit code from the
 // email (it signs in as soon as six digits are in; Send a new code after a minute, Use a different
-// email). Then a line that saves stay on this device for now, then "Made with ♥" (Meet
+// email). Sending a code waits for Cloudflare Turnstile's bot check (services/backend/turnstile),
+// invisible unless a visitor looks automated. Then a line that saves stay on this device for now, then "Made with ♥" (Meet
 // the maker, MakerSheet.tsx; five quick taps on the mark open it too, with confetti), Credits &
 // licences, Privacy and Terms. Signed in (utils/localProfile.ts): the user's initial, name and email,
 // a green line that memes, stickers and GIFs back up to the account (videos stay on the device) with
@@ -28,6 +29,7 @@ import {
   verifyEmailCode,
 } from '../services/backend/auth';
 import { useStudioSync } from '../services/backend/studioSync';
+import { useTurnstile } from '../services/backend/turnstile';
 import './pages/iosLook.css';
 import './accountSheet.css';
 
@@ -121,6 +123,8 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [resendIn, setResendIn] = useState(0);
+  const captcha = useTurnstile(!profile && step !== 'choose');
+  const captchaReady = !captcha.needed || Boolean(captcha.token);
   const [error, setError] = useState(notice || '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -151,11 +155,11 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
 
   const sendCode = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (!looksLikeEmail(email) || busy) return;
+    if (!looksLikeEmail(email) || busy || !captchaReady) return;
     setError('');
     setBusy('send');
     try {
-      await sendEmailCode(email);
+      await sendEmailCode(email, captcha.token || undefined);
       setCode('');
       setStep('code');
       setResendIn(RESEND_AFTER_S);
@@ -163,6 +167,8 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
       setError((err as Error).message);
     } finally {
       setBusy(null);
+      // A token works once; the next code needs a new one.
+      if (captcha.needed) captcha.reset();
     }
   };
 
@@ -369,7 +375,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                     onChange={(e) => setEmail(e.target.value)}
                     autoFocus
                   />
-                  <button type="submit" className="acc-btn acc-btn--primary" disabled={!looksLikeEmail(email) || busy !== null}>
+                  <button type="submit" className="acc-btn acc-btn--primary" disabled={!looksLikeEmail(email) || busy !== null || !captchaReady}>
                     {busy === 'send' ? 'Sending…' : 'Send Code'}
                   </button>
                   <button type="button" className="acc-link" onClick={() => { setStep('choose'); setError(''); }}>
@@ -401,7 +407,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                     {busy === 'verify' ? 'Signing in…' : 'Sign In'}
                   </button>
                   <div className="acc-links">
-                    <button type="button" className="acc-link" onClick={() => sendCode()} disabled={resendIn > 0 || busy !== null}>
+                    <button type="button" className="acc-link" onClick={() => sendCode()} disabled={resendIn > 0 || busy !== null || !captchaReady}>
                       {resendIn > 0 ? `Send a new code in ${resendIn}s` : 'Send a new code'}
                     </button>
                     <button type="button" className="acc-link" onClick={() => { setStep('email'); setCode(''); setError(''); }}>
@@ -409,6 +415,17 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                     </button>
                   </div>
                 </form>
+              )}
+
+              {step !== 'choose' && captcha.needed && (
+                <>
+                  <div ref={captcha.ref} className="acc-captcha" />
+                  {captcha.failed && !error && (
+                    <p className="acc-error" role="alert">
+                      Couldn't check that you're not a robot. Check your connection, then close this and try again.
+                    </p>
+                  )}
+                </>
               )}
 
               {step === 'choose' && (

@@ -14,6 +14,7 @@ vi.mock('./config', () => ({
 const lib = vi.hoisted(() => ({
   exchanged: [] as string[],
   sent: [] as string[],
+  tokens: [] as (string | null)[],
   session: null as null | { access_token: string; user: { id: string; email: string; user_metadata: Record<string, unknown> } },
 }));
 vi.mock('@supabase/auth-js', () => ({
@@ -30,8 +31,9 @@ vi.mock('@supabase/auth-js', () => ({
     async getSession() {
       return { data: { session: lib.session }, error: null };
     }
-    async signInWithOtp({ email }: { email: string }) {
+    async signInWithOtp({ email, options }: { email: string; options?: { captchaToken?: string } }) {
       lib.sent.push(email);
+      lib.tokens.push(options?.captchaToken ?? null);
       return { data: {}, error: email.startsWith('busy') ? { status: 429, code: 'over_email_send_rate_limit', message: 'rate limit' } : null };
     }
     async verifyOtp({ email, token }: { email: string; token: string }) {
@@ -50,6 +52,7 @@ beforeEach(async () => {
   config.configured = true;
   lib.exchanged = [];
   lib.sent = [];
+  lib.tokens = [];
   lib.session = null;
   window.history.replaceState(null, '', '/');
   auth = await import('./auth');
@@ -73,7 +76,9 @@ describe('nameFrom', () => {
 describe('sign-in by email code', () => {
   it('sends a code, then signs in with it, showing the account', async () => {
     await auth.sendEmailCode('  ana@example.com ');
-    expect(lib.sent).toEqual(['ana@example.com']);
+    await auth.sendEmailCode('ana@example.com', 'turnstile-token');
+    expect(lib.sent).toEqual(['ana@example.com', 'ana@example.com']);
+    expect(lib.tokens).toEqual([null, 'turnstile-token']);
     await expect(auth.verifyEmailCode('ana@example.com', '000000')).rejects.toThrow(/isn't right or has expired/);
     await auth.verifyEmailCode('ana@example.com', '123 456');
     expect(profiles.readProfile()).toEqual({ email: 'ana@example.com', name: 'ana', account: true });
@@ -82,6 +87,7 @@ describe('sign-in by email code', () => {
   it('turns the library\'s problems into words a person can act on', async () => {
     await expect(auth.sendEmailCode('busy@example.com')).rejects.toThrow(/wait a minute/);
     expect(auth.emailAuthMessage({ code: 'email_address_invalid' })).toMatch(/doesn't look right/);
+    expect(auth.emailAuthMessage({ code: 'captcha_failed', message: 'captcha protection: request disallowed' })).toMatch(/not a robot/);
     expect(auth.emailAuthMessage({ code: 'email_provider_disabled' })).toMatch(/use Google/);
     expect(auth.emailAuthMessage(null)).toMatch(/connection/);
   });

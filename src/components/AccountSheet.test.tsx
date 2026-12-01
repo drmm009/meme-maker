@@ -16,6 +16,12 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('../services/backend/auth', () => auth);
 
+// The bot check (Cloudflare Turnstile), stood in for: off unless a test turns it on.
+const captcha = vi.hoisted(() => ({ needed: false, token: '', failed: false, reset: vi.fn() }));
+vi.mock('../services/backend/turnstile', () => ({
+  useTurnstile: () => ({ ref: { current: null }, ...captcha }),
+}));
+
 type SheetProps = { onClose: () => void; onOpenCredits?: () => void; notice?: string };
 let AccountSheet: ComponentType<SheetProps>;
 let StudioAccountCard: ComponentType<{ onSignIn: () => void }>;
@@ -29,6 +35,8 @@ beforeEach(async () => {
   profiles = await import('../utils/localProfile');
   auth.googleSignInAvailable.mockReturnValue(true);
   auth.emailSignInAvailable.mockReturnValue(true);
+  Object.assign(captcha, { needed: false, token: '', failed: false });
+  captcha.reset.mockReset();
   auth.sendEmailCode.mockReset().mockResolvedValue(undefined);
   auth.verifyEmailCode.mockReset().mockImplementation(async (email: string) => {
     profiles.setAccountProfile({ email, name: email.split('@')[0] });
@@ -53,7 +61,7 @@ describe('AccountSheet', () => {
     expect(send.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: ' sam@example.com ' } });
     fireEvent.click(send);
-    expect(auth.sendEmailCode).toHaveBeenCalledWith('sam@example.com');
+    expect(auth.sendEmailCode).toHaveBeenCalledWith('sam@example.com', undefined);
 
     expect(await screen.findByRole('dialog', { name: 'Check your email' })).toBeTruthy();
     expect(screen.getByText('sam@example.com')).toBeTruthy();
@@ -80,6 +88,27 @@ describe('AccountSheet', () => {
     expect(screen.getByLabelText('Email')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Other ways to sign in' }));
     expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeTruthy();
+  });
+
+  it('waits for the bot check, sends its token with the email, then asks for a fresh one', async () => {
+    captcha.needed = true;
+    const { rerender } = render(<AccountSheet onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.com' } });
+    expect((screen.getByRole('button', { name: 'Send Code' }) as HTMLButtonElement).disabled).toBe(true);
+    captcha.token = 'turnstile-token';
+    rerender(<AccountSheet onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send Code' }));
+    expect(auth.sendEmailCode).toHaveBeenCalledWith('sam@example.com', 'turnstile-token');
+    expect(await screen.findByRole('dialog', { name: 'Check your email' })).toBeTruthy();
+    expect(captcha.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the bot check cannot run', () => {
+    Object.assign(captcha, { needed: true, failed: true });
+    render(<AccountSheet onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }));
+    expect(screen.getByRole('alert').textContent).toMatch(/not a robot/);
   });
 
   it('shows why a code could not be sent', async () => {
