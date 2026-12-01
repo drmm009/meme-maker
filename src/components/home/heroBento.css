@@ -206,24 +206,13 @@
   width: 152px;
   height: 152px;
   border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 138, 61, 0.42) 0%, rgba(236, 72, 153, 0.14) 56%, transparent 74%);
   opacity: 0.92;
   transition: opacity 0.2s var(--ios-ease);
 }
 
-.hb-cast-frame--cat .hb-cast-halo {
-  background: radial-gradient(circle, rgba(255, 138, 61, 0.42) 0%, rgba(236, 72, 153, 0.14) 56%, transparent 74%);
-}
-
-.hb-cast-frame--doge .hb-cast-halo {
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.42) 0%, rgba(56, 189, 248, 0.16) 56%, transparent 74%);
-}
-
-[data-theme='light'] .hb-cast-frame--cat .hb-cast-halo {
+[data-theme='light'] .hb-cast-halo {
   background: radial-gradient(circle, rgba(255, 138, 61, 0.34) 0%, rgba(251, 146, 60, 0.12) 56%, transparent 74%);
-}
-
-[data-theme='light'] .hb-cast-frame--doge .hb-cast-halo {
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, rgba(56, 189, 248, 0.14) 56%, transparent 74%);
 }
 
 .hb-cast-ring {
@@ -237,16 +226,8 @@
   animation: hb-cast-orbit 18s linear infinite;
 }
 
-.hb-cast-frame--doge .hb-cast-ring {
-  border-color: rgba(125, 211, 252, 0.48);
-}
-
-[data-theme='light'] .hb-cast-frame--cat .hb-cast-ring {
+[data-theme='light'] .hb-cast-ring {
   border-color: rgba(234, 88, 12, 0.36);
-}
-
-[data-theme='light'] .hb-cast-frame--doge .hb-cast-ring {
-  border-color: rgba(109, 40, 217, 0.32);
 }
 
 .hb-cast-doodle {
@@ -385,17 +366,20 @@
 .hb-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   font-size: var(--fs-xs);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #ffffff;
+  transform: scale(0.84);
+  transform-origin: left center;
+  margin-bottom: -3px;
 }
 
 [data-theme='light'] .hb-eyebrow {
