@@ -32,12 +32,12 @@ describe('TemplateDiscovery', () => {
     stubBrowserAPIs();
   });
 
-  it('renders search bar, category chips, hero actions and curated shelves', () => {
+  it('renders search bar, category chips, hero CTA and curated shelves', () => {
     const onNavigateExplore = vi.fn();
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
     expect(screen.getByPlaceholderText(/search memes, templates/i)).toBeTruthy();
     expect(screen.getByText(/your next/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Image' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start creating' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /desi/i }));
@@ -52,9 +52,9 @@ describe('TemplateDiscovery', () => {
   });
 
   it('renders the asymmetric bento hero with cast art, AI card, and video clapperboard card', () => {
-    const onCreateCustom = vi.fn();
+    const onOpenCreator = vi.fn();
     const { container } = render(
-      <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={onCreateCustom} />
+      <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onOpenCreator={onOpenCreator} />
     );
     expect(container.querySelector('.hb-bento')).toBeTruthy();
     expect(container.querySelector('.hb-main')).toBeTruthy();
@@ -63,8 +63,8 @@ describe('TemplateDiscovery', () => {
     expect(container.querySelector('.hb-main-art img')?.getAttribute('src')).toBe('./images/hero/bento-cat.webp');
     expect(container.querySelector('.hb-tile-art--ai img')?.getAttribute('src')).toBe('./images/hero/bento-shiba.webp');
     expect(container.querySelector('.hb-clapper-svg')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
-    expect(onCreateCustom).toHaveBeenLastCalledWith('image');
+    fireEvent.click(screen.getByRole('button', { name: 'Start creating' }));
+    expect(onOpenCreator).toHaveBeenCalledTimes(1);
   });
 
   it('navigates to explore when See all is clicked', () => {
@@ -143,9 +143,10 @@ describe('TemplateDiscovery', () => {
 
     // Verify hero bento actions and maker tiles render
     const hero = screen.getByRole('region', { name: 'Studio Features Showcase' });
-    expect(within(hero).getByRole('button', { name: 'Image' })).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: 'Video' })).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: 'AI' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Start creating' })).toBeTruthy();
+    expect(within(hero).queryByRole('button', { name: 'Image' })).toBeNull();
+    expect(within(hero).queryByRole('button', { name: 'Video' })).toBeNull();
+    expect(within(hero).queryByRole('button', { name: 'AI' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'Upload' })).toBeNull();
     expect(within(hero).getByRole('button', { name: 'AI Meme' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Video and GIF' })).toBeTruthy();
@@ -170,8 +171,8 @@ describe('TemplateDiscovery', () => {
     fireEvent.click(within(hero).getByRole('button', { name: 'Video and GIF' }));
     expect(onCreateCustom).toHaveBeenCalledWith('video');
 
-    // Click Image hero pill
-    fireEvent.click(within(hero).getByRole('button', { name: 'Image' }));
+    // Click Start creating falls back to custom image when onOpenCreator is omitted
+    fireEvent.click(within(hero).getByRole('button', { name: 'Start creating' }));
     expect(onCreateCustom).toHaveBeenCalledWith('image');
 
     // Click AI Meme hero tile: opens the AI Meme maker on an image meme (not a social card)
