@@ -146,7 +146,7 @@ describe('TemplateDiscovery', () => {
     expect(within(hero).getByRole('button', { name: 'Image' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Video' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'AI' })).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: 'Upload' })).toBeTruthy();
+    expect(within(hero).queryByRole('button', { name: 'Upload' })).toBeNull();
     expect(within(hero).getByRole('button', { name: 'AI Meme' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Video and GIF' })).toBeTruthy();
 
