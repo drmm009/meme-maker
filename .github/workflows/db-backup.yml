@@ -72,13 +72,21 @@ jobs:
 
       - name: Store it in the private bucket
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          KEY_SECRET: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
           set -euo pipefail
+          # A space or line break pasted along with a key breaks the signed request: drop them.
+          AWS_ACCESS_KEY_ID="$(printf '%s' "$KEY_ID" | tr -d '[:space:]')"
+          AWS_SECRET_ACCESS_KEY="$(printf '%s' "$KEY_SECRET" | tr -d '[:space:]')"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+          if [ "${#AWS_ACCESS_KEY_ID}" -ne 32 ] || [ "${#AWS_SECRET_ACCESS_KEY}" -ne 64 ]; then
+            echo "The R2 key secrets don't look right: an R2 Access Key ID has 32 characters (this one ${#AWS_ACCESS_KEY_ID}) and its Secret Access Key 64 (this one ${#AWS_SECRET_ACCESS_KEY})."
+            exit 1
+          fi
           key="db/$(date -u +%F)/backup.tar.gz"
           aws s3 cp backup.tar.gz "s3://$BUCKET/$key" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           echo "Stored $key"
