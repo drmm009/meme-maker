@@ -142,6 +142,9 @@ export function emailAuthMessage(err: { code?: string; status?: number; message?
   if (err?.status === 429 || code.includes('rate_limit') || message.includes('rate limit') || message.includes('security purposes')) {
     return 'Too many codes asked for. Please wait a minute, then try again.';
   }
+  if (code === 'captcha_failed' || message.includes('captcha')) {
+    return "Couldn't check that you're not a robot. Please try again.";
+  }
   if (code === 'otp_expired' || message.includes('expired') || message.includes('invalid')) {
     return "That code isn't right or has expired. Check it, or send a new one.";
   }
@@ -150,10 +153,14 @@ export function emailAuthMessage(err: { code?: string; status?: number; message?
   return "Couldn't sign in just now. Check your connection and try again.";
 }
 
-// Emails a 6-digit code to `email` (making their account the first time). Throws with a message to show.
-export async function sendEmailCode(email: string): Promise<void> {
+// Emails a 6-digit code to `email` (making their account the first time), with the bot check's
+// token when there is one (services/backend/turnstile). Throws with a message to show.
+export async function sendEmailCode(email: string, captchaToken?: string): Promise<void> {
   const auth = await getClient();
-  const { error } = await auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  const { error } = await auth.signInWithOtp({
+    email: email.trim(),
+    options: { shouldCreateUser: true, ...(captchaToken ? { captchaToken } : {}) },
+  });
   if (error) throw new Error(emailAuthMessage(error));
 }
 
