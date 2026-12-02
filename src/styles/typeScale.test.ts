@@ -24,6 +24,7 @@ const ON_SCALE = [
   'src/styles/core.css',
   'src/components/TemplateDiscovery.css',
   'src/components/home/heroBento.css',
+  'src/components/home/templateSwirl.css',
   'src/components/home/homeTools.css',
   'src/components/ExploreView.css',
   'src/components/SocialFeed.css',

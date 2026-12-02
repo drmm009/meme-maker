@@ -1,0 +1,240 @@
+/* Cosmic blur-swirl motion card showcasing MemeLime templates */
+
+.ts-section {
+  width: 100%;
+  margin: 22px 0 8px;
+}
+
+.ts-card {
+  --ts-r1: 56px;
+  --ts-r2: 104px;
+  --ts-r3: 154px;
+  --ts-r4: 186px;
+  --ts-r5: 222px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 410px;
+  padding: 28px 20px;
+  border: 0;
+  border-radius: 26px;
+  background: radial-gradient(circle at 50% 48%, #101016 0%, #050507 72%, #020203 100%);
+  color: #ffffff;
+  isolation: isolate;
+}
+
+.ts-vortex {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ts-tile {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #18181b;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52);
+  will-change: transform, opacity, filter;
+  animation: ts-swirl-flow 22s linear infinite;
+}
+
+.ts-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* Soft dark center eye keeps typography sharp above emerging blurred cards */
+.ts-eye {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 36% at 50% 50%, rgba(5, 5, 7, 0.78) 0%, rgba(5, 5, 7, 0.25) 64%, transparent 100%),
+    linear-gradient(180deg, transparent 74%, rgba(3, 3, 5, 0.86) 100%);
+}
+
+.ts-center {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 310px;
+  gap: 8px;
+}
+
+.ts-title {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 34px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.ts-sub {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.ts-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s var(--ios-ease), background-color 0.18s var(--ios-ease);
+}
+
+.ts-cta::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.ts-cta:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: 2px;
+}
+
+.ts-cta:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .ts-cta:hover {
+    background: rgba(255, 255, 255, 0.24);
+    transform: translateY(-1px);
+  }
+}
+
+.ts-meta {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+}
+
+@keyframes ts-swirl-flow {
+  0% {
+    opacity: 0;
+    filter: blur(7px);
+    transform: rotate(var(--ts-angle)) translateX(20px) rotate(calc(var(--ts-angle) * -1 + var(--ts-tilt))) scale(0.26);
+  }
+  18% {
+    opacity: 0.28;
+    filter: blur(4.5px);
+    transform: rotate(calc(var(--ts-angle) + 22deg)) translateX(var(--ts-r1)) rotate(calc(var(--ts-angle) * -1 - 22deg + var(--ts-tilt))) scale(0.42);
+  }
+  44% {
+    opacity: 0.66;
+    filter: blur(1.8px);
+    transform: rotate(calc(var(--ts-angle) + 46deg)) translateX(var(--ts-r2)) rotate(calc(var(--ts-angle) * -1 - 46deg + var(--ts-tilt))) scale(0.72);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: rotate(calc(var(--ts-angle) + 70deg)) translateX(var(--ts-r3)) rotate(calc(var(--ts-angle) * -1 - 70deg + var(--ts-tilt))) scale(1);
+  }
+  88% {
+    opacity: 0.96;
+    filter: blur(0px);
+    transform: rotate(calc(var(--ts-angle) + 86deg)) translateX(var(--ts-r4)) rotate(calc(var(--ts-angle) * -1 - 86deg + var(--ts-tilt))) scale(1.14);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: rotate(calc(var(--ts-angle) + 98deg)) translateX(var(--ts-r5)) rotate(calc(var(--ts-angle) * -1 - 98deg + var(--ts-tilt))) scale(1.24);
+  }
+}
+
+@media (min-width: 720px) {
+  .ts-card {
+    --ts-r1: 96px;
+    --ts-r2: 175px;
+    --ts-r3: 248px;
+    --ts-r4: 316px;
+    --ts-r5: 382px;
+    min-height: 490px;
+    border-radius: 28px;
+  }
+
+  .ts-tile {
+    width: 84px;
+    height: 84px;
+    margin-left: -42px;
+    margin-top: -42px;
+    border-radius: 15px;
+  }
+
+  .ts-center {
+    max-width: 440px;
+  }
+
+  .ts-sub {
+    font-size: var(--fs-sm);
+  }
+
+  .ts-meta {
+    left: 28px;
+    right: 28px;
+    bottom: 18px;
+  }
+}
+
+/* Reduced motion or no-glass mode: pause continuous vortex into a calm spiral snapshot */
+@media (prefers-reduced-motion: reduce) {
+  .ts-tile {
+    animation-play-state: paused;
+  }
+
+  .ts-cta {
+    transition: none;
+  }
+
+  .ts-cta:hover,
+  .ts-cta:active {
+    transform: none;
+  }
+}
+
+html.no-glass .ts-tile {
+  animation-play-state: paused;
+}

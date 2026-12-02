@@ -10,6 +10,7 @@ import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
+import TemplateSwirlCard from './home/TemplateSwirlCard';
 import { makerTemplate } from './editor/makers';
 
 export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
@@ -329,6 +330,9 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
           {/* The makers as tiles, below trending */}
           <HomeTools onAction={handleFeatureClick} />
+
+          {/* Cosmic blur-swirl motion showcase of meme templates */}
+          <TemplateSwirlCard onExplore={() => handleFeatureClick('explore')} />
 
           <TemplateShelf
             title="Social Media Cards"
