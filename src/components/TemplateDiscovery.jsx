@@ -11,9 +11,10 @@ import { templateNumericId } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
 import TemplateSwirlCard from './home/TemplateSwirlCard';
+import MotionShowcases from './home/MotionShowcases';
 import { makerTemplate } from './editor/makers';
 
-export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
+export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onNavigateSocial, onOpenGifMaker, onOpenCreator }) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
@@ -256,6 +257,11 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
     if (actionKey === 'explore') {
       // Every template, on Explore (or the grid here, when there's no Explore page).
       handleShelfSeeAll('all');
+    } else if (actionKey === 'trending') {
+      handleShelfSeeAll('trending');
+    } else if (actionKey === 'social-feed') {
+      if (onNavigateSocial) onNavigateSocial();
+      else setSelectedTag('social');
     } else if (actionKey === 'stickers' || actionKey === 'faceswap') {
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
       const template = makerTemplate(actionKey === 'stickers' ? 'sticker' : 'faceswap', templatesList);
@@ -333,6 +339,9 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
           {/* Cosmic blur-swirl motion showcase of meme templates */}
           <TemplateSwirlCard onExplore={() => handleFeatureClick('explore')} />
+
+          {/* Six live motion-design showcase cards */}
+          <MotionShowcases onAction={handleFeatureClick} />
 
           <TemplateShelf
             title="Social Media Cards"
