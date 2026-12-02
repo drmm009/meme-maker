@@ -52,7 +52,7 @@ describe('TemplateDiscovery', () => {
     expect(screen.getByRole('button', { name: /back to featured/i })).toBeTruthy();
   });
 
-  it('renders the asymmetric bento hero with cast art, AI card, and video clapperboard card', () => {
+  it('renders the asymmetric bento hero with cast art, AI card, and video timeline card', () => {
     const onOpenCreator = vi.fn();
     const { container } = render(
       <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onOpenCreator={onOpenCreator} />
@@ -66,8 +66,8 @@ describe('TemplateDiscovery', () => {
     expect(castSrcs).toEqual(['./images/hero/bento-cat.webp', './images/hero/bento-doge.webp']);
     const castTags = Array.from(container.querySelectorAll('.hb-cast-tag')).map((el) => el.textContent?.trim());
     expect(castTags).toEqual(['😎 Deal with it', '✨ Much wow']);
-    expect(container.querySelector('.hb-tile-art--ai img')?.getAttribute('src')).toBe('./images/hero/bento-shiba.webp');
-    expect(container.querySelector('.hb-clapper-svg')).toBeTruthy();
+    expect(container.querySelector('.hb-ai-widget-svg')).toBeTruthy();
+    expect(container.querySelector('.hb-video-widget-svg')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start creating' }));
     expect(onOpenCreator).toHaveBeenCalledTimes(1);
   });
@@ -153,7 +153,7 @@ describe('TemplateDiscovery', () => {
     expect(within(hero).queryByRole('button', { name: 'Video' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'AI' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'Upload' })).toBeNull();
-    expect(within(hero).getByRole('button', { name: 'AI Meme' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'AI Captions' })).toBeTruthy();
     expect(within(hero).getByRole('button', { name: 'Video and GIF' })).toBeTruthy();
 
     const makers = screen.getByRole('navigation', { name: 'Makers' });
@@ -180,8 +180,8 @@ describe('TemplateDiscovery', () => {
     fireEvent.click(within(hero).getByRole('button', { name: 'Start creating' }));
     expect(onCreateCustom).toHaveBeenCalledWith('image');
 
-    // Click AI Meme hero tile: opens the AI Meme maker on an image meme (not a social card)
-    fireEvent.click(within(hero).getByRole('button', { name: 'AI Meme' }));
+    // Click AI Captions hero tile: opens the AI Meme maker on an image meme (not a social card)
+    fireEvent.click(within(hero).getByRole('button', { name: 'AI Captions' }));
     expect(onSelectTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ editorMode: 'ai', aiPrompt: '' }));
     expect(onSelectTemplate.mock.lastCall[0].category).not.toBe('social');
     expect(onOpenAiGenerator).not.toHaveBeenCalled();
