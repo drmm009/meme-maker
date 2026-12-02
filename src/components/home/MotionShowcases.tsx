@@ -1,11 +1,11 @@
-// Six animated motion-design showcase cards on Home, each highlighting a core MemeLime flow:
-// 1) 3D Card Fan (Trending), 2) Diagonal Kinetic Ticker (All templates), 3) AI Typewriter stage,
-// 4) Sticker Peel Orbit, 5) Before/After Split Wipe (Video & FX), and 6) Floating Social Orbit.
+// Four animated motion-design showcase cards on Home, each highlighting a core MemeLime flow:
+// 1) 3D Card Fan (Trending), 2) Diagonal Kinetic Ticker (All templates),
+// 3) AI Typewriter stage, and 4) Before/After Split Wipe (Video & FX).
 import { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import './motionShowcases.css';
 
-export type MotionAction = 'trending' | 'explore' | 'ai' | 'stickers' | 'video' | 'social-feed';
+export type MotionAction = 'trending' | 'explore' | 'ai' | 'video';
 
 export interface MotionShowcasesProps {
   onAction: (action: MotionAction) => void;
@@ -52,20 +52,6 @@ const AI_SCRIPTS = [
   { top: 'WORKS ON MY MACHINE', bottom: 'CLOSES LAPTOP FOR WEEKEND' },
 ] as const;
 
-const STICKER_ORBIT = [
-  { id: 'cat', src: './images/hero/bento-cat.webp', pos: 's1' },
-  { id: 'doge', src: './images/hero/bento-doge.webp', pos: 's2' },
-  { id: 'chill', src: './images/makers/cast-stickers.webp', pos: 's3' },
-  { id: 'penguin', src: './images/makers/cast-ai.webp', pos: 's4' },
-  { id: 'panda', src: './images/makers/cast-gif.webp', pos: 's5' },
-] as const;
-
-const SOCIAL_BUBBLES = [
-  { id: 'b1', cls: 'b1', img: './images/drake-smile.jpg', text: '❤️ 14.2K likes' },
-  { id: 'b2', cls: 'b2', img: './images/aura-farming-kid.webp', text: '⚡ Remixed 340×' },
-  { id: 'b3', cls: 'b3', img: './images/desi-wifi-hairstyle.jpg', text: '🎬 "Wait till end"' },
-  { id: 'b4', cls: 'b4', img: './images/creator-batman-slap.jpg', text: '🏆 Top Creator' },
-] as const;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -207,32 +193,7 @@ export default function MotionShowcases({ onAction }: MotionShowcasesProps) {
           </div>
         </article>
 
-        {/* 4. Sticker Peel & Orbit Showcase */}
-        <article className="ms-card ms-card--stickers">
-          <div className="ms-sticker-grid" aria-hidden="true" />
-          {STICKER_ORBIT.map((st) => (
-            <img
-              key={st.id}
-              className={`ms-sticker ms-sticker--${st.pos}`}
-              src={st.src}
-              alt=""
-              loading="eager"
-              decoding="async"
-              draggable={false}
-            />
-          ))}
-          <div className="ms-center-copy ms-sticker-center">
-            <h3 className="ms-title">
-              Peel. Stick. <span className="ms-grad-mint">Go viral.</span>
-            </h3>
-            <p className="ms-sub">Instant die-cut PNG cutouts &amp; borders</p>
-            <button type="button" className="ms-btn" onClick={() => onAction('stickers')}>
-              Open Sticker Studio
-            </button>
-          </div>
-        </article>
-
-        {/* 5. Split-Frame Before/After Curtain Wipe */}
+        {/* 4. Split-Frame Before/After Curtain Wipe */}
         <article className="ms-card ms-card--wipe">
           <div className="ms-split-copy">
             <h3 className="ms-title">
@@ -257,26 +218,6 @@ export default function MotionShowcases({ onAction }: MotionShowcasesProps) {
             </div>
             <div className="ms-wipe-divider" />
             <div className="ms-wipe-handle">↔</div>
-          </div>
-        </article>
-
-        {/* 6. Floating Social Reaction Orbit */}
-        <article className="ms-card ms-card--social">
-          <div className="ms-social-bubble ms-social-bubble--b5 ms-social-blur" aria-hidden="true">😂 48.2K</div>
-          <div className="ms-social-bubble ms-social-bubble--b6 ms-social-blur" aria-hidden="true">🔥 Trending</div>
-          <div className="ms-social-bubble ms-social-bubble--b7 ms-social-blur" aria-hidden="true">@rohan.psd</div>
-          {SOCIAL_BUBBLES.map((b) => (
-            <div key={b.id} className={`ms-social-bubble ms-social-bubble--${b.cls}`} aria-hidden="true">
-              <img src={b.img} alt="" loading="eager" decoding="async" draggable={false} />
-              <span>{b.text}</span>
-            </div>
-          ))}
-          <div className="ms-center-copy">
-            <h3 className="ms-title">Remix the feed</h3>
-            <p className="ms-sub">Live reactions rising around community hits</p>
-            <button type="button" className="ms-btn" onClick={() => onAction('social-feed')}>
-              Explore Social Feed
-            </button>
           </div>
         </article>
       </div>

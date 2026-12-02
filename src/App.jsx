@@ -802,7 +802,6 @@ function App() {
                   if (cat) setExploreCategory(cat);
                   setCurrentView('explore');
                 }}
-                onNavigateSocial={() => setCurrentView('social')}
                 onOpenGifMaker={() => setCurrentView('gif')}
                 onOpenCreator={() => setCreatorSheetOpen(true)}
               />

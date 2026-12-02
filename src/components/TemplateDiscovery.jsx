@@ -14,7 +14,7 @@ import TemplateSwirlCard from './home/TemplateSwirlCard';
 import MotionShowcases from './home/MotionShowcases';
 import { makerTemplate } from './editor/makers';
 
-export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onNavigateSocial, onOpenGifMaker, onOpenCreator }) {
+export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
@@ -259,9 +259,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       handleShelfSeeAll('all');
     } else if (actionKey === 'trending') {
       handleShelfSeeAll('trending');
-    } else if (actionKey === 'social-feed') {
-      if (onNavigateSocial) onNavigateSocial();
-      else setSelectedTag('social');
     } else if (actionKey === 'stickers' || actionKey === 'faceswap') {
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
       const template = makerTemplate(actionKey === 'stickers' ? 'sticker' : 'faceswap', templatesList);

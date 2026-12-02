@@ -82,26 +82,26 @@ describe('TemplateDiscovery', () => {
     expect(onNavigateExplore).toHaveBeenLastCalledWith('all');
   });
 
-  it('renders all 6 motion showcase cards and triggers their studio actions', () => {
+  it('renders the 4 remaining motion showcase cards (without Stickers or Social Orbit) and triggers their studio actions', () => {
     const onSelectTemplate = vi.fn();
     const onCreateCustom = vi.fn();
     const onNavigateExplore = vi.fn();
-    const onNavigateSocial = vi.fn();
     const { container } = render(
       <TemplateDiscovery
         onSelectTemplate={onSelectTemplate}
         onCreateCustom={onCreateCustom}
         onNavigateExplore={onNavigateExplore}
-        onNavigateSocial={onNavigateSocial}
       />
     );
     const showcases = screen.getByRole('region', { name: 'Featured Studio Showcases' });
     expect(container.querySelector('.ms-card--deck')).toBeTruthy();
     expect(container.querySelector('.ms-card--ticker')).toBeTruthy();
     expect(container.querySelector('.ms-card--typewriter')).toBeTruthy();
-    expect(container.querySelector('.ms-card--stickers')).toBeTruthy();
     expect(container.querySelector('.ms-card--wipe')).toBeTruthy();
-    expect(container.querySelector('.ms-card--social')).toBeTruthy();
+    expect(container.querySelector('.ms-card--stickers')).toBeNull();
+    expect(container.querySelector('.ms-card--social')).toBeNull();
+    expect(within(showcases).queryByRole('button', { name: 'Open Sticker Studio' })).toBeNull();
+    expect(within(showcases).queryByRole('button', { name: 'Explore Social Feed' })).toBeNull();
 
     fireEvent.click(within(showcases).getByRole('button', { name: 'Open Trending Deck' }));
     expect(onNavigateExplore).toHaveBeenLastCalledWith('trending');
@@ -112,14 +112,8 @@ describe('TemplateDiscovery', () => {
     fireEvent.click(within(showcases).getByRole('button', { name: 'Generate with AI' }));
     expect(onSelectTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ editorMode: 'ai' }));
 
-    fireEvent.click(within(showcases).getByRole('button', { name: 'Open Sticker Studio' }));
-    expect(onSelectTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ editorMode: 'sticker' }));
-
     fireEvent.click(within(showcases).getByRole('button', { name: 'Try Video & FX' }));
     expect(onCreateCustom).toHaveBeenLastCalledWith('video');
-
-    fireEvent.click(within(showcases).getByRole('button', { name: 'Explore Social Feed' }));
-    expect(onNavigateSocial).toHaveBeenCalledTimes(1);
   });
 
   it('navigates to explore when See all is clicked', () => {
