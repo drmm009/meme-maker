@@ -465,193 +465,6 @@
   display: none;
 }
 
-/* ---- Secondary Cards (AI Meme + Video & GIF) ---- */
-
-.hb-side {
-  display: contents;
-}
-
-.hb-tile {
-  --hb-w-card: rgba(255, 255, 255, 0.1);
-  --hb-w-card-back: rgba(255, 255, 255, 0.05);
-  --hb-w-thumb: rgba(168, 85, 247, 0.22);
-  --hb-w-thumb-warm: rgba(255, 94, 54, 0.22);
-  --hb-w-line: rgba(255, 255, 255, 0.42);
-  --hb-w-line-soft: rgba(255, 255, 255, 0.18);
-  --hb-w-ink: #f8fafc;
-  --hb-w-track: rgba(0, 0, 0, 0.38);
-  --hb-w-wave: rgba(255, 255, 255, 0.72);
-  --hb-w-handle: #ffffff;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  min-height: 178px;
-  padding: 14px;
-  border: 0;
-  border-radius: 22px;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.2s var(--ios-ease);
-}
-
-[data-theme='light'] .hb-tile {
-  --hb-w-card: rgba(255, 255, 255, 0.94);
-  --hb-w-card-back: rgba(255, 255, 255, 0.56);
-  --hb-w-thumb: #ede9fe;
-  --hb-w-thumb-warm: #ffe4e6;
-  --hb-w-line: rgba(28, 28, 30, 0.28);
-  --hb-w-line-soft: rgba(28, 28, 30, 0.12);
-  --hb-w-ink: #1e1b4b;
-  --hb-w-track: rgba(15, 23, 42, 0.1);
-  --hb-w-wave: rgba(190, 18, 60, 0.65);
-  --hb-w-handle: #e11d48;
-}
-
-.hb-tile:focus-visible {
-  outline: 2px solid var(--ios-accent);
-  outline-offset: 2px;
-}
-
-.hb-tile:active {
-  transform: scale(0.98);
-}
-
-.hb-tile--ai {
-  background: linear-gradient(145deg, #27154f 0%, #141023 100%);
-  box-shadow: none;
-  color: #ffffff;
-}
-
-[data-theme='light'] .hb-tile--ai {
-  background: linear-gradient(145deg, #f5f2ff 0%, #e7dcff 100%);
-  box-shadow: none;
-  color: #1c1c1e;
-}
-
-.hb-tile--video {
-  background: linear-gradient(145deg, #381320 0%, #160f14 100%);
-  box-shadow: none;
-  color: #ffffff;
-}
-
-[data-theme='light'] .hb-tile--video {
-  background: linear-gradient(145deg, #fff3f4 0%, #ffd8df 100%);
-  box-shadow: none;
-  color: #1c1c1e;
-}
-
-.hb-tile-arrow {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.88);
-  transition: transform 0.2s var(--ios-ease), background-color 0.2s var(--ios-ease);
-}
-
-[data-theme='light'] .hb-tile-arrow {
-  background: rgba(255, 255, 255, 0.8);
-  color: rgba(28, 28, 30, 0.78);
-}
-
-.hb-tile-top {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-
-.hb-tile-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 4px;
-  border-radius: 10px;
-  color: #ffffff;
-  box-shadow: none;
-}
-
-.hb-tile-icon--ai {
-  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
-}
-
-.hb-tile-icon--video {
-  background: linear-gradient(135deg, #ff5e36 0%, #f43f5e 100%);
-}
-
-.hb-tile-title {
-  font-size: var(--fs-base);
-  font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-}
-
-.hb-tile-sub {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  line-height: 1.3;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-[data-theme='light'] .hb-tile-sub {
-  color: rgba(28, 28, 30, 0.68);
-}
-
-.hb-tile-stage {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 100%;
-  height: 74px;
-  pointer-events: none;
-}
-
-.hb-widget-svg {
-  display: block;
-  width: 100%;
-  max-width: 142px;
-  height: 100%;
-  overflow: visible;
-  transition: transform 0.24s var(--ios-ease);
-}
-
-@media (hover: hover) {
-  .hb-tile:hover {
-    transform: translateY(-2px);
-  }
-
-  .hb-tile:hover .hb-tile-arrow {
-    transform: translate(1px, -1px);
-    background: rgba(255, 255, 255, 0.18);
-  }
-
-  [data-theme='light'] .hb-tile:hover .hb-tile-arrow {
-    background: #ffffff;
-  }
-
-  .hb-tile:hover .hb-widget-svg {
-    transform: translateY(-3px) scale(1.03);
-  }
-}
-
 /* ---- Desktop & Tablet ---- */
 
 @media (min-width: 720px) {
@@ -676,7 +489,7 @@
   }
 
   .hb-bento {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     align-items: stretch;
   }
@@ -684,21 +497,21 @@
   .hb-main {
     grid-column: auto;
     min-height: 224px;
-    padding: 24px 26px;
-    border-radius: 26px;
+    padding: 28px 34px;
+    border-radius: 28px;
   }
 
   .hb-main-copy {
-    max-width: 58%;
-    gap: 10px;
+    max-width: 56%;
+    gap: 11px;
   }
 
   .hb-main-art {
-    right: 6px;
+    right: 26px;
     bottom: -4px;
-    width: 230px;
-    height: 92%;
-    max-height: 208px;
+    width: 248px;
+    height: 94%;
+    max-height: 218px;
   }
 
   .hb-cast-halo {
@@ -729,59 +542,15 @@
   }
 
   .hb-blob--orange {
-    width: 170px;
-    height: 170px;
+    right: 14px;
+    width: 190px;
+    height: 190px;
   }
 
   .hb-blob--violet {
-    width: 150px;
-    height: 150px;
-  }
-
-  .hb-side {
-    display: grid;
-    grid-template-rows: 1fr 1fr;
-    gap: 14px;
-  }
-
-  .hb-tile {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 154px;
-    align-items: center;
-    gap: 10px;
-    min-height: 105px;
-    padding: 14px 44px 14px 18px;
-    border-radius: 24px;
-  }
-
-  .hb-tile-top {
-    justify-content: center;
-  }
-
-  .hb-tile-icon {
-    width: 28px;
-    height: 28px;
-    margin-bottom: 3px;
-    border-radius: 9px;
-  }
-
-  .hb-tile-title {
-    font-size: var(--fs-lg);
-  }
-
-  .hb-tile-sub {
-    font-size: var(--fs-sm);
-  }
-
-  .hb-tile-stage {
-    width: 154px;
-    height: 84px;
-    align-items: center;
-    justify-content: flex-end;
-  }
-
-  .hb-widget-svg {
-    max-width: 154px;
+    right: 36px;
+    width: 164px;
+    height: 164px;
   }
 }
 
@@ -789,17 +558,10 @@
   .hb-main,
   .hb-chip,
   .hb-start-btn,
-  .hb-start-arrow,
-  .hb-tile,
-  .hb-tile-arrow,
-  .hb-widget-svg {
+  .hb-start-arrow {
     transition: none;
   }
 
-  .hb-tile:hover,
-  .hb-tile:hover .hb-tile-arrow,
-  .hb-tile:hover .hb-widget-svg,
-  .hb-tile:active,
   .hb-start-btn:hover,
   .hb-start-btn:hover .hb-start-arrow,
   .hb-start-btn:active,
