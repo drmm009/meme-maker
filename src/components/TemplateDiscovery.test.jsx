@@ -71,6 +71,17 @@ describe('TemplateDiscovery', () => {
     expect(onOpenCreator).toHaveBeenCalledTimes(1);
   });
 
+  it('renders the blur-swirl template universe card and opens Explore on click', () => {
+    const onNavigateExplore = vi.fn();
+    const { container } = render(
+      <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />
+    );
+    expect(container.querySelectorAll('.ts-swirl-card .ts-tile').length).toBe(14);
+    const universe = screen.getByRole('region', { name: 'Meme Templates Universe' });
+    fireEvent.click(within(universe).getByRole('button', { name: 'Explore' }));
+    expect(onNavigateExplore).toHaveBeenLastCalledWith('all');
+  });
+
   it('navigates to explore when See all is clicked', () => {
     const onNavigateExplore = vi.fn();
     render(
