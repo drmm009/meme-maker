@@ -7,6 +7,7 @@ const CustomLayoutBuilder = lazy(() => import('./components/CustomLayoutBuilder'
 import CreatorSheet from './components/CreatorSheet';
 import useSecretTaps from './components/useSecretTaps';
 import PageLoader from './components/pages/PageLoader';
+import BrandLogo from './components/brand/BrandLogo';
 const VideoLayoutBuilder = lazy(() => import('./components/video-editor/VideoLayoutBuilder'));
 const MyGallery = lazy(() => import('./components/MyGallery'));
 const AccountSheet = lazy(() => import('./components/AccountSheet'));
@@ -666,41 +667,10 @@ function App() {
         <header className={`app-header glass-card ${['explore', 'social', 'gallery', 'custom-builder'].includes(currentView) ? 'app-header--hide-mobile' : ''}`}>
           <div className="header-container flex-between">
             <div className="app-brand flex-gap" onClick={() => setCurrentView('templates')}>
-              <motion.div
-                className={`brand-ribbon-logo ${makerSecret.tap ? `mk-tap-${makerSecret.tap}` : ''}`}
-                whileHover={{ scale: 1.08, rotate: 4 }}
-                onClick={makerSecret.onTap}
-              >
-                <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <defs>
-                    <linearGradient id="ribbonGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#ff5e36" />
-                      <stop offset="100%" stopColor="#ec4899" />
-                    </linearGradient>
-                    <linearGradient id="ribbonGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#ec4899" />
-                      <stop offset="100%" stopColor="#8b5cf6" />
-                    </linearGradient>
-                    <linearGradient id="ribbonGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#ff9100" />
-                      <stop offset="100%" stopColor="#ff5e36" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M20 5L33 12.5V27.5L20 35L7 27.5V12.5L20 5Z" fill="url(#ribbonGrad1)" opacity="0.18" />
-                  <path d="M20 5L33 12.5L26.5 16.25L20 12.5L13.5 16.25L7 12.5L20 5Z" fill="url(#ribbonGrad3)" />
-                  <path d="M7 12.5L13.5 16.25V27.5L7 23.75V12.5Z" fill="url(#ribbonGrad1)" />
-                  <path d="M33 12.5L26.5 16.25V27.5L33 23.75V12.5Z" fill="url(#ribbonGrad2)" />
-                  <path d="M20 12.5L26.5 16.25L20 20L13.5 16.25L20 12.5Z" fill="#ff5e36" />
-                  <path d="M13.5 16.25L20 20V31.25L13.5 27.5V16.25Z" fill="url(#ribbonGrad1)" />
-                  <path d="M26.5 16.25L20 20V31.25L26.5 27.5V16.25Z" fill="url(#ribbonGrad2)" />
-                </svg>
-              </motion.div>
-              <div className="brand-text-block">
-                <div className="brand-title-row">
-                  <h1 className="brand-title">MEME</h1>
-                </div>
-                <span className="brand-tagline">Lime</span>
-              </div>
+              <BrandLogo
+                onMarkClick={makerSecret.onTap}
+                markClassName={makerSecret.tap ? `mk-tap-${makerSecret.tap}` : ''}
+              />
             </div>
 
             {/* Desktop Navigation Links */}
@@ -1027,7 +997,7 @@ function App() {
         </Suspense>
       )}
 
-      {/* Meet the maker: five quick taps on a cube logo, or "Made with ♥" in the sign-in sheet */}
+      {/* Meet the maker: five quick taps on the slice logo, or "Made with ♥" in the sign-in sheet */}
       {maker && (
         <Suspense fallback={null}>
           <MakerSheet found={maker.found} onClose={() => setMaker(null)} />

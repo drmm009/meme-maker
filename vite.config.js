@@ -59,8 +59,9 @@ export default defineConfig({
         display: 'standalone',
         theme_color: '#1a1a1a',
         icons: [
+          // The lime on a full-bleed dark square, inside the maskable safe circle (public/app-icon.svg).
           {
-            src: './favicon.svg',
+            src: './app-icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any maskable'

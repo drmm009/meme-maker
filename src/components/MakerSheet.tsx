@@ -1,4 +1,4 @@
-// Meet the maker (makerSheet.css): the app's easter egg. Tapping the cube logo five times (the header,
+// Meet the maker (makerSheet.css): the app's easter egg. Tapping the slice logo five times (the header,
 // the sign-in sheet) opens it with a burst of confetti, "You found me! 👀" and the shades dropping onto
 // the cat; "Made with ♥" at the foot of the sign-in sheet opens it too, as "Meet the maker". In the
 // pages' iOS look, frosted, from the bottom on a phone and centred on a wide screen: a tabby cat in
