@@ -1,0 +1,4 @@
+/* The slice (LimeMark.tsx): its pith and the gaps between its segments are black, white on the light theme. */
+[data-theme='light'] .lime-mark {
+  --slice-pith: #ffffff;
+}

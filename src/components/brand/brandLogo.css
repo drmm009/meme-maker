@@ -13,11 +13,6 @@
   filter: drop-shadow(0 3px 8px rgba(255, 94, 54, 0.3));
 }
 
-/* The slice's pith and the gaps between its segments: black, white on the light theme. */
-[data-theme='light'] .brand-logo-mark {
-  --slice-pith: #ffffff;
-}
-
 .brand-logo-mark svg {
   display: block;
   overflow: visible;

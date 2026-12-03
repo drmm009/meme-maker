@@ -107,7 +107,7 @@ function App() {
     };
   }, []);
   const [creditsOpen, setCreditsOpen] = useState(false);
-  // Meet the maker: null, or how it was opened (found by the cube's secret taps, or not).
+  // Meet the maker: null, or how it was opened (found by the slice's secret taps, or not).
   const [maker, setMaker] = useState(null);
   const makerSecret = useSecretTaps(useCallback(() => setMaker({ found: true }), []));
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
