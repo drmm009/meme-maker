@@ -1,0 +1,60 @@
+/* The header's MemeLime logo (BrandLogo.tsx). The wordmark is a sticker: white and the site's coral with a
+   dark outline; on the light theme dark ink and coral with a white outline, like the slice's white borders.
+   Selectors are doubled up to beat the global heading rules. */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-logo-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(255, 94, 54, 0.3));
+}
+
+/* The slice's pith and the gaps between its segments: black, white on the light theme. */
+[data-theme='light'] .brand-logo-mark {
+  --slice-pith: #ffffff;
+}
+
+.brand-logo-mark svg {
+  display: block;
+  overflow: visible;
+}
+
+.brand-logo .brand-wordmark {
+  margin: 0;
+  font-family: 'Baloo 2', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  font-weight: 800;
+  font-size: 28px !important;
+  line-height: 1;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  white-space: nowrap;
+  /* The outline sits behind the letters, so only its outer half shows. */
+  -webkit-text-stroke: 4px #0b1220;
+  paint-order: stroke fill;
+  /* Baloo 2's tall ascent sits the letters high; nudge them down to the lime's middle. */
+  padding-top: 4px;
+}
+
+.brand-logo .brand-wordmark-meme {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+.brand-logo .brand-wordmark-lime {
+  color: #ff5e36 !important;
+  -webkit-text-fill-color: #ff5e36 !important;
+}
+
+/* Light theme: dark ink "meme" (the theme's text colour), coral "lime", white outline. */
+[data-theme='light'] .brand-logo .brand-wordmark {
+  -webkit-text-stroke-color: #ffffff;
+}
+
+[data-theme='light'] .brand-logo .brand-wordmark-meme {
+  color: #171310 !important;
+  -webkit-text-fill-color: #171310 !important;
+}
