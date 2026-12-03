@@ -17,9 +17,10 @@ import {
   type LimeFrame,
   type LimePiece,
 } from './limeGeometry';
+import './limeMark.css';
 
 // The pith (and the lines drawn on morphing pieces) is black, or what --slice-pith says: white on the light
-// theme (brandLogo.css).
+// theme (limeMark.css).
 const PITH = `var(--slice-pith, ${C.pith})`;
 
 let piecesCache: LimePiece[] | null = null;
@@ -103,7 +104,7 @@ export default function LimeMark({ size = 34, playKey = 0, className }: Props) {
 
   return (
     <svg
-      className={className}
+      className={className ? `lime-mark ${className}` : 'lime-mark'}
       width={size}
       height={size}
       viewBox="-66 -66 132 132"

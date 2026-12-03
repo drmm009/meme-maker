@@ -17,6 +17,7 @@ import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { CloudAlert, CloudCheck, Heart, Mail } from 'lucide-react';
 import useSecretTaps from './useSecretTaps';
 import ModalPortal from './ModalPortal';
+import LimeMark from './brand/LimeMark';
 import { useLocalProfile } from '../utils/localProfile';
 import {
   deleteAccount,
@@ -35,40 +36,13 @@ import './accountSheet.css';
 
 const CLOSE_PX = 70;
 
-// The app's mark, the ribbon cube from the header. Five quick taps on it open Meet the maker.
+// The app's mark, the slice from the header (it plays its animation as the sheet opens). Five quick taps on
+// it open Meet the maker.
 function AppMark({ onTap, tap }: { onTap?: () => void; tap: number }) {
   return (
-    <svg
-      className={`acc-mark ${tap ? `mk-tap-${tap}` : ''}`}
-      width="56"
-      height="56"
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden="true"
-      onClick={onTap}
-    >
-      <defs>
-        <linearGradient id="accMark1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ff5e36" />
-          <stop offset="100%" stopColor="#ec4899" />
-        </linearGradient>
-        <linearGradient id="accMark2" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ec4899" />
-          <stop offset="100%" stopColor="#8b5cf6" />
-        </linearGradient>
-        <linearGradient id="accMark3" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ff9100" />
-          <stop offset="100%" stopColor="#ff5e36" />
-        </linearGradient>
-      </defs>
-      <path d="M20 5L33 12.5V27.5L20 35L7 27.5V12.5L20 5Z" fill="url(#accMark1)" opacity="0.18" />
-      <path d="M20 5L33 12.5L26.5 16.25L20 12.5L13.5 16.25L7 12.5L20 5Z" fill="url(#accMark3)" />
-      <path d="M7 12.5L13.5 16.25V27.5L7 23.75V12.5Z" fill="url(#accMark1)" />
-      <path d="M33 12.5L26.5 16.25V27.5L33 23.75V12.5Z" fill="url(#accMark2)" />
-      <path d="M20 12.5L26.5 16.25L20 20L13.5 16.25L20 12.5Z" fill="#ff5e36" />
-      <path d="M13.5 16.25L20 20V31.25L13.5 27.5V16.25Z" fill="url(#accMark1)" />
-      <path d="M26.5 16.25L20 20V31.25L26.5 27.5V16.25Z" fill="url(#accMark2)" />
-    </svg>
+    <span className={`acc-mark ${tap ? `mk-tap-${tap}` : ''}`.trim()} onClick={onTap}>
+      <LimeMark size={56} />
+    </span>
   );
 }
 
@@ -94,7 +68,7 @@ function AppleMark() {
 interface AccountSheetProps {
   onClose: () => void;
   onOpenCredits?: () => void;
-  // Meet the maker: `found` when opened by the cube's secret taps.
+  // Meet the maker: `found` when opened by the slice's secret taps.
   onOpenMaker?: (found: boolean) => void;
   // A message to show as the sheet opens, such as a sign-in that came back from Google with a problem.
   notice?: string;
