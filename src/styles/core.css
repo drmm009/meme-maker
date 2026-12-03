@@ -217,13 +217,11 @@ h1, h2, h3, h4, h5, h6 {
 /* Heading Subtitles Global Rules */
 
 .hero-tagline,
-.brand-tagline,
 .empty-state p {
   color: #ffffff !important;
 }
 
 [data-theme='light'] .hero-tagline,
-[data-theme='light'] .brand-tagline,
 [data-theme='light'] .empty-state p {
   color: #475569 !important;
 }

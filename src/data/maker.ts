@@ -1,5 +1,5 @@
 // The words and settings of the Meet the maker sheet (components/MakerSheet.tsx): found by tapping the
-// cube logo five times, or from "Made with ♥" at the foot of the sign-in sheet. Edit them here.
+// slice logo five times, or from "Made with ♥" at the foot of the sign-in sheet. Edit them here.
 
 export interface MakerLink {
   // What the link is, as shown: "Instagram", "X", "GitHub".
