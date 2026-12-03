@@ -69,46 +69,6 @@
   user-select: none;
 }
 
-.brand-ribbon-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  filter: drop-shadow(0 4px 12px rgba(255, 94, 54, 0.35));
-}
-
-.brand-text-block {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  line-height: 1;
-}
-
-.brand-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.brand-title {
-  color: var(--text-main);
-  font-size: var(--fs-lg);
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  margin: 0;
-}
-
-.brand-tagline {
-  color: var(--text-main);
-  font-size: var(--fs-base);
-  font-weight: 850;
-  letter-spacing: 0.05em;
-  line-height: 1.1;
-  margin-top: 1px;
-}
-
 /* Top Navbar Header Icon Buttons (Dark Version: Matching Aspect Ratio & Back Button UI) */
 .header-icon-circle,
 .theme-toggle-header-btn,
@@ -657,9 +617,6 @@ body.modal-open {
     filter: none !important;
     opacity: 0.85 !important;
   }
-  .brand-title {
-    font-size: var(--fs-lg);
-  }
   .template-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
@@ -788,7 +745,6 @@ body.modal-open {
 
 /* --- MOBILE FONT SIZE ENHANCEMENTS --- */
 @media (max-width: 900px) {
-  .brand-title { font-size: var(--fs-xl) !important; }
   .btn { font-size: var(--fs-base); }
   .icon-layout-label { font-size: var(--fs-base) !important; }
   h3:not(:where(.ui-theme *)), h4:not(:where(.ui-theme *)) { font-size: var(--fs-lg) !important; }
@@ -980,16 +936,6 @@ input:checked + .slider.round:before {
   box-shadow:
     0 8px 32px 0 rgba(31, 38, 135, 0.06),
     inset 0 -1px 0 rgba(215, 220, 230, 0.65) !important;
-}
-
-[data-theme='light'] .brand-title {
-  background: linear-gradient(135deg, #0f172a 35%, #7c3aed 100%) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-}
-
-[data-theme='light'] .brand-tagline {
-  color: #475569 !important;
 }
 
 [data-theme='light'] .nav-link {
@@ -1408,23 +1354,6 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   word-spacing: normal !important;
   text-transform: none !important;
 }
-.brand-title {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  background: none !important;
-  -webkit-text-fill-color: currentColor !important;
-  color: var(--text-main) !important;
-  font-size: var(--fs-lg) !important;
-  line-height: 1.1 !important;
-  text-transform: uppercase !important;
-  letter-spacing: -0.01em !important;
-}
-.brand-tagline {
-  color: #ffffff !important;
-  letter-spacing: 0.04em !important;
-  text-transform: none !important;
-  font-size: var(--fs-xs)!important;
-  font-weight: 700 !important;
-}
 
 /* --- Surfaces ---------------------------------------------- */
 
@@ -1694,16 +1623,6 @@ select:not(:where(.ui-theme *)) {
   border-left: none !important;
   border-right: none !important;
   box-shadow: 0 10px 30px -10px rgba(100, 116, 139, 0.12) !important;
-}
-
-[data-theme='light'] .brand-title {
-  background: none !important;
-  -webkit-text-fill-color: #171310 !important;
-  color: #171310 !important;
-}
-
-[data-theme='light'] .brand-tagline {
-  color: #6b6259 !important;
 }
 
 [data-theme='light'] .hero-banner {
@@ -1988,7 +1907,6 @@ select:not(:where(.ui-theme *)) {
 
 /* --- no more gradient-clipped headings (unreadable on cream) --- */
 
-[data-theme='light'] .brand-title,
 [data-theme='light'] .hero-banner h2 {
   background: none !important;
   -webkit-background-clip: border-box !important;
@@ -2476,7 +2394,7 @@ button.btn-primary:hover {
   .editor-loading-spin { animation-duration: 2.4s; }
 }
 
-/* Meet the maker's secret (useSecretTaps, MakerSheet.tsx): the cube logo wiggles a little more with each
+/* Meet the maker's secret (useSecretTaps, MakerSheet.tsx): the slice logo wiggles a little more with each
    of the five quick taps. */
 .mk-tap-1 { animation: mk-wiggle 0.3s ease; }
 .mk-tap-2 { animation: mk-wiggle-b 0.3s ease; }
