@@ -65,7 +65,9 @@
 }
 
 .acc-mark {
+  display: inline-flex;
   margin-top: 6px;
+  filter: drop-shadow(0 3px 10px rgba(255, 94, 54, 0.3));
 }
 
 .acc-title {
