@@ -1,0 +1,369 @@
+/* Home's hero banner and the search and chips below it (HeroBento.tsx), and the lime in the banner
+   made of meme templates (HeroLime.tsx and LimeWheel.tsx, the .hr- and .hl- rules). iosLook.css tokens and
+   theme.css's --fs-* type scale,
+   dark and light. */
+
+.hb-section {
+  margin-top: 2px;
+  margin-bottom: 18px;
+  width: 100%;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* ---- Search & Category Chips ----
+   The shared search field (pages/iosLook.css) and chips (pages/categoryChips.css), as on Explore,
+   below the banner; only where they sit is Home's own. */
+
+
+.hb-topbar .ios-search {
+  margin-top: 0;
+}
+
+/* Home's side margin is 20px, so the chips run off the screen's edge from there. */
+.hb-topbar .hb-chips {
+  --chips-bleed: 20px;
+}
+
+/* ---- Bento Grid ---- */
+
+.hb-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* Main Hero Card */
+.hb-main {
+  /* The lime's size, and how much of it peeks in at the right edge (its front wedges' outer parts:
+     past its radius the whole wedge shows). */
+  --lime: 400px;
+  --peek: 136px;
+
+  grid-column: 1 / -1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 196px;
+  padding: 16px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #1b141a 0%, #141118 62%, #26141d 100%);
+  box-shadow: none;
+  transition: box-shadow 0.18s var(--ios-ease);
+}
+
+[data-theme='light'] .hb-main {
+  background: linear-gradient(135deg, #fff7f2 0%, #ffe8dc 58%, #ffd8e6 100%);
+}
+
+.hb-main.is-dragging {
+  box-shadow: 0 0 0 2px rgba(255, 90, 54, 0.55);
+}
+
+.hb-main-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - var(--peek) - 8px);
+  text-align: left;
+}
+
+/* The headline: a pill over the title, the headlines taking turns (HeroHeadline.tsx). They share one
+   cell, so the card keeps the tallest one's height and nothing below jumps as they change. */
+.hb-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
+}
+
+.hb-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  visibility: hidden;
+}
+
+.hb-slide.is-on {
+  visibility: visible;
+}
+
+/* Each turn after the first: the old one leaves upward, quick and easing in; the new one comes up from
+   below, its pill first, its title a beat after, easing out (motion-design: exits ~60% of entrances). */
+.hb-head.is-turning .hb-slide.is-off {
+  animation: hb-slide-out 0.2s cubic-bezier(0.3, 0, 1, 1) both;
+}
+
+.hb-head.is-turning .hb-slide.is-on .hb-pill {
+  animation: hb-slide-in 0.36s cubic-bezier(0.2, 0, 0, 1) 0.14s both;
+}
+
+.hb-head.is-turning .hb-slide.is-on .hb-title {
+  animation: hb-slide-in 0.4s cubic-bezier(0.2, 0, 0, 1) 0.22s both;
+}
+
+@keyframes hb-slide-out {
+  from {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes hb-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* On a phone the pill is small and in sentence case, to fit beside the lime; uppercase from 720px. */
+.hb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ios-label);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .hb-pill {
+  border-color: rgba(28, 28, 30, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 3px rgba(60, 20, 20, 0.08);
+}
+
+.hb-pill-emoji {
+  font-size: var(--fs-base);
+  line-height: 1;
+}
+
+.hb-title {
+  margin: 0;
+  font-size: clamp(22px, 5.2vw, 34px);
+  font-weight: 850;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: var(--ios-label);
+}
+
+.hb-title-accent {
+  color: var(--ios-accent-text);
+}
+
+.hb-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+/* Create now: clear, outlined in the brand's orange, an orange arrow after the words. On hover a faint
+   orange fill comes in and the arrow nudges on; pressed, it gives. */
+.hb-start-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 22px;
+  border: 1.5px solid var(--ios-accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ios-label);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ios-ease),
+    background-color 0.18s var(--ios-ease);
+}
+
+.hb-start-arrow {
+  color: var(--ios-accent-text);
+  transition: transform 0.18s var(--ios-ease);
+}
+
+.hb-start-btn:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: 3px;
+}
+
+.hb-start-btn:active {
+  transform: scale(0.96);
+  background-color: rgba(255, 90, 54, 0.14);
+}
+
+@media (hover: hover) {
+  .hb-start-btn:hover {
+    background-color: rgba(255, 90, 54, 0.08);
+  }
+
+  .hb-start-btn:hover .hb-start-arrow {
+    transform: translateX(3px);
+  }
+}
+
+.hb-file-input {
+  display: none;
+}
+
+/* ---- The lime, made of meme templates (HeroLime.tsx, LimeWheel.tsx) ----
+   The logo's slice, big, peeking in at the banner's right edge (its center past the edge when the peek
+   is less than its radius). Meme templates are laid in it as a mosaic (hl-mosaic) and the slice is cut
+   out over them like a stencil (hl-lines, in the banner's own light or dark: the line inside the rind
+   and the gaps between the wedges), so they show through its thin rind and its wedges. The whole slice
+   turns slowly round, templates and all: a steady ambient turn (linear, as a wheel turns, after the
+   motion-design skill's checklist), on the svg itself so the browser turns it as one layer; only while
+   on screen, and not at all with less motion. */
+
+.hr-stage {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 1;
+  width: var(--peek);
+  height: var(--lime);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.hl-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--lime);
+  height: var(--lime);
+}
+
+/* It turns round its center, the svg's middle. */
+.hl-lime {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: hl-spin var(--lime-turn, 48s) linear infinite;
+}
+
+.hl-lines {
+  fill: #2c1c27;
+}
+
+[data-theme='light'] .hl-lines {
+  fill: #ffffff;
+}
+
+.hr-stage.is-paused .hl-lime {
+  animation-play-state: paused;
+}
+
+@keyframes hl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Desktop & Tablet ---- */
+
+@media (min-width: 720px) {
+  .hb-section {
+    margin-bottom: 22px;
+  }
+
+  .hb-bento {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .hb-main {
+    --lime: 600px;
+    --peek: 300px;
+
+    grid-column: auto;
+    min-height: 216px;
+    padding: 24px 36px;
+    border-radius: 28px;
+  }
+
+  .hb-main-copy {
+    gap: 12px;
+  }
+
+  .hb-pill {
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 14px 0 10px;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-main,
+  .hb-start-btn,
+  .hb-start-arrow {
+    transition: none;
+  }
+
+  .hb-head.is-turning .hb-slide.is-off,
+  .hb-head.is-turning .hb-slide.is-on .hb-pill,
+  .hb-head.is-turning .hb-slide.is-on .hb-title {
+    animation: none;
+  }
+
+  .hl-lime {
+    animation: none;
+  }
+
+  .hb-start-btn:hover .hb-start-arrow,
+  .hb-start-btn:active {
+    transform: none;
+  }
+}
+
+/* On a wide card the lime is a little bigger. */
+@media (min-width: 1024px) {
+  .hb-main {
+    --lime: 640px;
+    --peek: 320px;
+
+    min-height: 236px;
+    padding: 28px 44px;
+  }
+}
+
+/* The search field kept to a sensible width, as Explore's. */
+@media (min-width: 900px) {
+  .hb-topbar .ios-search {
+    max-width: 420px;
+  }
+}

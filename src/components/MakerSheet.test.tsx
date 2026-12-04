@@ -38,15 +38,18 @@ describe('Meet the maker', () => {
     expect(onUnlock).toHaveBeenCalledTimes(1);
   });
 
-  it('greets as found with confetti and the cat, or plainly, with no name or photo', () => {
+  it('greets as found with confetti and the maker’s photo, or plainly', () => {
     const { unmount } = render(<MakerSheet found onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'You found me! 👀' })).toBeTruthy();
     expect(document.querySelectorAll('.mk-bit').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.mk-cat').length).toBe(2);
-    expect(screen.getByText('I’m just another software developer who loves memes.')).toBeTruthy();
-    expect(screen.getByText('MemeLime', { selector: 'em' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'The maker, in deal-with-it shades' }).getAttribute('src')).toBe('./images/maker/maker.webp');
+    expect(document.querySelector('.mk-quote-face')?.getAttribute('alt')).toBe('');
+    expect(screen.getByText('Hey! I’m just another software guy who loves memes.')).toBeTruthy();
+    expect(screen.getByText('make me laugh', { selector: 'em' })).toBeTruthy();
+    expect(document.querySelector('.mk-card')).toBeNull();
     expect(screen.getByText(MAKER.signoff)).toBeTruthy();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(document.querySelector('.mk-free')?.textContent).toBe('It’s 100% free.');
+    expect(screen.getByText('100% free', { selector: 'em' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('Jimmy');
     unmount();
     render(<MakerSheet onClose={() => {}} />);
@@ -58,6 +61,13 @@ describe('Meet the maker', () => {
     expect(MAKER.support.show).toBe(false);
     render(<MakerSheet onClose={() => {}} />);
     expect(screen.queryByText('Help keep it free')).toBeNull();
+  });
+
+  it('sends ideas, wishes and complaints to the support address', () => {
+    expect(MAKER.feedbackEmail).toBe('support@memelime.com');
+    render(<MakerSheet onClose={() => {}} />);
+    expect(screen.getByRole('link', { name: /Email me/ }).getAttribute('href')).toBe(feedbackLink('support@memelime.com'));
+    expect(screen.getByText('support@memelime.com')).toBeTruthy();
   });
 
   it('offers email for ideas, wishes and complaints: coming soon until there is an address', () => {
