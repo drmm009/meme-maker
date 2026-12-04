@@ -668,7 +668,7 @@ function App() {
           <div className="header-container flex-between">
             <div className="app-brand flex-gap" onClick={() => setCurrentView('templates')}>
               <BrandLogo
-                onMarkClick={makerSecret.onTap}
+                onTap={makerSecret.onTap}
                 markClassName={makerSecret.tap ? `mk-tap-${makerSecret.tap}` : ''}
               />
             </div>
@@ -773,6 +773,7 @@ function App() {
                   setCurrentView('explore');
                 }}
                 onOpenGifMaker={() => setCurrentView('gif')}
+                onOpenCreator={() => setCreatorSheetOpen(true)}
               />
             </motion.div>
           )}

@@ -3,7 +3,7 @@ import { MEME_TEMPLATES } from '../data/templates';
 import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
 import { fetchOpenSourceMemes } from '../services/memeService';
 import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
-import HeroCarousel from './home/HeroCarousel';
+import HeroBento from './home/HeroBento';
 import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
 import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
@@ -12,8 +12,9 @@ import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
 import { makerTemplate } from './editor/makers';
 
-export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker }) {
+export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
   const [selectedTag, setSelectedTag] = useState('featured');
+  const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
 
   // My Favorites: one list for the whole app (utils/favorites), synced with the account when signed in.
@@ -67,7 +68,14 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   // Filtered Templates for Masonry Grid View
   const filteredTemplates = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return templatesList.filter((template) => {
+      if (query) {
+        const nameMatch = (template.name || '').toLowerCase().includes(query);
+        const catMatch = (template.category || '').toLowerCase().includes(query);
+        const tagMatch = Array.isArray(template.tags) && template.tags.some((t) => t.toLowerCase().includes(query));
+        if (!nameMatch && !catMatch && !tagMatch) return false;
+      }
       if (selectedTag === 'featured' || selectedTag === 'all') return true;
       if (selectedTag === 'favorites') return favorites.includes(template.id);
       if (selectedTag === 'social') {
@@ -84,6 +92,11 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       if (selectedTag === 'multi-panel') {
         return template.category === 'multi-panel' || (template.tags && template.tags.includes('multi-panel'));
       }
+      if (selectedTag === 'desi') {
+        const desiKeys = ['akshay', 'arjun', 'hera pheri', 'jethalal', 'babu bhaiya', 'majnu', 'modi'];
+        const nameLower = (template.name || '').toLowerCase();
+        return template.category === 'desi' || desiKeys.some((k) => nameLower.includes(k));
+      }
 
       return template.category === selectedTag;
     }).sort((a, b) => {
@@ -92,7 +105,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       if (sortBy === 'name') return a.name.localeCompare(b.name);
       return (b.trendingScore || 0) - (a.trendingScore || 0);
     });
-  }, [templatesList, selectedTag, sortBy, favorites]);
+  }, [templatesList, selectedTag, searchQuery, sortBy, favorites]);
 
   // Curated Shelves Data
   const trendingShelfTemplates = useMemo(() => {
@@ -146,7 +159,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
   }, [templatesList]);
 
   // Determine active view mode: Shelves vs Grid
-  const isGridView = selectedTag !== 'featured';
+  const isGridView = selectedTag !== 'featured' || searchQuery.trim().length > 0;
 
   // Pagination for grid
   const PAGE_SIZE = 24;
@@ -155,7 +168,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [selectedTag, sortBy]);
+  }, [selectedTag, searchQuery, sortBy]);
 
   const displayedTemplates = useMemo(() => {
     return filteredTemplates.slice(0, visibleCount);
@@ -208,9 +221,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   const cutoutFileInputRef = useRef(null);
 
-  const handleCutoutImageSelected = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const openUploadedFile = (file) => {
+    if (!file || (!file.type.startsWith('image/') && !file.type.startsWith('video/'))) return;
     const isVideo = file.type.startsWith('video/');
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -230,18 +242,23 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleCutoutImageSelected = (e) => {
+    const file = e.target.files?.[0];
+    if (file) openUploadedFile(file);
     e.target.value = '';
   };
 
   const handleFeatureClick = (feature) => {
     const actionKey = typeof feature === 'string' ? feature : (feature?.action || feature?.id);
-    if (actionKey === 'explore') {
-      // Every template, on Explore (or the grid here, when there's no Explore page).
-      handleShelfSeeAll('all');
-    } else if (actionKey === 'stickers' || actionKey === 'faceswap') {
+    if (actionKey === 'stickers' || actionKey === 'faceswap') {
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
       const template = makerTemplate(actionKey === 'stickers' ? 'sticker' : 'faceswap', templatesList);
       if (onSelectTemplate && template) onSelectTemplate(template);
+    } else if (actionKey === 'creator') {
+      if (onOpenCreator) onOpenCreator();
+      else if (onCreateCustom) onCreateCustom('image');
     } else if (actionKey === 'video') {
       if (onCreateCustom) onCreateCustom('video');
     } else if (actionKey === 'custom') {
@@ -264,15 +281,32 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   const handleResetToFeatured = () => {
     setSelectedTag('featured');
+    setSearchQuery('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectHomeCategory = (categoryId) => {
+    setSearchQuery('');
+    if (categoryId === 'featured') {
+      setSelectedTag('featured');
+      return;
+    }
+    handleShelfSeeAll(categoryId);
   };
 
   return (
     <div className="template-discovery animate-fade-in">
-      {/* 1. STUDIO FEATURES: Flagship Hero Banner Carousel (ON TOP OF HOMESCREEN) */}
-      {!isGridView && (
-        <HeroCarousel onAction={handleFeatureClick} uploadInputRef={cutoutFileInputRef} onUploadSelected={handleCutoutImageSelected} />
-      )}
+      {/* 1. TOP SEARCH, CATEGORY CHIPS & ASYMMETRIC BENTO HERO */}
+      <HeroBento
+        onAction={handleFeatureClick}
+        uploadInputRef={cutoutFileInputRef}
+        onUploadSelected={handleCutoutImageSelected}
+        onDropFile={openUploadedFile}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        activeCategory={selectedTag}
+        onSelectCategory={handleSelectHomeCategory}
+      />
 
       {/* VIEW MODE 1: FEATURED SHELVES (Default Homescreen) */}
       {!isGridView ? (

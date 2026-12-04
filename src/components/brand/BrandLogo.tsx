@@ -1,20 +1,20 @@
-// The header's MemeLime logo (brandLogo.css): the slice (LimeMark.tsx) and the wordmark "memelime" in Baloo 2
-// with a dark outline, "lime" in the site's coral. The slice plays its animation when the page opens and again
-// when the pointer comes onto the logo (not while it is already playing). A tap on the slice also counts toward
-// Meet the maker's secret.
+// The header's MemeLime logo (brandLogo.css): the wordmark "memelime" in Baloo 2 with a dark outline, "lime" in
+// the site's coral, with the slice (LimeMark.tsx) on its left, a third of it tucked behind the first "m". The slice plays its animation when the page
+// opens and again when the pointer comes onto the logo (not while it is already playing). A tap on the logo also
+// counts toward Meet the maker's secret.
 import { useEffect, useRef, useState, type MouseEventHandler } from 'react';
 import LimeMark from './LimeMark';
 import { LIME_SECONDS } from './limeGeometry';
 import './brandLogo.css';
 
 interface Props {
-  /** A tap on the lime. */
-  onMarkClick?: MouseEventHandler<HTMLSpanElement>;
-  /** Extra classes on the lime's box (Meet the maker's wiggle). */
+  /** A tap on the logo. */
+  onTap?: MouseEventHandler<HTMLSpanElement>;
+  /** Extra classes on the slice's box (Meet the maker's wiggle). */
   markClassName?: string;
 }
 
-export default function BrandLogo({ onMarkClick, markClassName = '' }: Props) {
+export default function BrandLogo({ onTap, markClassName = '' }: Props) {
   const [playKey, setPlayKey] = useState(0);
   // The first play starts when the lime mounts; hovering again only replays once that has finished.
   const busyUntil = useRef(0);
@@ -30,8 +30,8 @@ export default function BrandLogo({ onMarkClick, markClassName = '' }: Props) {
   };
 
   return (
-    <span className="brand-logo" onPointerEnter={replay}>
-      <span className={`brand-logo-mark ${markClassName}`.trim()} onClick={onMarkClick}>
+    <span className="brand-logo" onPointerEnter={replay} onClick={onTap}>
+      <span className={`brand-logo-mark ${markClassName}`.trim()}>
         <LimeMark size={34} playKey={playKey} />
       </span>
       <h1 className="brand-wordmark" aria-label="MemeLime">
