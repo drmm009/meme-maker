@@ -10,6 +10,7 @@ import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
+import SiteFooter from './home/SiteFooter';
 import { makerTemplate } from './editor/makers';
 
 export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
@@ -398,6 +399,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
           handleResetToFeatured={handleResetToFeatured}
         />
       )}
+      {/* Privacy, Terms, Report and support, always visible (Google's brand check needs the privacy link). */}
+      <SiteFooter />
     </div>
   );
 }

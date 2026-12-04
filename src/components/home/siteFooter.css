@@ -1,0 +1,43 @@
+/* The foot of Home (SiteFooter.tsx): quiet grey text after the last shelf, with room for the dock. */
+.site-footer {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 28px auto 0;
+  padding: 18px 16px calc(120px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ios-separator, rgba(128, 128, 128, 0.25));
+  max-width: 720px;
+  text-align: center;
+  color: var(--ios-label-2, #a1a1aa);
+  font-size: var(--fs-sm, 13px);
+}
+
+.site-footer-name {
+  margin: 0;
+  font-weight: 650;
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 4px;
+}
+
+.site-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.site-footer-links a:hover,
+.site-footer-links a:focus-visible {
+  color: var(--ios-label, inherit);
+  text-decoration-color: currentColor;
+}
