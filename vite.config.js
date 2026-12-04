@@ -53,7 +53,7 @@ export default defineConfig({
       manifest: {
         name: 'MemeLime',
         short_name: 'MemeLime',
-        description: 'Make memes, stickers, GIFs and meme videos',
+        description: 'Free meme maker: memes, stickers, GIFs and meme videos',
         start_url: './',
         scope: './',
         display: 'standalone',
@@ -65,7 +65,10 @@ export default defineConfig({
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any maskable'
-          }
+          },
+          // PNG copies (public/icons/) for installers and stores that don't take SVG.
+          { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
         ],
         // Long-press the home-screen icon: each focused maker, by its link (src/components/editor/makers.ts).
         shortcuts: [
