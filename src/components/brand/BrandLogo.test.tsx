@@ -26,12 +26,20 @@ describe('BrandLogo', () => {
     expect(fills).toContain('var(--slice-pith, #0b1220)');
   });
 
-  it('passes a tap on the slice on, for Meet the maker, and wears its wiggle', () => {
-    const onMarkClick = vi.fn();
-    const { container } = render(<BrandLogo onMarkClick={onMarkClick} markClassName="mk-tap-2" />);
+  it('puts the slice first, before the wordmark, so the words draw over the half they overlap', () => {
+    const { container } = render(<BrandLogo />);
+    const logo = container.querySelector('.brand-logo') as HTMLElement;
+    expect(logo.firstElementChild?.classList.contains('brand-logo-mark')).toBe(true);
+    expect(logo.lastElementChild?.classList.contains('brand-wordmark')).toBe(true);
+  });
+
+  it('passes a tap on the logo (words or slice) on, for Meet the maker, and the slice wears its wiggle', () => {
+    const onTap = vi.fn();
+    const { container } = render(<BrandLogo onTap={onTap} markClassName="mk-tap-2" />);
     const mark = container.querySelector('.brand-logo-mark') as HTMLElement;
     expect(mark.classList.contains('mk-tap-2')).toBe(true);
     fireEvent.click(mark);
-    expect(onMarkClick).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('heading', { level: 1 }));
+    expect(onTap).toHaveBeenCalledTimes(2);
   });
 });
