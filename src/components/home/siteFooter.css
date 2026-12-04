@@ -1,20 +1,15 @@
-/* The foot of Home (SiteFooter.tsx): quiet grey text after the last shelf, with room for the dock. */
+/* The foot of Home (SiteFooter.tsx): quiet grey links after the last shelf. The page already leaves room
+   under it for the dock (.main-content-container and .template-discovery), so it adds none of its own. */
 .site-footer {
   display: grid;
   justify-items: center;
-  gap: 6px;
   margin: 28px auto 0;
-  padding: 18px 16px calc(120px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px 0;
   border-top: 1px solid var(--ios-separator, rgba(128, 128, 128, 0.25));
   max-width: 720px;
   text-align: center;
   color: var(--ios-label-2, #a1a1aa);
   font-size: var(--fs-sm, 13px);
-}
-
-.site-footer-name {
-  margin: 0;
-  font-weight: 650;
 }
 
 .site-footer-links {
