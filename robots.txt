@@ -1,0 +1,5 @@
+# MemeLime: everything may be crawled.
+User-agent: *
+Allow: /
+
+Sitemap: https://memelime.com/sitemap.xml
