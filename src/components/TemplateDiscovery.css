@@ -9,7 +9,9 @@
   position: relative;
   z-index: 1;
   padding-top: 8px;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  /* With the page's own 75px (.main-content-container) this clears the dock, and no more: the footer
+     (home/SiteFooter.tsx) ends just above it. */
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
   max-width: 1240px;
   margin: 0 auto;
   box-sizing: border-box;
@@ -324,6 +326,6 @@
 
 @media (max-width: 640px) {
   .template-discovery {
-    padding: 6px 10px calc(105px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px calc(32px + env(safe-area-inset-bottom, 0px));
   }
 }
