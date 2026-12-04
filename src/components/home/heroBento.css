@@ -1,5 +1,7 @@
-/* Home's discovery header & asymmetric bento hero (HeroBento.tsx).
-   Uses iosLook.css tokens and theme.css's --fs-* type scale across dark & light themes. */
+/* Home's hero banner and the search and chips below it (HeroBento.tsx), and the lime in the banner
+   made of meme templates (HeroLime.tsx and LimeWheel.tsx, the .hr- and .hl- rules). iosLook.css tokens and
+   theme.css's --fs-* type scale,
+   dark and light. */
 
 .hb-section {
   margin-top: 2px;
@@ -8,106 +10,18 @@
   font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-/* ---- Search & Category Chips ---- */
+/* ---- Search & Category Chips ----
+   The shared search field (pages/iosLook.css) and chips (pages/categoryChips.css), as on Explore,
+   below the banner; only where they sit is Home's own. */
 
-.hb-topbar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-}
 
-.hb-search-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hb-search-field {
-  flex: 1 1 auto;
-  min-width: 0;
+.hb-topbar .ios-search {
   margin-top: 0;
-  height: 44px;
-  background: var(--ios-surface);
-  box-shadow: none;
 }
 
-[data-theme='light'] .hb-search-field {
-  background: #ffffff;
-  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
-}
-
-.hb-search-field .ios-search-input {
-  font-size: var(--fs-base);
-}
-
-.hb-search-spark {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--ios-accent);
-  transform: rotate(22deg);
-}
-
-.hb-chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px 0;
-}
-
-.hb-chips::-webkit-scrollbar {
-  display: none;
-}
-
-.hb-chip {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ios-surface);
-  box-shadow: none;
-  color: var(--ios-label);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease);
-}
-
-/* Expand hit area to 44px vertically on touch screens */
-.hb-chip::before {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-
-[data-theme='light'] .hb-chip {
-  background: #ffffff;
-  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.1);
-}
-
-.hb-chip.is-active {
-  background: linear-gradient(90deg, #ff5a36 0%, #ec4899 100%);
-  box-shadow: 0 6px 16px -6px rgba(255, 90, 54, 0.55);
-  color: #ffffff;
-}
-
-.hb-chip:active {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) {
-  .hb-chip:not(.is-active):hover {
-    background: var(--ios-fill-strong);
-  }
+/* Home's side margin is 20px, so the chips run off the screen's edge from there. */
+.hb-topbar .hb-chips {
+  --chips-bleed: 20px;
 }
 
 /* ---- Bento Grid ---- */
@@ -116,17 +30,23 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  margin-bottom: 16px;
 }
 
 /* Main Hero Card */
 .hb-main {
+  /* The lime's size, and how much of it peeks in at the right edge (its front wedges' outer parts:
+     past its radius the whole wedge shows). */
+  --lime: 400px;
+  --peek: 136px;
+
   grid-column: 1 / -1;
   position: relative;
   overflow: hidden;
   display: flex;
   align-items: center;
-  min-height: 158px;
-  padding: 18px 16px;
+  min-height: 196px;
+  padding: 16px;
   border: 0;
   border-radius: 24px;
   background: linear-gradient(135deg, #1b141a 0%, #141118 62%, #26141d 100%);
@@ -136,220 +56,10 @@
 
 [data-theme='light'] .hb-main {
   background: linear-gradient(135deg, #fff7f2 0%, #ffe8dc 58%, #ffd8e6 100%);
-  border: 0;
-  box-shadow: none;
 }
 
 .hb-main.is-dragging {
   box-shadow: 0 0 0 2px rgba(255, 90, 54, 0.55);
-}
-
-.hb-main-decor {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.hb-blob {
-  position: absolute;
-  border-radius: 50%;
-}
-
-.hb-blob--orange {
-  right: -14px;
-  top: -18px;
-  width: 120px;
-  height: 120px;
-  background: rgba(255, 138, 61, 0.35);
-}
-
-.hb-blob--violet {
-  right: 8px;
-  bottom: -24px;
-  width: 108px;
-  height: 108px;
-  background: rgba(168, 85, 247, 0.28);
-}
-
-[data-theme='light'] .hb-blob--orange {
-  background: rgba(255, 162, 92, 0.42);
-}
-
-[data-theme='light'] .hb-blob--violet {
-  background: rgba(244, 114, 182, 0.26);
-}
-
-.hb-main-art {
-  position: absolute;
-  right: -10px;
-  bottom: -2px;
-  width: 160px;
-  height: 90%;
-  max-height: 148px;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.hb-cast-frame {
-  position: absolute;
-  inset: 0;
-  transform-origin: bottom center;
-  will-change: transform, opacity;
-  animation: hb-cast-loop 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.hb-cast-halo {
-  position: absolute;
-  right: -6px;
-  bottom: -10px;
-  width: 152px;
-  height: 152px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 138, 61, 0.42) 0%, rgba(236, 72, 153, 0.14) 56%, transparent 74%);
-  opacity: 0.92;
-  transition: opacity 0.2s var(--ios-ease);
-}
-
-[data-theme='light'] .hb-cast-halo {
-  background: radial-gradient(circle, rgba(255, 138, 61, 0.34) 0%, rgba(251, 146, 60, 0.12) 56%, transparent 74%);
-}
-
-.hb-cast-ring {
-  position: absolute;
-  right: 4px;
-  bottom: 2px;
-  width: 136px;
-  height: 136px;
-  border-radius: 50%;
-  border: 1.5px dashed rgba(255, 138, 61, 0.48);
-  animation: hb-cast-orbit 18s linear infinite;
-}
-
-[data-theme='light'] .hb-cast-ring {
-  border-color: rgba(234, 88, 12, 0.36);
-}
-
-.hb-cast-doodle {
-  position: absolute;
-  top: 4px;
-  right: 16px;
-  width: 20px;
-  height: 20px;
-}
-
-.hb-cast-doodle--cat {
-  color: #ff8a3d;
-  transform: rotate(12deg);
-}
-
-.hb-cast-doodle--doge {
-  color: #7dd3fc;
-}
-
-[data-theme='light'] .hb-cast-doodle--doge {
-  color: #7c3aed;
-}
-
-.hb-cast-tag {
-  position: absolute;
-  top: -2px;
-  left: -10px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  transform: rotate(-7deg);
-  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45);
-}
-
-.hb-cast-frame--cat .hb-cast-tag {
-  background: rgba(34, 22, 18, 0.86);
-  color: #ffd0a6;
-  border-color: rgba(255, 138, 61, 0.35);
-}
-
-.hb-cast-frame--doge .hb-cast-tag {
-  background: rgba(24, 20, 44, 0.86);
-  color: #bae6fd;
-  border-color: rgba(125, 211, 252, 0.35);
-}
-
-[data-theme='light'] .hb-cast-frame--cat .hb-cast-tag {
-  background: rgba(255, 255, 255, 0.92);
-  color: #c2410c;
-  border-color: rgba(234, 88, 12, 0.22);
-  box-shadow: 0 6px 14px -6px rgba(194, 65, 12, 0.18);
-}
-
-[data-theme='light'] .hb-cast-frame--doge .hb-cast-tag {
-  background: rgba(255, 255, 255, 0.92);
-  color: #6d28d9;
-  border-color: rgba(124, 58, 237, 0.22);
-  box-shadow: 0 6px 14px -6px rgba(109, 40, 217, 0.18);
-}
-
-.hb-cast-img {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: block;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  object-fit: contain;
-  object-position: bottom right;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.32));
-  user-select: none;
-}
-
-@keyframes hb-cast-orbit {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes hb-cast-loop {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  18% {
-    opacity: 1;
-    transform: translateY(-4px) scale(1.015);
-  }
-  38% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  45% {
-    opacity: 0;
-    transform: translateY(16px) scale(0.92);
-  }
-  90% {
-    opacity: 0;
-    transform: translateY(16px) scale(0.92);
-  }
-  97% {
-    opacity: 1;
-    transform: translateY(-3px) scale(1.02);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .hb-main-copy {
@@ -359,33 +69,96 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  max-width: 66%;
+  max-width: calc(100% - var(--peek) - 8px);
   text-align: left;
 }
 
-.hb-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: #ffffff;
-  transform: scale(0.84);
-  transform-origin: left center;
-  margin-bottom: -3px;
+/* The headline: a pill over the title, the headlines taking turns (HeroHeadline.tsx). They share one
+   cell, so the card keeps the tallest one's height and nothing below jumps as they change. */
+.hb-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
 }
 
-[data-theme='light'] .hb-eyebrow {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(15, 23, 42, 0.12);
+.hb-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  visibility: hidden;
+}
+
+.hb-slide.is-on {
+  visibility: visible;
+}
+
+/* Each turn after the first: the old one leaves upward, quick and easing in; the new one comes up from
+   below, its pill first, its title a beat after, easing out (motion-design: exits ~60% of entrances). */
+.hb-head.is-turning .hb-slide.is-off {
+  animation: hb-slide-out 0.2s cubic-bezier(0.3, 0, 1, 1) both;
+}
+
+.hb-head.is-turning .hb-slide.is-on .hb-pill {
+  animation: hb-slide-in 0.36s cubic-bezier(0.2, 0, 0, 1) 0.14s both;
+}
+
+.hb-head.is-turning .hb-slide.is-on .hb-title {
+  animation: hb-slide-in 0.4s cubic-bezier(0.2, 0, 0, 1) 0.22s both;
+}
+
+@keyframes hb-slide-out {
+  from {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes hb-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* On a phone the pill is small and in sentence case, to fit beside the lime; uppercase from 720px. */
+.hb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
   color: var(--ios-label);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .hb-pill {
+  border-color: rgba(28, 28, 30, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 3px rgba(60, 20, 20, 0.08);
+}
+
+.hb-pill-emoji {
+  font-size: var(--fs-base);
+  line-height: 1;
 }
 
 .hb-title {
@@ -394,23 +167,22 @@
   font-weight: 850;
   line-height: 1.06;
   letter-spacing: -0.025em;
+  text-wrap: balance;
   color: var(--ios-label);
 }
 
 .hb-title-accent {
-  background: linear-gradient(90deg, #ff5a36 0%, #ec4899 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--ios-accent-text);
 }
 
 .hb-actions {
   display: flex;
-  flex-wrap: nowrap;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
+/* Create now: clear, outlined in the brand's orange, an orange arrow after the words. On hover a faint
+   orange fill comes in and the arrow nudges on; pressed, it gives. */
 .hb-start-btn {
   position: relative;
   display: inline-flex;
@@ -418,23 +190,23 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
-  border: 0;
+  padding: 0 18px 0 22px;
+  border: 1.5px solid var(--ios-accent);
   border-radius: 999px;
-  background: linear-gradient(135deg, #ff5e36 0%, #ff3b60 54%, #ec4899 100%);
-  box-shadow:
-    0 10px 24px -8px rgba(255, 75, 75, 0.54),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-  font-size: var(--fs-base);
+  background: transparent;
+  color: var(--ios-label);
+  font-size: var(--fs-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.18s var(--ios-ease), box-shadow 0.18s var(--ios-ease), filter 0.18s var(--ios-ease);
+  transition:
+    transform 0.18s var(--ios-ease),
+    background-color 0.18s var(--ios-ease);
 }
 
 .hb-start-arrow {
+  color: var(--ios-accent-text);
   transition: transform 0.18s var(--ios-ease);
 }
 
@@ -444,25 +216,78 @@
 }
 
 .hb-start-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+  background-color: rgba(255, 90, 54, 0.14);
 }
 
 @media (hover: hover) {
   .hb-start-btn:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.05);
-    box-shadow:
-      0 14px 28px -8px rgba(255, 75, 75, 0.64),
-      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    background-color: rgba(255, 90, 54, 0.08);
   }
 
   .hb-start-btn:hover .hb-start-arrow {
-    transform: translateX(2px);
+    transform: translateX(3px);
   }
 }
 
 .hb-file-input {
   display: none;
+}
+
+/* ---- The lime, made of meme templates (HeroLime.tsx, LimeWheel.tsx) ----
+   The logo's slice, big, peeking in at the banner's right edge (its center past the edge when the peek
+   is less than its radius). Meme templates are laid in it as a mosaic (hl-mosaic) and the slice is cut
+   out over them like a stencil (hl-lines, in the banner's own light or dark: the line inside the rind
+   and the gaps between the wedges), so they show through its thin rind and its wedges. The whole slice
+   turns slowly round, templates and all: a steady ambient turn (linear, as a wheel turns, after the
+   motion-design skill's checklist), on the svg itself so the browser turns it as one layer; only while
+   on screen, and not at all with less motion. */
+
+.hr-stage {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 1;
+  width: var(--peek);
+  height: var(--lime);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.hl-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--lime);
+  height: var(--lime);
+}
+
+/* It turns round its center, the svg's middle. */
+.hl-lime {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: hl-spin var(--lime-turn, 48s) linear infinite;
+}
+
+.hl-lines {
+  fill: #2c1c27;
+}
+
+[data-theme='light'] .hl-lines {
+  fill: #ffffff;
+}
+
+.hr-stage.is-paused .hl-lime {
+  animation-play-state: paused;
+}
+
+@keyframes hl-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---- Desktop & Tablet ---- */
@@ -472,22 +297,6 @@
     margin-bottom: 22px;
   }
 
-  .hb-topbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .hb-search-row {
-    flex: 0 1 360px;
-  }
-
-  .hb-chips {
-    flex: 1 1 auto;
-    justify-content: flex-end;
-  }
-
   .hb-bento {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -495,86 +304,66 @@
   }
 
   .hb-main {
+    --lime: 600px;
+    --peek: 300px;
+
     grid-column: auto;
-    min-height: 224px;
-    padding: 28px 34px;
+    min-height: 216px;
+    padding: 24px 36px;
     border-radius: 28px;
   }
 
   .hb-main-copy {
-    max-width: 56%;
-    gap: 11px;
+    gap: 12px;
   }
 
-  .hb-main-art {
-    right: 26px;
-    bottom: -4px;
-    width: 248px;
-    height: 94%;
-    max-height: 218px;
-  }
-
-  .hb-cast-halo {
-    right: -14px;
-    bottom: -14px;
-    width: 224px;
-    height: 224px;
-  }
-
-  .hb-cast-ring {
-    right: 2px;
-    bottom: 2px;
-    width: 196px;
-    height: 196px;
-  }
-
-  .hb-cast-doodle {
-    top: 12px;
-    right: 6px;
-    width: 26px;
-    height: 26px;
-  }
-
-  .hb-cast-tag {
-    top: 16px;
-    left: -32px;
-    padding: 4px 10px;
-  }
-
-  .hb-blob--orange {
-    right: 14px;
-    width: 190px;
-    height: 190px;
-  }
-
-  .hb-blob--violet {
-    right: 36px;
-    width: 164px;
-    height: 164px;
+  .hb-pill {
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 14px 0 10px;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hb-main,
-  .hb-chip,
   .hb-start-btn,
   .hb-start-arrow {
     transition: none;
   }
 
-  .hb-start-btn:hover,
-  .hb-start-btn:hover .hb-start-arrow,
-  .hb-start-btn:active,
-  .hb-chip:active {
-    transform: none;
-  }
-
-  .hb-cast-frame,
-  .hb-cast-ring {
+  .hb-head.is-turning .hb-slide.is-off,
+  .hb-head.is-turning .hb-slide.is-on .hb-pill,
+  .hb-head.is-turning .hb-slide.is-on .hb-title {
     animation: none;
   }
 
-  .hb-cast-frame:not(:first-child) {
-    display: none;
+  .hl-lime {
+    animation: none;
+  }
+
+  .hb-start-btn:hover .hb-start-arrow,
+  .hb-start-btn:active {
+    transform: none;
+  }
+}
+
+/* On a wide card the lime is a little bigger. */
+@media (min-width: 1024px) {
+  .hb-main {
+    --lime: 640px;
+    --peek: 320px;
+
+    min-height: 236px;
+    padding: 28px 44px;
+  }
+}
+
+/* The search field kept to a sensible width, as Explore's. */
+@media (min-width: 900px) {
+  .hb-topbar .ios-search {
+    max-width: 420px;
   }
 }

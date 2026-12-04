@@ -1,15 +1,14 @@
 // Meet the maker (makerSheet.css): the app's easter egg. Tapping the slice logo five times (the header,
-// the sign-in sheet) opens it with a burst of confetti, "You found me! 👀" and the shades dropping onto
-// the cat; "Made with ♥" at the foot of the sign-in sheet opens it too, as "Meet the maker". In the
-// pages' iOS look, frosted, from the bottom on a phone and centred on a wide screen: a tabby cat in
-// pixel deal-with-it shades peeking over an orange circle, with sparkles; "I'm just another software
-// developer who loves memes."; a card on why MemeLime was built (a laptop); a quote pill (the cat,
-// small); "Hope you have fun with it!" and a tilted "Stay meme-y" pill; ideas, wishes and complaints by
-// email (data/maker.ts; until the address is set, Email me says it's coming soon); Help keep it free,
-// hidden for now (support.show). Escape, a tap outside or dragging the grabber down closes it.
+// the sign-in sheet) opens it with a burst of confetti, "You found me! 👀" and the photo popping in;
+// "Made with ♥" at the foot of the sign-in sheet opens it too, as "Meet the maker". In the pages' iOS
+// look, frosted, from the bottom on a phone and centred on a wide screen: the maker's photo (in pixel
+// deal-with-it shades) in an orange ring, with sparkles; "Hey! I'm just another software guy who loves
+// memes."; a quote pill (the photo, small); "It's 100% free." and "Hope you have fun with it!"; a
+// tilted "Meme responsibly" pill; ideas, wishes and complaints by email (data/maker.ts); Help keep it free, hidden for now
+// (support.show). Escape, a tap outside or dragging the grabber down closes it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
-import { Check, Coffee, Copy, ExternalLink, Heart, Laptop, Mail } from 'lucide-react';
+import { Check, Coffee, Copy, ExternalLink, Heart, Mail } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import { MAKER, feedbackLink, hasSupport, upiLink } from '../data/maker';
 import './pages/iosLook.css';
@@ -53,73 +52,8 @@ function Confetti() {
   );
 }
 
-// Pixel deal-with-it shades: a bar across, two stepped lenses, a glint in each.
-const SHADES = [
-  '111111111111111111111111',
-  '011221111110011221111110',
-  '011122111110011122111110',
-  '001111111100001111111100',
-  '000111111000000111111000',
-];
-
-// The pixel shades as rects, for an SVG to place where it wants them.
-function ShadeRects() {
-  return (
-    <>
-      {SHADES.flatMap((row, y) =>
-        [...row].map((cell, x) =>
-          cell === '0' ? null : (
-            <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={cell === '2' ? '#ffffff' : '#000000'} />
-          )
-        )
-      )}
-    </>
-  );
-}
-
-const INK = '#2a2523';
-const FUR = '#efe8e1';
-const STRIPE = '#a39686';
-const CREAM = '#fffaf6';
-
-// A tabby cat in pixel shades, paws over the edge. `head` crops to the face (the quote's small one).
-function Cat({ head = false, className = '' }: { head?: boolean; className?: string }) {
-  return (
-    <svg className={`mk-cat ${className}`} viewBox={head ? '28 12 104 104' : '0 0 160 132'} aria-hidden="true">
-      <g stroke={INK} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M36 62 L41 14 L76 42 Z" fill={FUR} />
-        <path d="M124 62 L119 14 L84 42 Z" fill={FUR} />
-        <ellipse cx="80" cy="74" rx="52" ry="43" fill={FUR} />
-      </g>
-      <path d="M45 50 L47 27 L65 41 Z" fill="#f4b3b3" />
-      <path d="M115 50 L113 27 L95 41 Z" fill="#f4b3b3" />
-      <g stroke={STRIPE} strokeWidth="4" strokeLinecap="round" fill="none">
-        <path d="M70 34 l2 11" />
-        <path d="M80 32 v12" />
-        <path d="M90 34 l-2 11" />
-        <path d="M31 74 h11" />
-        <path d="M33 83 h9" />
-        <path d="M129 74 h-11" />
-        <path d="M127 83 h-9" />
-      </g>
-      <ellipse cx="80" cy="95" rx="21" ry="14" fill={CREAM} />
-      <ellipse cx="52" cy="92" rx="7" ry="4" fill="#f6b8b8" opacity="0.7" />
-      <ellipse cx="108" cy="92" rx="7" ry="4" fill="#f6b8b8" opacity="0.7" />
-      <path d="M75 87 h10 l-5 6 Z" fill="#ef8b8b" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M80 93 q-4 6 -9 3 M80 93 q4 6 9 3" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      <g className="mk-cat-shades">
-        <ShadeRects />
-      </g>
-      {!head && (
-        <g stroke={INK} strokeWidth="3" strokeLinecap="round" fill={CREAM}>
-          <ellipse cx="50" cy="121" rx="17" ry="10" />
-          <ellipse cx="110" cy="121" rx="17" ry="10" />
-          <path d="M44 116 v6 M50 115 v7 M56 116 v6 M104 116 v6 M110 115 v7 M116 116 v6" fill="none" strokeWidth="2.2" />
-        </g>
-      )}
-    </svg>
-  );
-}
+// The maker's photo (in pixel deal-with-it shades), served from public/: relative, as vite.config's base.
+const PHOTO = './images/maker/maker.webp';
 
 // Words between asterisks, in orange.
 function Words({ text }: { text: string }) {
@@ -240,9 +174,8 @@ export default function MakerSheet({ onClose, found = false, maker = MAKER }: Ma
 
           <div className="mk-head">
             <div className={`mk-portrait ${found ? 'is-found' : ''}`}>
-              <span className="mk-sun" aria-hidden="true" />
               <Sparkles />
-              <Cat className="mk-cat--big" />
+              <img className="mk-photo" src={PHOTO} alt="The maker, in deal-with-it shades" width={136} height={136} />
             </div>
             <h2 id="mk-title" className="mk-title">
               {found ? (
@@ -258,24 +191,16 @@ export default function MakerSheet({ onClose, found = false, maker = MAKER }: Ma
             <p className="mk-byline">{maker.intro}</p>
           </div>
 
-          <div className="mk-card">
-            <span className="mk-card-icon" aria-hidden="true">
-              <Laptop size={30} strokeWidth={1.8} />
-            </span>
-            <p className="mk-card-text">
-              <Words text={maker.built} />
-            </p>
-          </div>
-
           <figure className="mk-quote">
-            <span className="mk-quote-cat" aria-hidden="true">
-              <Cat head />
-            </span>
+            <img className="mk-quote-face" src={PHOTO} alt="" width={48} height={48} />
             <blockquote className="mk-quote-text">
               <Words text={maker.quote} />
             </blockquote>
           </figure>
 
+          <p className="mk-free">
+            <Words text={maker.free} />
+          </p>
           <p className="mk-outro">{maker.outro}</p>
           <p className="mk-signoff">
             {maker.signoff}

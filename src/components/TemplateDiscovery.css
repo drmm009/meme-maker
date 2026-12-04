@@ -1,9 +1,11 @@
-/* ==========================================================================
-   FLAGSHIP CURVED DISCOVERY VIEW - 100% SOLID OBSIDIAN COLOR SYSTEM
-   Zero Backdrop Blur Lag, Ultra-Fast 60fps Native Scrolling, Curated Shelves
-   ========================================================================== */
+/* Home (TemplateDiscovery.jsx): the page, its shelves, and the grid of results a search or a category
+   shows (home/TemplateGrid.jsx). The hero, search and chips are heroBento.css; the makers' fan is
+   home/homeTools.css. */
 
 .template-discovery {
+  /* Home's shelves (pages/TemplateShelf.tsx) run to the screen's edges: Home's side margin is 20px
+     (the page's 10px and the content's 10px). */
+  --shelf-bleed: 20px;
   position: relative;
   z-index: 1;
   padding-top: 8px;
@@ -25,13 +27,12 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding-top: 24px;
 }
 
-@media (max-width: 640px) {
-  .featured-shelves-container {
-    padding-top: 18px;
-  }
+/* The first shelf (Trending) sits close under the hero's chips: the hero section's own bottom margin
+   is most of the gap. */
+.featured-shelves-container > .ex-section:first-child {
+  margin-top: 6px;
 }
 
 /* ==========================================================================
@@ -63,7 +64,7 @@
   border-radius: 9999px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease;
 }
 
 .back-to-featured-btn:hover {
@@ -233,7 +234,7 @@
   font-weight: 750;
   cursor: pointer;
   border: none !important;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .studio-pill-btn.primary {
@@ -245,7 +246,6 @@
 .studio-pill-btn.secondary {
   background: #13161f;
   color: #cbd5e1;
-  border: none !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
@@ -298,6 +298,10 @@
   color: #0f172a;
 }
 
+[data-theme='light'] .empty-state p {
+  color: #475569 !important;
+}
+
 [data-theme='light'] .template-card,
 [data-theme='light'] .empty-state,
 [data-theme='light'] .back-to-featured-btn {
@@ -320,31 +324,6 @@
 
 @media (max-width: 640px) {
   .template-discovery {
-    padding-left: 10px;
-    padding-right: 10px;
-    padding-top: 6px;
-    padding-bottom: calc(105px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px calc(105px + env(safe-area-inset-bottom, 0px));
   }
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-  }
-
-[data-theme='light'] .empty-state p {
-  color: #475569 !important;
-}
-
-/* Home's shelves (pages/TemplateShelf.tsx) run to the screen's edges: Home's side margin is 20px (the
-   page's 10px and the content's 10px). */
-.template-discovery {
-  --shelf-bleed: 20px;
 }

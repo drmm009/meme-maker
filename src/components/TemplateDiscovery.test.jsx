@@ -36,14 +36,41 @@ describe('TemplateDiscovery', () => {
     const onNavigateExplore = vi.fn();
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
     expect(screen.getByPlaceholderText(/search memes, templates/i)).toBeTruthy();
-    expect(screen.getByText(/100% free app/i)).toBeTruthy();
-    expect(screen.getByText(/your next/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Start creating' })).toBeTruthy();
+    // The headline: its pill over its title (the second, No sign-up required, hidden till its turn).
+    expect(screen.getByText('100% free app')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Meme anything in seconds.' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Cook memes that slap. No cap.' })).toBeNull();
+    expect(screen.queryByText('Free, no sign-up. Your saves stay on this device.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create now' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /desi/i }));
     expect(onNavigateExplore).toHaveBeenLastCalledWith('desi');
   }, 60000);
+
+  it('uses the same search field and category chips as Explore', () => {
+    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    const search = screen.getByPlaceholderText(/search memes, templates/i);
+    expect(search.closest('.ios-search')).toBeTruthy();
+    const chips = screen.getByRole('group', { name: 'Template categories' });
+    expect(chips.classList.contains('ex-chips')).toBe(true);
+    expect(chips.querySelector('.ex-chips-key')).toBeTruthy();
+    const names = Array.from(chips.querySelectorAll('.ex-chip')).map((b) => b.textContent);
+    expect(names).toEqual(['Trending', 'Desi', 'Reaction', 'Formats', 'Relatable']);
+    expect(within(chips).getByRole('button', { name: 'Trending' }).getAttribute('aria-pressed')).toBe('true');
+    // Searching picks none.
+    fireEvent.change(search, { target: { value: 'drake' } });
+    expect(container.querySelector('.ex-chip[aria-pressed="true"]')).toBeNull();
+  });
+
+  it('puts the hero banner above the search field and keeps it while a search is typed', () => {
+    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    const banner = container.querySelector('.hb-main');
+    const search = screen.getByPlaceholderText(/search memes, templates/i);
+    expect(banner.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'drake' } });
+    expect(container.querySelector('.hb-main')).toBeTruthy();
+  });
 
   it('filters templates live when typing in the Home search bar', () => {
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
@@ -52,7 +79,7 @@ describe('TemplateDiscovery', () => {
     expect(screen.getByRole('button', { name: /back to featured/i })).toBeTruthy();
   });
 
-  it('renders the full-width hero banner with looping cast art and Start creating CTA', () => {
+  it('renders the full-width hero banner: the lime cut over meme templates, and the Create now CTA', () => {
     const onOpenCreator = vi.fn();
     const { container } = render(
       <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onOpenCreator={onOpenCreator} />
@@ -60,60 +87,28 @@ describe('TemplateDiscovery', () => {
     expect(container.querySelector('.hb-bento')).toBeTruthy();
     expect(container.querySelector('.hb-main')).toBeTruthy();
     expect(container.querySelector('.hb-side')).toBeNull();
-    expect(container.querySelector('.hb-tile--ai')).toBeNull();
-    expect(container.querySelector('.hb-tile--video')).toBeNull();
-    expect(container.querySelector('.hb-main-art img')?.getAttribute('src')).toBe('./images/hero/bento-cat.webp');
-    const castSrcs = Array.from(container.querySelectorAll('.hb-main-art img')).map((img) => img.getAttribute('src'));
-    expect(castSrcs).toEqual(['./images/hero/bento-cat.webp', './images/hero/bento-doge.webp']);
-    const castTags = Array.from(container.querySelectorAll('.hb-cast-tag')).map((el) => el.textContent?.trim());
-    expect(castTags).toEqual(['😎 Deal with it', '✨ Much wow']);
-    fireEvent.click(screen.getByRole('button', { name: 'Start creating' }));
+    // The cat, the doge and the lime ring are retired.
+    expect(container.querySelector('.hb-main-art, .hb-cast-frame, .hb-cast-ring, .hb-eyebrow')).toBeNull();
+    // The lime: cut over the catalog's templates, decorative.
+    const lime = container.querySelector('.hb-main .hr-stage');
+    expect(lime?.getAttribute('aria-hidden')).toBe('true');
+    expect(lime?.querySelector('svg.hl-lime .hl-mosaic image')?.getAttribute('href')).toMatch(/^(\.\/images\/|https:\/\/i\.imgflip\.com\/)/);
+    fireEvent.click(screen.getByRole('button', { name: 'Create now' }));
     expect(onOpenCreator).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the blur-swirl template universe card and opens Explore on click', () => {
-    const onNavigateExplore = vi.fn();
-    const { container } = render(
-      <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />
-    );
-    expect(container.querySelectorAll('.ts-swirl-card .ts-tile').length).toBe(14);
-    const universe = screen.getByRole('region', { name: 'Meme Templates Universe' });
-    fireEvent.click(within(universe).getByRole('button', { name: 'Explore' }));
-    expect(onNavigateExplore).toHaveBeenLastCalledWith('all');
+  it('has no meme universe card', () => {
+    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    expect(screen.queryByRole('region', { name: 'Meme Templates Universe' })).toBeNull();
+    expect(container.querySelector('.ts-swirl-card')).toBeNull();
   });
 
-  it('renders the 4 remaining motion showcase cards (without Stickers or Social Orbit) and triggers their studio actions', () => {
-    const onSelectTemplate = vi.fn();
-    const onCreateCustom = vi.fn();
-    const onNavigateExplore = vi.fn();
-    const { container } = render(
-      <TemplateDiscovery
-        onSelectTemplate={onSelectTemplate}
-        onCreateCustom={onCreateCustom}
-        onNavigateExplore={onNavigateExplore}
-      />
-    );
-    const showcases = screen.getByRole('region', { name: 'Featured Studio Showcases' });
-    expect(container.querySelector('.ms-card--deck')).toBeTruthy();
-    expect(container.querySelector('.ms-card--ticker')).toBeTruthy();
-    expect(container.querySelector('.ms-card--typewriter')).toBeTruthy();
-    expect(container.querySelector('.ms-card--wipe')).toBeTruthy();
-    expect(container.querySelector('.ms-card--stickers')).toBeNull();
-    expect(container.querySelector('.ms-card--social')).toBeNull();
-    expect(within(showcases).queryByRole('button', { name: 'Open Sticker Studio' })).toBeNull();
-    expect(within(showcases).queryByRole('button', { name: 'Explore Social Feed' })).toBeNull();
-
-    fireEvent.click(within(showcases).getByRole('button', { name: 'Open Trending Deck' }));
-    expect(onNavigateExplore).toHaveBeenLastCalledWith('trending');
-
-    fireEvent.click(within(showcases).getByRole('button', { name: 'Browse Archive' }));
-    expect(onNavigateExplore).toHaveBeenLastCalledWith('all');
-
-    fireEvent.click(within(showcases).getByRole('button', { name: 'Generate with AI' }));
-    expect(onSelectTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ editorMode: 'ai' }));
-
-    fireEvent.click(within(showcases).getByRole('button', { name: 'Try Video & FX' }));
-    expect(onCreateCustom).toHaveBeenLastCalledWith('video');
+  it('has no separate motion showcase section: the maker cards carry their own motion', () => {
+    const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    expect(screen.queryByRole('region', { name: 'Featured Studio Showcases' })).toBeNull();
+    expect(container.querySelector('.ms-card')).toBeNull();
+    const makers = screen.getByRole('navigation', { name: 'Makers' });
+    expect(makers.querySelector('.mf-card--video .mo-vid')).toBeTruthy();
   });
 
   it('navigates to explore when See all is clicked', () => {
@@ -192,7 +187,7 @@ describe('TemplateDiscovery', () => {
 
     // Verify hero banner CTA and maker tiles render
     const hero = screen.getByRole('region', { name: 'Studio Features Showcase' });
-    expect(within(hero).getByRole('button', { name: 'Start creating' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Create now' })).toBeTruthy();
     expect(within(hero).queryByRole('button', { name: 'Image' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'Video' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'AI' })).toBeNull();
@@ -216,8 +211,8 @@ describe('TemplateDiscovery', () => {
       expect.objectContaining({ editorMode: 'sticker', canvasBgColor: 'transparent', defaultCaptions: [] })
     );
 
-    // Click Start creating falls back to custom image when onOpenCreator is omitted
-    fireEvent.click(within(hero).getByRole('button', { name: 'Start creating' }));
+    // Click Create now falls back to custom image when onOpenCreator is omitted
+    fireEvent.click(within(hero).getByRole('button', { name: 'Create now' }));
     expect(onCreateCustom).toHaveBeenCalledWith('image');
 
     // Click AI meme maker tile: opens the AI Meme maker on an image meme (not a social card)
