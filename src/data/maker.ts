@@ -23,13 +23,14 @@ export interface MakerSupport {
 
 export const MAKER = {
   // Words between asterisks show in orange.
-  intro: 'I’m just another software developer who loves memes.',
-  built: 'I built *MemeLime* as my little contribution to the meme community, to make creating and sharing memes a little easier.',
+  intro: 'Hey! I’m just another software guy who loves memes.',
   quote: 'It’s my way of giving back to a community that never fails to *make me laugh*.',
+  free: 'It’s *100% free*.',
   outro: 'Hope you have fun with it!',
-  signoff: 'Stay meme-y',
-  // Where ideas, feature wishes and complaints go. Until it's filled in, Email me says it's coming soon.
-  feedbackEmail: '',
+  signoff: 'Meme responsibly',
+  // Where ideas, feature wishes and complaints go (the address the privacy policy and terms give).
+  // Empty, Email me says it's coming soon.
+  feedbackEmail: 'support@memelime.com',
   // Shown as buttons under the note; none yet.
   links: [] as MakerLink[],
   support: {

@@ -20,6 +20,24 @@
         "value": "plus jakarta sans",
         "createdAt": "2026-11-10T08:42:47.000Z",
         "reason": "Incumbent app font: src/components/ui/ui.css --ui-font and src/styles/core.css use it across the editors and every page; the new hero matches it"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/home/homeTools.css"
+        ],
+        "createdAt": "2026-12-04T10:53:36.250Z",
+        "reason": "The thick ends are the grips of a drawn video-trim handle in the Meme video card's illustration, not a card's accent stripe"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/home/HomeTools.css"
+        ],
+        "createdAt": "2026-12-04T18:11:31.519Z",
+        "reason": "Same file as homeTools.css, as the hook spells it on Windows: the thick ends are the grips of the Meme video card's drawn trim handle, not a card's accent stripe"
       }
     ]
   }

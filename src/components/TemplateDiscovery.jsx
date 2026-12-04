@@ -10,8 +10,6 @@ import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
-import TemplateSwirlCard from './home/TemplateSwirlCard';
-import MotionShowcases from './home/MotionShowcases';
 import { makerTemplate } from './editor/makers';
 
 export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
@@ -254,12 +252,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
   const handleFeatureClick = (feature) => {
     const actionKey = typeof feature === 'string' ? feature : (feature?.action || feature?.id);
-    if (actionKey === 'explore') {
-      // Every template, on Explore (or the grid here, when there's no Explore page).
-      handleShelfSeeAll('all');
-    } else if (actionKey === 'trending') {
-      handleShelfSeeAll('trending');
-    } else if (actionKey === 'stickers' || actionKey === 'faceswap') {
+    if (actionKey === 'stickers' || actionKey === 'faceswap') {
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
       const template = makerTemplate(actionKey === 'stickers' ? 'sticker' : 'faceswap', templatesList);
       if (onSelectTemplate && template) onSelectTemplate(template);
@@ -333,12 +326,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
 
           {/* The makers as tiles, below trending */}
           <HomeTools onAction={handleFeatureClick} />
-
-          {/* Cosmic blur-swirl motion showcase of meme templates */}
-          <TemplateSwirlCard onExplore={() => handleFeatureClick('explore')} />
-
-          {/* Six live motion-design showcase cards */}
-          <MotionShowcases onAction={handleFeatureClick} />
 
           <TemplateShelf
             title="Social Media Cards"
