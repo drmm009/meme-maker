@@ -26,7 +26,20 @@
         </linearGradient>
       </defs>
     </svg>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown only until the app starts (it replaces this), and to anything that reads the page
+           without running it, such as search engines and Google's brand check for the sign-in screen. -->
+      <main style="max-width: 560px; margin: 0 auto; padding: 48px 20px; font-family: system-ui, sans-serif; color: #a1a1aa; text-align: center;">
+        <h1 style="margin: 0 0 8px; color: #f4f4f5; font-size: 28px;">MemeLime</h1>
+        <p style="margin: 0 0 16px;">Make memes, stickers, GIFs and meme videos, free, right in your browser.</p>
+        <p style="margin: 0;">
+          <a href="./privacy/" style="color: #fb923c;">Privacy Policy</a> ·
+          <a href="./terms/" style="color: #fb923c;">Terms of Use</a> ·
+          <a href="./report/" style="color: #fb923c;">Report a template</a> ·
+          <a href="mailto:support@memelime.com" style="color: #fb923c;">support@memelime.com</a>
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
