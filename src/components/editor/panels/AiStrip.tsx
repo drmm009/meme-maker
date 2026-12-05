@@ -7,7 +7,7 @@ import type { DockItem, StripItem } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, AI_NEW_CAPTION, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
 import type { EditorActions } from './selection';
 import './aiMemeStudio.css';
 
@@ -21,9 +21,6 @@ interface CaptionStore {
   pushHistory: () => void;
   setActiveLayerId: (id: string | null) => void;
 }
-
-// A caption's look before its own (as the editor gives a template's captions).
-const NEW_CAPTION = { fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif', rotation: 0 };
 
 // The Text tool's own row, as Sticker Studio's (StickerStrip) and the image editor's Text tab.
 const TEXT_TOOLS: StripItem[] = [
@@ -87,7 +84,7 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
         // places can differ, like Drake's white panels, so the last look may not suit them).
         const others = s.captions.filter((c) => !c.id.startsWith(AI_CAPTION_PREFIX));
         const z = aiCaption.zIndex ?? Math.max(0, ...others.map((c) => c.zIndex ?? 0)) + 1;
-        s.setCaptions([...others, ...layers.map((layer, i) => ({ ...NEW_CAPTION, ...layer, zIndex: z + i }))]);
+        s.setCaptions([...others, ...layers.map((layer, i) => ({ ...AI_NEW_CAPTION, ...layer, zIndex: z + i }))]);
       }
       s.pushHistory();
     } else if (template) {
