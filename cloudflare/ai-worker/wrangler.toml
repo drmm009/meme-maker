@@ -1,0 +1,25 @@
+# MemeLime's AI Worker (src/index.ts): AI meme captions at https://api.memelime.com/ai/captions.
+# Deploy from this folder: npx wrangler deploy
+name = "memelime-ai"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+# api.memelime.com, on the memelime.com zone (Cloudflare adds the DNS record).
+routes = [{ pattern = "api.memelime.com", custom_domain = true }]
+
+# Workers AI, through the binding: no API key.
+[ai]
+binding = "AI"
+
+# 20 caption requests a minute per visitor.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[observability]
+enabled = true
