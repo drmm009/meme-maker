@@ -62,6 +62,10 @@ const WITH_PREVIEW = new Set([
   'caution-sign',
 ]);
 const MONO = '"Courier New", Courier, monospace';
+// A drawing redrawn under a new file name, so a browser's cached copy of the old one (the CDN lets
+// browsers keep pictures for a day) never pairs with the new captions. The old files stay for
+// app versions still open on the old list.
+const DRAWING: Record<string, string> = { 'tier-list': 'tier-list-light' };
 
 type CaptionOptions = Partial<Omit<FormatCaption, 'text' | 'x' | 'y' | 'width' | 'fontSize'>>;
 
@@ -94,8 +98,8 @@ const format = (
   category: 'formats',
   tag: 'new',
   tags: ['formats', ...tags],
-  imageUrl: `./images/formats/${id}.svg`,
-  fallbackUrl: `./images/formats/${id}.svg`,
+  imageUrl: `./images/formats/${DRAWING[id] ?? id}.svg`,
+  fallbackUrl: `./images/formats/${DRAWING[id] ?? id}.svg`,
   ...(WITH_PREVIEW.has(id) ? { previewUrl: `./images/formats/previews/${id}.svg` } : {}),
   width: size[0],
   height: size[1],
@@ -110,7 +114,7 @@ const format = (
 const SQUARE: [number, number] = [1080, 1080];
 const TALL: [number, number] = [1080, 1350];
 
-// The rows of a tier list, top (S) to bottom (D), in the dark area right of the letters.
+// The rows of a tier list, top (S) to bottom (D), in the light area right of the letters.
 const TIER_Y = [0.1, 0.3, 0.5, 0.7, 0.9];
 // The middles of a 3 × 3 grid's columns, and where a cell's text sits under its printed label.
 const GRID_X = [1 / 6, 0.5, 5 / 6];
@@ -128,7 +132,7 @@ const RECEIPT_Y = [0.237, 0.311, 0.385, 0.459, 0.533];
 export const MEME_FORMATS: MemeFormat[] = [
   format('tier-list', 'Tier List', ['tier list', 'ranking', 'rating'], SQUARE, 92,
     ['Sleeping in', 'Free food', 'Long weekends', 'Group projects', 'Monday 9 AM meetings'].map((text, i) =>
-      cap(text, 0.5926, TIER_Y[i], 0.76, 52, { color: '#ffffff' }))),
+      cap(text, 0.5926, TIER_Y[i], 0.76, 52))),
 
   format('alignment-chart', 'Alignment Chart', ['alignment chart', 'grid', '3x3'], SQUARE, 90, [
     ['Adds ginger every single time', 'Whatever the office machine makes', 'Chai at midnight'],
