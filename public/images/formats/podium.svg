@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: a winners podium, 1st, 2nd and 3rd. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <rect x="60" y="950" width="960" height="24" rx="12" fill="#111827"/>
+  <rect x="120" y="650" width="280" height="300" rx="12" fill="#cbd5e1" stroke="#111827" stroke-width="6"/>
+  <text x="260" y="800" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="130" fill="#ffffff" stroke="#111827" stroke-width="5" text-anchor="middle" paint-order="stroke">2</text>
+  <rect x="400" y="520" width="280" height="430" rx="12" fill="#fbbf24" stroke="#111827" stroke-width="6"/>
+  <text x="540" y="670" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="130" fill="#ffffff" stroke="#111827" stroke-width="5" text-anchor="middle" paint-order="stroke">1</text>
+  <rect x="680" y="730" width="280" height="220" rx="12" fill="#fb923c" stroke="#111827" stroke-width="6"/>
+  <text x="820" y="880" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="130" fill="#ffffff" stroke="#111827" stroke-width="5" text-anchor="middle" paint-order="stroke">3</text>
+  <polygon points="110.0,222.0 117.4,239.8 136.6,241.3 122.0,253.9 126.5,272.7 110.0,262.6 93.5,272.7 98.0,253.9 83.4,241.3 102.6,239.8" fill="#fbbf24"/><polygon points="980.0,278.0 985.8,292.0 1000.9,293.2 989.4,303.1 992.9,317.8 980.0,309.9 967.1,317.8 970.6,303.1 959.1,293.2 974.2,292.0" fill="#fb923c"/><polygon points="170.0,452.0 174.8,463.4 187.1,464.4 177.7,472.5 180.6,484.6 170.0,478.1 159.4,484.6 162.3,472.5 152.9,464.4 165.2,463.4" fill="#a3e635"/><polygon points="930.0,534.0 936.9,550.5 954.7,552.0 941.1,563.6 945.3,581.0 930.0,571.7 914.7,581.0 918.9,563.6 905.3,552.0 923.1,550.5" fill="#fbbf24"/>
+</svg>
