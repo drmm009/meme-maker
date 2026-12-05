@@ -33,7 +33,7 @@ const NOTES: Record<string, TemplateNote> = {
   runningawayballoon: note('A man reaching for a balloon is held back by someone else.', 'the person', 'the thing they want (the balloon)', 'what pulls them back', 'the person again', 'the thing they want'),
   sadpabloescobar: note('Pablo Escobar waiting alone and bored in three panels.', 'what you\'re waiting for', 'still waiting', 'giving up'),
   waitingskeleton: note('A skeleton on a bench, waited so long it died.', 'the thing being waited for', 'still waiting'),
-  tradeoffer: note('A man proposes a trade: "I receive / You receive".', 'Trade offer', 'what I receive', 'what you receive'),
+  tradeoffer: note('A man proposes a lopsided trade; "Trade offer", "i receive:" and "you receive:" are already in the picture.', 'what I receive (something great)', 'what you receive (something worthless or funny)'),
   womanyellingatcat: note('A woman yells and points; a confused cat at a dinner table looks back.', 'the angry accusation', 'the cat\'s unbothered reply'),
   changemymind: note('A man at a table with a sign stating an opinion and daring people to change his mind.', 'the hot take on the sign', 'Change my mind'),
   yallgotanymoreofthat: note('A desperate man asks for more of something he craves.', 'Y\'all got any more of', 'the thing craved'),

@@ -81,6 +81,39 @@ const PANELS: { picture: RegExp; spots: Spot[] }[] = [
   { picture: /imgflip\.com\/22bdq6\./, spots: [at(0.33, 0.24, 0.2, { fontSize: 40, ...ON_PHOTO }), at(0.62, 0.24, 0.2, { fontSize: 40, ...ON_PHOTO }), at(0.5, 0.86, 0.7, { fontSize: 44, ...ON_PHOTO })] },
   // Epic Handshake: the left arm, the right arm, the clasped hands.
   { picture: /imgflip\.com\/28j0te\./, spots: [at(0.17, 0.55, 0.3, { fontSize: 48, ...ON_PHOTO }), at(0.82, 0.55, 0.3, { fontSize: 48, ...ON_PHOTO }), at(0.42, 0.1, 0.4, { fontSize: 48, ...ON_PHOTO })] },
+  // Mother Ignoring Kid Drowning: the mother, the girl she plays with, the drowning kid, the skeleton.
+  { picture: /imgflip\.com\/46hhvr\./, spots: [at(0.84, 0.47, 0.28, { fontSize: 40, ...ON_PHOTO }), at(0.5, 0.2, 0.26, { fontSize: 40, ...ON_PHOTO }), at(0.22, 0.55, 0.36, { fontSize: 40, ...ON_PHOTO }), at(0.5, 0.92, 0.6, { fontSize: 44, ...ON_PHOTO })] },
+  // Buff Doge vs. Cheems: each dog's name over it, what it does under it.
+  {
+    picture: /imgflip\.com\/43a45p\./,
+    spots: [
+      at(0.25, 0.07, 0.44, { fontSize: 44, maxLines: 2, ...ON_WHITE }),
+      at(0.25, 0.86, 0.46, { fontSize: 40, maxLines: 4, ...ON_WHITE }),
+      at(0.84, 0.13, 0.3, { fontSize: 44, maxLines: 3, ...ON_WHITE }),
+      at(0.82, 0.86, 0.34, { fontSize: 40, maxLines: 4, ...ON_WHITE }),
+    ],
+  },
+  // Running Away Balloon: the person and the balloon, then what holds them back, the person, the balloon.
+  {
+    picture: /imgflip\.com\/261o3j\./,
+    spots: [
+      at(0.17, 0.4, 0.28, { fontSize: 36, ...ON_WHITE, maxLines: 3 }),
+      at(0.78, 0.2, 0.36, { fontSize: 40, ...ON_WHITE, maxLines: 4 }),
+      at(0.14, 0.8, 0.26, { fontSize: 36, ...ON_WHITE, maxLines: 3 }),
+      at(0.43, 0.84, 0.18, { fontSize: 32, ...ON_WHITE, maxLines: 4 }),
+      at(0.88, 0.67, 0.22, { fontSize: 36, ...ON_WHITE, maxLines: 4 }),
+    ],
+  },
+  // Trade Offer: under "i receive:" and "you receive:" (Trade Offer is in the picture).
+  { picture: /imgflip\.com\/54hjww\./, spots: [at(0.22, 0.3, 0.42, { fontSize: 60, ...ON_PHOTO }), at(0.73, 0.3, 0.42, { fontSize: 60, ...ON_PHOTO })] },
+  // Anakin Padme: Anakin's plan, Padme's hopeful question, Padme realising (the bottom of panels 1, 2 and 4).
+  { picture: /imgflip\.com\/5c7lwq\./, spots: [at(0.25, 0.42, 0.46, { fontSize: 56, ...ON_PHOTO }), at(0.75, 0.42, 0.46, { fontSize: 56, ...ON_PHOTO }), at(0.75, 0.92, 0.46, { fontSize: 56, ...ON_PHOTO })] },
+  // Woman Yelling At Cat: the white band over each half.
+  { picture: /imgflip\.com\/345v97\./, spots: [at(0.25, 0.11, 0.46, { fontSize: 40, maxLines: 3, ...ON_WHITE }), at(0.75, 0.11, 0.46, { fontSize: 40, maxLines: 3, ...ON_WHITE })] },
+  // Bell Curve: by the low end's face, over the middle one's head, by the hooded genius.
+  { picture: /imgflip\.com\/8tw3vb\./, spots: [at(0.14, 0.53, 0.26, { fontSize: 32, maxLines: 4, ...ON_WHITE }), at(0.5, 0.06, 0.72, { fontSize: 32, maxLines: 2, ...ON_WHITE }), at(0.86, 0.4, 0.26, { fontSize: 32, maxLines: 4, ...ON_WHITE })] },
+  // Panik Kalm Panik: the white column on the left.
+  { picture: /imgflip\.com\/3qqcim\./, spots: [0.17, 0.5, 0.83].map((y) => at(0.24, y, 0.44, { fontSize: 40, maxLines: 6, ...ON_WHITE })) },
   // Is This A Pigeon: the man, the butterfly, the question along the bottom.
   { picture: /imgflip\.com\/1o00in\./, spots: [at(0.28, 0.72, 0.4, { fontSize: 64, ...ON_PHOTO }), at(0.82, 0.42, 0.3, { fontSize: 64, ...ON_PHOTO }), at(0.5, 0.93, 0.9, { fontSize: 64, ...ON_PHOTO })] },
 ];
