@@ -1,12 +1,12 @@
-/* The editor's AI Caption sheet (AiCaptionSheet): the idea field with its send arrow, a row of
-   vibes, then the caption card. Solid fills a step lighter than the sheet; the AI's purple, as on
-   the AI Meme page. */
+/* The editor's AI Caption sheet (AiCaptionSheet): asking (the idea field with its send arrow,
+   a row of vibes), then the caption card alone. Solid fills a step lighter than the sheet, in the editor's colours
+   (its orange accent). */
 .ie-ai-caption-sheet {
   --aic-fill: rgba(255, 255, 255, 0.06);
   --aic-fill-2: rgba(255, 255, 255, 0.1);
   --aic-rule: rgba(255, 255, 255, 0.07);
-  --aic-accent: #a78bfa;
-  --aic-on-accent: #1b1036;
+  --aic-accent: var(--ui-accent);
+  --aic-on-accent: #fff;
 }
 .ie-ai-caption-sheet .ui-sheet-body {
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
@@ -20,7 +20,7 @@
 .ie-aic-btn:focus-visible { outline: 2px solid var(--aic-accent); outline-offset: 2px; }
 .ie-aic-btn:disabled { cursor: default; opacity: 0.5; }
 
-/* The idea: one pill with the field and a round purple send arrow. */
+/* The idea: one pill with the field and a round orange send arrow. */
 .ie-aic-composer {
   display: flex;
   align-items: center;
@@ -32,7 +32,7 @@
   background: var(--aic-fill);
   transition: border-color 0.15s ease;
 }
-.ie-aic-composer:focus-within { border-color: rgba(167, 139, 250, 0.5); }
+.ie-aic-composer:focus-within { border-color: var(--ui-accent-edge, rgba(255, 94, 54, 0.5)); }
 .ie-aic-field-icon { flex: none; color: var(--aic-accent); }
 .ie-aic-composer input {
   flex: 1;
@@ -74,10 +74,10 @@
   color: var(--aic-on-accent);
   transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
-.ie-aic-send:hover:not(:disabled) { background: #b9a2fc; }
+.ie-aic-send:hover:not(:disabled) { background: var(--ui-accent-hover, #ff6e4a); }
 .ie-aic-send:active:not(:disabled) { transform: scale(0.92); }
 
-/* Vibes: one scrolling row; the picked one solid purple. */
+/* Vibes: one scrolling row; the picked one solid orange. */
 .ie-aic-vibes {
   display: flex;
   gap: 6px;
@@ -106,6 +106,13 @@
 .ie-aic-vibe:hover:not(.is-on) { background: var(--aic-fill-2); }
 .ie-aic-vibe.is-on { background: var(--aic-accent); color: var(--aic-on-accent); }
 
-/* The caption card is the AI Meme page's (aiMemeStudio.css); a caption of several lines (one per
-   box) shows them as lines. */
+/* The caption card is the AI Meme page's (aiMemeStudio.css), here in the editor's colours; a
+   caption of several lines (one per box) shows them as lines. */
+.ie-ai-caption-sheet .ie-ai-caption { box-shadow: inset 0 0 0 1px var(--aic-rule); }
+.ie-ai-caption-sheet .ie-ai-caption-kicker { color: var(--ui-accent-text, #ff7652); }
 .ie-ai-caption-sheet .ie-ai-caption-text { white-space: pre-line; }
+.ie-ai-caption-sheet .ie-ai-caption-nav .ie-ai-caption-next { background: var(--aic-accent); color: var(--aic-on-accent); box-shadow: none; }
+.ie-ai-caption-sheet .ie-ai-caption-nav button:focus-visible { outline-color: var(--aic-accent); }
+@media (hover: hover) {
+  .ie-ai-caption-sheet .ie-ai-caption-nav .ie-ai-caption-next:hover:not(:disabled) { background: var(--ui-accent-hover, #ff6e4a); }
+}

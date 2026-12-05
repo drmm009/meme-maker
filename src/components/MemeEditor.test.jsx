@@ -1113,7 +1113,7 @@ describe('MemeEditor', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 30000);
 
-  it('AI Caption: the arrow writes captions, the card steps through them on the meme', async () => {
+  it('AI Caption: the arrow writes captions, the card alone steps through them, Regenerate goes back', async () => {
     renderEditor();
     openSection('AI tools and photo filters');
     const strip = screen.getByRole('toolbar', { name: 'AI and filter tools' });
@@ -1127,6 +1127,7 @@ describe('MemeEditor', () => {
 
     // Nothing is written until you ask; a vibe only picks.
     expect(ai().querySelector('.ie-ai-caption')).toBeNull();
+    expect(within(ai()).queryByRole('button', { name: /Regenerate/ })).toBeNull();
     const vibes = within(ai()).getByRole('radiogroup', { name: 'Vibe' });
     expect(within(vibes).getAllByRole('radio')).toHaveLength(7);
     fireEvent.click(within(vibes).getByRole('radio', { name: /Work & Boss/ }));
@@ -1139,6 +1140,9 @@ describe('MemeEditor', () => {
     await waitFor(() => expect(kicker()).toBe('Caption 1 of 4'));
     expect(onMeme()).toBe(shown());
     const first = shown();
+    // The card alone: no idea field or vibes.
+    expect(within(ai()).queryByRole('textbox')).toBeNull();
+    expect(within(ai()).queryByRole('radiogroup')).toBeNull();
 
     // › and ‹ step through them on the meme.
     expect(within(ai()).getByRole('button', { name: 'Previous caption' }).disabled).toBe(true);
@@ -1155,6 +1159,13 @@ describe('MemeEditor', () => {
     fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
     await waitFor(() => expect(kicker()).toBe('Caption 1 of 4'));
     expect(onMeme()).toBe(shown());
+
+    // Regenerate goes back to the idea (kept) and vibes; the caption stays on the meme.
+    const onIt = onMeme();
+    fireEvent.click(within(ai()).getByRole('button', { name: /Regenerate/ }));
+    expect(within(ai()).getByRole('textbox', { name: "What's the meme about?" }).value).toBe('Mondays');
+    expect(ai().querySelector('.ie-ai-caption')).toBeNull();
+    expect(onMeme()).toBe(onIt);
 
     fireEvent.click(within(strip).getByText('AI Caption'));
     expect(screen.queryByRole('dialog', { name: 'AI Caption' })).toBeNull();

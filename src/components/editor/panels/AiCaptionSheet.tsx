@@ -1,7 +1,7 @@
 import { AiCaptionIcon } from './editorIcons';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowUp, ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
+import { ArrowUp, ChevronLeft, ChevronRight, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Sheet } from '../../ui';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../../../data/aiMemeCaptions';
@@ -22,18 +22,19 @@ interface CaptionStore {
 
 const COUNT = 4;
 
-// What the sheet showed when it was closed (the idea, vibe, captions and which one), so opening it
-// again on the same meme comes back to them. Another meme starts afresh.
-interface Kept { meme: string; idea: string; vibe: string; list: string[]; pos: number }
+// What the sheet showed when it was closed (the idea, vibe, captions, which one and which view), so
+// opening it again on the same meme comes back to them. Another meme starts afresh.
+interface Kept { meme: string; idea: string; vibe: string; list: string[]; pos: number; asking: boolean }
 let kept: Kept | null = null;
 const memeOf = (t: Template | null) => String(t?.id ?? t?.name ?? '');
 
-// AI > AI Caption: the idea (optional) with its arrow, and the vibes; the arrow asks MemeLime's AI
-// (generateMemeCaptions, which knows the template's name and text boxes, and falls back to the
-// built-in library) for four captions and puts the first on the meme. Then the caption card, as on
-// the AI Meme page: which caption it is over the caption, ‹ and › to step through them on the meme
-// (› past the last writes four more). A caption fills the meme's boxes nobody has written in
-// (fillWithAiCaption: one line per box, in the meme's places); text you typed stays.
+// AI > AI Caption, two views. Asking: the idea (optional) with its arrow, and the vibes; the arrow
+// asks MemeLime's AI (generateMemeCaptions, which knows the template's name and text boxes, and
+// falls back to the built-in library) for four captions and puts the first on the meme. Then the
+// caption card alone, as on the AI Meme page: which caption it is over the caption, ‹ and › to step
+// through them on the meme (› past the last writes four more), and Regenerate at the top right back
+// to asking. A caption fills the meme's boxes nobody has written in (fillWithAiCaption: one line per
+// box, in the meme's places); text you typed stays.
 export default function AiCaptionSheet({ onClose }: { actions: EditorActions; onClose: () => void }) {
   const store = useMemeEditorStoreApi() as unknown as { getState(): CaptionStore };
   const captions: Caption[] = useMemeEditorStore((s: { captions: Caption[] }) => s.captions);
@@ -44,13 +45,15 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
   const [list, setList] = useState<string[]>(last?.list ?? []);
   const [pos, setPos] = useState(last?.pos ?? 0);
   const [busy, setBusy] = useState(false);
+  // Asking (the idea and vibes) or the caption card; the card once there are captions.
+  const [asking, setAsking] = useState(last ? last.asking : true);
   const [turning, setTurning] = useState(false);
   const turnTimer = useRef<number | null>(null);
   // Only the latest request's answer is used.
   const asked = useRef(0);
   useEffect(() => {
-    kept = { meme, idea, vibe, list, pos };
-  }, [meme, idea, vibe, list, pos]);
+    kept = { meme, idea, vibe, list, pos, asking };
+  }, [meme, idea, vibe, list, pos, asking]);
   useEffect(() => () => {
     if (turnTimer.current) window.clearTimeout(turnTimer.current);
   }, []);
@@ -69,24 +72,21 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
     turn();
   };
 
-  // Four captions for the idea and vibe, the first put on the meme.
-  const write = async (nextVibe = vibe) => {
+  // Four captions for the idea and vibe, the first put on the meme, shown in the card.
+  const write = async () => {
     const id = ++asked.current;
     setBusy(true);
+    setAsking(false);
     const t = store.getState().activeTemplate;
-    const fresh: string[] = await generateMemeCaptions({ prompt: idea.trim(), templateName: t?.name || '', category: nextVibe, count: COUNT, boxes: aiCaptionBoxes(t) }).catch(() => []);
+    const fresh: string[] = await generateMemeCaptions({ prompt: idea.trim(), templateName: t?.name || '', category: vibe, count: COUNT, boxes: aiCaptionBoxes(t) }).catch(() => []);
     if (id !== asked.current) return;
     setBusy(false);
-    if (!fresh.length) return;
+    if (!fresh.length) {
+      setAsking(true);
+      return;
+    }
     setList(fresh);
     apply(fresh[0], 0);
-  };
-
-  // A vibe is for the next captions; with captions already written, it writes them now.
-  const pickVibe = (id: string) => {
-    if (id === vibe || busy) return;
-    setVibe(id);
-    if (list.length) void write(id);
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -108,48 +108,55 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
   };
 
   return (
-    <Sheet Icon={AiCaptionIcon} className="ie-ai-caption-sheet ie-tool-sheet" title="AI Caption" onClose={onClose}>
-      {/* The idea, optional: Enter or the arrow writes four captions for it. */}
-      <form className="ie-aic-composer" onSubmit={onSubmit}>
-        <Sparkles size={17} className="ie-aic-field-icon" aria-hidden="true" />
-        <input
-          className="ie-ai-input-field"
-          type="text"
-          aria-label="What's the meme about?"
-          enterKeyHint="go"
-          placeholder="What's it about? (optional)"
-          value={idea}
-          onChange={(e) => setIdea(e.target.value)}
-        />
-        {idea && (
-          <button type="button" className="ie-aic-btn ie-aic-clear" aria-label="Clear the idea" onClick={() => setIdea('')}>
-            <X size={13} strokeWidth={2.6} />
-          </button>
-        )}
-        <button type="submit" className="ie-aic-btn ie-aic-send" aria-label="Write captions" title="Write captions" disabled={busy}>
-          <ArrowUp size={18} strokeWidth={2.6} />
-        </button>
-      </form>
+    <Sheet
+      Icon={AiCaptionIcon}
+      className="ie-ai-caption-sheet ie-tool-sheet"
+      title="AI Caption"
+      onClose={onClose}
+      action={asking ? undefined : { label: 'Regenerate', Icon: RefreshCw, variant: 'plain', disabled: busy, onClick: () => setAsking(true) }}
+    >
+      {asking ? (
+        <>
+          {/* The idea, optional: Enter or the arrow writes four captions for it. */}
+          <form className="ie-aic-composer" onSubmit={onSubmit}>
+            <Sparkles size={17} className="ie-aic-field-icon" aria-hidden="true" />
+            <input
+              className="ie-ai-input-field"
+              type="text"
+              aria-label="What's the meme about?"
+              enterKeyHint="go"
+              placeholder="What's it about? (optional)"
+              value={idea}
+              onChange={(e) => setIdea(e.target.value)}
+            />
+            {idea && (
+              <button type="button" className="ie-aic-btn ie-aic-clear" aria-label="Clear the idea" onClick={() => setIdea('')}>
+                <X size={13} strokeWidth={2.6} />
+              </button>
+            )}
+            <button type="submit" className="ie-aic-btn ie-aic-send" aria-label="Write captions" title="Write captions" disabled={busy}>
+              <ArrowUp size={18} strokeWidth={2.6} />
+            </button>
+          </form>
 
-      {/* Vibes: one scrolling row. */}
-      <div className="ie-aic-vibes" role="radiogroup" aria-label="Vibe">
-        {AI_MEME_CATEGORIES.map((c: Vibe) => (
-          <button
-            key={c.id}
-            type="button"
-            role="radio"
-            aria-checked={vibe === c.id}
-            className={`ie-aic-btn ie-aic-vibe${vibe === c.id ? ' is-on' : ''}`}
-            onClick={() => pickVibe(c.id)}
-          >
-            <span aria-hidden="true">{c.icon}</span>
-            {c.id === 'all' ? 'Anything' : c.label}
-          </button>
-        ))}
-      </div>
-
-      {/* The caption card, once there are captions (or while the first are written). */}
-      {(list.length > 0 || busy) && (
+          {/* Vibes: one scrolling row. */}
+          <div className="ie-aic-vibes" role="radiogroup" aria-label="Vibe">
+            {AI_MEME_CATEGORIES.map((c: Vibe) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={vibe === c.id}
+                className={`ie-aic-btn ie-aic-vibe${vibe === c.id ? ' is-on' : ''}`}
+                onClick={() => setVibe(c.id)}
+              >
+                <span aria-hidden="true">{c.icon}</span>
+                {c.id === 'all' ? 'Anything' : c.label}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
         <div className={`ie-ai-caption${turning ? ' is-turning' : ''}`}>
           <div className="ie-ai-caption-main">
             <span className="ie-ai-caption-kicker" aria-live="polite">
