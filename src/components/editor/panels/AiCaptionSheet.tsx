@@ -1,88 +1,76 @@
 import { AiCaptionIcon } from './editorIcons';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, MouseEvent } from 'react';
-import { ArrowUp, Check, Copy, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { ArrowUp, ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
 import { Sheet } from '../../ui';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { AI_CAPTION_PREFIX, AI_NEW_CAPTION, aiCaptionBoxes, aiCaptionText, fillWithAiCaption, isUnwrittenCaption } from '../aiMeme';
+import { AI_CAPTION_PREFIX, aiCaptionBoxes, aiCaptionText, fillWithAiCaption } from '../aiMeme';
 import type { EditorActions } from './selection';
+import './aiMemeStudio.css';
 import './aiCaptionSheet.css';
 
 interface Caption { id: string; text: string; zIndex?: number; [key: string]: unknown }
-interface Layer { zIndex?: number }
 interface Vibe { id: string; label: string; icon: string }
-interface Template { id?: string | number; name?: string; defaultCaptions?: unknown[]; [key: string]: unknown }
+interface Template { id?: string | number; name?: string; [key: string]: unknown }
 interface CaptionStore {
   captions: Caption[];
-  stickers: Layer[];
-  imageLayers?: Layer[];
-  activeLayerId: string | null;
   activeTemplate: Template | null;
   setCaptions: (captions: Caption[]) => void;
-  patchLayer: (key: string, id: string, patch: Record<string, unknown>) => void;
   pushHistory: () => void;
 }
 
 const COUNT = 4;
 
-// What the sheet showed when it was closed (the idea, vibe and captions), so opening it again on the
-// same meme comes back to them rather than writing new ones. Another meme starts afresh.
-interface Kept { meme: string; idea: string; vibe: string; list: string[] }
+// What the sheet showed when it was closed (the idea, vibe, captions and which one), so opening it
+// again on the same meme comes back to them. Another meme starts afresh.
+interface Kept { meme: string; idea: string; vibe: string; list: string[]; pos: number }
 let kept: Kept | null = null;
 const memeOf = (t: Template | null) => String(t?.id ?? t?.name ?? '');
 
-// AI > AI Caption: captions for this meme written by MemeLime's AI (generateMemeCaptions, which
-// knows the template's name and text boxes, and falls back to the built-in library), in one screen:
-// the idea (optional; Enter or the arrow writes), the vibes (a tap writes for that vibe), then the
-// captions. It writes four on opening for a meme it has none for. A tap puts a caption on the meme
-// (fillWithAiCaption: the boxes nobody has written in take its lines, one per box, in the meme's
-// places; text you typed stays; one line into the text you selected, if you wrote that one), the
-// one on the meme ticked; each can be copied or added as new text. Four more under the list.
+// AI > AI Caption: the idea (optional) with its arrow, and the vibes; the arrow asks MemeLime's AI
+// (generateMemeCaptions, which knows the template's name and text boxes, and falls back to the
+// built-in library) for four captions and puts the first on the meme. Then the caption card, as on
+// the AI Meme page: which caption it is over the caption, ‹ and › to step through them on the meme
+// (› past the last writes four more). A caption fills the meme's boxes nobody has written in
+// (fillWithAiCaption: one line per box, in the meme's places); text you typed stays.
 export default function AiCaptionSheet({ onClose }: { actions: EditorActions; onClose: () => void }) {
   const store = useMemeEditorStoreApi() as unknown as { getState(): CaptionStore };
-  // Subscribe to captions so the tick follows what's on the meme.
   const captions: Caption[] = useMemeEditorStore((s: { captions: Caption[] }) => s.captions);
-  const template: Template | null = useMemeEditorStore((s: { activeTemplate: Template | null }) => s.activeTemplate);
   const [meme] = useState(() => memeOf(store.getState().activeTemplate));
   const [last] = useState(() => (kept?.meme === meme ? kept : null));
   const [idea, setIdea] = useState(last?.idea ?? '');
   const [vibe, setVibe] = useState(last?.vibe ?? 'all');
   const [list, setList] = useState<string[]>(last?.list ?? []);
+  const [pos, setPos] = useState(last?.pos ?? 0);
   const [busy, setBusy] = useState(false);
-  const [copiedText, setCopiedText] = useState<string | null>(null);
-  // Only the latest request's answer is shown.
+  const [turning, setTurning] = useState(false);
+  const turnTimer = useRef<number | null>(null);
+  // Only the latest request's answer is used.
   const asked = useRef(0);
   useEffect(() => {
-    kept = { meme, idea, vibe, list };
-  }, [meme, idea, vibe, list]);
+    kept = { meme, idea, vibe, list, pos };
+  }, [meme, idea, vibe, list, pos]);
+  useEffect(() => () => {
+    if (turnTimer.current) window.clearTimeout(turnTimer.current);
+  }, []);
 
-  // The text you selected, if you wrote it yourself (a box nobody has written in is filled instead).
-  const ownSelected = () => {
-    const { captions: caps, activeLayerId, activeTemplate } = store.getState();
-    const c = caps.find((x) => x.id === activeLayerId);
-    return c && !isUnwrittenCaption(c, activeTemplate) ? c : null;
+  const turn = () => {
+    setTurning(true);
+    if (turnTimer.current) window.clearTimeout(turnTimer.current);
+    turnTimer.current = window.setTimeout(() => setTurning(false), 450);
   };
 
-  const apply = (text: string) => {
+  const apply = (text: string, at: number) => {
     const s = store.getState();
-    const own = ownSelected();
-    if (own && !text.includes('\n')) s.patchLayer('captions', own.id, { text });
-    else s.setCaptions(fillWithAiCaption(s.captions, s.activeTemplate, text) as Caption[]);
+    s.setCaptions(fillWithAiCaption(s.captions, s.activeTemplate, text) as Caption[]);
     s.pushHistory();
+    setPos(at);
+    turn();
   };
 
-  // The caption as new text of its own, above everything, kept by the next caption picked.
-  const addAsNew = (text: string) => {
-    const s = store.getState();
-    const top = Math.max(-1, ...s.captions.map((c) => c.zIndex ?? -1), ...s.stickers.map((l) => l.zIndex ?? -1), ...(s.imageLayers || []).map((l) => l.zIndex ?? -1));
-    s.setCaptions([...s.captions, { ...AI_NEW_CAPTION, id: `cap-${Date.now()}`, text, x: 0.5, y: 0.5, fontSize: 44, width: 0.9, zIndex: top + 1 }]);
-    s.pushHistory();
-  };
-
-  // Four captions for the idea and vibe; `put` puts the first on the meme (writing on purpose, not
-  // when the sheet opens).
-  const write = async (put: boolean, nextVibe = vibe) => {
+  // Four captions for the idea and vibe, the first put on the meme.
+  const write = async (nextVibe = vibe) => {
     const id = ++asked.current;
     setBusy(true);
     const t = store.getState().activeTemplate;
@@ -91,40 +79,33 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
     setBusy(false);
     if (!fresh.length) return;
     setList(fresh);
-    if (put) apply(fresh[0]);
+    apply(fresh[0], 0);
   };
 
-  // Opening on a meme with no captions written yet writes four.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current) return;
-    opened.current = true;
-    if (!list.length) void write(false);
-  });
-
+  // A vibe is for the next captions; with captions already written, it writes them now.
   const pickVibe = (id: string) => {
     if (id === vibe || busy) return;
     setVibe(id);
-    void write(true, id);
+    if (list.length) void write(id);
   };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!busy) void write(true);
+    if (!busy) void write();
   };
 
-  const handleCopy = (e: MouseEvent, text: string) => {
-    e.stopPropagation();
-    if (navigator?.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
-    setCopiedText(text);
-    setTimeout(() => setCopiedText(null), 1600);
-  };
-
-  // What's on the meme now: the AI caption's lines, or the selected text.
+  // Which of the captions is on the meme (none once you've edited it): the card counts from it.
   const onMeme = aiCaptionText(captions.filter((c) => c.id.startsWith(AI_CAPTION_PREFIX)));
-  const selectedText = ownSelected()?.text;
-  const isOn = (text: string) => text === onMeme || text === selectedText;
-  const memeName = template?.name ? String(template.name) : 'your meme';
+  const found = list.indexOf(onMeme);
+  const at = found >= 0 ? found : pos;
+  const next = () => {
+    if (busy) return;
+    if (at < list.length - 1) apply(list[at + 1], at + 1);
+    else void write();
+  };
+  const prev = () => {
+    if (!busy && at > 0) apply(list[at - 1], at - 1);
+  };
 
   return (
     <Sheet Icon={AiCaptionIcon} className="ie-ai-caption-sheet ie-tool-sheet" title="AI Caption" onClose={onClose}>
@@ -150,7 +131,7 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
         </button>
       </form>
 
-      {/* Vibes: one scrolling row; a tap writes captions in that vibe. */}
+      {/* Vibes: one scrolling row. */}
       <div className="ie-aic-vibes" role="radiogroup" aria-label="Vibe">
         {AI_MEME_CATEGORIES.map((c: Vibe) => (
           <button
@@ -167,42 +148,26 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
         ))}
       </div>
 
-      {/* The captions: tap one to put it on the meme. */}
-      <div className={`ie-aic-results${busy ? ' is-busy' : ''}`}>
-        {busy ? (
-          <div className="ie-aic-loading" role="status">
-            <span className="ie-aic-status"><span className="ie-aic-spinner" aria-hidden="true" />Writing captions for {memeName}…</span>
-            {Array.from({ length: COUNT }, (_, i) => <span key={i} className="ie-aic-ghost" aria-hidden="true" />)}
+      {/* The caption card, once there are captions (or while the first are written). */}
+      {(list.length > 0 || busy) && (
+        <div className={`ie-ai-caption${turning ? ' is-turning' : ''}`}>
+          <div className="ie-ai-caption-main">
+            <span className="ie-ai-caption-kicker" aria-live="polite">
+              <Sparkles size={13} aria-hidden="true" />
+              {busy ? 'Writing captions…' : found >= 0 ? `Caption ${found + 1} of ${list.length}` : 'Your caption'}
+            </span>
+            <p className="ie-ai-caption-text">{busy && !list.length ? 'One moment…' : found >= 0 ? list[found] : onMeme || list[at]}</p>
           </div>
-        ) : (
-          <div className="ie-aic-list" role="list" aria-label="Captions">
-            {list.map((text, i) => {
-              const applied = isOn(text);
-              return (
-                <div key={`${text}-${i}`} role="listitem" className={`ie-aic-row${applied ? ' is-on' : ''}`}>
-                  <button type="button" className="ie-aic-btn ie-aic-pick" aria-pressed={applied} onClick={() => apply(text)}>
-                    <span className="ie-aic-mark" aria-hidden="true">{applied ? <Check size={13} strokeWidth={3} /> : i + 1}</span>
-                    <span className="ie-aic-text">{text}</span>
-                  </button>
-                  <button type="button" className="ie-aic-btn ie-aic-tool" title="Copy caption" aria-label="Copy caption" onClick={(e) => handleCopy(e, text)}>
-                    {copiedText === text ? <Check size={15} strokeWidth={2.6} className="ie-aic-copied" /> : <Copy size={15} />}
-                  </button>
-                  <button type="button" className="ie-aic-btn ie-aic-tool" title="Add as new text" aria-label="Add as new text" onClick={() => addAsNew(text)}>
-                    <Plus size={16} strokeWidth={2.4} />
-                  </button>
-                </div>
-              );
-            })}
+          <div className="ie-ai-caption-nav">
+            <button type="button" aria-label="Previous caption" title="Previous caption" disabled={busy || at <= 0} onClick={prev}>
+              <ChevronLeft size={18} strokeWidth={2.6} />
+            </button>
+            <button type="button" className="ie-ai-caption-next" aria-label="Next caption" title={at < list.length - 1 ? 'Next caption' : 'Four new captions'} disabled={busy} onClick={next}>
+              <ChevronRight size={18} strokeWidth={2.6} />
+            </button>
           </div>
-        )}
-        <div className="ie-aic-bar">
-          <span className="ie-aic-hint">Tap a caption to put it on the meme</span>
-          <button type="button" className="ie-aic-btn ie-aic-more" title="Four new captions" disabled={busy} onClick={() => void write(true)}>
-            <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
-            New captions
-          </button>
         </div>
-      </div>
+      )}
     </Sheet>
   );
 }

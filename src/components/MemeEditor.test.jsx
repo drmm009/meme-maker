@@ -1113,45 +1113,48 @@ describe('MemeEditor', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 30000);
 
-  it('AI Caption writes captions on opening and puts the one you tap on the meme', async () => {
+  it('AI Caption: the arrow writes captions, the card steps through them on the meme', async () => {
     renderEditor();
     openSection('AI tools and photo filters');
     const strip = screen.getByRole('toolbar', { name: 'AI and filter tools' });
     fireEvent.click(within(strip).getByText('AI Caption'));
     const ai = () => sheet('AI Caption');
     expect(within(strip).getByText('AI Caption').closest('button').getAttribute('aria-pressed')).toBe('true');
-    const rows = () => within(ai()).getAllByRole('listitem');
-    const rowText = (i) => rows()[i].querySelector('.ie-aic-text').textContent;
-    // The meme's AI caption as one: its boxes' lines in order (the rest, your own text, after).
+    const kicker = () => ai().querySelector('.ie-ai-caption-kicker').textContent;
+    const shown = () => ai().querySelector('.ie-ai-caption-text').textContent;
+    // The meme's AI caption as one: its boxes' lines in order.
     const onMeme = () => captionTexts().join('\n');
 
-    // Opening writes four, leaving the meme as it is.
-    await waitFor(() => expect(rows()).toHaveLength(4));
-    expect(captionTexts()).toEqual(['TOP TEXT', 'BOTTOM TEXT']);
-
-    // Tapping one puts it in the meme's unwritten boxes, ticked.
-    fireEvent.click(within(rows()[1]).getAllByRole('button')[0]);
-    expect(onMeme()).toBe(rowText(1));
-    expect(within(rows()[1]).getAllByRole('button')[0].getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(within(rows()[2]).getAllByRole('button')[0]);
-    expect(onMeme()).toBe(rowText(2));
-
-    // An idea and a vibe write four more, the first on the meme.
-    fireEvent.change(within(ai()).getByRole('textbox', { name: "What's the meme about?" }), { target: { value: 'Mondays' } });
+    // Nothing is written until you ask; a vibe only picks.
+    expect(ai().querySelector('.ie-ai-caption')).toBeNull();
     const vibes = within(ai()).getByRole('radiogroup', { name: 'Vibe' });
     expect(within(vibes).getAllByRole('radio')).toHaveLength(7);
     fireEvent.click(within(vibes).getByRole('radio', { name: /Work & Boss/ }));
     expect(within(vibes).getByRole('radio', { name: /Work & Boss/ }).getAttribute('aria-checked')).toBe('true');
-    await waitFor(() => expect(onMeme()).toBe(rowText(0)));
+    expect(captionTexts()).toEqual(['TOP TEXT', 'BOTTOM TEXT']);
 
-    // + adds one as new text of its own, which the next tap keeps.
-    fireEvent.click(within(rows()[3]).getByRole('button', { name: 'Add as new text' }));
-    const added = rowText(3);
-    expect(captionTexts().at(-1)).toBe(added);
-    fireEvent.click(within(ai()).getByRole('button', { name: /New captions/ }));
-    await waitFor(() => expect(rows()).toHaveLength(4));
-    expect(captionTexts()[0]).toBe(added);
-    expect(captionTexts().slice(1).join('\n')).toBe(rowText(0));
+    // The arrow writes four, the first on the meme.
+    fireEvent.change(within(ai()).getByRole('textbox', { name: "What's the meme about?" }), { target: { value: 'Mondays' } });
+    fireEvent.click(within(ai()).getByRole('button', { name: 'Write captions' }));
+    await waitFor(() => expect(kicker()).toBe('Caption 1 of 4'));
+    expect(onMeme()).toBe(shown());
+    const first = shown();
+
+    // › and ‹ step through them on the meme.
+    expect(within(ai()).getByRole('button', { name: 'Previous caption' }).disabled).toBe(true);
+    fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
+    expect(kicker()).toBe('Caption 2 of 4');
+    expect(onMeme()).toBe(shown());
+    fireEvent.click(within(ai()).getByRole('button', { name: 'Previous caption' }));
+    expect(kicker()).toBe('Caption 1 of 4');
+    expect(shown()).toBe(first);
+
+    // › past the last writes four more.
+    for (let i = 0; i < 3; i++) fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
+    expect(kicker()).toBe('Caption 4 of 4');
+    fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
+    await waitFor(() => expect(kicker()).toBe('Caption 1 of 4'));
+    expect(onMeme()).toBe(shown());
 
     fireEvent.click(within(strip).getByText('AI Caption'));
     expect(screen.queryByRole('dialog', { name: 'AI Caption' })).toBeNull();
