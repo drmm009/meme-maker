@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionStyleOf, aiCaptionedTemplate, aiMemeTemplate, aiRestart, opensOnPrompt } from './aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, opensOnPrompt } from './aiMeme';
 
 const drake = { id: 'drake', name: 'Drake', imageUrl: 'drake.jpg', defaultCaptions: [{ id: 'c1', text: 'old' }] };
 
@@ -24,5 +24,27 @@ describe('aiMeme', () => {
   it('a caption has the style its font and colour match, or none once changed by hand', () => {
     for (const st of AI_CAPTION_STYLES) expect(aiCaptionStyleOf(st.look)).toBe(st.id);
     expect(aiCaptionStyleOf({ fontFamily: 'Impact, sans-serif', color: '#ff0000' })).toBeNull();
+  });
+
+  it("a two-line caption puts each line in the meme's own place", () => {
+    // Drake's two-panel picture: the lines in its white panels, top then bottom.
+    const panels = aiCaptionLayers({ id: 'imgflip-181913649', imageUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Studying all year\nCramming all night', 7);
+    expect(panels).toMatchObject([
+      { id: `${AI_CAPTION_PREFIX}7-0`, text: 'Studying all year', x: 0.75, y: 0.25, color: '#000000' },
+      { id: `${AI_CAPTION_PREFIX}7-1`, text: 'Cramming all night', x: 0.75, y: 0.75 },
+    ]);
+    expect(aiCaptionText(panels)).toBe('Studying all year\nCramming all night');
+    // A single-photo Drake (whose fallback is the two-panel one) and any other picture: top and bottom.
+    const photo = aiCaptionLayers({ id: '181913649', imageUrl: './images/drake-smile.jpg', fallbackUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Me: early night\nAlso me at 2 AM: reels', 7);
+    expect(photo.map((c) => [c.text, c.x, c.y])).toEqual([['Me: early night', 0.5, 0.12], ['Also me at 2 AM: reels', 0.5, 0.88]]);
+    // A format of two halves: its own first two places, in their look.
+    const format = { id: 'format-expectation-reality', defaultCaptions: [{ id: 'a', text: 'x', x: 0.5, y: 0.29, color: '#111111' }, { id: 'b', text: 'y', x: 0.5, y: 0.76 }] };
+    expect(aiCaptionLayers(format, 'Plan\nNap', 7).map((c) => [c.text, c.y, c.color])).toEqual([['Plan', 0.29, '#111111'], ['Nap', 0.76, undefined]]);
+  });
+
+  it('a one-line caption stays one caption across the top', () => {
+    const one = aiCaptionLayers({ imageUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Monday again', 7);
+    expect(one).toEqual([{ id: `${AI_CAPTION_PREFIX}7`, text: 'Monday again', x: 0.5, y: 0.12, fontSize: 46 }]);
+    expect(aiCaptionedTemplate(drake, 'a\nb').defaultCaptions).toHaveLength(2);
   });
 });

@@ -53,7 +53,8 @@ export function buildMessages(ask: Ask): { role: 'system' | 'user'; content: str
         'Good captions are short (under 70 characters a line), specific and observational: a tiny true moment people recognise, with a twist at the end. Never explain the joke, never use filler like "when you" twice, never sound like an advert.',
         'Draw on everyday Indian life where it fits: chai, relatives, exams and marks, traffic, UPI, cricket, WhatsApp family groups, hostel life, Monday office.',
         'Use English, or Hinglish (Hindi words in Latin letters) when it sounds natural. Never use Devanagari.',
-        'Fit the template\'s format if you know the meme (for example Drake: line 1 the thing rejected, line 2 the thing preferred; Two Buttons: two choices). Otherwise a single line, or a setup and punchline separated by "\\n".',
+        'Every caption is ONE string in the array. A caption with two parts keeps both parts in that one string, separated by "\\n"; never split a caption\'s parts into separate strings or nested arrays.',
+        'Fit the template\'s format if you know the meme. Two-part memes always get both parts: Drake is "thing rejected\\nthing preferred", Two Buttons is "choice one\\nchoice two", Expectation vs Reality is "expectation\\nreality". Other memes: a single line, or a setup and punchline separated by "\\n".',
         'No hashtags, no emojis, no quotation marks around a caption. Every caption must be different.',
         'Never write hate, slurs, sexual content, violence, self-harm, or jokes about religion, caste, gender, appearance or real private people. If the idea asks for any of that, write harmless captions about the general topic instead.',
         'Examples of the style: ["Studying for 10 minutes\\nRewarding myself with a 3-hour break", "Mom: there is food at home\\nThe food at home: dal again", "UPI saying payment successful but the shopkeeper still looks at you like a criminal", "Me: I will sleep early tonight\\nAlso me at 2 AM: watching how bricks are made"]',
@@ -65,7 +66,7 @@ export function buildMessages(ask: Ask): { role: 'system' | 'user'; content: str
         `Meme template: ${ask.templateName || 'any meme picture'}`,
         `Vibe: ${VIBES[ask.vibe]}`,
         `Idea: ${ask.prompt || 'surprise me'}`,
-        `Write ${ask.count} different captions.`,
+        `Write ${ask.count} different captions (${ask.count} strings in the array).`,
       ].join('\n'),
     },
   ];

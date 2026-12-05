@@ -51,14 +51,71 @@ export const hasAiMeme = (template: { imageUrl?: unknown; aiBlank?: unknown } | 
 // The id the AI caption gets, to find it again when another of the four is picked.
 export const AI_CAPTION_PREFIX = 'cap-ai-';
 
-// The meme a generated caption makes: the template with just that caption, across the top, the
-// page done with (`aiPicked`, which a restored draft keeps too) and the ask kept for the strip.
+// Where an AI caption's two lines go (a setup and punchline, or Drake's no and yes), on memes whose
+// two halves have their own places: Drake's white panels on the right; Two Buttons' signs. Matched
+// by picture, as some templates named Drake are a single photo.
+type Spot = Record<string, unknown> & { x: number; y: number };
+const ON_WHITE = { color: '#000000', stroke: 'transparent', fontFamily: 'Arial, sans-serif', autoFit: true };
+const PANELS: { picture: RegExp; spots: [Spot, Spot] }[] = [
+  {
+    // Drake Hotline Bling and Drake Blank, Imgflip's two pictures of it.
+    picture: /imgflip\.com\/(?:30b1gx|1iruch)\./,
+    spots: [
+      { x: 0.75, y: 0.25, width: 0.44, hasCustomWidth: true, fontSize: 64, maxLines: 6, ...ON_WHITE },
+      { x: 0.75, y: 0.75, width: 0.44, hasCustomWidth: true, fontSize: 64, maxLines: 6, ...ON_WHITE },
+    ],
+  },
+  {
+    picture: /imgflip\.com\/1g8my4\./,
+    spots: [
+      // On each sign's paper, above its red button.
+      { x: 0.25, y: 0.15, width: 0.26, hasCustomWidth: true, rotation: -12, fontSize: 26, maxLines: 3, ...ON_WHITE },
+      { x: 0.6, y: 0.1, width: 0.22, hasCustomWidth: true, rotation: -12, fontSize: 24, maxLines: 3, ...ON_WHITE },
+    ],
+  },
+];
+// MemeLime's own formats made of two halves: their first two captions are the places.
+const PAIR_FORMATS = new Set(['format-expectation-reality', 'format-tough-choice']);
+
+// The two places a two-line caption takes on this meme: its panels if it has them, else the top
+// and bottom of the picture (the classic meme, also right for memes of two stacked panels).
+function pairSpots(template: AiTemplate): [Spot, Spot] {
+  // The picture shown, not a fallback: one single-photo Drake falls back to the two-panel one.
+  const picture = String(template.imageUrl || template.rawImageUrl || '');
+  const panels = PANELS.find((p) => p.picture.test(picture));
+  if (panels) return panels.spots;
+  const slots = (template.defaultCaptions || []) as Record<string, unknown>[];
+  if (PAIR_FORMATS.has(String(template.id)) && slots.length >= 2) {
+    const spot = ({ id: _id, text: _text, ...rest }: Record<string, unknown>) => rest as Spot;
+    return [spot(slots[0]), spot(slots[1])];
+  }
+  return [
+    { x: 0.5, y: 0.12, fontSize: 46 },
+    { x: 0.5, y: 0.88, fontSize: 46 },
+  ];
+}
+
+// The caption layers an AI caption makes on a meme: one across the top, or a two-line caption's
+// lines in the meme's two places, each its own caption (ids `cap-ai-<stamp>-<n>`, in order).
+export function aiCaptionLayers(template: AiTemplate | null | undefined, text: string, stamp = Date.now()): (Spot & { id: string; text: string })[] {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2 || !template) return [{ id: `${AI_CAPTION_PREFIX}${stamp}`, text: lines.join(' ') || text, x: 0.5, y: 0.12, fontSize: 46 }];
+  const spots = pairSpots(template);
+  return [lines[0], lines.slice(1).join(' ')].map((line, i) => ({ ...spots[i], id: `${AI_CAPTION_PREFIX}${stamp}-${i}`, text: line }));
+}
+
+// The AI caption's text as one, from its layers: their lines in order.
+export const aiCaptionText = (layers: { text: string }[]) => layers.map((c) => c.text).join('\n');
+
+// The meme a generated caption makes: the template with just that caption (across the top, or its
+// two lines in their places), the page done with (`aiPicked`, which a restored draft keeps too)
+// and the ask kept for the strip.
 export const aiCaptionedTemplate = <T extends AiTemplate>(template: T, text: string, ask?: AiAsk) => ({
   ...template,
   editorMode: 'ai' as const,
   aiPicked: true,
   ...(ask && { aiPrompt: ask.prompt, aiCategory: ask.category, aiIdeas: ask.ideas }),
-  defaultCaptions: [{ id: `${AI_CAPTION_PREFIX}${Date.now()}`, text, x: 0.5, y: 0.12, fontSize: 46 }],
+  defaultCaptions: aiCaptionLayers(template, text),
 });
 
 // New: the same meme back on the page, with its idea and vibe, its caption gone.
