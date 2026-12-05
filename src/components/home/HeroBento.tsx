@@ -3,8 +3,9 @@
 // over the title, loops ("100% free app" / "Meme anything in seconds.", then "No sign-up required" /
 // "Cook memes that slap. No cap."; HeroHeadline), beside the logo's lime, big and peeking in at the edge,
 // cut over meme templates (HeroLime), with a "Create now" button opening the Creator sheet; on desktop a
-// picture or clip dropped on it opens too.
-import { useId, useRef, useState } from 'react';
+// picture or clip dropped on it opens too. A chip other than Trending opens Explore, but first its key
+// slides over to it, as on Explore, and Explore opens as it lands.
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEventHandler, DragEvent, RefObject } from 'react';
 import { ArrowRight } from 'lucide-react';
 import SearchField from '../pages/SearchField';
@@ -12,10 +13,14 @@ import CategoryChips from '../pages/CategoryChips';
 import type { CategoryChip } from '../pages/CategoryChips';
 import HeroHeadline from './HeroHeadline';
 import HeroLime from './HeroLime';
+import { motionAllowed } from './motion';
 import '../pages/iosLook.css';
 import './heroBento.css';
 
 export type HeroAction = 'creator' | 'custom' | 'upload' | 'ai' | 'video';
+
+/** How long the chips' key takes to slide to a chip (categoryChips.css, .ex-chips-key). */
+const KEY_SLIDE_MS = 340;
 
 // Just their names, as Explore's chips. Trending is Home itself; the rest open Explore.
 const HOME_CATEGORIES: CategoryChip[] = [
@@ -50,6 +55,22 @@ export default function HeroBento({
   const headingId = useId();
   const [isDragging, setIsDragging] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
+  // The chip just tapped, while its key slides over before Explore opens. It stays picked as Home
+  // fades out (Home is unmounted after, so it starts afresh next time).
+  const [picking, setPicking] = useState<string | null>(null);
+  const pickTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(pickTimer.current), []);
+
+  const pickCategory = (id: string) => {
+    window.clearTimeout(pickTimer.current);
+    if (id === 'featured' || id === activeCategory || !motionAllowed()) {
+      setPicking(null);
+      onSelectCategory(id);
+      return;
+    }
+    setPicking(id);
+    pickTimer.current = window.setTimeout(() => onSelectCategory(id), KEY_SLIDE_MS);
+  };
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     if (!e.dataTransfer?.types?.includes('Files')) return;
@@ -122,8 +143,8 @@ export default function HeroBento({
         />
         <CategoryChips
           items={HOME_CATEGORIES}
-          selected={searchQuery.trim() ? null : activeCategory}
-          onSelect={onSelectCategory}
+          selected={picking ?? (searchQuery.trim() ? null : activeCategory)}
+          onSelect={pickCategory}
           label="Template categories"
           mode="toggles"
           className="hb-chips"

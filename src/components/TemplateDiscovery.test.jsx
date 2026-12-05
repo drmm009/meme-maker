@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
 import TemplateDiscovery from './TemplateDiscovery';
 import { templateNumericId } from '../utils/templateOrder';
 
@@ -32,7 +32,7 @@ describe('TemplateDiscovery', () => {
     stubBrowserAPIs();
   });
 
-  it('renders search bar, category chips, hero CTA and curated shelves', () => {
+  it('renders search bar, category chips, hero CTA and curated shelves', async () => {
     const onNavigateExplore = vi.fn();
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
     expect(screen.getByPlaceholderText(/search memes, templates/i)).toBeTruthy();
@@ -44,8 +44,12 @@ describe('TemplateDiscovery', () => {
     expect(screen.getByRole('button', { name: 'Create now' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /desi/i }));
-    expect(onNavigateExplore).toHaveBeenLastCalledWith('desi');
+    // A chip's key slides over to it first, as on Explore; Explore opens as it lands.
+    const desi = screen.getByRole('button', { name: /desi/i });
+    fireEvent.click(desi);
+    expect(desi.getAttribute('aria-pressed')).toBe('true');
+    expect(onNavigateExplore).not.toHaveBeenCalled();
+    await waitFor(() => expect(onNavigateExplore).toHaveBeenLastCalledWith('desi'));
   }, 60000);
 
   it('uses the same search field and category chips as Explore', () => {
