@@ -5,7 +5,7 @@
 // under My Favorites (on this device). A template with a `previewUrl` (the social cards: their own
 // picture is a plain white mock-up) shows that on its card instead. Trending leaves out the social
 // cards (they have their own shelf).
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   ArrowUpDown,
@@ -30,7 +30,7 @@ import { EXPLORE_CATEGORIES } from '../data/exploreCategories';
 import SearchField from './pages/SearchField';
 import TemplateShelf, { TemplateCard } from './pages/TemplateShelf';
 import PullDownMenu from './pages/PullDownMenu';
-import useSlidingKey from './pages/useSlidingKey';
+import CategoryChips from './pages/CategoryChips';
 import './ExploreView.css';
 
 interface Template {
@@ -99,10 +99,6 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
   const favorites = useFavorites();
   const [templatesList, setTemplatesList] = useState<Template[]>(() => [...MEME_TEMPLATES, ...VIDEO_MEME_TEMPLATES]);
 
-  const chipsRef = useRef<HTMLDivElement>(null);
-  // The black key behind the picked chip: it slides between chips and grows in as the page opens.
-  useSlidingKey(chipsRef, selectedCategory);
-
   const handleSelectCategory = (catId: string, shouldScrollTop = false) => {
     setSelectedCategory(catId);
     if (shouldScrollTop && typeof window !== 'undefined') {
@@ -116,28 +112,6 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
       setSelectedCategory(initialCategory);
     }
   }, [initialCategory]);
-
-  // Keep the picked chip in view, centred in the row.
-  useEffect(() => {
-    const centre = () => {
-      const row = chipsRef.current;
-      const on = row?.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (!row || !on) return;
-
-      const rowBox = row.getBoundingClientRect();
-      const onBox = on.getBoundingClientRect();
-      const left = Math.max(0, onBox.left - rowBox.left + row.scrollLeft - row.clientWidth / 2 + onBox.width / 2);
-
-      if (typeof row.scrollTo === 'function') {
-        row.scrollTo({ left, behavior: 'smooth' });
-      } else {
-        row.scrollLeft = left;
-      }
-    };
-
-    const rafId = requestAnimationFrame(centre);
-    return () => cancelAnimationFrame(rafId);
-  }, [selectedCategory]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -271,21 +245,7 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
         <SearchField value={searchQuery} onChange={setSearchQuery} label="Search templates" placeholder="Search templates" />
       </header>
 
-      <div className="ex-chips" role="tablist" aria-label="Categories" ref={chipsRef}>
-        <span className="ex-chips-key" aria-hidden="true" />
-        {EXPLORE_CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            role="tab"
-            aria-selected={selectedCategory === cat.id}
-            className="ex-chip"
-            onClick={() => handleSelectCategory(cat.id)}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
+      <CategoryChips items={EXPLORE_CATEGORIES} selected={selectedCategory} onSelect={(id) => handleSelectCategory(id)} label="Categories" />
 
       {shelves && shelves.length > 0 ? (
         shelves.map((shelf) => (
