@@ -1,4 +1,5 @@
 // AI Meme caption data: vibes, idea cards and the built-in caption library.
+import { fetchAiCaptions } from '../services/backend/aiCaptions';
 
 export const AI_MEME_CATEGORIES = [
   { id: 'all', label: 'All Random', icon: '🎲' },
@@ -72,16 +73,24 @@ export const CURATED_CAPTIONS = [
   { category: 'students', text: 'Professor: "The test will be straightforward"\nThe test: Question 1a requires deciphering ancient hieroglyphs' }
 ];
 
-// Captions for a meme, from the built-in library (by vibe, shuffled). Async so a backend can
-// write them later without changing the callers (they pass the prompt and template name for it).
-/** @param {{ prompt?: string, templateName?: string, category?: string, count?: number }} [options] */
-export async function generateMemeCaptions({ category = 'all', count = 4 } = {}) {
+// Captions from the built-in library, by vibe, shuffled.
+/** @param {{ category?: string, count?: number }} [options] */
+export function libraryCaptions({ category = 'all', count = 4 } = {}) {
   let pool = CURATED_CAPTIONS;
   if (category && category !== 'all') {
     pool = pool.filter(c => c.category === category);
   }
-
-  // Shuffle pool
   const shuffled = [...pool].sort(() => 0.5 - Math.random());
   return shuffled.slice(0, count).map(c => c.text);
+}
+
+// Captions for a meme: written by AI for the idea, the template and the vibe (services/backend/
+// aiCaptions, MemeLime's AI Worker), topped up from the built-in library when the AI gives fewer or
+// can't be reached (offline, busy, its free daily allowance used up), so there are always `count`.
+/** @param {{ prompt?: string, templateName?: string, category?: string, count?: number }} [options] */
+export async function generateMemeCaptions({ prompt = '', templateName = '', category = 'all', count = 4 } = {}) {
+  const ai = await fetchAiCaptions({ prompt, templateName, category, count });
+  if (ai.length >= count) return ai.slice(0, count);
+  const fill = libraryCaptions({ category, count }).filter(c => !ai.includes(c));
+  return [...ai, ...fill].slice(0, count);
 }

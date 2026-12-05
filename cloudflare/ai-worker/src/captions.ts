@@ -1,0 +1,146 @@
+// AI meme captions: what the app may ask, the instructions the model gets, and reading its answer.
+// Plain TypeScript (no Workers types), tested in captions.test.ts with the app's tests.
+
+// The AI Meme page's vibes (src/data/aiMemeCaptions.js AI_MEME_CATEGORIES), in words for the model.
+export const VIBES: Record<string, string> = {
+  all: 'anything funny',
+  tech: 'tech, coding and developer life',
+  work: 'office life, bosses and meetings',
+  gaming: 'gaming',
+  life: 'relatable everyday life',
+  sarcasm: 'sarcastic and dry',
+  students: 'school, college and exams',
+};
+
+export const MAX_COUNT = 6;
+const MAX_IDEA = 200;
+const MAX_NAME = 100;
+const MAX_CAPTION = 160;
+
+export interface Ask {
+  prompt: string;
+  templateName: string;
+  vibe: string;
+  count: number;
+}
+
+const text = (v: unknown, max: number) =>
+  typeof v === 'string'
+    ? [...v]
+        // Control characters (line breaks, tabs and the like) become spaces.
+        .map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch))
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, max)
+    : '';
+
+// The app's request, cleaned up: short single-line text, a known vibe, 1 to 6 captions.
+export function readAsk(body: unknown): Ask {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const category = typeof b.category === 'string' && b.category in VIBES ? b.category : 'all';
+  const count = Math.min(MAX_COUNT, Math.max(1, Math.round(Number(b.count) || 4)));
+  return { prompt: text(b.prompt, MAX_IDEA), templateName: text(b.templateName, MAX_NAME), vibe: category, count };
+}
+
+export function buildMessages(ask: Ask): { role: 'system' | 'user'; content: string }[] {
+  return [
+    {
+      role: 'system',
+      content: [
+        'You write meme captions for MemeLime, a free meme maker used mostly in India.',
+        'Reply with ONLY a JSON array of strings, nothing before or after it.',
+        'Good captions are short (under 70 characters a line), specific and observational: a tiny true moment people recognise, with a twist at the end. Never explain the joke, never use filler like "when you" twice, never sound like an advert.',
+        'Draw on everyday Indian life where it fits: chai, relatives, exams and marks, traffic, UPI, cricket, WhatsApp family groups, hostel life, Monday office.',
+        'Use English, or Hinglish (Hindi words in Latin letters) when it sounds natural. Never use Devanagari.',
+        'Fit the template\'s format if you know the meme (for example Drake: line 1 the thing rejected, line 2 the thing preferred; Two Buttons: two choices). Otherwise a single line, or a setup and punchline separated by "\\n".',
+        'No hashtags, no emojis, no quotation marks around a caption. Every caption must be different.',
+        'Never write hate, slurs, sexual content, violence, self-harm, or jokes about religion, caste, gender, appearance or real private people. If the idea asks for any of that, write harmless captions about the general topic instead.',
+        'Examples of the style: ["Studying for 10 minutes\\nRewarding myself with a 3-hour break", "Mom: there is food at home\\nThe food at home: dal again", "UPI saying payment successful but the shopkeeper still looks at you like a criminal", "Me: I will sleep early tonight\\nAlso me at 2 AM: watching how bricks are made"]',
+      ].join(' '),
+    },
+    {
+      role: 'user',
+      content: [
+        `Meme template: ${ask.templateName || 'any meme picture'}`,
+        `Vibe: ${VIBES[ask.vibe]}`,
+        `Idea: ${ask.prompt || 'surprise me'}`,
+        `Write ${ask.count} different captions.`,
+      ].join('\n'),
+    },
+  ];
+}
+
+// The model's text, from either answer shape Workers AI returns ({ response } or OpenAI-style choices).
+export function answerText(out: unknown): string {
+  if (typeof out === 'string') return out;
+  const o = (out && typeof out === 'object' ? out : {}) as Record<string, unknown>;
+  if (typeof o.response === 'string') return o.response;
+  if (o.response && typeof o.response === 'object') return JSON.stringify(o.response);
+  const choice = Array.isArray(o.choices) ? (o.choices[0] as Record<string, unknown> | undefined) : undefined;
+  const message = choice?.message as Record<string, unknown> | undefined;
+  if (typeof message?.content === 'string') return message.content;
+  return '';
+}
+
+const tidy = (s: string) =>
+  s
+    .replace(/\\n/g, '\n')
+    .replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '')
+    .trim()
+    // Quotation marks around the whole caption go; a quote inside it (or starting it) stays.
+    .replace(/^["“](.*)["”]$/s, (whole, inner: string) => (/["“”]/.test(inner) ? whole : inner))
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('\n')
+    .slice(0, MAX_CAPTION);
+
+// Captions from the model's answer: its JSON array if it gave one, else its lines. At most `count`,
+// no blanks or repeats.
+export function parseCaptions(answer: string, count: number): string[] {
+  let list: unknown[] = [];
+  const json = answer.match(/\[[\s\S]*\]/);
+  if (json) {
+    // One array, or (some models) several side by side, with or without commas between them:
+    // ["no", "yes"], ["no", "yes"]  or  ["no", "yes"]\n["no", "yes"].
+    for (const candidate of [json[0], `[${json[0].replace(/\]\s*,?\s*\[/g, '],[')}]`]) {
+      try {
+        const parsed = JSON.parse(candidate);
+        if (Array.isArray(parsed)) {
+          list = parsed;
+          break;
+        }
+      } catch {
+        // Try the next reading.
+      }
+    }
+  }
+  if (!list.length) list = answer.split('\n').filter((line) => /^\s*(?:\d+[.)]|[-*•])\s+/.test(line));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    // A pair of lines (a setup and punchline, or Drake's no and yes) is one two-line caption.
+    const item = Array.isArray(raw) && raw.every((x) => typeof x === 'string') ? raw.slice(0, 2).join('\n') : raw;
+    if (typeof item !== 'string') continue;
+    const caption = tidy(item);
+    const key = caption.toLowerCase();
+    if (!caption || seen.has(key)) continue;
+    seen.add(key);
+    out.push(caption);
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+// The browser origins the Worker answers: MemeLime, the Android app and local development.
+export const ORIGINS = new Set([
+  'https://memelime.com',
+  'https://www.memelime.com',
+  'https://localhost',
+  'capacitor://localhost',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+]);
