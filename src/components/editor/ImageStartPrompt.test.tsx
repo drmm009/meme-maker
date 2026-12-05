@@ -55,6 +55,21 @@ describe('ImageStartPrompt', () => {
     expect(screen.queryByRole('group', { name: 'Start your meme' })).toBeNull();
   });
 
+  it('stays off a social card template: the card is the meme', async () => {
+    const { MEME_TEMPLATES } = await import('../../data/templates');
+    for (const id of ['social-tweet-card', 'social-instagram-card', 'social-whatsapp-card']) {
+      const template = MEME_TEMPLATES.find((t: { id: string }) => t.id === id) as AnyState;
+      storesFor(template);
+      renderIn(<ImageStartPrompt onPhoto={() => {}} />);
+      act(() => ui.setState({ sheet: null }));
+      expect(screen.queryByRole('group', { name: 'Start your meme' })).toBeNull();
+      // With the card deleted, the canvas is blank again.
+      act(() => doc.setState({ captions: [] }));
+      expect(screen.getByRole('group', { name: 'Start your meme' })).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('goes away once text is added beyond the starting captions', () => {
     renderIn(<ImageStartPrompt onPhoto={() => {}} />);
     expect(screen.getByRole('group', { name: 'Start your meme' })).toBeTruthy();

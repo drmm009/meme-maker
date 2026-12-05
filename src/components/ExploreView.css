@@ -1,69 +1,6 @@
-/* Explore (ExploreView.tsx): what is its own, on the shared iOS look (pages/iosLook.css): the row
-   of category chips and the grid of template cards. Its shelves and cards are shared with Home
-   (pages/TemplateShelf.tsx, templateShelf.css). */
-
-/* ---- Category chips ---- */
-
-/* A row that scrolls sideways, running off the screen's edge. */
-.ex-chips {
-  position: relative;
-  display: flex;
-  gap: 8px;
-  margin: 12px -16px 0;
-  padding: 2px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.ex-chips::-webkit-scrollbar {
-  display: none;
-}
-
-/* The black key behind the picked chip (useSlidingKey sets where and how wide). It sits in the
-   scrolling row, so it scrolls with the chips. */
-.ex-chips-key {
-  position: absolute;
-  top: 2px;
-  left: 0;
-  width: var(--ios-key-w, 0);
-  height: 34px;
-  border-radius: 999px;
-  background: var(--ios-key);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  transform: translateX(var(--ios-key-x, 0));
-  transition: transform 0.34s var(--ios-ease), width 0.34s var(--ios-ease);
-  pointer-events: none;
-}
-
-.ex-chip {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ios-fill);
-  color: var(--ios-label);
-  font-size: var(--fs-base);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.22s var(--ios-ease), color 0.22s var(--ios-ease), transform 0.16s var(--ios-ease);
-}
-
-.ex-chip:active {
-  transform: scale(0.96);
-}
-
-/* The picked chip lets the black key behind it show, its words white. */
-.ex-chip[aria-selected='true'] {
-  background: transparent;
-  color: #fff;
-}
+/* Explore (ExploreView.tsx): what is its own, on the shared iOS look (pages/iosLook.css): the grid
+   of template cards. Its category chips (pages/CategoryChips.tsx, categoryChips.css), shelves and
+   cards (pages/TemplateShelf.tsx, templateShelf.css) are shared with Home. */
 
 .ex-grid {
   display: grid;
@@ -75,10 +12,6 @@
 /* ---- Wider screens ---- */
 
 @media (min-width: 720px) {
-  .ex-chips {
-    margin-top: 16px;
-  }
-
   .ex-grid {
     grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
     gap: 30px 20px;

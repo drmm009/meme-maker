@@ -6,7 +6,16 @@ import { useEditorUiStore } from './store/useEditorUiStore';
 import { inkFor } from '../../utils/inkFor';
 
 type Layers = unknown[] | undefined;
-interface Caption { id: string; zIndex?: number; isHeaderCaption?: boolean; isFooterCaption?: boolean; hasCustomPos?: boolean }
+interface Caption {
+  id: string;
+  zIndex?: number;
+  isHeaderCaption?: boolean;
+  isFooterCaption?: boolean;
+  hasCustomPos?: boolean;
+  isTweetCard?: boolean;
+  isInstagramCard?: boolean;
+  isWhatsAppCard?: boolean;
+}
 interface Layered { zIndex?: number }
 interface PromptState {
   activeTemplate?: { canvasOnly?: boolean; isNativeLayout?: boolean; defaultCaptions?: Caption[]; captions?: Caption[] };
@@ -24,8 +33,10 @@ interface PromptState {
 // the middle of the picture, selected for typing), a template or stickers. It shows on a blank canvas (not a multi-panel one, whose panels have cards of their own)
 // with no photo, sticker or drawing and no text on the picture beyond the template's own (a caption
 // layout's bar captions don't count either way, until one is dragged out of its bar onto the
-// picture), while no sheet is open.
+// picture), while no sheet is open. A social card (tweet, Instagram post, WhatsApp chat) is the meme
+// itself, so a canvas with one is never blank.
 const inPicture = (c: Caption) => (!c.isHeaderCaption && !c.isFooterCaption) || Boolean(c.hasCustomPos);
+const isSocialCard = (c: Caption) => Boolean(c.isTweetCard || c.isInstagramCard || c.isWhatsAppCard);
 const startingText = (t: PromptState['activeTemplate']) => {
   const own = t?.defaultCaptions || t?.captions;
   return own ? own.filter(inPicture).length : 2;
@@ -36,7 +47,8 @@ export default function ImageStartPrompt({ onPhoto }: { onPhoto: (e: ChangeEvent
     !s.imageLayers?.length && !s.stickers?.length && !s.drawings?.length
     // Text on the picture, against the starting text there: the template's own, or (a template
     // without any) the editor's TOP TEXT and BOTTOM TEXT.
-    && ((s.captions || []) as Caption[]).filter(inPicture).length <= startingText(s.activeTemplate));
+    && ((s.captions || []) as Caption[]).filter(inPicture).length <= startingText(s.activeTemplate)
+    && !((s.captions || []) as Caption[]).some(isSocialCard));
   const bg = useMemeEditorStore((s: { canvasBgColor?: string; canvasBgGradient?: unknown }) => (s.canvasBgGradient ? undefined : s.canvasBgColor));
   const sheet = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
   const mode = useEditorUiStore((s: { mode: string }) => s.mode);
