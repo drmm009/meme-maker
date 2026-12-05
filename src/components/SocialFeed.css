@@ -51,7 +51,7 @@
 
 .sf-creator-row {
   display: flex;
-  gap: 8px;
+  gap: 2px;
   margin: 4px -16px 0;
   padding: 10px 16px 8px;
   overflow-x: auto;
@@ -72,7 +72,7 @@
   align-content: start;
   justify-items: center;
   gap: 8px;
-  width: 74px;
+  width: 82px; /* room for a username of a dozen letters (meghnaaa_07) */
   padding: 5px 0 2px;
   border: 0;
   border-radius: 16px;
@@ -190,17 +190,15 @@ html.no-glass .sf-creator[data-new] .sf-creator-ring::after {
 }
 
 .sf-creator-name {
-  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.25;
   text-align: center;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: -0.02em;
   color: var(--ios-label-2);
 }
 
