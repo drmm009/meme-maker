@@ -27,7 +27,7 @@ describe('buildMessages', () => {
     expect(user.content).toContain('Meme template: Two Buttons');
     expect(user.content).toContain('Vibe: office life');
     expect(user.content).toContain('Idea: Mondays');
-    expect(user.content).toContain('Write 3 different captions.');
+    expect(user.content).toContain('Write 3 different captions');
     expect(buildMessages(readAsk({}))[1].content).toContain('Idea: surprise me');
   });
 });

@@ -7,19 +7,23 @@ import type { DockItem, StripItem } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionStyleOf, aiCaptionedTemplate } from '../aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
 import type { EditorActions } from './selection';
 import './aiMemeStudio.css';
 
-interface Caption { id: string; text: string; fontFamily?: string; color?: string }
+interface Caption { id: string; text: string; fontFamily?: string; color?: string; zIndex?: number; [key: string]: unknown }
 interface Template { name?: string; aiPrompt?: string; aiCategory?: string; aiIdeas?: string[]; [key: string]: unknown }
 interface CaptionStore {
   captions: Caption[];
   activeTemplate: Template | null;
   updateCaptionText: (id: string, text: string | Record<string, unknown>) => void;
+  setCaptions: (captions: Caption[]) => void;
   pushHistory: () => void;
   setActiveLayerId: (id: string | null) => void;
 }
+
+// A caption's look before its own (as the editor gives a template's captions).
+const NEW_CAPTION = { fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif', rotation: 0 };
 
 // The Text tool's own row, as Sticker Studio's (StickerStrip) and the image editor's Text tab.
 const TEXT_TOOLS: StripItem[] = [
@@ -63,15 +67,28 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
 
   // Text's row floating above the dock, open to start.
   const [textOpen, setTextOpen] = useState(true);
-  const aiCaption = captions.find((c) => c.id.startsWith(AI_CAPTION_PREFIX));
-  const index = aiCaption ? ideas.indexOf(aiCaption.text) : -1;
+  // The AI caption: one caption, or a two-line one's lines in the meme's two places (aiCaptionLayers).
+  const aiLayers = captions.filter((c) => c.id.startsWith(AI_CAPTION_PREFIX));
+  const aiCaption = aiLayers[0];
+  const aiText = aiCaption ? aiCaptionText(aiLayers) : '';
+  const index = aiCaption ? ideas.indexOf(aiText) : -1;
 
   // A caption takes the AI caption's place (keeping its look); with that caption deleted, the meme
   // starts again with this one.
   const apply = (text: string, list = ideas) => {
     const s = store.getState();
     if (aiCaption) {
-      s.updateCaptionText(aiCaption.id, text);
+      const layers = aiCaptionLayers(template, text);
+      if (layers.length === aiLayers.length) {
+        // The same places: just the words change.
+        layers.forEach((layer, i) => s.updateCaptionText(aiLayers[i].id, layer.text));
+      } else {
+        // One caption becomes two (or two one): the new layers, with a new caption's look (the
+        // places can differ, like Drake's white panels, so the last look may not suit them).
+        const others = s.captions.filter((c) => !c.id.startsWith(AI_CAPTION_PREFIX));
+        const z = aiCaption.zIndex ?? Math.max(0, ...others.map((c) => c.zIndex ?? 0)) + 1;
+        s.setCaptions([...others, ...layers.map((layer, i) => ({ ...NEW_CAPTION, ...layer, zIndex: z + i }))]);
+      }
       s.pushHistory();
     } else if (template) {
       actions.handleChangeMeme(aiCaptionedTemplate(template, text, { prompt: template.aiPrompt || '', category: template.aiCategory || 'all', ideas: list }));
@@ -80,7 +97,7 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
   const restyle = (props: Record<string, unknown>) => {
     if (!aiCaption) return;
     const s = store.getState();
-    s.updateCaptionText(aiCaption.id, props);
+    aiLayers.forEach((layer) => s.updateCaptionText(layer.id, props));
     s.pushHistory();
   };
 
@@ -170,7 +187,7 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
                 <Sparkles size={13} aria-hidden="true" />
                 {busy ? 'Writing new captions…' : index >= 0 ? `Caption ${index + 1} of ${ideas.length}` : 'Your caption'}
               </span>
-              <p className="ie-ai-caption-text">{aiCaption?.text || 'Tap › for an AI caption'}</p>
+              <p className="ie-ai-caption-text">{aiText || 'Tap › for an AI caption'}</p>
             </div>
             <div className="ie-ai-caption-nav">
               <button type="button" aria-label="Previous caption" title="Previous caption" disabled={busy || index <= 0} onClick={prev}>
