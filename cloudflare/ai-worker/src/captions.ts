@@ -1,3 +1,5 @@
+import { templateNote } from './templates';
+
 // AI meme captions: what the app may ask, the instructions the model gets, and reading its answer.
 // Plain TypeScript (no Workers types), tested in captions.test.ts with the app's tests.
 
@@ -15,13 +17,17 @@ export const VIBES: Record<string, string> = {
 export const MAX_COUNT = 6;
 const MAX_IDEA = 200;
 const MAX_NAME = 100;
-const MAX_CAPTION = 160;
+const MAX_LINE = 90;
+// A meme's text boxes the app may say it has (each one's sample text, or '' for a blank box).
+export const MAX_BOXES = 9;
+const MAX_BOX = 60;
 
 export interface Ask {
   prompt: string;
   templateName: string;
   vibe: string;
   count: number;
+  boxes: string[];
 }
 
 const text = (v: unknown, max: number) =>
@@ -40,7 +46,27 @@ export function readAsk(body: unknown): Ask {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const category = typeof b.category === 'string' && b.category in VIBES ? b.category : 'all';
   const count = Math.min(MAX_COUNT, Math.max(1, Math.round(Number(b.count) || 4)));
-  return { prompt: text(b.prompt, MAX_IDEA), templateName: text(b.templateName, MAX_NAME), vibe: category, count };
+  const boxes = Array.isArray(b.boxes) && b.boxes.length >= 2 && b.boxes.length <= MAX_BOXES ? b.boxes.map((x) => text(x, MAX_BOX)) : [];
+  return { prompt: text(b.prompt, MAX_IDEA), templateName: text(b.templateName, MAX_NAME), vibe: category, count, boxes };
+}
+
+// How many lines each caption has: one per text box the meme has, or up to two (a setup and punchline).
+export const linesFor = (ask: Ask) => Math.max(2, ask.boxes.length);
+
+// What the model is told about the template: its joke, if it's one we describe, and its text boxes
+// in order, each with what it's for (from our note, or the template's sample text).
+function aboutTemplate(ask: Ask): string[] {
+  const n = templateNote(ask.templateName);
+  const out = n ? [`About this meme: ${n.about}`] : [];
+  const count = ask.boxes.length;
+  if (count < 2) return out;
+  const roles = n?.boxes?.length === count ? n.boxes : ask.boxes.map((sample, i) => (sample ? `like "${sample}"` : `text ${i + 1}`));
+  out.push(
+    `It has ${count} text boxes. Every caption must be exactly ${count} lines separated by "\\n", one line for each box in this order:`,
+    ...roles.map((role, i) => `${i + 1}. ${role}`),
+    'Keep each line short; together the lines make one joke.',
+  );
+  return out;
 }
 
 export function buildMessages(ask: Ask): { role: 'system' | 'user'; content: string }[] {
@@ -54,7 +80,7 @@ export function buildMessages(ask: Ask): { role: 'system' | 'user'; content: str
         'Draw on everyday Indian life where it fits: chai, relatives, exams and marks, traffic, UPI, cricket, WhatsApp family groups, hostel life, Monday office.',
         'Use English, or Hinglish (Hindi words in Latin letters) when it sounds natural. Never use Devanagari.',
         'Every caption is ONE string in the array. A caption with two parts keeps both parts in that one string, separated by "\\n"; never split a caption\'s parts into separate strings or nested arrays.',
-        'Fit the template\'s format if you know the meme. Two-part memes always get both parts: Drake is "thing rejected\\nthing preferred", Two Buttons is "choice one\\nchoice two", Expectation vs Reality is "expectation\\nreality". Other memes: a single line, or a setup and punchline separated by "\\n".',
+        'Fit the template\'s format if you know the meme. Two-part memes always get both parts: Drake is "thing rejected\\nthing preferred", Two Buttons is "choice one\\nchoice two", Expectation vs Reality is "expectation\\nreality". Other memes: a single line, or a setup and punchline separated by "\\n". When the request lists the meme\'s text boxes, write exactly one line per box instead.',
         'No hashtags, no emojis, no quotation marks around a caption. Every caption must be different.',
         'Never write hate, slurs, sexual content, violence, self-harm, or jokes about religion, caste, gender, appearance or real private people. If the idea asks for any of that, write harmless captions about the general topic instead.',
         'Examples of the style: ["Studying for 10 minutes\\nRewarding myself with a 3-hour break", "Mom: there is food at home\\nThe food at home: dal again", "UPI saying payment successful but the shopkeeper still looks at you like a criminal", "Me: I will sleep early tonight\\nAlso me at 2 AM: watching how bricks are made"]',
@@ -64,6 +90,7 @@ export function buildMessages(ask: Ask): { role: 'system' | 'user'; content: str
       role: 'user',
       content: [
         `Meme template: ${ask.templateName || 'any meme picture'}`,
+        ...aboutTemplate(ask),
         `Vibe: ${VIBES[ask.vibe]}`,
         `Idea: ${ask.prompt || 'surprise me'}`,
         `Write ${ask.count} different captions (${ask.count} strings in the array).`,
@@ -84,7 +111,7 @@ export function answerText(out: unknown): string {
   return '';
 }
 
-const tidy = (s: string) =>
+const tidy = (s: string, lines: number) =>
   s
     .replace(/\\n/g, '\n')
     .replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '')
@@ -94,13 +121,13 @@ const tidy = (s: string) =>
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
-    .slice(0, 2)
-    .join('\n')
-    .slice(0, MAX_CAPTION);
+    .slice(0, lines)
+    .map((line) => line.slice(0, MAX_LINE))
+    .join('\n');
 
 // Captions from the model's answer: its JSON array if it gave one, else its lines. At most `count`,
 // no blanks or repeats.
-export function parseCaptions(answer: string, count: number): string[] {
+export function parseCaptions(answer: string, count: number, lines = 2): string[] {
   let list: unknown[] = [];
   const json = answer.match(/\[[\s\S]*\]/);
   if (json) {
@@ -123,16 +150,17 @@ export function parseCaptions(answer: string, count: number): string[] {
   const out: string[] = [];
   for (const raw of list) {
     // A pair of lines (a setup and punchline, or Drake's no and yes) is one two-line caption.
-    const item = Array.isArray(raw) && raw.every((x) => typeof x === 'string') ? raw.slice(0, 2).join('\n') : raw;
+    const item = Array.isArray(raw) && raw.every((x) => typeof x === 'string') ? raw.slice(0, lines).join('\n') : raw;
     if (typeof item !== 'string') continue;
-    const caption = tidy(item);
+    const caption = tidy(item, lines);
     const key = caption.toLowerCase();
     if (!caption || seen.has(key)) continue;
     seen.add(key);
     out.push(caption);
-    if (out.length >= count) break;
   }
-  return out;
+  // For a meme of three or more boxes, captions that fill every box come first.
+  const fit = (c: string) => (lines > 2 && c.split('\n').length !== lines ? 1 : 0);
+  return out.sort((a, b) => fit(a) - fit(b)).slice(0, count);
 }
 
 // The browser origins the Worker answers: MemeLime, the Android app and local development.

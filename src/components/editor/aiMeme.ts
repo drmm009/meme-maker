@@ -51,57 +51,81 @@ export const hasAiMeme = (template: { imageUrl?: unknown; aiBlank?: unknown } | 
 // The id the AI caption gets, to find it again when another of the four is picked.
 export const AI_CAPTION_PREFIX = 'cap-ai-';
 
-// Where an AI caption's two lines go (a setup and punchline, or Drake's no and yes), on memes whose
-// two halves have their own places: Drake's white panels on the right; Two Buttons' signs. Matched
-// by picture, as some templates named Drake are a single photo.
+// Where an AI caption's lines go on memes whose parts have their own places, one line per place in
+// this order (the same order the AI Worker's notes give, cloudflare/ai-worker/src/templates.ts).
+// Matched by picture, as some templates named Drake are a single photo.
 type Spot = Record<string, unknown> & { x: number; y: number };
 const ON_WHITE = { color: '#000000', stroke: 'transparent', fontFamily: 'Arial, sans-serif', autoFit: true };
-const PANELS: { picture: RegExp; spots: [Spot, Spot] }[] = [
-  {
-    // Drake Hotline Bling and Drake Blank, Imgflip's two pictures of it.
-    picture: /imgflip\.com\/(?:30b1gx|1iruch)\./,
-    spots: [
-      { x: 0.75, y: 0.25, width: 0.44, hasCustomWidth: true, fontSize: 64, maxLines: 6, ...ON_WHITE },
-      { x: 0.75, y: 0.75, width: 0.44, hasCustomWidth: true, fontSize: 64, maxLines: 6, ...ON_WHITE },
-    ],
-  },
+// White meme text on a photo, shrinking to fit its place.
+const ON_PHOTO = { autoFit: true, maxLines: 3 };
+const at = (x: number, y: number, width: number, look: Record<string, unknown>): Spot => ({ x, y, width, hasCustomWidth: true, ...look });
+const PANELS: { picture: RegExp; spots: Spot[] }[] = [
+  // Drake Hotline Bling and Drake Blank, Imgflip's two pictures of it: its white right-hand panels.
+  { picture: /imgflip\.com\/(?:30b1gx|1iruch)\./, spots: [at(0.75, 0.25, 0.44, { fontSize: 64, maxLines: 6, ...ON_WHITE }), at(0.75, 0.75, 0.44, { fontSize: 64, maxLines: 6, ...ON_WHITE })] },
+  // Two Buttons: each sign's paper, above its red button; then the sweating man.
   {
     picture: /imgflip\.com\/1g8my4\./,
     spots: [
-      // On each sign's paper, above its red button.
-      { x: 0.25, y: 0.15, width: 0.26, hasCustomWidth: true, rotation: -12, fontSize: 26, maxLines: 3, ...ON_WHITE },
-      { x: 0.6, y: 0.1, width: 0.22, hasCustomWidth: true, rotation: -12, fontSize: 24, maxLines: 3, ...ON_WHITE },
+      at(0.25, 0.15, 0.26, { rotation: -12, fontSize: 26, maxLines: 3, ...ON_WHITE }),
+      at(0.6, 0.1, 0.22, { rotation: -12, fontSize: 24, maxLines: 3, ...ON_WHITE }),
+      at(0.5, 0.9, 0.8, { fontSize: 40, ...ON_PHOTO }),
     ],
   },
+  // Distracted Boyfriend: the woman in red, the boyfriend, the girlfriend.
+  { picture: /imgflip\.com\/1ur9b0\./, spots: [at(0.28, 0.75, 0.3, { fontSize: 52, ...ON_PHOTO }), at(0.62, 0.7, 0.2, { fontSize: 48, ...ON_PHOTO }), at(0.85, 0.7, 0.2, { fontSize: 48, ...ON_PHOTO })] },
+  // Expanding Brain: the white column on the left, one per brain.
+  { picture: /imgflip\.com\/1jwhww\./, spots: [0.125, 0.375, 0.625, 0.875].map((y) => at(0.245, y, 0.45, { fontSize: 48, maxLines: 6, ...ON_WHITE })) },
+  // Gru's Plan: the four boards.
+  { picture: /imgflip\.com\/26jxvz\./, spots: [[0.375, 0.27], [0.88, 0.27], [0.375, 0.79], [0.88, 0.79]].map(([x, y]) => at(x, y, 0.19, { fontSize: 26, maxLines: 7, ...ON_WHITE })) },
+  // Left Exit 12: straight on, the exit (both on the sign), then the car.
+  { picture: /imgflip\.com\/22bdq6\./, spots: [at(0.33, 0.24, 0.2, { fontSize: 40, ...ON_PHOTO }), at(0.62, 0.24, 0.2, { fontSize: 40, ...ON_PHOTO }), at(0.5, 0.86, 0.7, { fontSize: 44, ...ON_PHOTO })] },
+  // Epic Handshake: the left arm, the right arm, the clasped hands.
+  { picture: /imgflip\.com\/28j0te\./, spots: [at(0.17, 0.55, 0.3, { fontSize: 48, ...ON_PHOTO }), at(0.82, 0.55, 0.3, { fontSize: 48, ...ON_PHOTO }), at(0.42, 0.1, 0.4, { fontSize: 48, ...ON_PHOTO })] },
+  // Is This A Pigeon: the man, the butterfly, the question along the bottom.
+  { picture: /imgflip\.com\/1o00in\./, spots: [at(0.28, 0.72, 0.4, { fontSize: 64, ...ON_PHOTO }), at(0.82, 0.42, 0.3, { fontSize: 64, ...ON_PHOTO }), at(0.5, 0.93, 0.9, { fontSize: 64, ...ON_PHOTO })] },
 ];
-// MemeLime's own formats made of two halves: their first two captions are the places.
-const PAIR_FORMATS = new Set(['format-expectation-reality', 'format-tough-choice']);
+// Most text boxes the AI is asked to fill one by one (the Worker's MAX_BOXES).
+const MAX_BOXES = 9;
+// The placeholder text of a template's blank boxes, which says nothing about what goes there.
+const PLACEHOLDER = /^(?:top text|bottom text|text \d+|add text)$/i;
 
-// The two places a two-line caption takes on this meme: its panels if it has them, else the top
-// and bottom of the picture (the classic meme, also right for memes of two stacked panels).
-function pairSpots(template: AiTemplate): [Spot, Spot] {
+const slotsOf = (template: AiTemplate) => (template.defaultCaptions || []) as Record<string, unknown>[];
+
+// The places an AI caption's lines take on this meme: its known panels, else its own text boxes
+// (2 to 9 of them; MemeLime's formats and Imgflip's templates have them), else none.
+function placesFor(template: AiTemplate): Spot[] {
   // The picture shown, not a fallback: one single-photo Drake falls back to the two-panel one.
   const picture = String(template.imageUrl || template.rawImageUrl || '');
   const panels = PANELS.find((p) => p.picture.test(picture));
   if (panels) return panels.spots;
-  const slots = (template.defaultCaptions || []) as Record<string, unknown>[];
-  if (PAIR_FORMATS.has(String(template.id)) && slots.length >= 2) {
-    const spot = ({ id: _id, text: _text, ...rest }: Record<string, unknown>) => rest as Spot;
-    return [spot(slots[0]), spot(slots[1])];
-  }
-  return [
-    { x: 0.5, y: 0.12, fontSize: 46 },
-    { x: 0.5, y: 0.88, fontSize: 46 },
-  ];
+  const slots = slotsOf(template);
+  if (slots.length < 2 || slots.length > MAX_BOXES) return [];
+  return slots.map(({ id: _id, text: _text, ...rest }) => ({ x: 0.5, y: 0.5, ...rest }) as Spot);
 }
 
-// The caption layers an AI caption makes on a meme: one across the top, or a two-line caption's
-// lines in the meme's two places, each its own caption (ids `cap-ai-<stamp>-<n>`, in order).
+// The meme's text boxes for the AI (`boxes` in its request): one per place, each its sample text
+// (a format's, like a tier list's rows) or '' where the box is blank; none for a meme of one box.
+export function aiCaptionBoxes(template: AiTemplate | null | undefined): string[] {
+  if (!template) return [];
+  const places = placesFor(template);
+  if (places.length < 2) return [];
+  const slots = slotsOf(template);
+  return places.map((_, i) => {
+    const sample = String(slots[i]?.text ?? '').trim();
+    return sample && !PLACEHOLDER.test(sample) && slots.length === places.length ? sample : '';
+  });
+}
+
+// The caption layers an AI caption makes on a meme: a one-line caption across the top; a caption
+// of more lines one line per place (extra lines join the last), else its first line at the top
+// and the rest at the bottom. Each line is its own caption (ids `cap-ai-<stamp>-<n>`, in order).
 export function aiCaptionLayers(template: AiTemplate | null | undefined, text: string, stamp = Date.now()): (Spot & { id: string; text: string })[] {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2 || !template) return [{ id: `${AI_CAPTION_PREFIX}${stamp}`, text: lines.join(' ') || text, x: 0.5, y: 0.12, fontSize: 46 }];
-  const spots = pairSpots(template);
-  return [lines[0], lines.slice(1).join(' ')].map((line, i) => ({ ...spots[i], id: `${AI_CAPTION_PREFIX}${stamp}-${i}`, text: line }));
+  const found = placesFor(template);
+  const places = found.length >= 2 ? found : [{ x: 0.5, y: 0.12, fontSize: 46 }, { x: 0.5, y: 0.88, fontSize: 46 }];
+  const parts = lines.length > places.length ? [...lines.slice(0, places.length - 1), lines.slice(places.length - 1).join(' ')] : lines;
+  return parts.map((line, i) => ({ ...places[i], id: `${AI_CAPTION_PREFIX}${stamp}-${i}`, text: line }));
 }
 
 // The AI caption's text as one, from its layers: their lines in order.

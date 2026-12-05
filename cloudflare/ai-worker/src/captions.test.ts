@@ -1,7 +1,8 @@
 // @vitest-environment node
 // The AI Worker's caption rules: cleaning the app's request, the model's instructions, reading its answer.
 import { describe, expect, it } from 'vitest';
-import { answerText, buildMessages, parseCaptions, readAsk } from './captions';
+import { answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
+import { templateNote } from './templates';
 
 describe('readAsk', () => {
   it('keeps a request short, single-line and within limits', () => {
@@ -10,12 +11,17 @@ describe('readAsk', () => {
       templateName: 'Drake',
       vibe: 'students',
       count: 4,
+      boxes: [],
     });
     const odd = readAsk({ prompt: 'x'.repeat(500), category: 'evil', count: 99 });
     expect(odd.prompt).toHaveLength(200);
     expect(odd.vibe).toBe('all');
     expect(odd.count).toBe(6);
-    expect(readAsk(null)).toEqual({ prompt: '', templateName: '', vibe: 'all', count: 4 });
+    expect(readAsk(null)).toEqual({ prompt: '', templateName: '', vibe: 'all', count: 4, boxes: [] });
+    // Text boxes: 2 to 9, each short single-line text; one alone, or too many, say nothing.
+    expect(readAsk({ boxes: ['A\ntier', '', 'x'.repeat(99)] }).boxes).toEqual(['A tier', '', 'x'.repeat(60)]);
+    expect(readAsk({ boxes: ['one'] }).boxes).toEqual([]);
+    expect(readAsk({ boxes: Array(10).fill('a') }).boxes).toEqual([]);
   });
 });
 
@@ -29,6 +35,26 @@ describe('buildMessages', () => {
     expect(user.content).toContain('Idea: Mondays');
     expect(user.content).toContain('Write 3 different captions');
     expect(buildMessages(readAsk({}))[1].content).toContain('Idea: surprise me');
+  });
+});
+
+describe('the template', () => {
+  it('tells the model a known meme\'s joke, and one line per text box with what each is for', () => {
+    const [, user] = buildMessages(readAsk({ templateName: 'Distracted Boyfriend', boxes: ['', '', ''] }));
+    expect(user.content).toContain('About this meme: A man walking with his girlfriend');
+    expect(user.content).toContain('It has 3 text boxes. Every caption must be exactly 3 lines');
+    expect(user.content).toContain('1. the tempting new thing (woman in red)');
+    expect(user.content).toContain('3. what they should stay loyal to (the girlfriend)');
+    expect(linesFor(readAsk({ boxes: ['', '', ''] }))).toBe(3);
+  });
+
+  it("uses a format's own sample text for its boxes, and says nothing of a meme it doesn't know", () => {
+    const [, tier] = buildMessages(readAsk({ templateName: 'My Ranking', boxes: ['Sleeping in', 'Free food'] }));
+    expect(tier.content).toContain('1. like "Sleeping in"');
+    expect(tier.content).not.toContain('About this meme');
+    const [, plain] = buildMessages(readAsk({ templateName: 'Some cat' }));
+    expect(plain.content).not.toContain('text boxes');
+    expect(templateNote("Gru's Plan")?.boxes).toHaveLength(4);
   });
 });
 
@@ -60,8 +86,13 @@ describe('parseCaptions', () => {
     expect(parseCaptions(answer, 3)).toEqual(['Exam tomorrow, syllabus untouched', 'Chai number four', 'One more']);
   });
 
-  it('returns nothing for an answer with no captions, and cuts very long ones', () => {
+  it('returns nothing for an answer with no captions, and cuts very long lines', () => {
     expect(parseCaptions('I cannot help with that.', 4)).toEqual([]);
-    expect(parseCaptions(JSON.stringify(['x'.repeat(400)]), 1)[0]).toHaveLength(160);
+    expect(parseCaptions(JSON.stringify(['x'.repeat(400)]), 1)[0]).toHaveLength(90);
+  });
+
+  it('keeps a line per box for a meme of several boxes, those that fill every box first', () => {
+    const answer = JSON.stringify(['Just one line', 'Reels\nMe\nSleep', ['Chai', 'Me', 'Coffee', 'extra']]);
+    expect(parseCaptions(answer, 4, 3)).toEqual(['Reels\nMe\nSleep', 'Chai\nMe\nCoffee', 'Just one line']);
   });
 });
