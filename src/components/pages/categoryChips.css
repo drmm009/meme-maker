@@ -1,5 +1,5 @@
 /* Category chips (CategoryChips.tsx), the same on Explore and Home: grey pills with just their
-   names, the picked one on a black key, ringed in the brand's orange, that slides between them. */
+   names, the picked one on a black key with a thin glassy grey edge, that slides between them. */
 
 /* A row that scrolls sideways, running off the screen's edge: --chips-bleed is the page's side
    margin (Explore's 16px, Home's 20px). */
@@ -18,8 +18,9 @@
   display: none;
 }
 
-/* The black key behind the picked chip, a thin orange ring round it (useSlidingKey sets where and how
-   wide). It sits in the scrolling row, so it scrolls with the chips. */
+/* The black key behind the picked chip, its edge a thin light-grey line with a brighter top, like
+   glass catching the light (useSlidingKey sets where and how wide). It sits in the scrolling row, so
+   it scrolls with the chips. */
 .ex-chips-key {
   position: absolute;
   top: 2px;
@@ -28,7 +29,9 @@
   height: 34px;
   border-radius: 999px;
   background: var(--ios-key);
-  box-shadow: inset 0 0 0 1.5px var(--ios-accent);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transform: translateX(var(--ios-key-x, 0));
   transition: transform 0.34s var(--ios-ease), width 0.34s var(--ios-ease);
   pointer-events: none;
