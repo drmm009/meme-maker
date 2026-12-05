@@ -277,7 +277,8 @@ function ProfileSheet({ creator, posts, onClose, onShowPost, onShowAll }: Profil
               {creator.name}
               {creator.badge && <span className="sf-profile-badge">{creator.badge}</span>}
             </h2>
-            <p className="sf-profile-handle">@{creator.handle}</p>
+            {/* A creator who goes by their username needs no second @line. */}
+            {creator.handle !== creator.name && <p className="sf-profile-handle">@{creator.handle}</p>}
           </div>
 
           <dl className="sf-profile-stats">
@@ -437,15 +438,8 @@ export default function SocialFeed({ onRemixMeme }: { onRemixMeme?: (post: Commu
                 >
                   <Avatar creator={c} className="sf-creator-avatar" />
                 </span>
-                {/* A long name wraps where its words meet ("Midnight / Snacker") instead of being cut. */}
-                <span className="sf-creator-name">
-                  {c.name.split(/(?=[A-Z][a-z])/).map((part, i) => (
-                    <span key={i}>
-                      {i > 0 && <wbr />}
-                      {part}
-                    </span>
-                  ))}
-                </span>
+                {/* A username on one line, cut with an ellipsis if it is too long, as on a stories row. */}
+                <span className="sf-creator-name">{c.name}</span>
               </button>
             );
           })}
