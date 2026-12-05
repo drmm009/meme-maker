@@ -1,5 +1,5 @@
 // MemeLime's AI Worker (api.memelime.com). POST /ai/captions with { prompt, templateName, category,
-// count } answers { captions: string[] }: meme captions written by an open model on Cloudflare
+// count, boxes? } answers { captions: string[] } (one line per text box when the app sends `boxes`): meme captions written by an open model on Cloudflare
 // Workers AI, reached through the Worker's AI binding, so there is no API key to keep anywhere.
 //
 // Models: Llama 3.3 70B (the funniest, on-format captions in a side-by-side test), given 6 seconds;
@@ -7,7 +7,7 @@
 // (the LIMITER binding) and Workers AI's free 10,000 neurons a day (a few hundred requests with the
 // 70B). Past either, it answers 429 or 503 and the app falls back to its built-in caption library.
 // Nothing is stored. Deploy: npx wrangler deploy (from this folder).
-import { ORIGINS, answerText, buildMessages, parseCaptions, readAsk } from './captions';
+import { ORIGINS, answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
 
 interface Env {
   AI: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
@@ -15,8 +15,9 @@ interface Env {
 }
 
 const MODELS: { id: string; waitMs: number }[] = [
-  { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', waitMs: 6000 },
-  { id: '@cf/meta/llama-3.1-8b-instruct-fp8-fast', waitMs: 8000 },
+  // Within the app's 12 seconds together (src/services/backend/aiCaptions.ts).
+  { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', waitMs: 7000 },
+  { id: '@cf/meta/llama-3.1-8b-instruct-fp8-fast', waitMs: 4500 },
 ];
 
 const cors = (origin: string | null): Record<string, string> => ({
@@ -49,8 +50,10 @@ export default {
     const messages = buildMessages(ask);
     for (const model of MODELS) {
       try {
-        const out = await within(env.AI.run(model.id, { messages, max_tokens: 400, temperature: 0.9 }), model.waitMs);
-        const captions = parseCaptions(answerText(out), ask.count);
+        // Room for a line per text box in every caption.
+        const lines = linesFor(ask);
+        const out = await within(env.AI.run(model.id, { messages, max_tokens: 200 + 50 * lines * ask.count, temperature: 0.9 }), model.waitMs);
+        const captions = parseCaptions(answerText(out), ask.count, lines);
         if (captions.length) return reply(200, { captions });
         console.error('ai-captions', model.id, 'no captions in the answer');
       } catch (err) {

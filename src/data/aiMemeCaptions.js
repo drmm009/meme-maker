@@ -87,9 +87,10 @@ export function libraryCaptions({ category = 'all', count = 4 } = {}) {
 // Captions for a meme: written by AI for the idea, the template and the vibe (services/backend/
 // aiCaptions, MemeLime's AI Worker), topped up from the built-in library when the AI gives fewer or
 // can't be reached (offline, busy, its free daily allowance used up), so there are always `count`.
-/** @param {{ prompt?: string, templateName?: string, category?: string, count?: number }} [options] */
-export async function generateMemeCaptions({ prompt = '', templateName = '', category = 'all', count = 4 } = {}) {
-  const ai = await fetchAiCaptions({ prompt, templateName, category, count });
+// `boxes`: the meme's text boxes, for one line per box (editor/aiMeme.ts aiCaptionBoxes).
+/** @param {{ prompt?: string, templateName?: string, category?: string, count?: number, boxes?: string[] }} [options] */
+export async function generateMemeCaptions({ prompt = '', templateName = '', category = 'all', count = 4, boxes = [] } = {}) {
+  const ai = await fetchAiCaptions({ prompt, templateName, category, count, boxes });
   if (ai.length >= count) return ai.slice(0, count);
   const fill = libraryCaptions({ category, count }).filter(c => !ai.includes(c));
   return [...ai, ...fill].slice(0, count);

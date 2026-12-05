@@ -7,7 +7,7 @@ import type { DockItem, StripItem } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
 import type { EditorActions } from './selection';
 import './aiMemeStudio.css';
 
@@ -111,7 +111,7 @@ export default function AiStrip({ actions, tools }: { actions: EditorActions; to
     }
     setBusy(true);
     const fresh: string[] = await generateMemeCaptions({
-      prompt: template?.aiPrompt, templateName: template?.name, category: template?.aiCategory || 'all', count: 4,
+      prompt: template?.aiPrompt, templateName: template?.name, category: template?.aiCategory || 'all', count: 4, boxes: aiCaptionBoxes(template),
     }).catch(() => []);
     setBusy(false);
     if (fresh.length) {

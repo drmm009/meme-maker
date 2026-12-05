@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, opensOnPrompt } from './aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, opensOnPrompt } from './aiMeme';
 
 const drake = { id: 'drake', name: 'Drake', imageUrl: 'drake.jpg', defaultCaptions: [{ id: 'c1', text: 'old' }] };
 
@@ -40,6 +40,21 @@ describe('aiMeme', () => {
     // A format of two halves: its own first two places, in their look.
     const format = { id: 'format-expectation-reality', defaultCaptions: [{ id: 'a', text: 'x', x: 0.5, y: 0.29, color: '#111111' }, { id: 'b', text: 'y', x: 0.5, y: 0.76 }] };
     expect(aiCaptionLayers(format, 'Plan\nNap', 7).map((c) => [c.text, c.y, c.color])).toEqual([['Plan', 0.29, '#111111'], ['Nap', 0.76, undefined]]);
+  });
+
+  it("a caption of more lines fills a meme's boxes one by one", () => {
+    // Distracted Boyfriend: its three people, in the order the AI is told.
+    const boyfriend = { id: '112126428', imageUrl: 'https://i.imgflip.com/1ur9b0.jpg', defaultCaptions: [{ text: 'TEXT 1' }, { text: 'TEXT 2' }] };
+    expect(aiCaptionBoxes(boyfriend)).toEqual(['', '', '']);
+    expect(aiCaptionLayers(boyfriend, 'Reels\nMe\nSleep', 7).map((c) => [c.text, c.x])).toEqual([['Reels', 0.28], ['Me', 0.62], ['Sleep', 0.85]]);
+    // A format's own boxes, with their sample text for the AI; extra lines join the last box.
+    const tier = { id: 'format-tier-list', defaultCaptions: ['Sleeping in', 'Free food', 'Mondays'].map((text, i) => ({ id: `t${i}`, text, x: 0.59, y: 0.1 + i * 0.2 })) };
+    expect(aiCaptionBoxes(tier)).toEqual(['Sleeping in', 'Free food', 'Mondays']);
+    expect(aiCaptionLayers(tier, 'Chai\nNaps\nAlarms\nTraffic', 7).map((c) => [c.text, c.y])).toEqual([['Chai', 0.1], ['Naps', 0.30000000000000004], ['Alarms Traffic', 0.5]]);
+    // Blank boxes say nothing to the AI; a meme of one box asks for no boxes.
+    expect(aiCaptionBoxes({ defaultCaptions: [{ text: 'TOP TEXT' }, { text: 'BOTTOM TEXT' }] })).toEqual(['', '']);
+    expect(aiCaptionBoxes(drake)).toEqual([]);
+    expect(aiCaptionBoxes(null)).toEqual([]);
   });
 
   it('a one-line caption stays one caption across the top', () => {
