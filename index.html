@@ -2,84 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Icons: the SVG for browsers that take it, PNGs in multiples of 48px for Google's search result
-         icon and the rest, favicon.ico for anything that asks for it by default (made from the logo:
-         public/icons/, public/favicon.ico). -->
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png" />
-    <link rel="icon" type="image/png" sizes="96x96" href="./icons/favicon-96.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png" />
-    <link rel="icon" href="./favicon.ico" sizes="48x48" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="description" content="Make memes in seconds with 300+ templates, or turn photos into stickers, GIFs and meme videos. Free, works in your browser, no sign-up needed." />
-    <link rel="canonical" href="https://memelime.com/" />
-    <!-- Link previews (WhatsApp, X, Facebook, Discord…): public/og-image.png, 1200x630. -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="MemeLime" />
-    <meta property="og:title" content="MemeLime: Free Meme Maker" />
-    <meta property="og:description" content="Make memes in seconds with 300+ templates, or turn photos into stickers, GIFs and meme videos. Free, works in your browser, no sign-up needed." />
-    <meta property="og:url" content="https://memelime.com/" />
-    <meta property="og:image" content="https://memelime.com/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="MemeLime's lime-slice logo: free meme maker for memes, stickers, GIFs and meme videos" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="MemeLime: Free Meme Maker" />
-    <meta name="twitter:description" content="Make memes in seconds with 300+ templates, or turn photos into stickers, GIFs and meme videos. Free, works in your browser, no sign-up needed." />
-    <meta name="twitter:image" content="https://memelime.com/og-image.png" />
-    <!-- For Google: the site's name (shown above the result instead of the bare address), and what
-         MemeLime is: a free web app. -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "WebSite",
-            "@id": "https://memelime.com/#website",
-            "name": "MemeLime",
-            "alternateName": ["Meme Lime", "memelime.com"],
-            "url": "https://memelime.com/"
-          },
-          {
-            "@type": "Organization",
-            "@id": "https://memelime.com/#organization",
-            "name": "MemeLime",
-            "url": "https://memelime.com/",
-            "logo": "https://memelime.com/icons/icon-512.png",
-            "email": "support@memelime.com"
-          },
-          {
-            "@type": "WebApplication",
-            "name": "MemeLime",
-            "url": "https://memelime.com/",
-            "description": "Make memes in seconds with 300+ templates, or turn photos into stickers, GIFs and meme videos. Free, works in your browser, no sign-up needed.",
-            "applicationCategory": "MultimediaApplication",
-            "operatingSystem": "Any (web browser), Android",
-            "browserRequirements": "Requires JavaScript",
-            "image": "https://memelime.com/og-image.png",
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
-            "publisher": { "@id": "https://memelime.com/#organization" }
-          }
-        ]
-      }
-    </script>
+    <meta name="description" content="MemeLime: make memes, stickers, GIFs and meme videos in your browser. Free, no sign-up, and your pictures stay on your device." />
     <meta name="theme-color" content="#0f172a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MemeLime" />
-    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <title>MemeLime: Free Meme Maker for Memes, Stickers, GIFs &amp; Videos</title>
+    <link rel="apple-touch-icon" href="./app-icon.svg" />
+    <title>MemeLime: make memes, stickers, GIFs and meme videos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;600;700;800&family=Montserrat:wght@700;900&family=Oswald:wght@700&family=Comic+Neue:wght@700&family=Anton&family=Bangers&family=Bebas+Neue&family=Permanent+Marker&family=Pacifico&family=Lobster&family=Roboto:wght@900&family=Playfair+Display:wght@700&family=Press+Start+2P&family=Mukta:wght@800&family=Hind:wght@700&family=Baloo+2:wght@800&family=Yatra+One&family=Baloo+Bhai+2:wght@800&family=Hind+Vadodara:wght@700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-NviNFpkh.js"></script>
+    <script type="module" crossorigin src="./assets/index-C4TLzIhW.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BWaJ3C7D.js">
     <link rel="modulepreload" crossorigin href="./assets/react-DiG9puNi.js">
     <link rel="modulepreload" crossorigin href="./assets/jsx-runtime-RZtVFqcF.js">
     <link rel="modulepreload" crossorigin href="./assets/preload-helper-DclECHGd.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-4pwA27bK.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-B_Fo_zha.css">
   <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body>
     <svg width="0" height="0" style="position: absolute; width: 0; height: 0; overflow: hidden;">
@@ -90,19 +32,6 @@
         </linearGradient>
       </defs>
     </svg>
-    <div id="root">
-      <!-- Shown only until the app starts (it replaces this), and to anything that reads the page
-           without running it, such as search engines and Google's brand check for the sign-in screen. -->
-      <main style="max-width: 560px; margin: 0 auto; padding: 48px 20px; font-family: system-ui, sans-serif; color: #a1a1aa; text-align: center;">
-        <h1 style="margin: 0 0 8px; color: #f4f4f5; font-size: 28px;">MemeLime</h1>
-        <p style="margin: 0 0 16px;">Make memes, stickers, GIFs and meme videos, free, right in your browser.</p>
-        <p style="margin: 0;">
-          <a href="./privacy/" style="color: #fb923c;">Privacy Policy</a> ·
-          <a href="./terms/" style="color: #fb923c;">Terms of Use</a> ·
-          <a href="./report/" style="color: #fb923c;">Report a template</a> ·
-          <a href="mailto:support@memelime.com" style="color: #fb923c;">support@memelime.com</a>
-        </p>
-      </main>
-    </div>
+    <div id="root"></div>
   </body>
 </html>
