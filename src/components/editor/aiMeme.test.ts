@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, opensOnPrompt } from './aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, fillWithAiCaption, isUnwrittenCaption, opensOnPrompt } from './aiMeme';
 
 const drake = { id: 'drake', name: 'Drake', imageUrl: 'drake.jpg', defaultCaptions: [{ id: 'c1', text: 'old' }] };
 
@@ -62,4 +62,23 @@ describe('aiMeme', () => {
     expect(one).toEqual([{ id: `${AI_CAPTION_PREFIX}7`, text: 'Monday again', x: 0.5, y: 0.12, fontSize: 46 }]);
     expect(aiCaptionedTemplate(drake, 'a\nb').defaultCaptions).toHaveLength(2);
   });
+
+  it('only boxes nobody has written in count as unwritten', () => {
+    const t = { defaultCaptions: [{ id: 's1', text: 'When you see it' }] };
+    expect(isUnwrittenCaption({ id: 'a', text: 'TOP TEXT' }, t)).toBe(true);
+    expect(isUnwrittenCaption({ id: 'a', text: '  ' }, t)).toBe(true);
+    expect(isUnwrittenCaption({ id: 'a', text: 'When you see it' }, t)).toBe(true);
+    expect(isUnwrittenCaption({ id: `${AI_CAPTION_PREFIX}1`, text: 'mine?' }, t)).toBe(true);
+    expect(isUnwrittenCaption({ id: 'a', text: 'My own words' }, t)).toBe(false);
+    expect(isUnwrittenCaption({ id: 'a', text: '', isHeaderCaption: true }, t)).toBe(false);
+  });
+
+  it('an AI caption fills the unwritten boxes and keeps your text, on top', () => {
+    const caps = [{ id: 'a', text: 'TOP TEXT', zIndex: 0 }, { id: 'b', text: 'Mine', zIndex: 4 }, { id: `${AI_CAPTION_PREFIX}old`, text: 'old', zIndex: 1 }];
+    const out = fillWithAiCaption(caps, { imageUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Homework\nGaming', 9);
+    expect(out.map((c) => c.text)).toEqual(['Mine', 'Homework', 'Gaming']);
+    expect(out.slice(1).map((c) => c.zIndex)).toEqual([5, 6]);
+    expect(out[1]).toMatchObject({ id: `${AI_CAPTION_PREFIX}9-0`, fontFamily: 'Arial, sans-serif', rotation: 0 });
+  });
 });
+
