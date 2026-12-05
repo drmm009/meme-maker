@@ -86,6 +86,19 @@ const T_JOIN = T_OUT + MORPHS * MORPH_SECONDS + (MORPHS - 1) * HOLD_SECONDS;
 const T_BOUNCE = T_JOIN + 0.5;
 /** One play of the animation, seconds. */
 export const LIME_SECONDS = T_JOIN + 1.6;
+/** The part of a play where the slice moves (from the juice fading to the end of the bounce), seconds:
+ *  what a looping slice repeats. */
+export const LIME_MOVING = { start: 0.55, end: T_BOUNCE + 0.5 } as const;
+
+// Seconds the slice rests whole between plays when it loops.
+export const LOOP_REST = 0.35;
+const LOOP_SECONDS = LIME_MOVING.end - LIME_MOVING.start + LOOP_REST;
+
+// Where a looping slice is in its play, `elapsed` seconds after it started: a rest whole, then the moving part.
+export function loopTime(elapsed: number): number {
+  const u = elapsed % LOOP_SECONDS;
+  return u < LOOP_REST ? 0 : LIME_MOVING.start + (u - LOOP_REST);
+}
 
 /** Stroke widths, in a piece's local units. */
 export const STROKES = { rind: 1.4, pith: 1.4, line: 1.3 / OUT_SCALE, rim: 1.7 };

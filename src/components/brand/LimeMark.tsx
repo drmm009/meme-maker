@@ -1,11 +1,13 @@
 // The MemeLime slice (geometry and timeline in limeGeometry.ts). Whole and still until `playKey` changes (and
-// once when it mounts): then it plays its cut → morph → join animation once. Still for prefers-reduced-motion.
+// once when it mounts): then it plays its cut → morph → join animation once, or over and over with `loop`
+// (only the part where it moves, LIME_MOVING, with a short rest whole between, as the editors' loader). Still for prefers-reduced-motion.
 import { useEffect, useId, useMemo, useRef } from 'react';
 import {
   buildPieces,
   frameAt,
   JUICE_PATH,
   LIME_COLORS as C,
+  loopTime,
   LIME_SECONDS,
   mixShapes,
   pathData,
@@ -46,10 +48,12 @@ interface Props {
   size?: number;
   /** Change it to play the animation again. */
   playKey?: number;
+  /** Play the animation over and over, until unmounted. */
+  loop?: boolean;
   className?: string;
 }
 
-export default function LimeMark({ size = 34, playKey = 0, className }: Props) {
+export default function LimeMark({ size = 34, playKey = 0, loop = false, className }: Props) {
   const id = `lime${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const pieces = getPieces();
   const rest = useMemo(() => frameAt(0), []);
@@ -82,16 +86,17 @@ export default function LimeMark({ size = 34, playKey = 0, className }: Props) {
     let start: number | null = null;
     const step = (now: number) => {
       if (start === null) start = now;
-      const t = (now - start) / 1000;
+      const elapsed = (now - start) / 1000;
+      const t = loop ? loopTime(elapsed) : elapsed;
       draw(t);
-      if (t < LIME_SECONDS) raf = requestAnimationFrame(step);
+      if (loop || t < LIME_SECONDS) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(raf);
       draw(0);
     };
-  }, [playKey, pieces]);
+  }, [playKey, loop, pieces]);
 
   const set = (i: number, key: keyof PieceEls) => (el: SVGPathElement | null) => {
     els.current[i] ??= { rind: null, pith: null, flesh: null, line: null };

@@ -1,0 +1,24 @@
+/* The editors' loader (EditorLoader.tsx): the slice looping in the middle of Home's dark backdrop (the
+   orange glow at the top, as behind the image editor), what's loading under it. Always dark, as the
+   editors are; the slice's pith stays black. */
+.editor-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  background: var(--bg-gradient-dark), var(--bg-dark, #090a0f);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: var(--fs-base, 15px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.editor-loader .lime-mark { --slice-pith: #0b1220; }
+.editor-loader-label { animation: editor-loader-fade 1.6s ease-in-out infinite; }
+@keyframes editor-loader-fade { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .editor-loader-label { animation: none; }
+}

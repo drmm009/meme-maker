@@ -8,6 +8,7 @@ import CreatorSheet from './components/CreatorSheet';
 import useSecretTaps from './components/useSecretTaps';
 import PageLoader from './components/pages/PageLoader';
 import BrandLogo from './components/brand/BrandLogo';
+import EditorLoader from './components/brand/EditorLoader';
 const VideoLayoutBuilder = lazy(() => import('./components/video-editor/VideoLayoutBuilder'));
 const MyGallery = lazy(() => import('./components/MyGallery'));
 const AccountSheet = lazy(() => import('./components/AccountSheet'));
@@ -813,7 +814,7 @@ function App() {
 
           {currentView === 'gif' && (
             <motion.div key="gif" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <Suspense fallback={<div className="editor-loading" role="status"><span className="editor-loading-spin" aria-hidden="true" />Loading GIF maker…</div>}>
+              <Suspense fallback={<EditorLoader label="Loading GIF maker…" />}>
                 <GifMaker onBack={() => setCurrentView('templates')} onSaveToGallery={handleSaveToGallery} />
               </Suspense>
             </motion.div>
@@ -890,7 +891,7 @@ function App() {
               onBack={handleEditorBack}
               onReset={() => setEditorSessionKey((k) => k + 1)}
             >
-              <Suspense fallback={<div className="editor-loading" role="status"><span className="editor-loading-spin" aria-hidden="true" />Loading editor…</div>}>
+              <Suspense fallback={<EditorLoader label="Loading editor…" />}>
                 <MemeEditor
                   key={`${selectedTemplate?.id || 'editor'}-${editorSessionKey}`}
                   template={selectedTemplate}
@@ -913,7 +914,7 @@ function App() {
               onBack={handleEditorBack}
               onReset={() => setVideoSessionKey((k) => k + 1)}
             >
-              <Suspense fallback={<div className="editor-loading" role="status"><span className="editor-loading-spin" aria-hidden="true" />Loading video editor…</div>}>
+              <Suspense fallback={<EditorLoader label="Loading video editor…" />}>
                 <VideoEditor
                   key={`${selectedTemplate?.id || 'video-editor'}-${videoSessionKey}`}
                   template={selectedTemplate}
