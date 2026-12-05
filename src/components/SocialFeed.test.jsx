@@ -16,9 +16,10 @@ describe('SocialFeed', () => {
     expect(screen.queryByText(/Fresh memes/)).toBeNull();
     const creators = screen.getByRole('region', { name: 'Top creators of the day' });
     expect(within(creators).getByRole('heading', { name: 'Top creators of the day' })).toBeDefined();
-    expect(screen.getByRole('button', { name: /^Open CyberDoge’s profile/ })).toBeDefined();
-    // Nineteen posts, three or four by each creator.
-    expect(screen.getAllByRole('article').length).toBe(19);
+    expect(screen.getByRole('button', { name: /^Open sepioking’s profile/ })).toBeDefined();
+    // Twenty-two posts by seven creators, three or four each.
+    expect(screen.getAllByRole('article').length).toBe(22);
+    expect(screen.getByRole('button', { name: /^Open shawerma114’s profile/ })).toBeDefined();
     const post = screen.getByRole('article', { name: 'Writing unit tests at 3 AM' });
     expect(within(post).getByText('Testing code before deploying to production')).toBeDefined();
     expect(within(post).getByRole('button', { name: 'Remix Writing unit tests at 3 AM' }).textContent).toBe('Remix');
@@ -52,41 +53,41 @@ describe('SocialFeed', () => {
     expect(within(post).queryByRole('button', { name: /^#/ })).toBeNull();
     expect(within(post).queryByRole('button', { name: /^More/ })).toBeNull();
     // The creator's badge (PRO) is on their profile, not on the post.
-    expect(within(post).getByText('CyberDoge')).toBeDefined();
+    expect(within(post).getByText('sepioking')).toBeDefined();
     expect(within(post).queryByText('PRO')).toBeNull();
   });
 
   it('opens a creator\'s profile: counts, their memes, and only theirs in the feed', () => {
     render(<SocialFeed onRemixMeme={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Open PixelQueen’s profile/ }));
-    const sheet = screen.getByRole('dialog', { name: 'PixelQueen’s profile' });
-    expect(within(sheet).getByText('@pixelqueen')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Open meghnaaa_07’s profile/ }));
+    const sheet = screen.getByRole('dialog', { name: 'meghnaaa_07’s profile' });
+    // A creator who goes by their username has no second @line.
+    expect(within(sheet).queryByText('@meghnaaa_07')).toBeNull();
     expect(within(sheet).getByText('TOP CREATOR')).toBeDefined();
     expect(within(sheet).getByText('Memes').nextElementSibling.textContent).toBe('4');
-    const grid = within(sheet).getByRole('list', { name: 'Memes by PixelQueen' });
+    const grid = within(sheet).getByRole('list', { name: 'Memes by meghnaaa_07' });
     expect(within(grid).getAllByRole('listitem')).toHaveLength(4);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Show only PixelQueen’s memes' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show only meghnaaa_07’s memes' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     const shown = screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'));
     expect(shown).toHaveLength(4);
     expect(shown).toContain('When the AI writes better jokes than you');
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
-    expect(screen.getAllByRole('article').length).toBe(19);
+    expect(screen.getAllByRole('article').length).toBe(22);
   });
 
   it('rings creators with new memes until their profile is opened, and remembers it', () => {
     render(<SocialFeed onRemixMeme={() => {}} />);
-    const queen = () => screen.getByRole('button', { name: /^Open PixelQueen’s profile/ });
-    expect(queen().getAttribute('aria-label')).toBe('Open PixelQueen’s profile, new memes');
+    const queen = () => screen.getByRole('button', { name: /^Open meghnaaa_07’s profile/ });
+    expect(queen().getAttribute('aria-label')).toBe('Open meghnaaa_07’s profile, new memes');
     expect(queen().hasAttribute('data-new')).toBe(true);
     fireEvent.click(queen());
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(queen().hasAttribute('data-new')).toBe(false);
-    expect(JSON.parse(localStorage.getItem('meme_seen_creators'))).toEqual(['pixelqueen']);
-    // A long name can wrap where its words meet.
-    const name = screen.getByRole('button', { name: /^Open MidnightSnacker’s profile/ }).querySelector('.sf-creator-name');
-    expect(name.textContent).toBe('MidnightSnacker');
-    expect(name.querySelectorAll('wbr')).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem('meme_seen_creators'))).toEqual(['meghnaaa_07']);
+    // A username shows as it is, on one line.
+    const name = screen.getByRole('button', { name: /^Open inmyelement2’s profile/ }).querySelector('.sf-creator-name');
+    expect(name.textContent).toBe('inmyelement2');
 
     cleanup();
     render(<SocialFeed onRemixMeme={() => {}} />);
@@ -96,14 +97,14 @@ describe('SocialFeed', () => {
   it('goes from a meme in a profile to that post in the feed, and closes on Escape', () => {
     render(<SocialFeed onRemixMeme={() => {}} />);
     fireEvent.change(screen.getByPlaceholderText(/Search memes/i), { target: { value: 'css' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Open PixelQueen’s profile/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Open meghnaaa_07’s profile/ }));
     fireEvent.click(screen.getByRole('listitem', { name: 'My cat when I hug the dog' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     // The search is cleared so the post is there, glowing for a moment.
     const post = screen.getByRole('article', { name: 'My cat when I hug the dog' });
     expect(post.className).toContain('is-spotlit');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Open CyberDoge’s profile/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Open sepioking’s profile/ }));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
