@@ -43,7 +43,7 @@ const NOTES: Record<string, TemplateNote> = {
   squidwardwindow: note('Squidward watches others having fun outside his window.', 'what others are enjoying', 'me watching from inside'),
   ancientaliens: note('The ancient aliens guy explains everything with aliens.', 'a mystery', 'Aliens (or a silly explanation)'),
   motherignoringkiddrowninginapool: note('A mother happily pays attention to one kid while ignoring another drowning; a skeleton sits at the bottom.', 'the mother (who ignores)', 'the new favourite', 'the one being ignored', 'the long-forgotten one (skeleton)'),
-  buffdogevscheems: note('A muscular past version (Buff Doge) next to a weak present one (Cheems).', 'the strong old version', 'what it did', 'the weak new version', 'what it does'),
+  buffdogevscheems: note('A muscular past version (Buff Doge) next to a weak present one (Cheems).', 'a short name for the strong past version (like "Students in 2005")', 'the impressive thing it did', 'a short name for the weak present version (like "Students now")', 'the pathetic thing it does'),
   theyrethesamepicture: note('Pam from The Office says two pictures that look different are the same.', 'picture one', 'picture two', 'They\'re the same picture'),
   tuxedowinniethepooh: note('Plain Pooh, then fancy Pooh in a tuxedo saying the same thing posher.', 'the plain way', 'the posh way of saying the same'),
   thisisfine: note('A dog sits calmly in a burning room: "This is fine".', 'the situation going wrong', 'This is fine'),
