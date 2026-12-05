@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <!-- MemeLime original format: an old WANTED poster with a frame for a photo, with sample text for its card. Drawn for the app. -->
+  <rect width="1080" height="1350" fill="#d6b88a"/>
+  <rect x="40" y="40" width="1000" height="1270" rx="10" fill="#f5e6c8" stroke="#3b2a1a" stroke-width="8"/>
+  <rect x="64" y="64" width="952" height="1222" rx="6" fill="none" stroke="#3b2a1a" stroke-width="3" stroke-dasharray="14 10"/>
+  <text x="540" y="235" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="180" fill="#3b2a1a" text-anchor="middle" letter-spacing="10">WANTED</text>
+  <rect x="200" y="290" width="680" height="560" fill="#e8d3a8" stroke="#3b2a1a" stroke-width="8"/>
+  <g fill="#c9ad7c"><circle cx="540" cy="520" r="110"/><path d="M330 850 C350 690 730 690 750 850 Z"/></g>
+  <line x1="160" y1="1060" x2="920" y2="1060" stroke="#3b2a1a" stroke-width="4"/>
+  <text x="540" y="946.7" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="62" fill="#3b2a1a" text-anchor="middle">THE LAST SAMOSA THIEF</text>
+  <text x="540" y="990.9" font-family="Montserrat, Arial, Helvetica, sans-serif" font-weight="700" font-size="38" fill="#3b2a1a" text-anchor="middle">For eating the last samosa</text>
+  <text x="540" y="1035.7" font-family="Montserrat, Arial, Helvetica, sans-serif" font-weight="700" font-size="38" fill="#3b2a1a" text-anchor="middle">and saying nothing</text>
+  <text x="540" y="1169.6" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="56" fill="#3b2a1a" text-anchor="middle">REWARD: ₹10 AND A CHAI</text>
+</svg>

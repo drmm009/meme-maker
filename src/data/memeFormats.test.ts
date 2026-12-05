@@ -15,8 +15,8 @@ const { readFileSync, existsSync } = (await import(/* @vite-ignore */ FS)) as {
 const fileOf = (url: string) => url.replace(/^\.\//, 'public/');
 
 describe('meme formats', () => {
-  it('has fifteen formats with unique ids', () => {
-    expect(MEME_FORMATS).toHaveLength(15);
+  it('has twenty-seven formats with unique ids', () => {
+    expect(MEME_FORMATS).toHaveLength(27);
     expect(new Set(MEME_FORMATS.map((f) => f.id)).size).toBe(MEME_FORMATS.length);
   });
 
@@ -36,7 +36,16 @@ describe('meme formats', () => {
 
   it('gives the mostly blank drawings a card preview with their sample text', () => {
     const withPreview = MEME_FORMATS.filter((f) => f.previewUrl).map((f) => f.id);
-    expect(withPreview).toEqual(['format-nobody-me', 'format-hot-take-sign']);
+    expect(withPreview).toEqual([
+      'format-nobody-me',
+      'format-hot-take-sign',
+      'format-expectation-reality',
+      'format-days-since',
+      'format-wanted-poster',
+      'format-achievement-unlocked',
+      'format-receipt',
+      'format-caution-sign',
+    ]);
   });
 
   it.each(MEME_FORMATS.map((f) => [f.id, f] as const))('%s is ours and its captions sit on the picture', (_id, f) => {

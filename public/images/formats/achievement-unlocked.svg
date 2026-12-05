@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: a game-style "achievement unlocked" banner with a trophy. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#eef2ff"/>
+  <rect x="70" y="400" width="940" height="280" rx="140" fill="#1f2937"/>
+  <circle cx="210" cy="540" r="104" fill="#fbbf24" stroke="#ffffff" stroke-width="8"/>
+  <g fill="#1f2937">
+    <path d="M165 480 h90 v40 a45 45 0 0 1 -90 0 Z"/>
+    <path d="M165 490 h-24 a24 24 0 0 0 24 38 Z M255 490 h24 a24 24 0 0 1 -24 38 Z"/>
+    <rect x="200" y="560" width="20" height="30"/><rect x="178" y="588" width="64" height="16" rx="4"/>
+  </g>
+  <text x="350" y="490" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="34" fill="#fbbf24" letter-spacing="3">ACHIEVEMENT UNLOCKED</text>
+</svg>

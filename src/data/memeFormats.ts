@@ -51,7 +51,17 @@ const MARKER = '"Permanent Marker", "Comic Sans MS", cursive';
 const LICENSE = 'MemeLime original';
 // Formats whose drawing is mostly blank (plain white, an empty sign): their cards show the drawing
 // with its sample text instead (public/images/formats/previews/).
-const WITH_PREVIEW = new Set(['nobody-me', 'hot-take-sign']);
+const WITH_PREVIEW = new Set([
+  'nobody-me',
+  'hot-take-sign',
+  'expectation-reality',
+  'days-since',
+  'wanted-poster',
+  'achievement-unlocked',
+  'receipt',
+  'caution-sign',
+]);
+const MONO = '"Courier New", Courier, monospace';
 
 type CaptionOptions = Partial<Omit<FormatCaption, 'text' | 'x' | 'y' | 'width' | 'fontSize'>>;
 
@@ -107,6 +117,13 @@ const GRID_X = [1 / 6, 0.5, 5 / 6];
 const ALIGN_Y = [0.19, 0.52, 0.86];
 // The middles of My Week's seven rows.
 const WEEK_Y = [0.192, 0.316, 0.44, 0.564, 0.688, 0.812, 0.936];
+// Social Battery's five rows; Bingo's three columns and rows; Mood Forecast's five day cards.
+const BATTERY_Y = [0.231, 0.389, 0.546, 0.704, 0.861];
+const BINGO = [0.222, 0.5, 0.778];
+const BINGO_Y = [0.287, 0.565, 0.843];
+const FORECAST_X = [0.1227, 0.3125, 0.5023, 0.6921, 0.8819];
+// Receipt (1080 × 1350): its item rows, and the item and price columns.
+const RECEIPT_Y = [0.237, 0.311, 0.385, 0.459, 0.533];
 
 export const MEME_FORMATS: MemeFormat[] = [
   format('tier-list', 'Tier List', ['tier list', 'ranking', 'rating'], SQUARE, 92,
@@ -203,6 +220,91 @@ export const MEME_FORMATS: MemeFormat[] = [
 
   format('hot-take-sign', 'Hot Take Sign', ['sign', 'hot take', 'opinion', 'prove me wrong'], SQUARE, 91, [
     cap('Maggi is a breakfast food.\nProve me wrong.', 0.5, 0.36, 0.62, 64, { fontFamily: MARKER, color: '#1f2937', maxLines: 4 }),
+  ]),
+
+  format('expectation-reality', 'Expectation vs Reality', ['expectation', 'reality', 'vs', 'plans'], SQUARE, 92, [
+    cap('Weekend: finish the assignment, clean my room, go for a run', 0.5, 0.29, 0.86, 50, { maxLines: 4 }),
+    cap('Weekend: 14 hours of reels', 0.5, 0.76, 0.86, 54, { maxLines: 4 }),
+  ]),
+
+  format('days-since', 'Days Since', ['days since', 'sign', 'office', 'counter'], SQUARE, 89, [
+    cap('0', 0.5, 0.384, 0.28, 190, { maxLines: 1 }),
+    cap('someone said "just a quick call"', 0.5, 0.713, 0.74, 58, { color: '#ffffff', maxLines: 3 }),
+  ]),
+
+  format('quadrant-chart', 'Quadrant Chart', ['quadrant', 'chart', '2x2', 'matrix', 'compass'], SQUARE, 88, [
+    cap('Snacks, ranked by science', 0.5, 0.055, 0.92, 54, { maxLines: 1 }),
+    cap('Tasty', 0.5, 0.13, 0.3, 36, { maxLines: 1 }),
+    cap('Not tasty', 0.5, 0.982, 0.3, 36, { maxLines: 1 }),
+    cap('Healthy', 0.04, 0.555, 0.3, 36, { maxLines: 1, rotation: -90 }),
+    cap('Unhealthy', 0.96, 0.555, 0.3, 36, { maxLines: 1, rotation: 90 }),
+    cap('Fruit chaat', 0.301, 0.37, 0.34, 40, { maxLines: 3 }),
+    cap('Samosa at 5 PM', 0.699, 0.37, 0.34, 40, { maxLines: 3 }),
+    cap('Plain oats', 0.301, 0.741, 0.34, 40, { maxLines: 3 }),
+    cap('Stale chips from last week', 0.699, 0.741, 0.34, 40, { maxLines: 3 }),
+  ]),
+
+  format('podium', 'Podium', ['podium', 'winners', 'ranking', 'top 3'], SQUARE, 87, [
+    cap('Things keeping me alive', 0.5, 0.075, 0.92, 56, { maxLines: 1 }),
+    cap('Chai', 0.241, 0.537, 0.25, 42, { maxLines: 3 }),
+    cap('Sleep', 0.5, 0.42, 0.25, 42, { maxLines: 3 }),
+    cap('Wi-Fi', 0.759, 0.62, 0.25, 42, { maxLines: 3 }),
+  ]),
+
+  format('social-battery', 'Social Battery', ['battery', 'social', 'energy', 'introvert'], SQUARE, 90, [
+    cap('My social battery at a wedding', 0.5, 0.075, 0.92, 56, { maxLines: 1 }),
+    ...['Arrived, dressed up, ready', 'Said hi to 40 relatives', '"Beta, what are you doing these days?"', 'Hiding near the dessert counter', 'Waiting in the car since 10 PM'].map((text, i) =>
+      cap(text, 0.639, BATTERY_Y[i], 0.64, 40, { align: 'left' })),
+  ]),
+
+  format('wanted-poster', 'Wanted Poster', ['wanted', 'poster', 'reward', 'photo'], TALL, 88, [
+    cap('THE LAST SAMOSA THIEF', 0.5, 0.685, 0.8, 62, { color: '#3b2a1a', maxLines: 1 }),
+    cap('For eating the last samosa and saying nothing', 0.5, 0.741, 0.7, 38, { color: '#3b2a1a', maxLines: 2 }),
+    cap('REWARD: ₹10 AND A CHAI', 0.5, 0.852, 0.8, 56, { color: '#3b2a1a', maxLines: 1 }),
+  ]),
+
+  format('achievement-unlocked', 'Achievement Unlocked', ['achievement', 'trophy', 'game', 'win'], SQUARE, 89, [
+    cap('Woke up before 10 AM on a Sunday', 0.606, 0.532, 0.565, 46, { color: '#ffffff', align: 'left' }),
+    cap('+100 adulting points', 0.5, 0.731, 0.8, 44, { color: '#6b7280', maxLines: 1 }),
+  ]),
+
+  format('bingo', 'Bingo', ['bingo', 'card', 'whatsapp', 'family'], SQUARE, 90, [
+    cap('Family WhatsApp group bingo', 0.5, 0.075, 0.92, 52, { maxLines: 1 }),
+    ...[
+      'Good morning image with flowers', 'Forwarded as received', 'Uncle\'s essay on politics',
+      'Blurry photo of dinner', null, 'Who added this number?',
+      'Birthday wishes three days late', 'Four-minute voice note', '"Very nice" on everything',
+    ].flatMap((text, i) => (text ? [cap(text, BINGO[i % 3], BINGO_Y[Math.floor(i / 3)], 0.25, 34, { maxLines: 4 })] : [])),
+  ]),
+
+  format('receipt', 'Receipt', ['receipt', 'bill', 'total', 'weekend'], TALL, 87, [
+    cap('MY WEEKEND STORE', 0.5, 0.111, 0.6, 52, { fontFamily: MONO, maxLines: 1 }),
+    ...[['Plans made', '3'], ['Plans cancelled', '3'], ['Hours on reels', '11'], ['Naps', '4'], ['Productive hours', '0']].flatMap(([item, price], i) => [
+      cap(item, 0.426, RECEIPT_Y[i], 0.407, 36, { fontFamily: MONO, align: 'left', maxLines: 1 }),
+      cap(price, 0.713, RECEIPT_Y[i], 0.13, 36, { fontFamily: MONO, align: 'right', maxLines: 1 }),
+    ]),
+    cap('TOTAL', 0.426, 0.637, 0.407, 44, { fontFamily: MONO, align: 'left', maxLines: 1 }),
+    cap('1 Monday', 0.678, 0.637, 0.2, 40, { fontFamily: MONO, align: 'right', maxLines: 1 }),
+    cap('Thank you, come again next weekend', 0.5, 0.748, 0.6, 32, { fontFamily: MONO }),
+  ]),
+
+  format('spectrum', 'Spectrum', ['spectrum', 'scale', 'range', 'reply'], SQUARE, 86, [
+    cap('How fast I reply', 0.5, 0.075, 0.92, 58, { maxLines: 1 }),
+    cap('Instantly', 0.18, 0.36, 0.3, 40, { maxLines: 1 }),
+    cap('Never', 0.82, 0.36, 0.3, 40, { maxLines: 1 }),
+    cap('Crush', 0.213, 0.68, 0.28, 38, { maxLines: 3 }),
+    cap('Mom', 0.5, 0.68, 0.28, 38, { maxLines: 3 }),
+    cap('Group project chat', 0.787, 0.68, 0.28, 38, { maxLines: 3 }),
+  ]),
+
+  format('mood-forecast', 'Mood Forecast', ['forecast', 'weather', 'mood', 'week'], SQUARE, 87, [
+    cap('This week\'s mood forecast', 0.5, 0.075, 0.92, 54, { maxLines: 1 }),
+    ...['Sunny and hopeful', 'Mostly fine, some panic', 'Cloudy brain', 'Heavy deadlines', 'Storms. Send snacks'].map((text, i) =>
+      cap(text, FORECAST_X[i], 0.63, 0.165, 32, { maxLines: 6 })),
+  ]),
+
+  format('caution-sign', 'Caution Sign', ['caution', 'warning', 'sign', 'chai'], SQUARE, 91, [
+    cap('Do not talk to me before my morning chai', 0.5, 0.574, 0.78, 82, { maxLines: 4 }),
   ]),
 
   format('my-week', 'My Week', ['week', 'days', 'mood', 'calendar'], SQUARE, 86, [
