@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- MemeLime original format: a 2x2 quadrant chart, two axes and four quarters. Drawn for the app. -->
+  <rect width="1080" height="1080" fill="#ffffff"/>
+  <rect x="110" y="200" width="430" height="400" fill="#fef9c3"/><rect x="540" y="200" width="430" height="400" fill="#fee2e2"/>
+  <rect x="110" y="600" width="430" height="400" fill="#dcfce7"/><rect x="540" y="600" width="430" height="400" fill="#f3f4f6"/>
+  <g stroke="#111827" stroke-width="8" stroke-linecap="round">
+    <line x1="540" y1="210" x2="540" y2="990"/>
+    <line x1="120" y1="600" x2="960" y2="600"/>
+  </g>
+  <polygon points="540,170 514,209 566,209" fill="#111827"/><polygon points="540,1030 514,991 566,991" fill="#111827"/><polygon points="80,600 119,574 119,626" fill="#111827"/><polygon points="1000,600 961,574 961,626" fill="#111827"/>
+</svg>
