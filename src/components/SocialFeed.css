@@ -796,3 +796,37 @@ html.no-glass .sf-creator[data-new] .sf-creator-ring::after {
 
   .sf-profile-tile { transition: none; }
 }
+
+/* ---- Desktop: the feed, with the top creators in a card beside it that stays as the feed scrolls ---- */
+
+@media (min-width: 1024px) {
+  .sf {
+    display: grid;
+    grid-template-columns: minmax(0, 580px) 300px;
+    column-gap: 40px;
+    align-items: start;
+    max-width: 920px;
+  }
+  .sf > * { grid-column: 1; }
+  .sf > .sf-creators {
+    position: sticky;
+    top: 92px;
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    margin-top: 0;
+    padding: 18px 16px 12px;
+    border-radius: 24px;
+    background: var(--ios-fill);
+  }
+  .sf-creator-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 0;
+    margin: 6px 0 0;
+    padding: 6px 0 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .sf-creator { width: 100%; }
+}

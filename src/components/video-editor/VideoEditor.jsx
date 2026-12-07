@@ -31,6 +31,7 @@ import { DEFAULT_TEXT_LOOK, textBitmap } from '../../utils/textBitmap';
 import { DEFAULT_VIDEO_BAND, bandRects, centreInBand } from '../../utils/videoBands';
 import '../ui/ui.css';
 import './video-editor.css';
+import './videoDesktop.css';
 
 // The canvas shapes, named like the image editor's (where each fits), with an outline w x h.
 const VIDEO_SIZES = [

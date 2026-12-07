@@ -546,3 +546,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* On a desktop the pages' edges line up with the header's and Home's. */
+@media (min-width: 1024px) {
+  .ios-page { padding-inline: 0; }
+}

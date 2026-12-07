@@ -754,3 +754,15 @@
     transition: none;
   }
 }
+
+/* ---- Desktop: the tools and the size slider near the words rather than at the screen's edges ---- */
+@media (min-width: 1024px) {
+  .tw .tw-dock {
+    box-sizing: border-box;
+    width: 640px;
+    max-width: 100%;
+    margin: 0 auto 16px;
+    border-radius: 28px;
+  }
+  .tw .tw-size { right: max(14px, calc(50% - 400px)); }
+}

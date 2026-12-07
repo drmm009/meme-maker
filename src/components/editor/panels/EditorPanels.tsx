@@ -47,11 +47,14 @@ import StickerCropSheet from './StickerCropSheet';
 import LayerToolbar from './LayerToolbar';
 import { DRAW_TOOLS, isDrawingOn } from './drawTools';
 import { useSmoothHeight } from './useSmoothHeight';
+import { useWideScreen } from '../../ui/useWideScreen';
 import { EDITOR_MODES } from '../editorModes';
 import type { EditorMode } from '../editorModes';
 import './panels.css';
 // After every sheet's own styles: the sheets in the video editor's grey, black and orange.
 import './sheetLook.css';
+// Last: the side panel on a desktop.
+import './desktopPanel.css';
 
 // Text sits in the middle; the open section is the wide gradient pill. A focused maker's dock has
 // only its mode's tabs (editorModes.ts), in its order.
@@ -127,6 +130,8 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
   const faceMorph = useMemeEditorStore((s: { templateFaceMorph: { morphProgress?: number } | null }) => s.templateFaceMorph);
   const { kind } = useSelection();
+  // On a desktop the panel is at the side (desktopPanel.css), with room for the tabs over an open sheet.
+  const tabsOverSheet = useWideScreen() && (mode === 'full' || mode === 'social');
   // One element in every branch below, so its height can glide between them.
   const panelRef = useRef<HTMLDivElement>(null);
   const full = Boolean(sheet && FULL_SHEETS.has(sheet));
@@ -183,6 +188,39 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
     ? <StickerStrip actions={actions} tools={<LayerToolbar actions={actions} />} />
     : dockTab === 'ai' ? <AiStrip actions={actions} tools={<LayerToolbar actions={actions} />} />
     : <LayerToolbar actions={actions} />;
+  // The Stickers and AI Meme makers' editing screens have their tools as the dock (StickerStrip,
+  // AiStrip) and Export in their header (MemeEditor), so no second dock under them.
+  const ownDock = mode === 'sticker' || mode === 'ai';
+  const tabs = (
+    <ToolDock
+      ariaLabel="Editor tools"
+      items={dock}
+      active={layerTools || actionDock ? null : dockTab}
+      onSelect={(id) => {
+        if (id === 'new') {
+          actions.handleChangeMeme(makeStickerTemplate());
+          return;
+        }
+        if (id === 'pro') {
+          openFullEditor();
+          return;
+        }
+        if (id === 'swap' && mode === 'faceswap') {
+          openSheet('faceSwap');
+          return;
+        }
+        if (id === 'export') {
+          if (sheet === 'export') closeSheet();
+          else openSheet('export');
+          return;
+        }
+        // Every tab deselects the layer and shows its strip; a strip always shows, so tapping the lit
+        // tab again keeps it (and stops drawing). With a layer selected no tab is lit.
+        setActiveLayerId(null);
+        showDockTab(id);
+      }}
+    />
+  );
   const SheetComponent = sheet && !orphaned ? SHEETS[sheet] : null;
   if (SheetComponent && full) {
     // A browsing sheet takes the editor's whole height, over the meme, with its own close button.
@@ -206,44 +244,17 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
       <div ref={panelRef} className={`ie-panels ie-panels--sheet${actionDock ? ' ie-panels--actions' : ''}`} data-sheet-ghosts="">
         {layerTools && sheetFromPill ? layerPill : strip}
         <SheetComponent actions={actions} onClose={closeSheet} />
+        {/* After the strip, which stays first in every branch so it isn't remounted (the AI strip keeps
+            its captions); desktopPanel.css shows the tabs on top. */}
+        {tabsOverSheet && tabs}
       </div>
     );
   }
 
-  // The Stickers and AI Meme makers' editing screens have their tools as the dock (StickerStrip,
-  // AiStrip) and Export in their header (MemeEditor), so no second dock under them.
-  const ownDock = mode === 'sticker' || mode === 'ai';
   return (
     <div ref={panelRef} className={`ie-panels${actionDock ? ' ie-panels--maker' : ''}${actionDock ? ' ie-panels--actions' : ''}`} data-sheet-ghosts="">
       {layerTools ? layerPill : strip}
-      {!ownDock && <ToolDock
-        ariaLabel="Editor tools"
-        items={dock}
-        active={layerTools || actionDock ? null : dockTab}
-        onSelect={(id) => {
-          if (id === 'new') {
-            actions.handleChangeMeme(makeStickerTemplate());
-            return;
-          }
-          if (id === 'pro') {
-            openFullEditor();
-            return;
-          }
-          if (id === 'swap' && mode === 'faceswap') {
-            openSheet('faceSwap');
-            return;
-          }
-          if (id === 'export') {
-            if (sheet === 'export') closeSheet();
-            else openSheet('export');
-            return;
-          }
-          // Every tab deselects the layer and shows its strip; a strip always shows, so tapping the lit
-          // tab again keeps it (and stops drawing). With a layer selected no tab is lit.
-          setActiveLayerId(null);
-          showDockTab(id);
-        }}
-      />}
+      {!ownDock && tabs}
     </div>
   );
 }

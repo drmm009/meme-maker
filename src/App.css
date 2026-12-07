@@ -2390,3 +2390,9 @@ button.btn-primary:hover {
     animation: none;
   }
 }
+
+/* ---- Desktop: the header's logo and buttons line up with the page under it, which starts clear of it ---- */
+@media (min-width: 1024px) {
+  .header-container { max-width: 1220px; }
+  .main-content-container:not(.editor-view-mode) { padding-top: calc(84px + env(safe-area-inset-top, 0px)); }
+}
