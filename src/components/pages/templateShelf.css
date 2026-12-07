@@ -287,3 +287,13 @@
   white-space: nowrap;
 }
 [data-theme='light'] .ex-rank { color: #ffffff; }
+
+/* With a mouse there is no swiping a shelf along: it gets a thin scrollbar. */
+@media (min-width: 1024px) and (hover: hover) {
+  .ex-shelf {
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ios-fill-strong) transparent;
+  }
+  .ex-shelf::-webkit-scrollbar { display: block; height: 8px; }
+}

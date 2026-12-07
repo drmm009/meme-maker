@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { safeGet, safeSet } from '../../../utils/storage';
+import { useWideScreen } from '../../ui/useWideScreen';
 import { BUBBLE_W, placeBubble } from './tourPlacement';
 import type { Rect } from './tourPlacement';
 
@@ -11,6 +12,8 @@ interface TourStep {
   target: string;
   title: string;
   body: string;
+  // On a desktop, where the tools are in a panel at the side.
+  wideBody?: string;
 }
 
 const STEPS: TourStep[] = [
@@ -18,6 +21,7 @@ const STEPS: TourStep[] = [
     target: '.ui-dock',
     title: 'Your tools live here',
     body: 'Draw, Media, Text, AI and Canvas. Tap one and its tools appear just above; some open settings below.',
+    wideBody: 'Draw, Media, Text, AI and Canvas. Click one and its tools appear just below, with their settings under them.',
   },
   {
     target: '.meme-canvas',
@@ -41,6 +45,7 @@ const STEPS: TourStep[] = [
 // explanation. Finishing or skipping it is remembered (TOUR_KEY), so it shows once.
 export default function FirstRunTour() {
   const [step, setStep] = useState(() => (safeGet(TOUR_KEY, null) ? -1 : 0));
+  const wide = useWideScreen();
   const [rect, setRect] = useState<Rect | null>(null);
 
   const done = () => {
@@ -84,7 +89,7 @@ export default function FirstRunTour() {
       <div className="ie-tour-bubble" style={{ left: bubble.left, width: bubble.width, top: bubble.top, bottom: bubble.bottom }}>
         <p className="ie-tour-step">{step + 1} of {STEPS.length}</p>
         <h2 className="ie-tour-title">{s.title}</h2>
-        <p className="ie-tour-body">{s.body}</p>
+        <p className="ie-tour-body">{(wide && s.wideBody) || s.body}</p>
         <div className="ie-tour-actions">
           {!last && <button type="button" className="ie-tour-skip" onClick={done}>Skip</button>}
           <button type="button" className="ui-btn-accent" onClick={() => (last ? done() : setStep(step + 1))}>{last ? 'Got it' : 'Next'}</button>

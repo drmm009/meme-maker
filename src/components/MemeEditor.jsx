@@ -187,7 +187,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
 
   return (
     <div
-      className={`meme-editor-container ui-theme animate-fade-in ${isStickerMode ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit ? 'meme-editor--ai-edit' : ''} ${hasMakerBar ? 'maker-glow' : ''}`}
+      className={`meme-editor-container ui-theme animate-fade-in ${isStickerMode ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit ? 'meme-editor--ai-edit' : ''} ${hasMakerBar ? 'maker-glow' : ''} ${mode === 'full' || mode === 'social' ? 'meme-editor--panel' : ''}`}
       style={hasMakerBar ? { '--maker-tone': MAKER_TONES[mode] } : undefined}
     >
       {/* The AI Meme and Face Swap makers have their own top section, on a page that glows in their colour. Sticker mode is a unified single unit without top bar */}

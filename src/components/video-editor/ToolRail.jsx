@@ -7,6 +7,7 @@ import {
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
 import { BackgroundIcon, BubbleIcon, FiltersIcon, HeaderFooterIcon } from '../editor/panels/editorIcons';
+import { useWideScreen } from '../ui/useWideScreen';
 import { useSmoothHeight } from '../editor/panels/useSmoothHeight';
 import { useEditorStore, clipEffectBase, sourceTimeMs } from '../../store/useVideoEditorStore';
 import { clipOpacity } from '../../model/videoProject';
@@ -579,7 +580,9 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
   // preview if it must), so the timeline stays open and the preview keeps its size. A short one with
   // the timeline closed takes the timeline's place in the page, so the preview (shrinking to fit) and
   // the play button stay in view.
-  const floats = Boolean(spec?.tall) || (Boolean(spec) && timelineOpen);
+  // On a desktop it opens beside the preview instead (videoDesktop.css), and the bar stays.
+  const beside = useWideScreen();
+  const floats = !beside && (Boolean(spec?.tall) || (Boolean(spec) && timelineOpen));
 
   // The bottom's height without a sheet, kept while one is open (it then floats over the timeline,
   // never higher than the timeline's top, the element before it; with the timeline closed, as high
@@ -659,23 +662,34 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
     );
   }
 
+  const openSheet = spec ? (
+    <Sheet key={sheet} title={spec.title} Icon={spec.Icon} onClose={closeSheet} className="vt-sheet"
+      aside={spec.Aside && (activeItem || spec.global) ? <spec.Aside item={activeItem} /> : undefined}
+      action={spec.action && activeItem ? spec.action(activeItem) : undefined}>
+      {spec.tiles && activeItem
+        ? <ToolTiles tools={VIDEO_TILES[spec.tiles].ids.map((id) => allTools.find((t) => t.id === id)).filter(Boolean)
+          .map((t) => ({ ...t, onClick: () => { t.onClick(); cameFrom(sheet); } }))} />
+        : spec.sources
+        ? <SourcesPanel sources={spec.sources} onPick={pickSource} />
+        : <spec.Panel item={activeItem} onMore={() => { setSheet(null); onAdd('sounds'); }} onOpen={setSheet} onClose={closeSheet} />}
+    </Sheet>
+  ) : null;
+
+  if (beside) {
+    return (
+      <div className="vt-rail-wrap" ref={wrapRef}>
+        <div className="vt-bottom">{bar}</div>
+        {openSheet && <div className="vt-side">{openSheet}</div>}
+      </div>
+    );
+  }
+
   return (
     <div className="vt-rail-wrap" ref={wrapRef} style={floats && rest ? { height: rest.height } : undefined}>
       <div className={`vt-bottom${floats ? ' has-sheet' : spec ? ' has-short-sheet' : ''}`}
         style={floats && rest ? { minHeight: rest.height, maxHeight: Math.max(rest.room, Math.min(420, window.innerHeight * 0.6)) } : undefined}>
         {/* A setting's sheet takes the bar's place; the bar comes back when it closes. */}
-        {spec ? (
-          <Sheet key={sheet} title={spec.title} Icon={spec.Icon} onClose={closeSheet} className="vt-sheet"
-            aside={spec.Aside && (activeItem || spec.global) ? <spec.Aside item={activeItem} /> : undefined}
-            action={spec.action && activeItem ? spec.action(activeItem) : undefined}>
-            {spec.tiles && activeItem
-              ? <ToolTiles tools={VIDEO_TILES[spec.tiles].ids.map((id) => allTools.find((t) => t.id === id)).filter(Boolean)
-                .map((t) => ({ ...t, onClick: () => { t.onClick(); cameFrom(sheet); } }))} />
-              : spec.sources
-              ? <SourcesPanel sources={spec.sources} onPick={pickSource} />
-              : <spec.Panel item={activeItem} onMore={() => { setSheet(null); onAdd('sounds'); }} onOpen={setSheet} onClose={closeSheet} />}
-          </Sheet>
-        ) : bar}
+        {openSheet || bar}
       </div>
     </div>
   );

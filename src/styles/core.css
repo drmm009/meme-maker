@@ -225,3 +225,9 @@ h1, h2, h3, h4, h5, h6 {
 [data-theme='light'] .empty-state p {
   color: #475569 !important;
 }
+
+/* On a desktop only the page scrolls: html and body both scrolling gave it two scrollbars (a phone's
+   take no room), put the page off centre under the header and kept anything from being sticky. */
+@media (min-width: 1024px) {
+  body:not(.modal-open, .editor-view-locked) { overflow: visible; }
+}

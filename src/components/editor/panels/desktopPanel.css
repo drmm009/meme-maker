@@ -1,0 +1,107 @@
+/* The image editor on a desktop (1024px and up, as ui/useWideScreen.ts). The full editor and the Social
+   Card maker (.meme-editor--panel) put their tools in a panel at the right: the dock's tabs on top, the
+   open tab's tools under them, then the open sheet, so the canvas keeps its size. Below 1024px nothing
+   here applies. Loaded after every other editor style. */
+
+@media (min-width: 1024px) {
+  .meme-editor-container.meme-editor--panel .editor-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 384px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 12px !important;
+    padding: 4px 16px 16px !important;
+  }
+  .meme-editor--panel .editor-main > .ie-aspect-bar { grid-area: 1 / 1; }
+  .meme-editor--panel .editor-main > .editor-workspace { grid-area: 2 / 1; }
+  .meme-editor--panel .editor-main > .ie-panels:not(.ie-panels--over) {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: start;
+    box-sizing: border-box;
+    max-height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 24px;
+    background: #1c1c1e;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 20px 48px -20px rgba(0, 0, 0, 0.8);
+  }
+
+  /* The tabs: a row across the panel's top. */
+  .meme-editor--panel .ie-panels > .ui-dock {
+    order: -1;
+    flex: none;
+    margin: 10px 10px 12px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .meme-editor--panel .ie-panels > .ui-strip .ui-strip-btn {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+  }
+  .meme-editor--panel .ie-panels > .ui-strip .ui-strip-btn:hover { background: rgba(255, 255, 255, 0.11); }
+
+  /* A sheet: the rest of the panel, with no edge of its own. */
+  .meme-editor--panel .ie-panels:not(.ie-panels--over) > .ui-sheet:not(.ie-browse-sheet) {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none !important;
+    box-shadow: none;
+  }
+
+  /* Colours wrap: a mouse can't swipe a row along. */
+  .meme-editor--panel .ie-panels .ui-sheet .ui-swatches {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  /* The libraries (Templates, Stickers, Emoji) fill the panel from top to bottom. */
+  .meme-editor--panel .editor-main > .ie-panels.ie-panels--full:has(> .ie-browse-sheet) {
+    position: relative;
+    inset: auto;
+    align-self: stretch;
+  }
+  .meme-editor--panel .ie-panels--full > .ui-sheet.ie-browse-sheet { border-radius: 24px; }
+  /* The full-height pages that aren't a library (Crop, Face Swap) still cover the whole editor. */
+  .meme-editor--panel .editor-main > .ie-panels.ie-panels--full:not(:has(> .ie-browse-sheet)) {
+    position: absolute;
+    inset: 6px 0 0;
+    align-self: auto;
+    max-height: none;
+  }
+
+  /* The writing mode's words over the canvas, not the middle of the screen. */
+  .meme-editor--panel .tw { padding-right: 396px; }
+
+  /* Export: a card under its button, in every maker. */
+  .meme-editor-container .ie-panels.ie-panels--over {
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 64px 16px 16px;
+  }
+  .ie-panels.ie-panels--over > .ui-sheet:not(.ui-sheet-ghost) {
+    box-sizing: border-box;
+    width: 400px;
+    max-height: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 24px;
+  }
+
+  /* The other makers keep their tools at the bottom, no wider than they need. */
+  .meme-editor-container:not(.meme-editor--panel) .ie-panels:not(.ie-panels--full):not(.ie-panels--over) {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  /* The Face Swap page: its two pictures and settings in a readable column. */
+  .meme-editor-container .ie-panels--full > .ie-swap {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 880px;
+    margin-inline: auto;
+  }
+}

@@ -207,3 +207,15 @@
   right: 14px;
   z-index: 450;
 }
+
+/* On a desktop, a card no wider than it needs, in the corner under the canvas, clear of its shape
+   bar and the tools beside it. */
+@media (min-width: 1024px) {
+  .meme-draft-offer {
+    top: auto;
+    right: auto;
+    bottom: 16px;
+    left: 16px;
+    width: 440px;
+  }
+}
