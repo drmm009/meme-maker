@@ -14,8 +14,8 @@ const canReadClipboard = () => typeof navigator !== 'undefined' && Boolean(navig
 
 // Add video > Link: paste a link to a video (a TikTok, Reel, Short, X post, or a video file) and it
 // loads onto the timeline (utils/videoLink; social posts through the local helper). Pasting starts
-// it straight away.
-export default function VideoLinkPanel({ onClose }: { onClose?: () => void }) {
+// it straight away. `quiet`: part of a panel (the desktop's Media), so it doesn't take the keyboard as it opens.
+export default function VideoLinkPanel({ onClose, quiet = false }: { onClose?: () => void; quiet?: boolean }) {
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const job = useRef<AbortController | null>(null);
@@ -68,7 +68,7 @@ export default function VideoLinkPanel({ onClose }: { onClose?: () => void }) {
     if (offeredLink) {
       setText(offeredLink.url);
       start(offeredLink.url);
-    } else {
+    } else if (!quiet) {
       input.current?.focus({ preventScroll: true });
     }
     return () => {

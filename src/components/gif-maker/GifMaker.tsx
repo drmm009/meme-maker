@@ -19,7 +19,9 @@ import { MAX_CLIP_S, clock, defaultTrim, gifDimensions, gifFileName, gifSeconds,
 import type { CaptionPlace, GifSize, Loop, Trim } from './gifPlan';
 import { CAPTION_FONT, makeGif } from './renderGif';
 import { downloadImageHelper } from '../../utils/downloadHelper';
+import { useWideScreen } from '../ui/useWideScreen';
 import './gifMaker.css';
+import '../editor/panels/makerPages.css';
 
 interface VideoSrc { file: File; url: string; duration: number; w: number; h: number }
 interface Result { blob: Blob; url: string; w: number; h: number; seconds: number }
@@ -114,6 +116,7 @@ export default function GifMaker({ onBack, onSaveToGallery }: { onBack: () => vo
   const [library, setLibrary] = useState(false);
   const [fetching, setFetching] = useState<string | null>(null);
   const making = progress !== null;
+  const wide = useWideScreen();
 
   // Object URLs go when they're replaced or the page closes.
   const urls = useRef<Set<string>>(new Set());
@@ -198,7 +201,7 @@ export default function GifMaker({ onBack, onSaveToGallery }: { onBack: () => vo
   );
 
   return (
-    <div className={`ui-theme gm${video ? ' gm--edit' : ''}`}>
+    <div className={`ui-theme gm mk${video ? ' gm--edit' : ''}`}>
       <header className="gm-header">
         {/* With a clip, Back starts over on this page (Upload, Record, Clips); with none, it leaves. */}
         <button type="button" className="gm-back" onClick={video ? () => { if (!making) startOver(); } : onBack} aria-label="Back" title="Back">
@@ -265,67 +268,70 @@ export default function GifMaker({ onBack, onSaveToGallery }: { onBack: () => vo
                 <span className="gm-empty-step"><Type size={17} strokeWidth={2.2} />Caption it</span>
                 <span className="gm-empty-step"><Repeat size={17} strokeWidth={2.2} />Loop it</span>
               </span>
-              <span className="gm-empty-drop" aria-hidden="true"><UploadCloud size={14} strokeWidth={2.2} />Tap here, or drop a video</span>
+              <span className="gm-empty-drop" aria-hidden="true"><UploadCloud size={14} strokeWidth={2.2} />{wide ? 'Choose a video, or drop one here' : 'Tap here, or drop a video'}</span>
               <input type="file" accept="video/*" aria-label="Choose a video" onChange={pickVideo} hidden />
             </label>
           )}
         </div>
 
-        {error && <p className="gm-error" role="alert">{error}</p>}
+        {/* On a desktop the settings are a panel at the side of the stage (makerPages.css). */}
+        <div className="mk-side">
+          {error && <p className="gm-error" role="alert">{error}</p>}
 
-        {!video ? (
-          /* Where the video comes from: three tiles, each a bare lime icon over its name. */
-          <div className="gm-sources" role="group" aria-label="Add a video">
-            <label className={`gm-source${fetching ? ' is-disabled' : ''}`}>
-              <span className="gm-source-icon" aria-hidden="true"><UploadCloud size={20} strokeWidth={2.2} /></span>
-              <span className="gm-source-label">Upload</span>
-              <input type="file" accept="video/*" aria-label="Upload a video" onChange={pickVideo} disabled={Boolean(fetching)} hidden />
-            </label>
-            <label className={`gm-source${fetching ? ' is-disabled' : ''}`}>
-              <span className="gm-source-icon" aria-hidden="true"><Camera size={20} strokeWidth={2.2} /></span>
-              <span className="gm-source-label">Record</span>
-              <input type="file" accept="video/*" capture="environment" aria-label="Record a video" onChange={pickVideo} disabled={Boolean(fetching)} hidden />
-            </label>
-            <button type="button" className="gm-source" aria-label="Clips" disabled={Boolean(fetching)} onClick={() => setLibrary(true)}>
-              <span className="gm-source-icon" aria-hidden="true"><Clapperboard size={20} strokeWidth={2.2} /></span>
-              <span className="gm-source-label">Clips</span>
-            </button>
-          </div>
-        ) : (
-          <>
-            <TrimBar video={video} trim={trim} onChange={setTrim} disabled={making} />
-
-            <div className="gm-card gm-caption">
-              <Type size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />
-              <input
-                className="gm-caption-field"
-                type="text"
-                aria-label="Caption"
-                placeholder="Add a caption"
-                maxLength={80}
-                value={caption}
-                disabled={making}
-                onChange={(e) => setCaption(e.target.value)}
-              />
-              <Segmented label="Caption place" options={PLACES} value={place} onChange={setPlace} disabled={making} />
+          {!video ? (
+            /* Where the video comes from: three tiles, each a bare lime icon over its name. */
+            <div className="gm-sources" role="group" aria-label="Add a video">
+              <label className={`gm-source${fetching ? ' is-disabled' : ''}`}>
+                <span className="gm-source-icon" aria-hidden="true"><UploadCloud size={20} strokeWidth={2.2} /></span>
+                <span className="gm-source-label">Upload</span>
+                <input type="file" accept="video/*" aria-label="Upload a video" onChange={pickVideo} disabled={Boolean(fetching)} hidden />
+              </label>
+              <label className={`gm-source${fetching ? ' is-disabled' : ''}`}>
+                <span className="gm-source-icon" aria-hidden="true"><Camera size={20} strokeWidth={2.2} /></span>
+                <span className="gm-source-label">Record</span>
+                <input type="file" accept="video/*" capture="environment" aria-label="Record a video" onChange={pickVideo} disabled={Boolean(fetching)} hidden />
+              </label>
+              <button type="button" className="gm-source" aria-label="Clips" disabled={Boolean(fetching)} onClick={() => setLibrary(true)}>
+                <span className="gm-source-icon" aria-hidden="true"><Clapperboard size={20} strokeWidth={2.2} /></span>
+                <span className="gm-source-label">Clips</span>
+              </button>
             </div>
+          ) : (
+            <>
+              <TrimBar video={video} trim={trim} onChange={setTrim} disabled={making} />
 
-            <div className="gm-card gm-settings">
-              <div className="gm-setting">
-                <span className="gm-setting-name"><Gauge size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />Speed</span>
-                <Segmented label="Speed" options={SPEEDS} value={speed} onChange={setSpeed} disabled={making} />
+              <div className="gm-card gm-caption">
+                <Type size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />
+                <input
+                  className="gm-caption-field"
+                  type="text"
+                  aria-label="Caption"
+                  placeholder="Add a caption"
+                  maxLength={80}
+                  value={caption}
+                  disabled={making}
+                  onChange={(e) => setCaption(e.target.value)}
+                />
+                <Segmented label="Caption place" options={PLACES} value={place} onChange={setPlace} disabled={making} />
               </div>
-              <div className="gm-setting">
-                <span className="gm-setting-name"><Repeat size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />Loop</span>
-                <Segmented label="Loop" options={LOOPS} value={loop} onChange={setLoop} disabled={making} />
+
+              <div className="gm-card gm-settings">
+                <div className="gm-setting">
+                  <span className="gm-setting-name"><Gauge size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />Speed</span>
+                  <Segmented label="Speed" options={SPEEDS} value={speed} onChange={setSpeed} disabled={making} />
+                </div>
+                <div className="gm-setting">
+                  <span className="gm-setting-name"><Repeat size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />Loop</span>
+                  <Segmented label="Loop" options={LOOPS} value={loop} onChange={setLoop} disabled={making} />
+                </div>
+                <div className="gm-setting">
+                  <span className="gm-setting-name"><Maximize2 size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />Size <small>{dims.w} × {dims.h}</small></span>
+                  <Segmented label="Size" options={SIZES} value={size} onChange={setSize} disabled={making} />
+                </div>
               </div>
-              <div className="gm-setting">
-                <span className="gm-setting-name"><Maximize2 size={18} strokeWidth={2.3} className="gm-row-icon" aria-hidden="true" />Size <small>{dims.w} × {dims.h}</small></span>
-                <Segmented label="Size" options={SIZES} value={size} onChange={setSize} disabled={making} />
-              </div>
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </main>
 
 

@@ -90,7 +90,7 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
   };
 
   return (
-    <section className="ie-swap aip" aria-label="Make an AI meme">
+    <section className="ie-swap aip mk" aria-label="Make an AI meme">
       <header className="aip-header">
         <button type="button" className="aip-back" onClick={() => (onBack ? onBack() : window.history.back())} aria-label="Back" title="Back">
           <ChevronLeft size={22} strokeWidth={2.4} />
@@ -151,50 +151,53 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
           )}
         </div>
 
-        {/* The idea: the question, the box to type in, and ideas to start from. */}
-        <form className="aip-card aip-ask" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <h2 className="aip-question"><Sparkles size={17} strokeWidth={2.3} aria-hidden="true" />What should the meme be about?</h2>
-          <textarea
-            className="aip-field"
-            rows={2}
-            aria-label="What's it about?"
-            enterKeyHint="send"
-            placeholder="Mondays at work, my code finally running…"
-            value={idea}
-            disabled={busy}
-            onChange={(e) => setIdea(e.target.value)}
-            onKeyDown={onKey}
-          />
-          <div className="aip-ideas" role="group" aria-label="Ideas">
-            {(AI_MEME_IDEAS as Idea[]).slice(0, IDEA_CHIPS).map((s) => (
-              <button key={s.text} type="button" className="aip-idea" disabled={busy || !hasMeme} onClick={() => void send(s.text, s.category)}>
-                <span aria-hidden="true">{s.icon}</span>{s.text}
-              </button>
-            ))}
-          </div>
-        </form>
+        {/* On a desktop the settings are a panel at the side of the stage (makerPages.css). */}
+        <div className="mk-side">
+          {/* The idea: the question, the box to type in, and ideas to start from. */}
+          <form className="aip-card aip-ask" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            <h2 className="aip-question"><Sparkles size={17} strokeWidth={2.3} aria-hidden="true" />What should the meme be about?</h2>
+            <textarea
+              className="aip-field"
+              rows={2}
+              aria-label="What's it about?"
+              enterKeyHint="send"
+              placeholder="Mondays at work, my code finally running…"
+              value={idea}
+              disabled={busy}
+              onChange={(e) => setIdea(e.target.value)}
+              onKeyDown={onKey}
+            />
+            <div className="aip-ideas" role="group" aria-label="Ideas">
+              {(AI_MEME_IDEAS as Idea[]).slice(0, IDEA_CHIPS).map((s) => (
+                <button key={s.text} type="button" className="aip-idea" disabled={busy || !hasMeme} onClick={() => void send(s.text, s.category)}>
+                  <span aria-hidden="true">{s.icon}</span>{s.text}
+                </button>
+              ))}
+            </div>
+          </form>
 
-        {/* The vibe: emoji tiles in a row, the picked one ringed in violet. */}
-        <div className="aip-card aip-vibes">
-          <div className="aip-card-head">
-            <span className="aip-card-title"><Palette size={17} strokeWidth={2.3} aria-hidden="true" />Vibe</span>
-            <span className="aip-picked" aria-hidden="true">{picked ? vibeLabel(picked) : 'Anything'}</span>
-          </div>
-          <div className="aip-vibe-row" role="radiogroup" aria-label="Choose a vibe">
-            {AI_MEME_CATEGORIES.map((c: Vibe) => (
-              <button
-                key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={vibe === c.id}
-                className={`aip-vibe${vibe === c.id ? ' is-on' : ''}`}
-                disabled={busy}
-                onClick={() => setVibe(c.id)}
-              >
-                <span className="aip-vibe-icon" aria-hidden="true">{c.icon}</span>
-                <span className="aip-vibe-name">{vibeLabel(c)}</span>
-              </button>
-            ))}
+          {/* The vibe: emoji tiles in a row, the picked one ringed in violet. */}
+          <div className="aip-card aip-vibes">
+            <div className="aip-card-head">
+              <span className="aip-card-title"><Palette size={17} strokeWidth={2.3} aria-hidden="true" />Vibe</span>
+              <span className="aip-picked" aria-hidden="true">{picked ? vibeLabel(picked) : 'Anything'}</span>
+            </div>
+            <div className="aip-vibe-row" role="radiogroup" aria-label="Choose a vibe">
+              {AI_MEME_CATEGORIES.map((c: Vibe) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={vibe === c.id}
+                  className={`aip-vibe${vibe === c.id ? ' is-on' : ''}`}
+                  disabled={busy}
+                  onClick={() => setVibe(c.id)}
+                >
+                  <span className="aip-vibe-icon" aria-hidden="true">{c.icon}</span>
+                  <span className="aip-vibe-name">{vibeLabel(c)}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

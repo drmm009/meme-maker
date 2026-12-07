@@ -9,12 +9,14 @@
 // card at once, and Tab brings the focused card forward. The front card's object plays its gesture when
 // the fan first comes into view, when it comes to the front and on mouse hover; never when motion is
 // reduced or on a low-end phone.
+// On a desktop there is room for all five: a plain row, each opening at one click and playing on hover.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentType, CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { CaptionBubble, FaceSwapPair, GifLoop, StickerSheet, VideoEdit } from './MakerObjects';
 import { fanOffset, fanPlace } from './makerFan';
 import { motionAllowed, watchOnScreen } from './motion';
+import { useWideScreen } from '../ui/useWideScreen';
 import '../pages/iosLook.css';
 import '../pages/templateShelf.css';
 import './homeTools.css';
@@ -54,6 +56,7 @@ interface Fan {
 function ToolCard({
   tool,
   offset,
+  row,
   jump,
   playing,
   playKey,
@@ -64,6 +67,8 @@ function ToolCard({
 }: {
   tool: ToolItem;
   offset: number;
+  // In the desktop's row, where every card is a front card.
+  row: boolean;
   jump: boolean;
   playing: boolean;
   playKey: string;
@@ -76,8 +81,8 @@ function ToolCard({
   const [moving] = useState(motionAllowed);
   // Mouse hovers over the front card, each one replaying its gesture.
   const [hovers, setHovers] = useState(0);
-  const front = offset === 0;
-  const { x, y, turn, size, away } = fanPlace(offset);
+  const front = row || offset === 0;
+  const { x, y, turn, size, away } = fanPlace(row ? 0 : offset);
   const place = { '--x': x, '--y': y, '--r': `${turn}deg`, '--s': size, '--away': away, zIndex: COUNT - away } as CSSProperties;
 
   return (
@@ -119,6 +124,7 @@ function ToolCard({
 }
 
 export default function HomeTools({ onAction }: { onAction: (action: ToolAction) => void }) {
+  const row = useWideScreen();
   const id = useId();
   const fanRef = useRef<HTMLElement>(null);
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
@@ -154,7 +160,7 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
   };
 
   return (
-    <section className="ios ex-section hh-makers" aria-label="Make your own">
+    <section className={`ios ex-section hh-makers${row ? ' hh-makers--row' : ''}`} aria-label="Make your own">
       <nav
         ref={fanRef}
         className="mf-fan"
@@ -169,7 +175,7 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
           press.current = null;
           if (!start) return;
           const dx = e.clientX - start.x;
-          if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - start.y)) {
+          if (!row && Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - start.y)) {
             swiped.current = true;
             step(dx < 0 ? 1 : -1);
           }
@@ -186,7 +192,8 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
               tool={tool}
               offset={offset}
               jump={Math.abs(offset - fanOffset(i, fan.was, COUNT)) > HALF}
-              playing={seen}
+              row={row}
+              playing={seen && !row}
               playKey={`t${fan.turn}`}
               describedBy={`${id}-${tool.action}`}
               buttonRef={(el) => {
@@ -197,7 +204,7 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
                   swiped.current = false;
                   return;
                 }
-                if (offset === 0 || !fromPointer) onAction(tool.action);
+                if (row || offset === 0 || !fromPointer) onAction(tool.action);
                 else bringForward(i);
               }}
               onTabIn={() => bringForward(i)}
@@ -205,11 +212,13 @@ export default function HomeTools({ onAction }: { onAction: (action: ToolAction)
           );
         })}
       </nav>
-      <div className="mf-dots" aria-hidden="true">
-        {TOOLS.map((tool, i) => (
-          <span key={tool.action} className={`mf-dot${i === fan.front ? ' is-on' : ''}`} />
-        ))}
-      </div>
+      {!row && (
+        <div className="mf-dots" aria-hidden="true">
+          {TOOLS.map((tool, i) => (
+            <span key={tool.action} className={`mf-dot${i === fan.front ? ' is-on' : ''}`} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

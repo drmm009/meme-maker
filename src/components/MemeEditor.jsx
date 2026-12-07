@@ -32,11 +32,20 @@ import DraftOffer from './editor/DraftOffer';
 import { timeAgo } from '../utils/timeLabels';
 import EditorPanels from './editor/panels/EditorPanels';
 import TextWriter from './editor/panels/TextWriter';
+import DeskTopBar from './editor/desktop/DeskTopBar';
+import DeskTools from './editor/desktop/DeskTools';
+import Inspector from './editor/desktop/Inspector';
+import DeskOverlays from './editor/desktop/DeskOverlays';
+import { useDeskRouting } from './editor/desktop/useDeskRouting';
+import { hasDeskLayout } from './editor/desktop/toolList';
+import { useWideScreen } from './ui/useWideScreen';
 import AspectBar from './editor/panels/AspectBar';
 import FirstRunTour from './editor/panels/FirstRunTour';
 import { isDrawingOn } from './editor/panels/drawTools';
 import './ui';
 import './MemeEditor.css';
+// After every editor style: the desktop layout.
+import './editor/desktop/desk.css';
 
 export default function MemeEditor(props) {
   // Restoring a draft starts a fresh editing session on the draft's template and document, in the
@@ -99,6 +108,11 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   // And once its meme is made, its editing page has the Stickers editing page's header too.
   const isAiEdit = mode === 'ai' && !isAiPage;
   const sheet = useEditorUiStore((s) => s.sheet);
+  // On a desktop the editor has its own layout (editor/desktop): the full editor, the Social Card maker, and
+  // the other makers once their sticker, AI meme or swap is made.
+  const isMade = (isStickerMode && !isStickerPage) || isAiEdit || (mode === 'faceswap' && Boolean(activeTemplate?.faceSwap) && sheet !== 'faceSwap');
+  const desk = useWideScreen() && (hasDeskLayout(mode) || isMade);
+  useDeskRouting(desk);
   const handleAroundCanvas = (e) => {
     // Only the workspace itself: presses inside CanvasStage's wrapper are its own.
     if (e.target !== e.currentTarget) return;
@@ -115,7 +129,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   const canUndo = useMemeEditorHistory((s) => s.pastStates.length > 0);
   const canRedo = useMemeEditorHistory((s) => s.futureStates.length > 0);
   const showTopBar = !isStickerMode && mode !== 'ai';
-  const hasMakerBar = mode === 'ai' || mode === 'faceswap';
+  const hasMakerBar = !desk && (mode === 'ai' || mode === 'faceswap');
 
   const handleStickerStepBack = () => {
     const layerWithOriginal = imageLayers.find((l) => Boolean(l.originalUrl));
@@ -172,6 +186,9 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
     memeName, canvasSize, exportBlob, exportMotion, motionLoops, saveToGallery,
   };
 
+  // On a desktop, Back from a made sticker or AI meme goes to its maker's page, as the phone's header does.
+  const backFromDesk = isStickerMode ? handleStickerStepBack : isAiEdit ? () => actions.handleChangeMeme(aiRestart(activeTemplate)) : onBack;
+
   useEditorShortcuts({
     activeLayerId,
     onUndo: handleUndo,
@@ -187,18 +204,18 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
 
   return (
     <div
-      className={`meme-editor-container ui-theme animate-fade-in ${isStickerMode ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit ? 'meme-editor--ai-edit' : ''} ${hasMakerBar ? 'maker-glow' : ''} ${mode === 'full' || mode === 'social' ? 'meme-editor--panel' : ''}`}
+      className={`meme-editor-container ui-theme animate-fade-in ${isStickerMode && !desk ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit && !desk ? 'meme-editor--ai-edit' : ''} ${hasMakerBar ? 'maker-glow' : ''} ${desk ? `meme-editor--desk meme-editor--desk-${mode}` : ''}`}
       style={hasMakerBar ? { '--maker-tone': MAKER_TONES[mode] } : undefined}
     >
       {/* The AI Meme and Face Swap makers have their own top section, on a page that glows in their colour. Sticker mode is a unified single unit without top bar */}
-      {showTopBar ? (
+      {desk ? <DeskTopBar onBack={backFromDesk} /> : showTopBar ? (
         hasMakerBar ? <MakerTopBar mode={mode} onBack={onBack} /> : <EditorTopBar onBack={onBack} />
       ) : null}
 
       {/* The Stickers maker's editing screen (after Generate), stickerStudioPage.css: Back (to its
           page) on the left, undo and redo in one capsule in the middle, Export on the right. The
           title and where it stands are said for screen readers only. */}
-      {isStickerMode && !isStickerPage && (
+      {isStickerMode && !isStickerPage && !desk && (
         <header className="sst-header sst-header--edit">
           <button type="button" className="sst-back" onClick={handleStickerStepBack} aria-label="Back" title="Back">
             <ChevronLeft size={22} strokeWidth={2.4} />
@@ -220,7 +237,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
           aiMemeStudio.css): Back to its page (the same meme, idea and vibe) on the left, undo and redo
           in one capsule in the middle, Export on the right. The title and where it stands are said
           for screen readers only. */}
-      {isAiEdit && (
+      {isAiEdit && !desk && (
         <header className="sst-header sst-header--edit aie-header">
           <button type="button" className="sst-back" onClick={() => actions.handleChangeMeme(aiRestart(activeTemplate))} aria-label="Back" title="Back">
             <ChevronLeft size={22} strokeWidth={2.4} />
@@ -254,7 +271,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
       {mode === 'full' && <FirstRunTour />}
 
       <div className="editor-main">
-        <AspectBar />
+        {desk ? <DeskTools actions={actions} /> : <AspectBar />}
         {/* A press in the room around the canvas closes the open sheet, or else deselects (as
             CanvasStage does for its own wrapper). */}
         <div className="editor-workspace" onPointerDown={handleAroundCanvas}>
@@ -276,8 +293,8 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
           />
         </div>
 
-        <EditorPanels actions={actions} onBack={onBack} />
-        <TextWriter actions={actions} />
+        {desk ? <Inspector actions={actions} /> : <EditorPanels actions={actions} onBack={onBack} />}
+        {desk ? <DeskOverlays actions={actions} /> : <TextWriter actions={actions} />}
       </div>
 
       <EditorModals

@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup, within } from '@testing-library/rea
 import MyGallery from './MyGallery';
 import type { StudioMeme } from './MyGallery';
 import { savedWhen } from './studioKinds';
+import { desktopScreen } from './ui/desktopScreen.testing';
 
 afterEach(() => cleanup());
 
@@ -300,5 +301,32 @@ describe('MyGallery', () => {
       vi.unstubAllGlobals();
       delete (navigator as unknown as Record<string, unknown>).clipboard;
     }
+  });
+});
+
+describe('MyGallery on a desktop', () => {
+  let phone = () => {};
+  beforeEach(() => {
+    phone = desktopScreen();
+  });
+  afterEach(() => phone());
+
+  it('offers every maker while there is nothing saved', () => {
+    render(<MyGallery savedMemes={[]} galleryReady />);
+    expect([...document.querySelectorAll('.mg-make')].map((b) => b.textContent)).toEqual(['Make a meme', 'Make a sticker', 'Make a GIF', 'Make a video']);
+  });
+
+  it('has every save in the grid and Search always open', () => {
+    render(<MyGallery savedMemes={[meme({ id: 'a', name: 'Newest', createdAt: '2026-01-02T00:00:00.000Z' }), meme({ id: 'b', name: 'Older' })]} galleryReady />);
+    expect(screen.queryByRole('region', { name: 'Latest save' })).toBeNull();
+    expect(tileNames()).toEqual(['Newest', 'Older']);
+    expect(screen.getByRole('searchbox')).toBeTruthy();
+  });
+
+  it('closes a save’s window from its close button', async () => {
+    render(<MyGallery savedMemes={[meme()]} galleryReady />);
+    fireEvent.click(tile('My Meme'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

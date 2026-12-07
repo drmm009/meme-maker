@@ -1,6 +1,6 @@
 // The sign-in sheet (accountSheet.css), opened by Sign in on My Studio's account card and the
 // header's account button. In the pages' iOS look, frosted, from the bottom on a phone and centred on
-// a wide screen; Escape, a tap outside or dragging the grabber down closes it.
+// a wide screen (a desktop's has a close button); Escape, a tap outside or dragging the grabber down closes it.
 // Signed out: the app's mark, "Sign in to MemeLime", Continue with Google (a real MemeLime account,
 // services/backend/auth; "Soon" where there's no backend or in the Android app), Apple greyed out with
 // a Soon tag, and Continue with email: an email field and Send Code, then the 6-digit code from the
@@ -31,6 +31,7 @@ import {
 } from '../services/backend/auth';
 import { useStudioSync } from '../services/backend/studioSync';
 import { useTurnstile } from '../services/backend/turnstile';
+import WindowClose from './pages/WindowClose';
 import './pages/iosLook.css';
 import './accountSheet.css';
 
@@ -253,6 +254,7 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
           >
             <span className="acc-grabber" />
           </div>
+          <WindowClose onClose={onClose} />
 
           {profile ? (
             <div className="acc-profile">

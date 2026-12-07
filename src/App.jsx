@@ -27,7 +27,7 @@ import { INITIAL_NOTIFICATIONS } from './data/notifications';
 import { idbPutMeme, idbGetAllMemes, idbGetMeme, idbDeleteMeme, dataURLToBlob, createThumbnail, toMetadata, repairStickerThumbnails } from './utils/galleryStore';
 import { galleryRecord } from './model/galleryRecord';
 import { deleteSavedVideo, getSavedVideoFile, listSavedVideos } from './utils/videoDraftStore';
-import { LayoutGrid, FolderHeart, User, Sun, Moon, Bell, Plus, Users, Compass, Home } from 'lucide-react';
+import { FolderHeart, User, Sun, Moon, Bell, Plus, Users, Compass, Home } from 'lucide-react';
 // The slim motion build: `m` components with only the DOM animation features loaded (the full
 // `motion` used by pages that load later still works inside LazyMotion).
 import { LazyMotion, domAnimation, m as motion, AnimatePresence } from 'framer-motion';
@@ -39,6 +39,7 @@ import { requestFavoritesSync, resetFavoritesSync, syncFavorites } from './servi
 import { onFavoritesEdited } from './utils/favorites';
 import { useLocalProfile } from './utils/localProfile';
 import './App.css';
+import SiteNav from './components/SiteNav';
 
 function App() {
   // Opened on a maker's link (#/stickers…, a shared link or a home-screen shortcut): start in that
@@ -674,44 +675,17 @@ function App() {
               />
             </div>
 
-            {/* Desktop Navigation Links */}
-            <nav className="desktop-nav flex-gap">
-              <button
-                className={`nav-link ${currentView === 'templates' ? 'active' : ''}`}
-                onClick={() => setCurrentView('templates')}
-              >
-                <Home className="icon-xs" /> Home
-              </button>
-              <button
-                className={`nav-link ${currentView === 'explore' ? 'active' : ''}`}
-                onClick={() => setCurrentView('explore')}
-              >
-                <Compass className="icon-xs" /> Explore
-              </button>
-              <button
-                className={`nav-link ${currentView === 'social' ? 'active' : ''}`}
-                onClick={() => setCurrentView('social')}
-              >
-                <Users className="icon-xs" /> Social
-              </button>
-              <button
-                className={`nav-link ${
-                  currentView === 'custom-builder' || currentView === 'editor' || currentView === 'video-editor' ? 'active' : ''
-                }`}
-                onClick={() => setCurrentView(lastBuilderView)}
-              >
-                <LayoutGrid className="icon-xs" /> Builder
-              </button>
-              <button
-                className={`nav-link ${currentView === 'gallery' ? 'active' : ''}`}
-                onClick={() => setCurrentView('gallery')}
-              >
-                <FolderHeart className="icon-xs" style={{ color: currentView === 'gallery' ? 'var(--primary-accent)' : 'inherit' }} /> My Studio ({savedMemes.length + savedVideos.length})
-              </button>
-            </nav>
+            <SiteNav
+              current={['custom-builder', 'editor', 'video-editor'].includes(currentView) ? 'builder' : currentView}
+              saved={savedMemes.length + savedVideos.length}
+              onGo={(view) => setCurrentView(view === 'builder' ? lastBuilderView : view)}
+            />
 
             {/* User Controls */}
             <div className="user-controls flex-gap" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              <button type="button" className="site-create" aria-haspopup="dialog" onClick={() => setCreatorSheetOpen(true)}>
+                <Plus size={18} strokeWidth={2.4} aria-hidden="true" /> Create
+              </button>
               <motion.button
                 className="header-icon-circle notif-btn"
                 whileHover={{ scale: 1.08 }}
@@ -741,6 +715,7 @@ function App() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setAccountModalOpen(true)}
                 title="Account & Sync"
+                aria-label="Account"
               >
                 <User className="icon-sm" />
               </motion.button>

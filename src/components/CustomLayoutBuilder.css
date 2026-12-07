@@ -790,3 +790,99 @@
     transition: none;
   }
 }
+
+/* ---- A desktop ----
+   Two columns: the title, the canvas shape and a blank canvas in that shape stay at the side, and the
+   layouts are beside them as full grids with nothing to slide. */
+@media (min-width: 1024px) {
+  .clb.ios-page {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    column-gap: 56px;
+    align-items: start;
+    padding-bottom: 0;
+  }
+
+  .clb-side {
+    position: sticky;
+    top: 96px;
+  }
+
+  .clb-shape { margin-top: 24px; }
+
+  .clb-aspects {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .clb-aspects-key,
+  .clb-aspect .clb-aspect-name { display: none; }
+
+  .clb-aspect {
+    flex-direction: column;
+    gap: 8px;
+    height: 72px;
+    border-radius: 10px;
+    background: var(--ios-fill);
+  }
+
+  .clb-aspect:active { transform: none; }
+  .clb-aspect:hover { background: var(--ios-fill-strong); }
+
+  .clb-aspect-shape {
+    width: 24px;
+    height: 24px;
+  }
+
+  .clb-aspect-shape > span { zoom: 1.4; border-width: 1.25px; }
+
+  .clb-aspect.is-on {
+    background: var(--ios-fill-strong);
+    color: var(--ios-label);
+    box-shadow: inset 0 0 0 2px var(--ios-accent);
+  }
+
+  .clb-start {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 8px;
+    margin-top: 12px;
+    padding: 12px 16px 16px 12px;
+    border-radius: 12px;
+  }
+
+  .clb-start-pic {
+    grid-column: 1 / -1;
+    width: 208px;
+    height: 208px;
+    margin: 8px auto 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .clb-start-text { padding-left: 4px; }
+
+  .clb-section { margin-top: 44px; }
+  .clb-section:first-child { margin-top: 4px; }
+
+  .clb-slider {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 20px;
+    margin: 16px 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .clb-slide { width: auto; }
+
+  /* Bigger tiles, their drawings (and the words in them) bigger with them. */
+  .clb-card-pic { zoom: 1.4; border-radius: 9px; }
+  .clb-card:active .clb-card-pic { transform: none; }
+
+  .clb-sheet { max-width: 400px; border-radius: 16px; }
+  .clb-custom-preview { height: 220px; border-radius: 12px; }
+}

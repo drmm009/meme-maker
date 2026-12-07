@@ -1,0 +1,257 @@
+/* The makers' pages on a desktop (Sticker Studio, AI Meme Studio, GIF Studio, Face Swap; from 1024px): an app
+   window like the editor's (editor/desktop/desk.css). A slim top bar, the stage filling the left, and the
+   settings in a panel on the right with the main button at its foot. The phone's column never meets these rules.
+   Each page has .mk on its root and .mk-side round its settings. */
+
+@media (min-width: 1024px) {
+  .mk.mk {
+    --mk-chrome: #17171a;
+    --mk-control: #242429;
+    --mk-hover: #2e2e34;
+    --mk-line: rgba(255, 255, 255, 0.08);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 376px;
+    grid-template-rows: 56px minmax(0, 1fr) auto;
+    gap: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #0c0c0e !important;
+  }
+
+  .mk.mk :is(.sst-body, .aip-body, .gm-body, .ie-swap-scroll) { display: contents; }
+
+  /* ---- Top bar ---- */
+  .mk.mk :is(.sst-header, .aip-header, .gm-header) {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0 14px 0 10px;
+    border-bottom: 1px solid var(--mk-line);
+    background: var(--mk-chrome);
+  }
+
+  .mk.mk :is(.sst-back, .aip-back, .gm-back) {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px !important;
+    background: none;
+  }
+  .mk.mk :is(.sst-back, .aip-back, .gm-back):hover { background: rgba(255, 255, 255, 0.08); }
+  .mk.mk :is(.sst-back, .aip-back, .gm-back):active { transform: none; }
+  .mk.mk :is(.sst-back, .aip-back, .gm-back) svg { width: 20px; height: 20px; }
+
+  .mk.mk :is(.sst-title, .aip-title, .gm-title) {
+    gap: 8px;
+    font-size: var(--ui-fs-body, 15px);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .mk.mk :is(.sst-title-icon, .aip-title-icon, .gm-title-icon) svg { width: 18px; height: 18px; }
+
+  /* ---- The stage ---- */
+  .mk.mk :is(.sst-stage, .aip-stage, .gm-stage, .ie-swap-stage) {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 24px;
+    border-radius: 14px;
+  }
+
+  .mk.mk :is(.sst-empty-title, .aip-empty-title, .gm-empty-title) { font-size: var(--fs-xl, 24px); }
+  .mk.mk :is(.sst-empty-hint, .aip-empty-hint, .gm-empty-hint) { max-width: none; font-size: var(--ui-fs-body, 15px); }
+  .mk.mk .aip-stage:not(.has-meme),
+  .mk.mk .gm-stage:not(.has-video) { background: #141417; }
+  .mk.mk :is(.sst-chip, .aip-chip, .gm-chip, .aip-pick) { border-radius: 8px !important; }
+  .mk.mk .aip-meme { object-fit: contain; }
+  .mk.mk .aip-stage.has-meme { background: none; box-shadow: none; }
+  .mk.mk .aip-stage.has-meme::after { content: none; }
+  .mk.mk .gm-preview { border-radius: 10px; }
+  .mk.mk .gm-empty-drop { border-radius: 10px; }
+  .mk.mk .gm-empty:focus-within { border-radius: 14px; }
+
+  /* ---- The settings ---- */
+  .mk.mk .mk-side {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    border-left: 1px solid var(--mk-line);
+    background: var(--mk-chrome);
+    scrollbar-width: thin;
+  }
+
+  .mk.mk .mk-side > * {
+    flex: none;
+    margin: 0;
+    padding: 20px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .mk.mk .mk-side > * + * { border-top: 1px solid var(--mk-line); }
+
+  .mk.mk :is(.sst-sources, .gm-sources) { grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* A computer's browser has no camera to open here: Camera and Record would only be Upload again. */
+  .mk.mk :is(.sst-source, .gm-source):has(input[capture]) { display: none; }
+  .mk.mk.mk :is(.sst-source, .gm-source) {
+    flex-direction: row;
+    gap: 8px;
+    height: 44px;
+    border-radius: 10px !important;
+    background: var(--mk-control);
+    box-shadow: none;
+    font-size: var(--ui-fs-footnote, 13px);
+  }
+  .mk.mk.mk :is(.sst-source, .gm-source):hover:not(:disabled):not(.is-disabled) { background: var(--mk-hover); box-shadow: none; }
+  .mk.mk :is(.sst-source, .gm-source):active { transform: none !important; }
+  .mk.mk :is(.sst-source-icon, .gm-source-icon) svg { width: 18px; height: 18px; }
+
+  .mk.mk :is(.ssp-title, .aip-question, .aip-card-title, .gm-setting-name, .ie-swap-panel-label) {
+    font-size: var(--ui-fs-footnote, 13px);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .mk.mk :is(.ssp-title, .aip-question, .aip-card-title, .gm-setting-name) svg { width: 16px; height: 16px; }
+  .mk.mk .ssp-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+  .mk.mk .ssp-tile { border-radius: 10px; }
+  .mk.mk .ssp-tile img { --e: 2.2px; }
+  .mk.mk .ssp-name { font-size: var(--ui-fs-caption, 12px); }
+
+  /* AI: the ideas and vibes all in view. */
+  .mk.mk .aip-ask { gap: 12px; }
+  .mk.mk :is(.aip-question, .aip-card-head) { padding: 0; }
+  .mk.mk .aip-field { width: 100%; min-height: 92px; margin: 0; border-radius: 10px; background: var(--mk-control); font-size: var(--ui-fs-body, 15px); font-weight: 500; }
+  .mk.mk .aip-ideas { flex-wrap: wrap; gap: 6px; padding: 0; overflow: visible; }
+  .mk.mk .aip-idea { height: 32px; padding: 0 10px; border-radius: 8px !important; background: var(--mk-control); box-shadow: none; }
+  .mk.mk .aip-idea:hover:not(:disabled) { background: var(--mk-hover); }
+  .mk.mk .aip-vibes { gap: 14px; }
+  .mk.mk .aip-vibe-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; overflow: visible; }
+  .mk.mk .aip-vibe { flex-direction: row; gap: 10px; width: auto; height: 40px; padding: 0 10px; border-radius: 8px !important; background: var(--mk-control); }
+  .mk.mk .aip-vibe:hover:not(:disabled) { background: var(--mk-hover); }
+  .mk.mk.mk .aip-vibe-icon { width: auto; height: auto; background: none; box-shadow: none; font-size: 18px; transform: none; }
+  .mk.mk .aip-vibe-name { font-size: var(--ui-fs-footnote, 13px); color: rgba(235, 235, 245, 0.85); }
+  .mk.mk .aip-vibe.is-on { background: rgba(167, 139, 250, 0.16); box-shadow: inset 0 0 0 1.5px var(--aip-violet); }
+
+  /* GIF: the trim, caption and settings as plain groups. */
+  .mk.mk .gm-track { height: 64px; }
+  .mk.mk .gm-caption { flex-wrap: wrap; height: auto; }
+  .mk.mk .gm-caption .gm-row-icon { display: none; }
+  .mk.mk .gm-caption-field { flex: 1 1 100%; height: 42px; padding: 0 12px; border-radius: 8px; background: var(--mk-control); font-size: var(--ui-fs-body, 15px); font-weight: 500; }
+  .mk.mk .gm-caption:focus-within { box-shadow: none; }
+  .mk.mk .gm-caption-field:focus { box-shadow: inset 0 0 0 1.5px var(--gm-lime); }
+  .mk.mk .gm-caption .gm-seg { width: 100%; }
+  .mk.mk .gm-caption .gm-seg-btn { flex: 1; }
+  .mk.mk .gm-seg { border-radius: 8px; background: var(--mk-control); }
+  .mk.mk.mk .gm-seg-btn { height: 30px; border-radius: 6px !important; }
+  .mk.mk .gm-settings { display: grid; gap: 12px; }
+  .mk.mk .gm-setting { min-height: 0; padding: 0; box-shadow: none; }
+  .mk.mk .gm-error { text-align: left; }
+  .mk.mk .gm-make--top { flex: none; height: 36px; margin-left: auto; border-radius: 8px; box-shadow: none; }
+  .mk.mk .gm-make--top:active { transform: none; }
+
+  /* ---- The main button, at the panel's foot ---- */
+  .mk.mk :is(.sst-actions, .aip-actions, .ie-swap-actions) {
+    grid-column: 2;
+    grid-row: 3;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 16px 20px 20px;
+    border-top: 1px solid var(--mk-line);
+    border-left: 1px solid var(--mk-line);
+    background: var(--mk-chrome);
+  }
+  .mk.mk :is(.sst-go, .aip-go, .ie-swap-btn) { height: 44px; border-radius: 10px !important; box-shadow: none; font-size: var(--ui-fs-body, 15px); }
+  .mk.mk :is(.sst-go, .aip-go, .ie-swap-btn):active { transform: none !important; }
+  .mk.gm .mk-side { grid-row: 2 / -1; }
+
+  /* GIF Studio with no clip yet has nothing to set: the stage alone, Upload and Clips on it. */
+  .mk.gm:not(.gm--edit) { grid-template-columns: minmax(0, 1fr); }
+  .mk.gm:not(.gm--edit) .gm-stage { grid-column: 1; }
+  .mk.gm:not(.gm--edit) .gm-empty { padding-bottom: 88px; }
+  .mk.gm:not(.gm--edit) .gm-empty-drop { border: 0; padding: 0; }
+  .mk.gm:not(.gm--edit) .mk-side { z-index: 1; grid-column: 1; grid-row: 2 / -1; align-self: center; justify-self: center; width: 300px; overflow: visible; border: 0; background: none; transform: translateY(150px); }
+  .mk.gm:not(.gm--edit) .mk-side > * { padding: 0; border: 0; text-align: center; }
+
+  /* ---- Face Swap: the maker's bar above, the two pictures side by side ---- */
+  .meme-editor-container:has(.mk.fsw) .mtb { display: flex; box-sizing: border-box; height: 56px; padding: 0 14px 0 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #17171a; }
+  .meme-editor-container:has(.mk.fsw) .mtb-row { display: flex; gap: 8px; flex: 1; max-width: none; min-height: 0; margin: 0; }
+  .meme-editor-container:has(.mk.fsw) .mtb-back { width: 36px; height: 36px; border: 0; border-radius: 8px !important; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .meme-editor-container:has(.mk.fsw) .mtb-back:hover { background: rgba(255, 255, 255, 0.08); transform: none; }
+  .meme-editor-container:has(.mk.fsw) :is(.mtb-tagline, .mtb-end, .mtb-title > span:not(:last-child)) { display: none; }
+  .meme-editor-container:has(.mk.fsw) .mtb-title { font-size: var(--ui-fs-body, 15px); font-weight: 600; letter-spacing: -0.01em; text-shadow: none; }
+  .meme-editor-container.maker-glow:has(.mk.fsw) { gap: 0; background: #0c0c0e !important; }
+  .mk.fsw { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .mk.fsw .ie-swap-stage { grid-row: 1 / -1; }
+  .mk.fsw .ie-swap-offline { grid-column: 2; grid-row: 1; flex-wrap: wrap; padding: 16px 20px; border-left: 1px solid var(--mk-line); border-radius: 0; }
+  .mk.fsw .ie-swap-inputs { gap: 16px; }
+  .mk.fsw .ie-swap-tile { border-radius: 14px; background: #141417; }
+  .mk.fsw .ie-swap-tile:active { transform: none; }
+  .mk.fsw .ie-swap-tile img { object-fit: contain; }
+  .mk.fsw .ie-swap-empty-hint { max-width: none; }
+  .mk.fsw .ie-swap-empty-cta,
+  .mk.fsw .ie-swap-chip { border-radius: 8px; }
+  .mk.fsw .ie-swap-arrow { border-color: #0c0c0e; }
+  .mk.fsw .ie-swap-note { text-align: left; }
+  .mk.fsw .ie-swap-panel { order: -1; padding-block: 8px; border-top: 0; }
+  .mk.fsw .mk-side > .ie-swap-note { border-top: 1px solid var(--mk-line); }
+
+  /* ---- A small window over the page (where a picture comes from, Your GIF) ---- */
+  .mk .ie-swap-sheet-backdrop { align-items: center; justify-content: center; z-index: 70; }
+  .mk .ie-swap-sheet.ie-swap-sheet {
+    box-sizing: border-box;
+    width: 440px;
+    max-height: calc(100% - 48px);
+    padding: 20px !important;
+    overflow-y: auto;
+    border-radius: 16px !important;
+    background: #1c1c1f !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6) !important;
+    animation: mk-window-in 0.2s ease-out;
+  }
+  .mk .ie-swap-sheet-grip { display: none; }
+  .mk .ie-swap-sheet-head { cursor: default; }
+  .mk .ie-swap-sheet-close { border-radius: 8px !important; }
+  .mk .gm-export :is(.gm-result-main, .gm-result-btn, .gm-result-name) { height: 44px; border-radius: 10px; }
+  .mk .gm-export .gm-result-actions .gm-result-btn { height: 44px; }
+  .mk .gm-result-pic { border-radius: 10px; }
+
+  @keyframes mk-window-in { from { opacity: 0; transform: scale(0.97); } }
+
+  /* ---- The libraries (Pick a meme, Pick a clip): a centred page, every shelf one full row ---- */
+  .ie-panels--full > .ui-sheet:is(.sst-templates, .gm-clips) { border-radius: 0 !important; }
+  .ie-panels--full > .ui-sheet:is(.sst-templates, .gm-clips) .ui-sheet-handle { display: none; }
+  .ie-panels--full > .ui-sheet:is(.sst-templates, .gm-clips) { padding-inline: max(24px, calc((100% - 1240px) / 2)); padding-top: 20px; }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-shelf-rail:not(.ie-shelf-rail--two-row) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 14px;
+    overflow: visible;
+  }
+  .ie-panels--full .gm-clips .ie-shelf-rail:not(.ie-shelf-rail--two-row) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-shelf-rail:not(.ie-shelf-rail--two-row) > * { width: auto; }
+  .ie-panels--full .sst-templates .ie-shelf-rail:not(.ie-shelf-rail--two-row) > :nth-child(n + 8) { display: none; }
+  .ie-panels--full .gm-clips .ie-shelf-rail:not(.ie-shelf-rail--two-row) > :nth-child(n + 6) { display: none; }
+  .ie-panels--full :is(.sst-templates, .gm-clips) :is(.ie-browse-chip, .ie-browse-close) { border-radius: 8px !important; }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-browse-search { max-width: 480px; }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-browse-search input { border-radius: 10px; }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .mk .ie-swap-sheet.ie-swap-sheet { animation: none; }
+}

@@ -7,12 +7,13 @@
 // remembered on this device.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { Check, Download, Heart, Repeat, Search } from 'lucide-react';
+import { Check, Download, Heart, Repeat, Search, X } from 'lucide-react';
 import { COMMUNITY_MEMES, CREATOR_GLOW } from '../data/communityMemes';
 import { safeGet, safeSet } from '../utils/storage';
 import SegmentedControl from './pages/SegmentedControl';
 import SearchField from './pages/SearchField';
 import ModalPortal from './ModalPortal';
+import { useWideScreen } from './ui/useWideScreen';
 import './SocialFeed.css';
 
 interface Creator {
@@ -212,6 +213,8 @@ const CLOSE_PX = 70;
 // Escape, a tap outside or dragging the grabber down closes it.
 function ProfileSheet({ creator, posts, onClose, onShowPost, onShowAll }: ProfileSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  // On a desktop a window with a close button (no grabber to drag).
+  const wide = useWideScreen();
   const dragFrom = useRef<number | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -270,6 +273,11 @@ function ProfileSheet({ creator, posts, onClose, onShowPost, onShowAll }: Profil
           >
             <span className="sf-profile-grabber" />
           </div>
+          {wide && (
+            <button type="button" className="sf-profile-close" onClick={onClose} aria-label="Close">
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
 
           <div className="sf-profile-head">
             <Avatar creator={creator} className="sf-profile-avatar" />
@@ -403,80 +411,85 @@ export default function SocialFeed({ onRemixMeme }: { onRemixMeme?: (post: Commu
 
   return (
     <div className="sf ios ios-page">
-      <header className="sf-nav">
-        <div className="ios-nav-row sf-nav-row">
-          <h1 className="ios-title">Social</h1>
-          {/* Which feed: a small switch at the top right. */}
-          <SegmentedControl label="Feed" segments={FILTERS} value={filter} onChange={setFilter} className="sf-feed-switch" />
-        </div>
-        <SearchField value={query} onChange={setQuery} label="Search memes" placeholder="Search memes, creators, #tags" />
-      </header>
+      {/* On a desktop a column at the side that stays put while the memes scroll. */}
+      <div className="sf-side">
+        <header className="sf-nav">
+          <div className="ios-nav-row sf-nav-row">
+            <h1 className="ios-title">Social</h1>
+            {/* Which feed: a small switch at the top right. */}
+            <SegmentedControl label="Feed" segments={FILTERS} value={filter} onChange={setFilter} className="sf-feed-switch" />
+          </div>
+          <SearchField value={query} onChange={setQuery} label="Search memes" placeholder="Search memes, creators, #tags" />
+        </header>
 
-      <section className="sf-creators" aria-labelledby="sf-creators-title">
-        <h2 id="sf-creators-title" className="sf-creators-title">
-          Top creators of the day
-        </h2>
-        <div className="sf-creator-row">
-          {CREATORS.map((c, i) => {
-            const isNew = c.fresh && !seen.includes(c.handle);
-            return (
-              <button
-                key={c.handle}
-                type="button"
-                className="sf-creator"
-                onClick={() => openProfile(c.handle)}
-                aria-haspopup="dialog"
-                data-new={isNew || undefined}
-                data-showing={creator === c.handle || undefined}
-                aria-label={`Open ${c.name}’s profile${isNew ? ', new memes' : ''}`}
-              >
-                {/* A halo in the creator's own colour breathes behind the picture, each a beat after the
-                    one before; a creator with new memes also has a slowly turning orange ring. */}
-                <span
-                  className="sf-creator-ring"
-                  style={{ '--glow': (CREATOR_GLOW as Record<string, string>)[c.handle] || '#ff5a36', '--i': i } as CSSProperties}
+        <section className="sf-creators" aria-labelledby="sf-creators-title">
+          <h2 id="sf-creators-title" className="sf-creators-title">
+            Top creators of the day
+          </h2>
+          <div className="sf-creator-row">
+            {CREATORS.map((c, i) => {
+              const isNew = c.fresh && !seen.includes(c.handle);
+              return (
+                <button
+                  key={c.handle}
+                  type="button"
+                  className="sf-creator"
+                  onClick={() => openProfile(c.handle)}
+                  aria-haspopup="dialog"
+                  data-new={isNew || undefined}
+                  data-showing={creator === c.handle || undefined}
+                  aria-label={`Open ${c.name}’s profile${isNew ? ', new memes' : ''}`}
                 >
-                  <Avatar creator={c} className="sf-creator-avatar" />
-                </span>
-                {/* A username on one line, cut with an ellipsis if it is too long, as on a stories row. */}
-                <span className="sf-creator-name">{c.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                  {/* A halo in the creator's own colour breathes behind the picture, each a beat after the
+                      one before; a creator with new memes also has a slowly turning orange ring. */}
+                  <span
+                    className="sf-creator-ring"
+                    style={{ '--glow': (CREATOR_GLOW as Record<string, string>)[c.handle] || '#ff5a36', '--i': i } as CSSProperties}
+                  >
+                    <Avatar creator={c} className="sf-creator-avatar" />
+                  </span>
+                  {/* A username on one line, cut with an ellipsis if it is too long, as on a stories row. */}
+                  <span className="sf-creator-name">{c.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
-      {creatorName && (
-        <div className="sf-filtering">
-          <span>
-            Showing memes by <strong>{creatorName}</strong>
-          </span>
-          <button type="button" className="ios-text-btn" onClick={() => setCreator(null)}>Show all</button>
-        </div>
-      )}
+      <div className="sf-main">
+        {creatorName && (
+          <div className="sf-filtering">
+            <span>
+              Showing memes by <strong>{creatorName}</strong>
+            </span>
+            <button type="button" className="ios-text-btn" onClick={() => setCreator(null)}>Show all</button>
+          </div>
+        )}
 
-      {posts.length === 0 ? (
-        <div className="ios-empty">
-          <Search className="ios-empty-icon" aria-hidden="true" />
-          <h2 className="ios-empty-title">No memes found</h2>
-          <p className="ios-empty-text">{query.trim() ? `Nothing matches “${query.trim()}”.` : 'Nothing here yet.'} Try another word or filter.</p>
-          <button type="button" className="ios-btn ios-btn--gray ios-btn--capsule" onClick={reset}>Reset filters</button>
-        </div>
-      ) : (
-        <div className="sf-feed">
-          {posts.map((post) => (
-            <Post
-              key={post.id}
-              post={post}
-              spotlit={spotlight === post.id}
-              liked={liked.includes(post.id)}
-              onLike={toggleLike}
-              onDownload={download}
-              onRemix={(p) => onRemixMeme?.(p)}
-            />
-          ))}
-        </div>
-      )}
+        {posts.length === 0 ? (
+          <div className="ios-empty">
+            <Search className="ios-empty-icon" aria-hidden="true" />
+            <h2 className="ios-empty-title">No memes found</h2>
+            <p className="ios-empty-text">{query.trim() ? `Nothing matches “${query.trim()}”.` : 'Nothing here yet.'} Try another word or filter.</p>
+            <button type="button" className="ios-btn ios-btn--gray ios-btn--capsule" onClick={reset}>Reset filters</button>
+          </div>
+        ) : (
+          <div className="sf-feed">
+            {posts.map((post) => (
+              <Post
+                key={post.id}
+                post={post}
+                spotlit={spotlight === post.id}
+                liked={liked.includes(post.id)}
+                onLike={toggleLike}
+                onDownload={download}
+                onRemix={(p) => onRemixMeme?.(p)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
       {profileCreator && (
         <ProfileSheet

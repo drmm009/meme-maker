@@ -1,6 +1,6 @@
 // Notifications (NotificationsModal.css), opened by the header's bell. In the pages' iOS look, as the
 // sign-in sheet: frosted glass from the bottom on a phone (a grabber to drag it down), centred on a wide
-// screen. A large title with how many are new, Mark all read and a close button; then the notifications
+// screen, a menu under the bell on a desktop. A large title with how many are new, Mark all read and a close button; then the notifications
 // as one list in two groups, New and Earlier, each a row: its kind's icon on a tile in the kind's colour
 // (a dot on it while unread), the title and how long ago, the message, and its action in orange. A tap
 // anywhere on a row does its action (App marks it read and closes the sheet). Nothing there: all caught

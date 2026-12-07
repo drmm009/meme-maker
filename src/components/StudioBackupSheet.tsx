@@ -11,6 +11,7 @@ import ModalPortal from './ModalPortal';
 import { BACKUP_EXTENSION, BackupError } from '../model/studioBackup';
 import { backUpStudio, restoreStudio } from '../utils/studioBackupStore';
 import { canShareFile, downloadBlob, shareFile } from '../utils/shareFile';
+import WindowClose from './pages/WindowClose';
 import './pages/iosLook.css';
 import './studioBackupSheet.css';
 
@@ -96,6 +97,7 @@ export default function StudioBackupSheet({ open, onClose, saveCount, onRestored
           onClick={(e) => e.stopPropagation()}
         >
           <span className="sb-grabber" aria-hidden="true" />
+          <WindowClose onClose={onClose} disabled={busy} />
           <span className="sb-mark" aria-hidden="true"><DatabaseBackup strokeWidth={2} /></span>
           <h2 className="sb-title" id="sb-title">Backup</h2>
           <p className="sb-about" id="sb-about">

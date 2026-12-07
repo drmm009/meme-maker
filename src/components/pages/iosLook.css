@@ -551,3 +551,52 @@
 @media (min-width: 1024px) {
   .ios-page { padding-inline: 0; }
 }
+
+/* ---- A desktop ----
+   The pages' controls in the header's shape: 8 to 10px corners instead of a phone's pills, and a little
+   smaller. */
+@media (min-width: 1024px) {
+  .ios-search-input { font-size: var(--fs-base); }
+  .ios-search-input:placeholder-shown { text-overflow: ellipsis; }
+  .ios-segments { border-radius: 10px; }
+  .ios-segments-key { border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  .ios-segment { border-radius: 8px; }
+  .ios-btn { min-height: 44px; border-radius: 10px; font-size: var(--fs-base); }
+  .ios-btn--capsule { border-radius: 10px; }
+}
+
+/* A pop-up's close button (pages/WindowClose.tsx, only on a desktop), and the pop-ups in a window's
+   shape: solid, with 16px corners. */
+.ios-window-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px !important;
+  background: transparent;
+  color: var(--ios-label-2);
+  cursor: pointer;
+}
+
+.ios-window-close:hover:not(:disabled) { background: var(--ios-fill); color: var(--ios-label); }
+.ios-window-close:focus-visible { outline: 2px solid var(--ios-accent); outline-offset: 1px; }
+.ios-window-close:disabled { opacity: 0.4; cursor: default; }
+
+@media (min-width: 1024px) {
+  .ios-layer > :is(.acc-sheet, .mk-sheet, .sb-sheet, .cs-sheet) {
+    position: relative;
+    border-radius: 16px;
+    background: var(--ios-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .ios-layer > :is(.acc-sheet, .mk-sheet) { padding-top: 24px; scrollbar-width: thin; }
+  .ios-layer .acc-btn { border-radius: 10px !important; }
+}

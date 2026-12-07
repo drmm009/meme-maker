@@ -24,3 +24,117 @@
     max-width: 420px;
   }
 }
+
+/* ---- A desktop: the categories as a list down the side, always in reach; beside them the title with the
+   search and Sort on its line, then the shelves or the grid. ---- */
+@media (min-width: 1024px) {
+  .ex {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+  }
+
+  .ex > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .ex > .ex-chips {
+    position: sticky;
+    top: 88px;
+    grid-column: 1;
+    /* Beside everything, however many shelves there are. */
+    grid-row: 1 / span 24;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 112px);
+    margin: 0 0 0 -12px;
+    padding: 0;
+    overflow-y: auto;
+  }
+
+  .ex > .ex-chips > .ex-chips-key {
+    display: none;
+  }
+
+  .ex > .ex-chips > .ex-chip {
+    justify-content: flex-start;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: none;
+    color: var(--ios-label-2);
+  }
+
+  .ex > .ex-chips > .ex-chip:hover {
+    background: var(--ios-press);
+    color: var(--ios-label);
+  }
+
+  .ex > .ex-chips > .ex-chip[aria-selected='true'] {
+    background: var(--ios-fill-strong);
+    color: var(--ios-label);
+  }
+
+  .ex > .ex-chips > .ex-chip:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .ex-nav {
+    position: relative;
+    z-index: 2;
+    margin-bottom: -8px;
+  }
+
+  .ex-nav .ios-search {
+    position: absolute;
+    top: 4px;
+    right: 48px;
+    width: min(360px, 42%);
+    height: 40px;
+    margin: 0;
+    border-radius: 10px;
+  }
+
+  .ex-nav .ios-menu-wrap {
+    margin-top: 4px;
+    align-self: flex-start;
+  }
+
+  .ex-nav .ios-menu-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .ex .ex-shelf,
+  .ex .ex-shelf--ranked {
+    --across: 5;
+  }
+
+  .ex .ex-shelf > :nth-child(n + 6) {
+    display: none;
+  }
+
+  .ex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 28px 20px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .ex {
+    grid-template-columns: 176px minmax(0, 1fr);
+    column-gap: 28px;
+  }
+
+  .ex .ex-shelf,
+  .ex .ex-shelf--ranked {
+    --across: 4;
+  }
+
+  .ex .ex-shelf > :nth-child(n + 5) {
+    display: none;
+  }
+}

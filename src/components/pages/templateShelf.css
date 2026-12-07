@@ -288,12 +288,52 @@
 }
 [data-theme='light'] .ex-rank { color: #ffffff; }
 
-/* With a mouse there is no swiping a shelf along: it gets a thin scrollbar. */
-@media (min-width: 1024px) and (hover: hover) {
-  .ex-shelf {
-    padding-bottom: 12px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--ios-fill-strong) transparent;
+/* ---- A desktop: one full row across the page, six to it (five in less room), the rest behind See all;
+   nothing to scroll sideways. ---- */
+@media (min-width: 1024px) {
+  .ex-section {
+    margin-top: 40px;
   }
-  .ex-shelf::-webkit-scrollbar { display: block; height: 8px; }
+
+  .ex-shelf,
+  .ex-shelf--ranked {
+    --across: 6;
+
+    grid-auto-flow: row;
+    grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+    gap: 20px;
+    margin: 16px 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .ex-shelf > :nth-child(n + 7) {
+    display: none;
+  }
+
+  .ex-see-all {
+    min-height: 36px;
+    font-size: var(--fs-base);
+  }
+
+  /* The numeral's foot stays on the picture's, however wide the card is. */
+  .ex-card--ranked {
+    container-type: inline-size;
+  }
+
+  .ex-rank {
+    top: 100cqw;
+    font-size: 104px; /* type-scale: art (text drawn inside a picture) */
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .ex-shelf,
+  .ex-shelf--ranked {
+    --across: 5;
+  }
+
+  .ex-shelf > :nth-child(n + 6) {
+    display: none;
+  }
 }

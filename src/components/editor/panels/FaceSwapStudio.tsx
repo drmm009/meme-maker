@@ -128,7 +128,7 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
     : null;
 
   return (
-    <section className="ie-swap" aria-label="Face swap">
+    <section className="ie-swap fsw mk" aria-label="Face swap">
       <div className="ie-swap-scroll">
         {server === 'offline' && (
           <div className="ie-swap-offline" role="status">
@@ -189,37 +189,40 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
           )}
         </div>
 
-        <p className={`ie-swap-note${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined} aria-live={error ? undefined : 'polite'}>
-          {error || status || 'Ready to swap'}
-        </p>
+        {/* On a desktop the settings are a panel at the side of the stage (makerPages.css). */}
+        <div className="mk-side">
+          <p className={`ie-swap-note${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined} aria-live={error ? undefined : 'polite'}>
+            {error || status || 'Ready to swap'}
+          </p>
 
-        {/* The choices, together in one card above the button. */}
-        <div className="ie-swap-panel">
-          <div className="ie-swap-panel-row">
-            <span className="ie-swap-panel-label"><ScanFace size={16} aria-hidden="true" /> Faces</span>
-            {targetFaces && targetFaces.length > 1 ? (
-              <div className="ie-swap-row" role="radiogroup" aria-label="Faces to swap">
-                <button type="button" role="radio" aria-checked={faces === 'all'} className={`ie-swap-chip${faces === 'all' ? ' is-on' : ''}`} onClick={() => { setFaces('all'); changed(); }}>
-                  All {targetFaces.length}
-                </button>
-                {targetFaces.map((f) => (
-                  <button key={f.index} type="button" role="radio" aria-checked={faces === f.index} aria-label={`Face ${f.index + 1}`} className={`ie-swap-face${faces === f.index ? ' is-on' : ''}`} onClick={() => { setFaces(f.index); changed(); }}>
-                    <img src={f.thumb} alt="" />
+          {/* The choices, together in one card above the button. */}
+          <div className="ie-swap-panel">
+            <div className="ie-swap-panel-row">
+              <span className="ie-swap-panel-label"><ScanFace size={16} aria-hidden="true" /> Faces</span>
+              {targetFaces && targetFaces.length > 1 ? (
+                <div className="ie-swap-row" role="radiogroup" aria-label="Faces to swap">
+                  <button type="button" role="radio" aria-checked={faces === 'all'} className={`ie-swap-chip${faces === 'all' ? ' is-on' : ''}`} onClick={() => { setFaces('all'); changed(); }}>
+                    All {targetFaces.length}
                   </button>
-                ))}
-              </div>
-            ) : (
-              <span className="ie-swap-panel-value">
-                {!target ? 'Add a picture first' : targetFaces === null ? (server === 'online' ? 'Finding…' : '—') : noFaces ? 'None found' : '1 face'}
-              </span>
-            )}
-          </div>
-          <div className="ie-swap-panel-row ie-swap-panel-row--slider">
-            <span className="ie-swap-panel-label"><SlidersHorizontal size={16} aria-hidden="true" /> Strength</span>
-            <div className="ie-swap-strength">
-              <Slider label="Swap strength" min={0.5} max={1} step={0.05} value={strength} onChange={(v) => { setStrength(v); changed(); }} />
+                  {targetFaces.map((f) => (
+                    <button key={f.index} type="button" role="radio" aria-checked={faces === f.index} aria-label={`Face ${f.index + 1}`} className={`ie-swap-face${faces === f.index ? ' is-on' : ''}`} onClick={() => { setFaces(f.index); changed(); }}>
+                      <img src={f.thumb} alt="" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="ie-swap-panel-value">
+                  {!target ? 'Add a picture first' : targetFaces === null ? (server === 'online' ? 'Finding…' : '—') : noFaces ? 'None found' : '1 face'}
+                </span>
+              )}
             </div>
-            <span className="ie-swap-value">{Math.round(strength * 100)}%</span>
+            <div className="ie-swap-panel-row ie-swap-panel-row--slider">
+              <span className="ie-swap-panel-label"><SlidersHorizontal size={16} aria-hidden="true" /> Strength</span>
+              <div className="ie-swap-strength">
+                <Slider label="Swap strength" min={0.5} max={1} step={0.05} value={strength} onChange={(v) => { setStrength(v); changed(); }} />
+              </div>
+              <span className="ie-swap-value">{Math.round(strength * 100)}%</span>
+            </div>
           </div>
         </div>
       </div>
@@ -239,7 +242,7 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
               Upload photo
               <input type="file" accept="image/*" aria-label="Upload your face" onChange={pickFile(setFace, 'Your photo')} hidden />
             </label>
-            <label className="ie-swap-source">
+            <label className="ie-swap-source ie-swap-source--camera">
               <Camera size={22} aria-hidden="true" />
               Take a selfie
               <input type="file" accept="image/*" capture="user" aria-label="Take a selfie" onChange={pickFile(setFace, 'Selfie')} hidden />

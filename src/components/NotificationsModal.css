@@ -369,6 +369,53 @@
   .nt-grab { display: none; }
 }
 
+/* On a desktop: a menu under the header's bell, at the page's right edge. */
+@media (min-width: 1024px) {
+  .nt-backdrop {
+    align-items: start;
+    justify-items: end;
+    padding: 68px max(24px, calc((100% - 1280px) / 2)) 24px;
+    background: transparent;
+  }
+
+  .nt-sheet {
+    max-width: 400px;
+    max-height: min(600px, calc(100dvh - 92px));
+    padding: 16px 8px 8px;
+    border-radius: 14px;
+    background: var(--ios-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--ios-separator), 0 24px 60px -12px rgba(0, 0, 0, 0.55);
+    animation-name: nt-drop;
+    animation-duration: 0.18s;
+  }
+
+  .nt-head { padding: 0 8px 12px 12px; }
+  .nt-heading { font-size: var(--fs-lg); font-weight: 750; }
+  .nt-sub { display: none; }
+  .nt-read-all { height: 32px; padding: 0 10px; border-radius: 8px; background: transparent; font-weight: 650; }
+  .nt-close { display: none; }
+  .nt-groups { gap: 12px; margin: 0; padding: 0; scrollbar-width: thin; }
+  .nt-group-title { margin-left: 12px; letter-spacing: 0; text-transform: none; }
+  .nt-list { border-radius: 0; background: none; }
+  .nt-list > li + li .nt-row::before { display: none; }
+  .nt-row { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 10px 12px; border-radius: 10px; }
+  .nt-row:hover { background: var(--ios-fill); }
+  .nt-tile { width: 36px; height: 36px; border-radius: 10px; }
+  .nt-tile svg { width: 18px; height: 18px; }
+  .nt-title { font-size: var(--fs-sm); }
+  .nt-row.is-new .nt-title { font-weight: 700; }
+  .nt-action { font-weight: 650; }
+}
+
+@keyframes nt-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nt-backdrop {
     animation: none;

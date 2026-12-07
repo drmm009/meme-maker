@@ -1,0 +1,100 @@
+/* The header from 901px up, where the phone's dock gives way to it (App.jsx, SiteNav.tsx): a flat bar across
+   the window, the logo and the pages' links together at its start, Create and the account's buttons at its end,
+   lined up with the page under it. The !importants are against App.css's own. */
+
+.site-nav { display: none; }
+.site-create { display: none; }
+
+@media (min-width: 901px) {
+  .app-header.app-header {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 64px;
+    padding: 0 24px;
+    border-radius: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(16, 14, 17, 0.86) !important;
+    box-shadow: none !important;
+  }
+  [data-theme='light'] .app-header.app-header {
+    border-bottom-color: rgba(0, 0, 0, 0.08) !important;
+    background: rgba(255, 255, 255, 0.9) !important;
+  }
+  .app-header .header-container { gap: 28px; max-width: 1280px; }
+
+  .site-nav { display: flex; flex: 1; gap: 2px; min-width: 0; }
+  .site-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #b7b3ba;
+    font: inherit;
+    font-size: var(--fs-base);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .site-nav-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+  .site-nav-link[aria-current='page'] { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  .site-nav-count { color: inherit; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; opacity: 0.7; }
+  [data-theme='light'] .site-nav-link { color: #5b5560; }
+  [data-theme='light'] .site-nav-link:hover { background: rgba(0, 0, 0, 0.05); color: #1c1c1e; }
+  [data-theme='light'] .site-nav-link[aria-current='page'] { background: rgba(0, 0, 0, 0.08); color: #1c1c1e; }
+
+  .app-header .user-controls { gap: 4px !important; }
+  .site-create {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    margin-right: 10px;
+    padding: 0 16px 0 12px;
+    border: 0;
+    border-radius: 10px;
+    /* Darker than the app's orange, so white on it reads (4.5:1). */
+    background: #d8401c;
+    color: #fff;
+    font: inherit;
+    font-size: var(--fs-base);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .site-create:hover { background: #c53815; }
+  .site-create:active { background: #ad3011; }
+
+  .app-header .header-icon-circle.header-icon-circle {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-color: transparent !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .app-header .header-icon-circle.header-icon-circle:hover { background: rgba(255, 255, 255, 0.08) !important; }
+  [data-theme='light'] .app-header .header-icon-circle.header-icon-circle:hover { background: rgba(0, 0, 0, 0.06) !important; }
+  .app-header .header-icon-circle.header-icon-circle svg { width: 18px !important; height: 18px !important; }
+  .app-header .header-icon-circle.header-icon-circle:hover svg { color: inherit !important; }
+
+  .site-nav-link:focus-visible,
+  .site-create:focus-visible,
+  .app-header .header-icon-circle.header-icon-circle:focus-visible { outline: 2px solid #ff7652 !important; outline-offset: 2px; }
+}
+
+/* The pages under it: the same width and side margins, starting clear of it. */
+@media (min-width: 1024px) {
+  .main-content-container:not(.editor-view-mode) {
+    max-width: 1328px;
+    padding: calc(96px + env(safe-area-inset-top, 0px)) 24px 64px;
+  }
+  .app-root .ios-page { padding: 0; }
+}

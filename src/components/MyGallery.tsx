@@ -13,6 +13,7 @@ import { dataURLToBlob } from '../utils/galleryStore';
 import { durationClock } from '../utils/timeLabels';
 import type { SavedVideoMeta } from '../utils/videoDraftStore';
 import useCollageColumns, { dealColumns } from './useCollageColumns';
+import { useWideScreen } from './ui/useWideScreen';
 import SearchField from './pages/SearchField';
 import useSlidingKey from './pages/useSlidingKey';
 import PullDownMenu from './pages/PullDownMenu';
@@ -117,7 +118,11 @@ export default function MyGallery({
   const [shareable] = useState(canShareImages);
   // The save waiting on Delete's confirmation.
   const [pendingDelete, setPendingDelete] = useState<Item | null>(null);
-  const columnCount = useCollageColumns();
+  // On a desktop the title, search, kinds and account are a column at the side of the collage, which
+  // then has four columns at most.
+  const wide = useWideScreen();
+  const collageCount = useCollageColumns();
+  const columnCount = wide ? Math.min(4, collageCount) : collageCount;
   const chipsRef = useRef<HTMLDivElement>(null);
 
   // Everything as one list, newest first.
@@ -315,8 +320,10 @@ export default function MyGallery({
                   <SavePicture it={it} />
                   {it.video && <span className="mg-time">{durationClock(it.video.durationMs)}</span>}
                 </span>
-                <span className="mg-sr">
-                  <span className="mg-tile-name">{it.name}</span>, {savedWhen(it.ms)}
+                <span className="mg-sr mg-tile-text">
+                  <span className="mg-tile-name">{it.name}</span>
+                  <span className="mg-tile-comma">, </span>
+                  <span className="mg-tile-when">{savedWhen(it.ms)}</span>
                 </span>
               </button>
               <PullDownMenu
@@ -335,8 +342,9 @@ export default function MyGallery({
   );
 
   const openSave = openKey ? items.find((r) => keyOf(r) === openKey) : undefined;
-  // On All, with no search, the newest save leads as the latest card, and the collage holds the rest.
-  const showLatest = Boolean(latest) && filter === 'all' && !q;
+  // On All, with no search, the newest save leads as the latest card, and the collage holds the rest
+  // (a desktop shows many saves at once, so there they are all in the collage).
+  const showLatest = Boolean(latest) && filter === 'all' && !q && !wide;
   const gridItems = showLatest ? results.slice(1) : results;
   const filterLabel = filter === 'all' ? 'All saves' : STUDIO_KINDS[filter].plural;
 
@@ -354,9 +362,23 @@ export default function MyGallery({
         <LayoutGrid className="ios-empty-icon" aria-hidden="true" />
         <h2 className="ios-empty-title">Nothing Saved Yet</h2>
         <p className="ios-empty-text">Memes, stickers, GIFs and videos you save appear here.</p>
-        <button type="button" className="ios-btn ios-btn--filled ios-btn--capsule" onClick={() => make('meme')}>
-          Make a meme
-        </button>
+        {wide ? (
+          <div className="mg-makes">
+            {STUDIO_KIND_ORDER.map((k) => {
+              const { make: makeLabel, Icon } = STUDIO_KINDS[k];
+              return (
+                <button key={k} type="button" className={`mg-make mg-make--${k}`} onClick={() => make(k)}>
+                  <Icon size={22} aria-hidden="true" />
+                  {makeLabel}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <button type="button" className="ios-btn ios-btn--filled ios-btn--capsule" onClick={() => make('meme')}>
+            Make a meme
+          </button>
+        )}
       </div>
     );
   } else if (q && results.length === 0) {
@@ -441,6 +463,10 @@ export default function MyGallery({
     );
   }
 
+  const account = (
+    <StudioAccountCard onSignIn={onOpenAccount} onBackup={loading ? undefined : () => setBackupOpen(true)} />
+  );
+
   return (
     <div className="my-gallery mg ios ios-page">
       <StudioBackupSheet
@@ -453,7 +479,7 @@ export default function MyGallery({
         <div className="ios-nav-row">
           <h1 className="ios-title">My Studio</h1>
           <div className="mg-nav-actions">
-            {hasSaves && (
+            {hasSaves && !wide && (
               <button
                 type="button"
                 className="mg-round-btn"
@@ -467,12 +493,10 @@ export default function MyGallery({
             )}
           </div>
         </div>
-        {hasSaves && searchOpen && (
+        {hasSaves && (searchOpen || wide) && (
           <SearchField value={query} onChange={setQuery} label="Search My Studio" placeholder="Search by name" />
         )}
-        {!q && (
-          <StudioAccountCard onSignIn={onOpenAccount} onBackup={loading ? undefined : () => setBackupOpen(true)} />
-        )}
+        {!q && !wide && account}
         {hasSaves && (
           <div className="mg-chips" role="group" aria-label="Show" ref={chipsRef}>
             <span className="mg-chips-key" aria-hidden="true" />
@@ -490,9 +514,10 @@ export default function MyGallery({
             ))}
           </div>
         )}
+        {wide && account}
       </header>
 
-      {body}
+      <div className="mg-main">{body}</div>
 
       {openSave && (
         <SaveSheet

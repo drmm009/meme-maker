@@ -198,6 +198,8 @@ describe('CustomLayoutBuilder', () => {
     pick('More columns');
     pick('Fewer rows');
     pick('Create 3 Panels');
+    // The page stays mounted behind the editor it opens, so the sheet is put away.
+    expect(screen.queryByRole('dialog', { name: 'Custom grid' })).toBeNull();
     expect(handleSelect.mock.calls[0][0]).toMatchObject({
       layoutId: 'custom-grid', name: 'Custom 3x1', isNativeLayout: true,
       layoutDef: { id: 'custom-grid', slots: 3, cols: 3, rows: 1 }, slotImages: [null, null, null], defaultCaptions: [],

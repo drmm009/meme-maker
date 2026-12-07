@@ -1,0 +1,26 @@
+/* The makers' sheets on a desktop (1024px and up, as ui/useWideScreen.ts). Their pages are in makerPages.css, and
+   editing is in a layout of its own (editor/desktop).
+   Loaded after every other editor style. */
+
+@media (min-width: 1024px) {
+  /* Export: a card under its button, in every maker. */
+  .meme-editor-container .ie-panels.ie-panels--over {
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 64px 16px 16px;
+  }
+  .ie-panels.ie-panels--over > .ui-sheet:not(.ui-sheet-ghost) {
+    box-sizing: border-box;
+    width: 400px;
+    max-height: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 24px;
+  }
+
+  /* A sheet at the bottom of a maker's page is no wider than it needs. */
+  .meme-editor-container .ie-panels:not(.ie-panels--full):not(.ie-panels--over) {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+}

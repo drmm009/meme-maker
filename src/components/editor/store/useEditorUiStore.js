@@ -90,6 +90,8 @@ export function buildInitialUi(template) {
     exportPrefs: mode === 'sticker' ? stickerExportPrefs(loadExportPrefs()) : loadExportPrefs(), // { format: 'png' | 'jpeg' | 'webp', quality: 0.5..1, width: 'full' | 720 | 480 }
     libraryTab: 'history', // 'history' | 'saved' | 'shortcuts'
     canvasTall: false, // the canvas is taller than wide: its size shows in the top bar, not the bar above it
+    deskTool: typeof window !== 'undefined' && window.innerWidth >= 1200 ? 'text' : null, // the desktop rail's open tool (editor/desktop/toolList.ts), or null with its panel shut
+    deskSections: {}, // the desktop panels' sections opened or shut by hand: { [id]: boolean }
     panelTarget: null, // the panel (index) a panel's start card opened Templates for: the pick fills it (ImagePanelPrompts)
   };
 }

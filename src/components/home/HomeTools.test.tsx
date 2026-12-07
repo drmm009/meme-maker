@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import HomeTools from './HomeTools';
 import { fanOffset } from './makerFan';
+import { desktopScreen } from '../ui/desktopScreen.testing';
 
 afterEach(() => {
   cleanup();
@@ -89,6 +90,20 @@ describe('HomeTools', () => {
     for (const [name, action] of pairs) {
       fireEvent.click(screen.getByRole('button', { name }));
       expect(onAction).toHaveBeenCalledWith(action);
+    }
+  });
+});
+
+describe('HomeTools on a desktop', () => {
+  it('is a plain row: one click with the mouse opens any maker', () => {
+    const phone = desktopScreen();
+    try {
+      const onAction = vi.fn();
+      render(<HomeTools onAction={onAction} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Stickers' }), { detail: 1 });
+      expect(onAction).toHaveBeenCalledWith('stickers');
+    } finally {
+      phone();
     }
   });
 });

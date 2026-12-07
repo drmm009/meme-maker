@@ -54,7 +54,7 @@ const SECTIONS = {
   shadow: { title: undefined, part: null },
   box: { title: undefined, part: 'color' },
 } as const;
-type TextSection = keyof typeof SECTIONS;
+export type TextSection = keyof typeof SECTIONS;
 const ALIGNS = [{ value: 'left', label: 'Left', Icon: AlignLeft }, { value: 'center', label: 'Center', Icon: AlignCenter }, { value: 'right', label: 'Right', Icon: AlignRight }] as const;
 
 // The Color sheet's header tabs: text, outline or box colour.
@@ -74,6 +74,8 @@ interface TextControlsProps {
   caption: TextCaption;
   // One part's sections (a floating-bar button), or all of them.
   part: TextPart | null;
+  // Just these sections, without their headings (a group in the desktop inspector, which has its own).
+  only?: readonly TextSection[];
   colorTab: ColorTab;
   // A finished change (one undo step) and one made while dragging a slider.
   set: (patch: Partial<TextCaption>) => void;
@@ -91,7 +93,7 @@ interface TextControlsProps {
 // A text's look, in both editors (the image editor's Text sheet, the video editor's text sheets):
 // its words, font, saved styles, format, size, effects, alignment, spacing, colour, outline, shadow
 // and box. The caller keeps the text and says how a change is saved.
-export default function TextControls({ caption, part, colorTab, set, live, onText, customFonts, onCustomFonts, sizeRange = [16, 160], banner = true, autoFocusText = false }: TextControlsProps) {
+export default function TextControls({ caption, part, only, colorTab, set, live, onText, customFonts, onCustomFonts, sizeRange = [16, 160], banner = true, autoFocusText = false }: TextControlsProps) {
   const [fontError, setFontError] = useState('');
   const [styles, setStyles] = useState<SavedTextStyle[]>(() => loadTextStyles());
   const keepStyles = (list: SavedTextStyle[]) => {
@@ -99,10 +101,10 @@ export default function TextControls({ caption, part, colorTab, set, live, onTex
     saveTextStyles(list);
   };
   const shows = (section: TextSection) =>
-    (!part || SECTIONS[section].part === part) && (part !== 'color' || !(section in COLOR_TABS) || section === colorTab);
+    (!only || only.includes(section)) && (!part || SECTIONS[section].part === part) && (part !== 'color' || !(section in COLOR_TABS) || section === colorTab);
   // On its own a part's sheet is headed by its name, so its sections go without titles; only My
   // styles, under the fonts, keeps one.
-  const heading = (section: TextSection) => (part && section !== 'styles' ? undefined : SECTIONS[section].title);
+  const heading = (section: TextSection) => ((part || only) && section !== 'styles' ? undefined : SECTIONS[section].title);
 
   const strokeOn = Boolean(caption.stroke && caption.stroke !== 'transparent');
   const fontSize = caption.fontSize || 50;

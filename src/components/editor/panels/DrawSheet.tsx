@@ -25,13 +25,14 @@ const CENSORS = [
 // The picked draw tool's settings, under the Draw strip (Censor's under the Canvas strip): brushes get colour and size; Shapes the
 // shape, colour, line width and fill; Censor the style and strength. With a shape (or censor
 // region) selected, they show and change that one too. Clear drawing sits in the sheet header.
-// Drawing stays on after the sheet closes (see the UI store's pickDrawTool).
-export default function DrawSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
+// Drawing stays on after the sheet closes (see the UI store's pickDrawTool). `forTool` shows a tool's settings
+// without drawing with it (the desktop inspector, for a selected shape).
+export default function DrawSheet({ actions, onClose, forTool }: { actions: EditorActions; onClose: () => void; forTool?: 'shape' | 'censor' }) {
   const drawings: unknown[] = useMemeEditorStore((s: { drawings: unknown[] }) => s.drawings);
   const activeLayerId: string | null = useMemeEditorStore((s: { activeLayerId: string | null }) => s.activeLayerId);
   const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
   const ui = useEditorUiStore((s: Record<string, any>) => s);
-  const drawTool: string | null = ui.drawTool;
+  const drawTool: string | null = forTool || ui.drawTool;
   const tool = [...DRAW_TOOLS, CENSOR_TOOL].find((t) => t.id === drawTool) || DRAW_TOOLS[0];
   const isShape = drawTool === 'shape';
   const isCensor = drawTool === 'censor';
@@ -57,7 +58,7 @@ export default function DrawSheet({ actions, onClose }: { actions: EditorActions
       className="ie-draw-sheet ie-tool-sheet"
       title={tool.label}
       onClose={onClose}
-      action={{
+      action={forTool ? undefined : {
         label: 'Clear drawing',
         Icon: Trash2,
         variant: 'plain',
@@ -131,7 +132,7 @@ export default function DrawSheet({ actions, onClose }: { actions: EditorActions
         )}
       </Section>
 
-      {isCensor && (
+      {isCensor && !forTool && (
         <p className="ie-empty">Drag over the part you want to hide.</p>
       )}
     </Sheet>

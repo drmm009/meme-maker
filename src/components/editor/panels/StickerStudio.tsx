@@ -117,7 +117,7 @@ export default function StickerStudio({
   };
 
   return (
-    <section className="ie-swap ie-stk sst" aria-label="Make a sticker">
+    <section className="ie-swap ie-stk sst mk" aria-label="Make a sticker">
       <header className="sst-header">
         <button type="button" className="sst-back" onClick={handleBack} aria-label="Back" title="Back">
           <ChevronLeft size={22} strokeWidth={2.4} />
@@ -163,27 +163,30 @@ export default function StickerStudio({
           )}
         </div>
 
-        {/* Where the photo comes from: three tiles, each a bare green icon over its name. */}
-        <div className="sst-sources" role="group" aria-label="Add a photo">
-          <label className={`sst-source sst-source--upload${busy ? ' is-disabled' : ''}`}>
-            <span className="sst-source-icon" aria-hidden="true"><UploadCloud size={20} strokeWidth={2.2} /></span>
-            <span className="sst-source-label">Upload</span>
-            <input type="file" accept="image/*" aria-label="Upload a photo" onChange={pickFile} disabled={busy} hidden />
-          </label>
-          <label className={`sst-source sst-source--camera${busy ? ' is-disabled' : ''}`}>
-            <span className="sst-source-icon" aria-hidden="true"><Camera size={20} strokeWidth={2.2} /></span>
-            <span className="sst-source-label">Camera</span>
-            <input type="file" accept="image/*" capture="environment" aria-label="Take a photo" onChange={pickFile} disabled={busy} hidden />
-          </label>
-          <button type="button" className="sst-source sst-source--templates" aria-label="Templates" disabled={busy} onClick={() => openSheet('stickerGallery')}>
-            <span className="sst-source-icon" aria-hidden="true"><LayoutTemplate size={20} strokeWidth={2.2} /></span>
-            <span className="sst-source-label">Templates</span>
-          </button>
-        </div>
+        {/* On a desktop the settings are a panel at the side of the stage (makerPages.css). */}
+        <div className="mk-side">
+          {/* Where the photo comes from: three tiles, each a bare green icon over its name. */}
+          <div className="sst-sources" role="group" aria-label="Add a photo">
+            <label className={`sst-source sst-source--upload${busy ? ' is-disabled' : ''}`}>
+              <span className="sst-source-icon" aria-hidden="true"><UploadCloud size={20} strokeWidth={2.2} /></span>
+              <span className="sst-source-label">Upload</span>
+              <input type="file" accept="image/*" aria-label="Upload a photo" onChange={pickFile} disabled={busy} hidden />
+            </label>
+            <label className={`sst-source sst-source--camera${busy ? ' is-disabled' : ''}`}>
+              <span className="sst-source-icon" aria-hidden="true"><Camera size={20} strokeWidth={2.2} /></span>
+              <span className="sst-source-label">Camera</span>
+              <input type="file" accept="image/*" capture="environment" aria-label="Take a photo" onChange={pickFile} disabled={busy} hidden />
+            </label>
+            <button type="button" className="sst-source sst-source--templates" aria-label="Templates" disabled={busy} onClick={() => openSheet('stickerGallery')}>
+              <span className="sst-source-icon" aria-hidden="true"><LayoutTemplate size={20} strokeWidth={2.2} /></span>
+              <span className="sst-source-label">Templates</span>
+            </button>
+          </div>
 
-        {/* The outline styles, each shown on the photo (or a sample until there is one). */}
-        <div className="sst-styles">
-          <StickerStylePicker previewUrl={photo?.url ?? STYLE_PREVIEW_URL} disabled={busy} onPick={setStyle} />
+          {/* The outline styles, each shown on the photo (or a sample until there is one). */}
+          <div className="sst-styles">
+            <StickerStylePicker previewUrl={photo?.url ?? STYLE_PREVIEW_URL} disabled={busy} onPick={setStyle} />
+          </div>
         </div>
       </div>
 

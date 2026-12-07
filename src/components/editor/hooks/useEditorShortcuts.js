@@ -2,10 +2,13 @@ import { useContext, useEffect, useRef } from 'react';
 import { linkIn } from '../../../utils/imageFromLink';
 import { EditorUiStoreContext } from '../store/useEditorUiStore';
 
+// Inputs with nothing to type or undo in them: after dragging a slider or picking a colour, undo and delete
+// still mean the meme. (A slider keeps its own arrow keys.)
+const NOT_TYPED = ['range', 'color', 'checkbox', 'radio', 'file', 'button'];
 const isTypingInField = () => {
   const el = document.activeElement;
   const tag = el?.tagName?.toLowerCase();
-  return tag === 'input' || tag === 'textarea' || Boolean(el?.isContentEditable);
+  return (tag === 'input' && !NOT_TYPED.includes(el.type)) || tag === 'textarea' || Boolean(el?.isContentEditable);
 };
 
 const ARROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -51,6 +54,7 @@ export function useEditorShortcuts(handlers) {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (isTypingInField()) return;
+      if (document.activeElement?.type === 'range' && ARROW_KEYS.includes(e.key)) return;
       const h = handlersRef.current;
       const command = getShortcutCommand(e, {
         isMac: navigator.platform?.toUpperCase().includes('MAC'),

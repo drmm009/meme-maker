@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useContext, useLayoutEffect, useRef } from 'react';
 import type { ComponentType, PointerEvent, ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import useEscape from '../useEscape';
+import { SheetSectionContext } from './sectionContext';
+import SheetSection from './SheetSection';
 
 export interface SheetAction {
   label: string;
@@ -12,7 +14,7 @@ export interface SheetAction {
   variant?: 'primary' | 'plain';
 }
 
-interface SheetProps {
+export interface SheetProps {
   title: string;
   // Drawn beside the heading, in a soft orange circle.
   Icon?: ComponentType<{ size?: number; strokeWidth?: number }>;
@@ -91,9 +93,16 @@ function leaveGhost(el: HTMLElement) {
 const DRAG_FROM = '.ui-sheet-handle, .ui-sheet-head, [data-sheet-drag]';
 const NOT_DRAG = 'button:not(.ui-sheet-handle), input, textarea, select, a';
 
+// A sheet: docked at the bottom of the editor, or, inside a SheetSectionContext (the desktop editor's side
+// panels), a plain section of the panel it is in.
+export default function Sheet(props: SheetProps) {
+  const section = useContext(SheetSectionContext);
+  return section ? <SheetSection {...props} section={section} /> : <DockedSheet {...props} />;
+}
+
 // A panel docked at the bottom of the editor (not a modal: the canvas above stays usable).
 // Close it with a tap on the handle, or by dragging the handle, header or a data-sheet-drag row down.
-export default function Sheet({ title, Icon, onClose, badge, action, className = '', hideTitle = false, aside, ariaLabel, children }: SheetProps) {
+function DockedSheet({ title, Icon, onClose, badge, action, className = '', hideTitle = false, aside, ariaLabel, children }: SheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
   const isClosingRef = useRef(false);

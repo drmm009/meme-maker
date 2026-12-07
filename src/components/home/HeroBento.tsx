@@ -7,7 +7,7 @@
 // slides over to it, as on Explore, and Explore opens as it lands.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEventHandler, DragEvent, RefObject } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Upload } from 'lucide-react';
 import SearchField from '../pages/SearchField';
 import CategoryChips from '../pages/CategoryChips';
 import type { CategoryChip } from '../pages/CategoryChips';
@@ -116,7 +116,13 @@ export default function HeroBento({
                   Create now
                   <ArrowRight size={18} strokeWidth={2.4} className="hb-start-arrow" aria-hidden="true" />
                 </button>
+                {/* On a desktop only (heroBento.css): the phone's Create sheet has it. */}
+                <button type="button" className="hb-upload-btn" onClick={() => onAction('upload')}>
+                  <Upload size={18} strokeWidth={2.2} aria-hidden="true" />
+                  Upload a photo or video
+                </button>
               </div>
+              <p className="hb-drop-note">Or drop one here</p>
             </div>
 
             <HeroLime />

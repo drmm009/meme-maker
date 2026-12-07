@@ -6,7 +6,9 @@ import { renderScene } from './canvas/render/renderScene';
 import { memeFrame } from './editor/memeStyles';
 import { useCanvasInteraction } from './canvas/interaction/useCanvasInteraction';
 import { useCanvasView } from './canvas/interaction/useCanvasView';
-import { isZoomed } from './canvas/interaction/viewZoom';
+import { isZoomed, MAX_ZOOM } from './canvas/interaction/viewZoom';
+import ZoomBar from './canvas/interaction/ZoomBar';
+import { useWideScreen } from './ui/useWideScreen';
 import { useAnimatedLayers } from './canvas/media/useAnimatedLayers';
 
 // The meme canvas: works out the layout, draws the scene with renderScene, and hands pointer
@@ -170,6 +172,9 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   }, [captions, stickers, activeLayerId, imageLayers, slotImages, slotTransforms, activeIsNativeLayout, aspectRatio, imageFit, watermark, drawings, isDrawingMode, imgSrc, filters, liveBgColor, canvasHeader, canvasFooter, demotivational, styleFrame, canvasFlipX, showDrawingHandles, canvasBgGradient, canvasW, totalCanvasH, redrawTick]);
 
   const zoomed = isZoomed(view);
+  // The desktop editor (editor/desktop) has zoom buttons; elsewhere a pill shows while zoomed in.
+  const mode = useEditorUiStore((s) => s.mode);
+  const zoomButtons = useWideScreen() && (mode === 'full' || mode === 'social');
 
   // Smoothly animate canvas movement and scaling when the canvas's own shape changes. A sheet opening
   // or closing is left alone: the bottom panel glides to its new height (useSmoothHeight) and the
@@ -270,7 +275,9 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
       {children}
 
     </div>
-    {zoomed && (
+    {zoomButtons ? (
+      <ZoomBar zoom={view.zoom} max={MAX_ZOOM} onZoom={canvasView.zoomBy} onFit={resetView} />
+    ) : zoomed && (
       <button type="button" className="ie-zoom-pill" onClick={resetView} aria-label="Zoom back to fit">
         {Math.round(view.zoom * 100)}% <span>Fit</span>
       </button>

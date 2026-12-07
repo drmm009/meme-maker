@@ -12,8 +12,8 @@ export const STICKER_GREEN = '#2fd39b';
 export const AI_VIOLET = '#a78bfa';
 export const accentOf = (ctx) => {
   const canvas = ctx?.canvas;
-  if (canvas?.closest?.('.meme-editor--sticker-mode')) return STICKER_GREEN;
-  if (canvas?.closest?.('.meme-editor--ai-edit')) return AI_VIOLET;
+  if (canvas?.closest?.('.meme-editor--sticker-mode, .meme-editor--desk-sticker')) return STICKER_GREEN;
+  if (canvas?.closest?.('.meme-editor--ai-edit, .meme-editor--desk-ai')) return AI_VIOLET;
   return THEME_CORAL;
 };
 const DELETE_RED = '#ff6b61';

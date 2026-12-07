@@ -1,0 +1,249 @@
+/* The video editor on a desktop (from 1024px: VideoEditor puts .vt-desk on the editor, so the phone's layout never
+   meets these rules). The image editor's frame (editor/desktop/desk.css: the bar, rail, panel and settings, and the
+   sheets as sections) with a timeline under the stage. The rail runs the whole height beside it. */
+
+.vt-editor.vt-desk {
+  --vt-surface: var(--de-chrome);
+  --vt-muted: var(--de-muted);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) 312px;
+  grid-template-rows: 56px minmax(0, 1fr) clamp(220px, 34dvh, 340px);
+  background: var(--de-stage) !important;
+}
+.vt-desk .de-topbar { grid-column: 1 / -1; }
+.vt-desk .vtd-rail { grid-column: 1; grid-row: 2 / 4; background: var(--de-chrome); border-right: 1px solid var(--de-line); }
+.vt-desk .vtd-panel { grid-column: 2; grid-row: 2; border-left: none; border-right: 1px solid var(--de-line); background: var(--de-chrome); }
+.vt-desk .vtd-inspector { grid-column: 4; grid-row: 2; }
+.vt-desk .vtd-timeline { grid-column: 2 / -1; grid-row: 3; }
+.vt-desk .vt-export-btn { border-radius: var(--de-radius); font-size: var(--ui-fs-footnote, 13px); font-weight: 700; }
+.vt-desk .ui-size-menu { display: block; }
+
+/* ── Stage ───────────────────────────────────────────────── */
+.vt-desk .vt-stage { grid-column: 3; grid-row: 2; min-width: 0; padding: 12px; background: var(--de-stage); transition: none; }
+.vt-desk .vt-stage-frame .canvas-container #stage-sink-wrapper { border-radius: 2px !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) !important; }
+.vt-desk .vt-busy { top: 16px; border-radius: 10px; background: #26262b; font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-draft { top: auto; right: auto; bottom: 16px; left: 16px; width: 400px; max-width: calc(100% - 32px); border-radius: 14px; background: #222226; }
+
+/* Export: a card under its button; the finished file: a window over the stage. */
+.vt-desk .vt-export-layer { position: fixed; align-items: flex-end; justify-content: flex-start; padding: 64px 14px 14px; }
+.vt-desk .vt-export-dim { background: rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.vt-editor.vt-desk .vt-export-layer > .ui-sheet { box-sizing: border-box; width: 400px; padding-top: 4px; border-radius: 16px; background: #1f1f23 !important; }
+.vt-desk .vt-ready,
+.vt-desk .vt-export-overlay { position: fixed; background: rgba(0, 0, 0, 0.7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.vt-desk .vt-ready-card { width: 440px; border-radius: 16px; background: #1f1f23; }
+.vt-desk .vt-ready-preview { border-radius: 10px; }
+.vt-desk .vt-ready-preview :is(img, video) { max-height: 46vh; }
+.vt-desk .vt-ready-btn { border-radius: var(--de-radius); background: var(--de-control-hover); font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-ready-btn.is-primary { background: var(--vt-accent); }
+
+/* ── Timeline ────────────────────────────────────────────── */
+.vtd-timeline { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); background: var(--de-chrome); }
+.vtd-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; flex: none; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--de-line); }
+.vtd-bar-start, .vtd-bar-end { display: flex; align-items: center; gap: 2px; }
+.vtd-bar-end { justify-content: flex-end; }
+.vtd-bar .de-icon-btn { width: 34px; height: 32px; }
+.vtd-bar .de-icon-btn:is(.vtd-split, .vtd-fit) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; padding: 0 10px; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
+.vtd-transport { display: flex; align-items: center; gap: 14px; }
+.vt-desk .vt-play-wrap { display: flex; align-items: center; gap: 4px; }
+.vt-desk .vt-to-start { position: static; width: 34px; height: 34px; border-radius: var(--de-radius); background: none; transform: none; }
+.vt-desk .vt-to-start:hover { background: rgba(255, 255, 255, 0.09); }
+.vt-desk .vt-play { width: 36px; height: 36px; background: #f1f1f4; color: #131316; }
+.vt-desk .vt-play:hover { background: #fff; }
+.vt-desk .vt-play svg { width: 16px; height: 16px; }
+.vt-desk .vt-clock { min-width: 92px; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
+
+.vtd-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3d3d45 transparent; }
+.vtd-canvas { position: relative; min-width: 100%; min-height: 100%; }
+.vtd-ruler { position: sticky; top: 0; z-index: 5; height: 28px; background: var(--de-chrome); cursor: ew-resize; }
+.vtd-ruler-corner { position: sticky; left: 0; z-index: 1; display: block; width: 124px; height: 100%; background: var(--de-chrome); border-right: 1px solid var(--de-line); box-sizing: border-box; cursor: default; }
+.vtd-tick {
+  position: absolute;
+  bottom: 0;
+  height: 22px;
+  padding-left: 5px;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--de-muted);
+  font-size: var(--ui-fs-caption, 12px);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  pointer-events: none;
+}
+.vtd-tick--half { height: 7px; border-left-color: rgba(255, 255, 255, 0.14); }
+
+.vtd-tracks { padding-bottom: 12px; }
+.vt-desk .vtd-track { display: flex; padding: 0; border-top: 1px solid var(--de-line); }
+.vt-desk .vtd-track::before { display: none; }
+.vtd-name {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  box-sizing: border-box;
+  width: 124px;
+  padding: 0 6px 0 14px;
+  border-right: 1px solid var(--de-line);
+  background: var(--de-chrome);
+  color: var(--de-muted);
+  font-size: var(--ui-fs-caption, 12px);
+  font-weight: 600;
+}
+.vtd-name > svg { flex: none; color: var(--sec); }
+.vtd-name > span { flex: 1; min-width: 0; }
+.vtd-track:not(.is-empty) .vtd-name { color: var(--ui-text); }
+.vtd-add { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: transparent; color: var(--de-muted); cursor: pointer; }
+.vtd-add:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.vtd-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
+.vt-desk .vt-row { height: 30px; }
+.vt-desk .vt-row--video { height: 46px; }
+.vt-desk .vt-clip { border-radius: 6px; border-width: 1.5px; cursor: grab; }
+.vt-desk .vt-clip:active { cursor: grabbing; }
+.vt-desk .vt-clip.is-selected { box-shadow: 0 0 0 2px rgba(255, 90, 54, 0.55); }
+.vt-desk .vt-clip-labels { font-size: var(--ui-fs-caption, 12px); font-weight: 600; }
+.vt-desk .vt-clip-handle { width: 10px; }
+.vt-desk .vt-clip-wave.is-loaded { opacity: 0.32; }
+/* Hide is in the settings' heading; a hidden clip keeps its button here, to come back. */
+.vt-desk .vt-clip-eye:not(.is-off) { display: none; }
+.vt-desk .vt-clip.is-selected.has-eye:not(.is-hidden) .vt-clip-labels { padding-left: 18px; }
+.vt-desk .vt-clip-eye { width: 20px; height: 20px; }
+
+.vtd-snap { position: absolute; top: 28px; bottom: 0; z-index: 3; width: 1px; background: var(--vt-clip-text); pointer-events: none; }
+.vtd-head { position: absolute; top: 0; bottom: 0; left: -1px; z-index: 6; width: 2px; background: #fff; outline: none; pointer-events: none; will-change: transform; }
+.vtd-head-knob { position: sticky; top: 8px; z-index: 6; display: block; width: 14px; height: 18px; margin: 0 0 0 -6px; border-radius: 4px 4px 7px 7px; background: #fff; cursor: ew-resize; pointer-events: auto; }
+.vtd-head:focus-visible .vtd-head-knob { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
+
+/* ── The phone's panels as sections, at a mouse's size ───── */
+.vt-editor.vt-desk .ui-sheet.ui-sheet--section {
+  --vt-fill: var(--de-control);
+  --vt-surface-2: var(--de-control);
+  --ui-surface-2: var(--de-control);
+  --ui-surface-3: var(--de-control-hover);
+  background: transparent !important;
+}
+.vt-editor.vt-desk .de-inspector-body > .ui-sheet--section:first-child,
+.vt-editor.vt-desk .de-panel-title + .de-panel-body > .ui-sheet--section:first-child { border-top: none; }
+.vt-desk .ui-sheet--section .ui-sheet-body { gap: 12px; }
+.vt-editor.vt-desk .ui-sheet--section :is(
+  .vt-option, .vt-pill, .vt-big-btn, .vt-tool-tile, .vt-seg, .vt-chip, .vt-mute svg, .vt-wm-logo, .vt-wm-logo-pick, .vt-wm-corners, .vt-wm-name, .vt-text-input,
+  .vt-link-field, .vt-link-btn, .vt-link-paste, .vt-capjob, .vt-crop-centre, .vt-crop-shape, .vt-sound-add, .vt-sound-play, .vt-adjust-icon, .vt-adjust-value.is-set,
+  .ui-toggle, .ui-tile:not(.ie-filter-tile), .ie-bg-card, .ie-style-save, .ie-flip-pill, .ie-filter-tabs, .ie-color-tabs, .ui-chip, .ui-seg--fill, .ui-seg--divided
+) { background: var(--de-control); }
+.vt-editor.vt-desk .ui-sheet--section :is(.vt-option, .vt-pill, .vt-big-btn, .vt-tool-tile, .vt-chip, .vt-link-btn, .vt-crop-centre, .vt-crop-shape, .vt-sound-add, .ie-bg-card):hover:not(:disabled) { background: var(--de-control-hover); }
+.vt-editor.vt-desk .ui-sheet--section :is(.vt-option, .vt-tool-tile, .vt-crop-shape, .vt-pill, .vt-chip, .vt-wm-logo-pick, .ie-bg-card, .ui-chip).is-on {
+  background: rgba(255, 90, 54, 0.16);
+  box-shadow: inset 0 0 0 1.5px var(--ui-accent);
+  color: #fff;
+}
+.vt-editor.vt-desk .ui-sheet--section :is(.vt-seg-btn, .vt-wm-corner, .ie-filter-tab, .ie-color-tab, .ui-seg-btn).is-on { background: var(--sheet-picked); color: #fff; }
+.vt-editor.vt-desk .ui-sheet--section :is(
+  .vt-option, .vt-pill, .vt-big-btn, .vt-tool-tile, .vt-seg, .vt-chip, .vt-wm-logo-pick, .vt-wm-corners, .vt-wm-name, .vt-text-input, .vt-link-field, .vt-link-btn,
+  .vt-link-paste, .vt-capjob, .vt-crop-centre, .vt-crop-shape, .vt-crop-host, .vt-sound-add
+) { border-radius: var(--de-radius) !important; }
+.vt-desk .ui-sheet--section :is(.vt-seg-btn, .vt-wm-corner) { border-radius: 6px !important; }
+.vt-desk .ui-sheet--section .ui-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--sheet-track) var(--pct)) !important; }
+
+.vt-desk .vt-panel-hint { font-size: var(--ui-fs-caption, 12px); line-height: 1.45; }
+.vt-desk :is(.vt-speed, .vt-volume, .vt-stack) { gap: 12px; }
+.vt-desk .vt-readout strong { font-size: var(--ui-fs-body, 15px); font-weight: 700; letter-spacing: 0; }
+.vt-desk .vt-readout span { font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-options { gap: 6px; }
+.vt-desk .vt-option { gap: 2px; padding: 8px 2px; }
+.vt-desk .vt-option-art { height: 26px; margin-bottom: 0; }
+.vt-desk .vt-option-art svg { max-height: 20px; }
+.vt-desk .vt-option-label { font-size: var(--ui-fs-caption, 12px); font-weight: 600; }
+.vt-desk .vt-option-sub { display: none; }
+.vt-desk .vt-options[aria-label='Photo motion'] .vt-option { padding: 8px 0; }
+.vt-desk .vt-tool-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vt-desk .vt-tool-tile { gap: 2px; padding: 6px 2px 8px; }
+.vt-desk .vt-tool-tile:disabled { opacity: 0.45; cursor: default; }
+.vt-desk .vt-tool-tile-icon { width: 28px; height: 28px; background: none; }
+.vt-desk .vt-tool-tile-icon svg { width: 18px; height: 18px; }
+.vt-desk .vt-speed-scale::before { background: var(--sheet-track); }
+.vt-desk .vt-speed-dot { height: 18px; }
+.vt-desk .vt-speed-scale::before { top: 7px; }
+.vt-desk .vt-speed-dot::after { background: #6a6a74; }
+.vt-desk .vt-speed-stop.is-on .vt-speed-dot::after { width: 16px; height: 16px; }
+.vt-desk .vt-speed-stop { gap: 4px; }
+.vt-desk .vt-mute svg { width: 16px; height: 16px; padding: 8px; border-radius: var(--de-radius); }
+.vt-desk .vt-mute span { display: none; }
+.vt-desk .vt-big-btn { height: 38px; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
+.vt-desk .vt-big-btn svg { width: 17px; height: 17px; }
+.vt-desk .vt-pill { min-width: 0; height: 30px; padding: 0 10px; font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-pill--split { padding: 0; }
+.vt-desk .vt-pills[role='radiogroup'] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.vt-desk .vt-chip { padding: 7px 10px; font-size: var(--ui-fs-caption, 12px); font-weight: 600; }
+.vt-desk .vt-text-input { height: 36px; padding: 0 12px; font-size: var(--ui-fs-footnote, 13px); font-weight: 500; }
+.vt-desk .vt-swatch-row { gap: 6px; }
+.vt-desk .vt-swatch-btn { width: 24px; height: 24px; border: none; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.vt-desk .vt-swatch-btn.is-on { box-shadow: 0 0 0 2px var(--de-chrome), 0 0 0 4px var(--ui-accent); transform: none; }
+.vt-desk .vt-swatch-btn svg { width: 13px; height: 13px; color: #fff; }
+.vt-desk :is(.vt-tune-label, .vt-transition-label, .vt-adjust-label) { color: var(--de-muted); font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-tune { grid-template-columns: 60px 1fr; gap: 8px 10px; }
+.vt-desk .vt-key-text strong { font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-key-swatch { width: 32px; height: 32px; border-radius: var(--de-radius); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+
+/* Filters: the looks as a grid, the sliders close together. */
+.vt-desk .vt-filters { gap: 12px; }
+.vt-desk .vt-seg-btn { height: 28px; font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin: 0; padding: 4px 0 0; overflow: visible; }
+.vt-desk .vt-look { width: auto; min-width: 0; gap: 5px; }
+.vt-desk .vt-look-thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--de-radius); }
+.vt-desk .vt-look.is-on .vt-look-thumb { box-shadow: 0 0 0 2px var(--de-chrome), 0 0 0 4px var(--ui-accent); }
+.vt-desk .vt-adjust { gap: 6px; }
+.vt-desk .vt-adjust-row { gap: 0; }
+.vt-desk .vt-adjust-icon { display: none; }
+.vt-desk .vt-adjust-value { font-size: var(--ui-fs-caption, 12px); }
+
+/* Crop, watermark, link, subtitles, voice. */
+.vt-desk .vt-crop-shapes { flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; overflow: visible; }
+.vt-desk .vt-crop-shape { height: 30px; padding: 0 9px; gap: 6px; font-size: var(--ui-fs-caption, 12px); color: var(--ui-text); }
+.vt-desk :is(.vt-wm, .vt-news, .vt-link) { gap: 10px; }
+.vt-desk .vt-wm-empty { padding: 0; }
+.vt-desk .vt-wm-logo { width: 36px; height: 36px; border-radius: var(--de-radius); }
+.vt-desk .vt-wm-name { height: 36px; padding: 0 12px; }
+.vt-desk .vt-wm-name input { font-size: var(--ui-fs-footnote, 13px); font-weight: 500; }
+.vt-desk .vt-wm-at { font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-wm-logos { margin-top: -10px; }
+.vt-desk .vt-wm-logos.is-open { margin-top: 0; }
+.vt-desk .vt-wm-logos-inner { flex-wrap: wrap; gap: 6px; }
+.vt-desk .vt-wm-logo-pick { height: 32px; min-width: 36px; padding: 0 9px; font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-wm-corners { height: 34px; }
+.vt-desk .vt-news { padding: 0; }
+.vt-desk .vt-news-label { padding: 0; font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-link-field { height: 38px; padding: 0 4px 0 10px; gap: 8px; }
+.vt-desk .vt-link-field input { font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-link-icon { width: 16px; height: 16px; }
+.vt-desk .vt-link-paste { height: 30px; padding: 0 10px; border-radius: 6px !important; background: var(--de-control-hover) !important; font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-link-clear { height: 30px; width: 30px; }
+.vt-desk :is(.vt-link-hint, .vt-link-progress, .vt-link-error) { padding: 0; }
+.vt-desk .vt-link-btn { height: 36px; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
+.vt-desk .vt-link-btn:disabled { opacity: 0.55; }
+.vt-desk .vt-link-fine { margin: 0; color: var(--de-muted); font-size: var(--ui-fs-caption, 12px); text-align: left; }
+.vt-desk .vt-capstyle-frame { min-width: 0; height: 44px; border-radius: 6px; }
+.vt-desk .vt-capstyles .vt-option { padding: 6px 6px 8px; }
+.vt-desk .vt-capstyles .vt-option-art { display: block; width: 100%; height: auto; margin-bottom: 4px; }
+.vt-desk .vt-rec-btn { width: 48px; height: 48px; }
+.vt-desk .vt-rec-btn span { width: 34px; height: 34px; }
+.vt-desk .vt-voice-text strong { font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-voice-text span { font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .ms-video { display: flex; flex-direction: column; gap: 12px; }
+
+/* Libraries: clips two across, sounds as a compact list. */
+.vt-desk .vt-clip-card { flex-basis: auto; width: auto; }
+.vt-desk .vt-clip-play { width: 26px; height: 26px; }
+.vt-desk .vt-sound-list { gap: 2px; padding: 4px 12px 16px; }
+.vt-desk .vt-sound { gap: 2px; }
+.vt-editor.vt-desk .ui-sheet--section .vt-sound-add { min-height: 38px; padding: 0 8px; background: transparent; }
+.vt-editor.vt-desk .ui-sheet--section .vt-sound-play:not(.is-on) { width: 32px; height: 32px; background: transparent; }
+.vt-editor.vt-desk .ui-sheet--section .vt-sound-play.is-on { width: 32px; height: 32px; background: var(--ui-accent); }
+.vt-desk .vt-sound-play svg { width: 14px; height: 14px; }
+.vt-editor.vt-desk .ui-sheet--section :is(.vt-sound-add, .vt-sound-play:not(.is-on)):hover { background: rgba(255, 255, 255, 0.08); }
+.vt-desk .vt-sound-name { font-size: var(--ui-fs-footnote, 13px); }
+.vt-desk .vt-sound-dur { font-size: var(--ui-fs-caption, 12px); }
+.vt-desk .vt-sound-icon { font-size: var(--ui-fs-body, 15px); }
+
+@media (max-width: 1199px) {
+  .vt-editor.vt-desk { grid-template-columns: auto auto minmax(0, 1fr) 284px; }
+}

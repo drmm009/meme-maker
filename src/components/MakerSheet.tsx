@@ -11,6 +11,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { Check, Coffee, Copy, ExternalLink, Heart, Mail } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import { MAKER, feedbackLink, hasSupport, upiLink } from '../data/maker';
+import WindowClose from './pages/WindowClose';
 import './pages/iosLook.css';
 import './makerSheet.css';
 
@@ -171,6 +172,7 @@ export default function MakerSheet({ onClose, found = false, maker = MAKER }: Ma
           >
             <span className="mk-grabber" />
           </div>
+          <WindowClose onClose={onClose} />
 
           <div className="mk-head">
             <div className={`mk-portrait ${found ? 'is-found' : ''}`}>

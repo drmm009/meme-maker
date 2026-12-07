@@ -26,6 +26,8 @@ export interface CanvasViewControls {
   endGesture: () => boolean;
   zoomByWheel: (e: WheelEvent) => void;
   panByWheel: (e: WheelEvent) => boolean;
+  // Zooms by a factor about the middle (the desktop's zoom buttons).
+  zoomBy: (factor: number) => void;
   reset: () => void;
 }
 
@@ -133,6 +135,10 @@ export function useCanvasView(wrapperRef: RefObject<HTMLElement | null>): Canvas
     endGesture,
     zoomByWheel,
     panByWheel,
+    zoomBy: (factor: number) => {
+      const f = measure();
+      if (f) setView(zoomAt(viewRef.current, viewRef.current.zoom * factor, { x: 0, y: 0 }, f.size));
+    },
     reset: () => {
       gesture.current = null;
       setView(IDENTITY_VIEW);

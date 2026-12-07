@@ -12,7 +12,9 @@ interface TourStep {
   target: string;
   title: string;
   body: string;
-  // On a desktop, where the tools are in a panel at the side.
+  // On a desktop, which has its own layout (editor/desktop).
+  wideTarget?: string;
+  wideTitle?: string;
   wideBody?: string;
 }
 
@@ -21,12 +23,15 @@ const STEPS: TourStep[] = [
     target: '.ui-dock',
     title: 'Your tools live here',
     body: 'Draw, Media, Text, AI and Canvas. Tap one and its tools appear just above; some open settings below.',
-    wideBody: 'Draw, Media, Text, AI and Canvas. Click one and its tools appear just below, with their settings under them.',
+    wideTarget: '.de-rail-tools',
+    wideBody: 'Templates, text, photos, stickers, drawing and AI. Click one to open it; click it again for more room.',
   },
   {
     target: '.meme-canvas',
     title: 'Tap anything on the meme',
     body: 'Select text, a sticker or a photo to get its quick tools floating above it. Drag to move; use the corner handles to resize or rotate.',
+    wideTitle: 'Click anything on the meme',
+    wideBody: 'Its settings open on the right. Drag to move, use the corner handles to resize or rotate, and click text again to type.',
   },
   {
     // The bar above the canvas, or the top bar's size menu for a tall canvas.
@@ -58,7 +63,7 @@ export default function FirstRunTour() {
   useLayoutEffect(() => {
     if (step < 0) return undefined;
     const measure = () => {
-      const r = document.querySelector(STEPS[step].target)?.getBoundingClientRect();
+      const r = document.querySelector((wide && STEPS[step].wideTarget) || STEPS[step].target)?.getBoundingClientRect();
       const next = r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
       setRect((prev) => (prev && next && prev.left === next.left && prev.top === next.top && prev.width === next.width && prev.height === next.height ? prev : next));
     };
@@ -69,7 +74,7 @@ export default function FirstRunTour() {
       window.clearInterval(timer);
       window.removeEventListener('resize', measure);
     };
-  }, [step]);
+  }, [step, wide]);
 
   if (step < 0) return null;
   const s = STEPS[step];
@@ -88,7 +93,7 @@ export default function FirstRunTour() {
       )}
       <div className="ie-tour-bubble" style={{ left: bubble.left, width: bubble.width, top: bubble.top, bottom: bubble.bottom }}>
         <p className="ie-tour-step">{step + 1} of {STEPS.length}</p>
-        <h2 className="ie-tour-title">{s.title}</h2>
+        <h2 className="ie-tour-title">{(wide && s.wideTitle) || s.title}</h2>
         <p className="ie-tour-body">{(wide && s.wideBody) || s.body}</p>
         <div className="ie-tour-actions">
           {!last && <button type="button" className="ie-tour-skip" onClick={done}>Skip</button>}

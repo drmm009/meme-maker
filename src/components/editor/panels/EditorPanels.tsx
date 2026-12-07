@@ -47,14 +47,14 @@ import StickerCropSheet from './StickerCropSheet';
 import LayerToolbar from './LayerToolbar';
 import { DRAW_TOOLS, isDrawingOn } from './drawTools';
 import { useSmoothHeight } from './useSmoothHeight';
-import { useWideScreen } from '../../ui/useWideScreen';
 import { EDITOR_MODES } from '../editorModes';
 import type { EditorMode } from '../editorModes';
 import './panels.css';
 // After every sheet's own styles: the sheets in the video editor's grey, black and orange.
 import './sheetLook.css';
-// Last: the side panel on a desktop.
-import './desktopPanel.css';
+// Last: the makers on a desktop (the full editor and Social Card have their own layout there, editor/desktop).
+import './desktopMakers.css';
+import './makerPages.css';
 
 // Text sits in the middle; the open section is the wide gradient pill. A focused maker's dock has
 // only its mode's tabs (editorModes.ts), in its order.
@@ -130,8 +130,6 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
   const faceMorph = useMemeEditorStore((s: { templateFaceMorph: { morphProgress?: number } | null }) => s.templateFaceMorph);
   const { kind } = useSelection();
-  // On a desktop the panel is at the side (desktopPanel.css), with room for the tabs over an open sheet.
-  const tabsOverSheet = useWideScreen() && (mode === 'full' || mode === 'social');
   // One element in every branch below, so its height can glide between them.
   const panelRef = useRef<HTMLDivElement>(null);
   const full = Boolean(sheet && FULL_SHEETS.has(sheet));
@@ -244,9 +242,6 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
       <div ref={panelRef} className={`ie-panels ie-panels--sheet${actionDock ? ' ie-panels--actions' : ''}`} data-sheet-ghosts="">
         {layerTools && sheetFromPill ? layerPill : strip}
         <SheetComponent actions={actions} onClose={closeSheet} />
-        {/* After the strip, which stays first in every branch so it isn't remounted (the AI strip keeps
-            its captions); desktopPanel.css shows the tabs on top. */}
-        {tabsOverSheet && tabs}
       </div>
     );
   }

@@ -906,3 +906,259 @@
     transition: none;
   }
 }
+
+/* ---- A desktop ----
+   The title, search, kinds and account stay in a column at the side; the collage fills the rest, each
+   save's name and date coming up with its More button as the pointer is over it. A save opens in a
+   wide window: the picture on the left, its name and named buttons on the right. */
+
+@media (min-width: 1024px) {
+  .mg.ios-page {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+  }
+
+  .mg-nav {
+    position: sticky;
+    top: 96px;
+  }
+
+  .mg-nav .ios-search {
+    height: 40px;
+    margin-top: 20px;
+    border-radius: 10px;
+  }
+
+  .mg-chips {
+    flex-direction: column;
+    gap: 2px;
+    margin: 16px 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .mg-chips-key { display: none; }
+
+  .mg-chip {
+    gap: 10px;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--ios-label-2);
+  }
+
+  .mg-chip--all { padding-left: 30px; }
+  .mg-chip:active { transform: none; }
+  .mg-chip:not([aria-pressed='true']):hover { background: var(--ios-press); color: var(--ios-label); }
+
+  .mg-chip[aria-pressed='true'] {
+    background: var(--ios-fill-strong);
+    color: var(--ios-label);
+  }
+
+  .mg-chip-count { margin-left: auto; }
+  .mg-chip[aria-pressed='true'] .mg-chip-count { color: var(--ios-label-2); }
+
+  .mg-grid {
+    --mg-gap: 16px;
+    margin-top: 4px;
+  }
+
+  .mg-tile-open,
+  .mg-tile-pic { border-radius: 12px; }
+  .mg-tile-open:active .mg-tile-pic { transform: none; }
+
+  .mg-tile-text {
+    display: grid;
+    gap: 1px;
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    padding: 32px 14px 12px;
+    clip-path: none;
+    border-radius: 0 0 11px 11px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+    color: #fff;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    pointer-events: none;
+  }
+
+  .mg-tile-comma { display: none; }
+
+  .mg-tile-name {
+    overflow: hidden;
+    font-size: var(--fs-base);
+    font-weight: 700;
+    text-overflow: ellipsis;
+  }
+
+  .mg-tile-when {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: var(--fs-sm);
+  }
+
+  .mg-tile .mg-time { transition: opacity 0.18s ease; }
+
+  .mg-tile:hover .mg-tile-text,
+  .mg-tile-open:focus-visible .mg-tile-text { opacity: 1; }
+  .mg-tile:hover .mg-time { opacity: 0; }
+
+  .mg-tile .ios-menu-wrap {
+    top: 10px;
+    right: 10px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .mg-tile:hover .ios-menu-wrap,
+  .mg-tile .ios-menu-wrap.is-open,
+  .mg-tile .ios-menu-wrap:focus-within { opacity: 1; }
+
+  .mg-tile .mg-tile-more {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .mg-main > .ios-empty {
+    align-content: center;
+    min-height: min(560px, calc(100vh - 200px));
+    margin-top: 4px;
+    padding: 40px;
+    border: 1px solid var(--ios-separator);
+    border-radius: 16px;
+  }
+
+  .mg-makes {
+    display: grid;
+    grid-template-columns: repeat(4, 148px);
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .mg-make {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    padding: 22px 8px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--ios-fill);
+    color: var(--ios-label);
+    font: inherit;
+    font-size: var(--fs-base);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .mg-make:hover { background: var(--ios-fill-strong); }
+  .mg-make:focus-visible { outline: 2px solid var(--ios-accent); outline-offset: 2px; }
+  .mg-make--meme svg { color: var(--mg-ink-meme); }
+  .mg-make--sticker svg { color: var(--mg-ink-sticker); }
+  .mg-make--gif svg { color: var(--mg-ink-gif); }
+  .mg-make--video svg { color: var(--mg-ink-video); }
+
+  /* A save's window */
+  .mg-sheet {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 0 28px;
+    width: auto;
+    min-width: 680px;
+    max-width: min(1000px, 92vw);
+    max-height: 88vh;
+    padding: 24px;
+    border-radius: 16px;
+    background: var(--ios-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .mg-sheet-grab { display: none; }
+
+  .mg-sheet-pic {
+    grid-row: 1 / span 3;
+    min-height: 360px;
+  }
+
+  .mg-sheet-media {
+    max-height: calc(88vh - 48px);
+    border-radius: 8px;
+  }
+
+  .mg-sheet--sticker .mg-sheet-media { width: 340px; }
+
+  .mg-sheet-head {
+    grid-column: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    margin: 0;
+  }
+
+  .mg-sheet-text { flex: none; padding-right: 40px; }
+  .mg-sheet-name { white-space: normal; overflow-wrap: anywhere; }
+  .mg-sheet-when { margin-top: 4px; white-space: normal; }
+  .mg-sheet-note { grid-column: 2; margin: 16px 0 0; }
+
+  .mg-sheet-tiles { flex-direction: column; }
+
+  .mg-sheet-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: var(--fs-base);
+    font-weight: 700;
+  }
+
+  .mg-sheet-tile:active { transform: none; }
+  .mg-sheet-tile--primary { order: -1; background: #d8401c; color: #fff; }
+  .mg-sheet-tile--primary:hover { background: #c53815; }
+
+  .mg-sheet-tile .mg-sr {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .mg-sheet-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ios-label-2);
+    cursor: pointer;
+  }
+
+  .mg-sheet-close:hover { background: var(--ios-fill); color: var(--ios-label); }
+}
+
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .mg.ios-page { column-gap: 32px; }
+  .mg-makes { grid-template-columns: repeat(2, 160px); }
+}

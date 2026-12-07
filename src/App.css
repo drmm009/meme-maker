@@ -1074,12 +1074,12 @@ input:checked + .slider.round:before {
   border-color: #8b5cf6 !important;
 }
 
-[data-theme='light'] input[type="range"] {
+[data-theme='light'] input[type="range"]:not(.ui-slider) {
   background: rgba(255, 255, 255, 0.55) !important;
   border: 1px solid rgba(255, 255, 255, 0.4) !important;
 }
 
-[data-theme='light'] input[type="range"]::-webkit-slider-thumb {
+[data-theme='light'] input[type="range"]:not(.ui-slider)::-webkit-slider-thumb {
   background: #7c3aed !important;
   border: 2px solid #ffffff !important;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2) !important;
@@ -1263,32 +1263,32 @@ input:checked + .slider.round:before {
   border-radius: 24px !important;
 }
 
-/* Inputs & Form Controls in Light Mode */
-[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input),
-[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input),
-[data-theme='light'] textarea:not(.tw-field) {
+/* Inputs & Form Controls in Light Mode. Not in the editors and makers (.ui-theme), which are always dark. */
+[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)),
+[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)),
+[data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)) {
   background: rgba(210, 215, 225, 0.7) !important;
   border: 1px solid rgba(203, 213, 225, 0.8) !important;
   color: #0f172a !important;
   box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.02) !important;
 }
 
-[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):focus,
-[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):focus,
-[data-theme='light'] textarea:not(.tw-field):focus {
+[data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)):focus,
+[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)):focus,
+[data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)):focus {
   background: rgba(255, 255, 255, 1) !important;
   border-color: #8b5cf6 !important;
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25) !important;
 }
 
 /* Range Slider Thumbs & Tracks */
-[data-theme='light'] input[type="range"]::-webkit-slider-runnable-track {
+[data-theme='light'] input[type="range"]:not(.ui-slider)::-webkit-slider-runnable-track {
   background: rgba(203, 213, 225, 0.6) !important;
   height: 6px !important;
   border-radius: 4px !important;
 }
 
-[data-theme='light'] input[type="range"]::-webkit-slider-thumb {
+[data-theme='light'] input[type="range"]:not(.ui-slider)::-webkit-slider-thumb {
   background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%) !important;
   border: 2px solid #ffffff !important;
   box-shadow: 0 2px 6px rgba(226, 38, 90, 0.35) !important;
@@ -1674,9 +1674,9 @@ select:not(:where(.ui-theme *)) {
 }
 
 /* --- CurvX World-Class Modern Light Mode Tokens --- */
-[data-theme='light'] input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.aph-input),
-[data-theme='light'] input[type='search']:not(.search-pill-input):not(.bs-search-input),
-[data-theme='light'] textarea:not(.tw-field) {
+[data-theme='light'] input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)),
+[data-theme='light'] input[type='search']:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)),
+[data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)) {
   background: var(--bg-surface-1) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: var(--radius-md, 20px) !important;
@@ -2389,10 +2389,4 @@ button.btn-primary:hover {
   .mk-tap-4 {
     animation: none;
   }
-}
-
-/* ---- Desktop: the header's logo and buttons line up with the page under it, which starts clear of it ---- */
-@media (min-width: 1024px) {
-  .header-container { max-width: 1220px; }
-  .main-content-container:not(.editor-view-mode) { padding-top: calc(84px + env(safe-area-inset-top, 0px)); }
 }

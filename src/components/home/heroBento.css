@@ -350,20 +350,119 @@
   }
 }
 
-/* On a wide card the lime is a little bigger. */
-@media (min-width: 1024px) {
-  .hb-main {
-    --lime: 640px;
-    --peek: 320px;
-
-    min-height: 236px;
-    padding: 28px 44px;
-  }
+.hb-upload-btn,
+.hb-drop-note {
+  display: none;
 }
 
 /* The search field kept to a sensible width, as Explore's. */
 @media (min-width: 900px) {
   .hb-topbar .ios-search {
     max-width: 420px;
+  }
+}
+
+/* ---- A desktop: a tall banner, its words at a size for the width, Create filled in with Upload beside it, the
+   whole half lime at its edge; under it the search and the categories on one line. ---- */
+@media (min-width: 1024px) {
+  .hb-section {
+    margin: 0 0 12px;
+  }
+
+  .hb-main {
+    --lime: 760px;
+    --peek: 420px;
+
+    min-height: 348px;
+    padding: 40px 56px;
+    border-radius: 24px;
+  }
+
+  .hb-main-copy {
+    gap: 24px;
+  }
+
+  .hb-slide {
+    gap: 18px;
+  }
+
+  .hb-title {
+    font-size: clamp(44px, 4.4vw, 60px);
+    letter-spacing: -0.035em;
+  }
+
+  .hb-actions {
+    gap: 10px;
+    margin-top: 0;
+  }
+
+  .hb-start-btn,
+  .hb-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 12px;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .hb-start-btn {
+    background: #d8401c;
+    color: #fff;
+  }
+
+  .hb-start-btn:hover {
+    background: #c53815;
+  }
+
+  .hb-start-arrow {
+    color: inherit;
+  }
+
+  .hb-upload-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--ios-label);
+    transition: background-color 0.18s var(--ios-ease);
+  }
+
+  .hb-upload-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  [data-theme='light'] .hb-upload-btn {
+    background: rgba(28, 28, 30, 0.08);
+  }
+
+  [data-theme='light'] .hb-upload-btn:hover {
+    background: rgba(28, 28, 30, 0.13);
+  }
+
+  .hb-drop-note {
+    display: block;
+    margin: -12px 0 0;
+    color: var(--ios-label-2);
+    font-size: var(--fs-sm);
+  }
+
+  .hb-topbar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 24px;
+  }
+
+  .hb-topbar .ios-search {
+    flex: 1 1 360px;
+  }
+
+  .hb-topbar .hb-chips {
+    flex: none;
+    margin: 0;
+    padding: 2px 0;
   }
 }

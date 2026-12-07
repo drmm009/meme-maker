@@ -7,8 +7,9 @@
 // down closes it; Tab stays inside; focus returns to what opened it.
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Check, Download, Pencil, Share, Trash2 } from 'lucide-react';
+import { Check, Download, Pencil, Share, Trash2, X } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { useWideScreen } from './ui/useWideScreen';
 import { STUDIO_KINDS, savedWhen } from './studioKinds';
 import type { StudioItem, StudioMeme } from './studioKinds';
 
@@ -57,6 +58,8 @@ export function SaveSheet({
   onDelete,
 }: SaveSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  // On a desktop a window with a close button (no grabber to drag).
+  const wide = useWideScreen();
   const dragFrom = useRef<number | null>(null);
   const [dragY, setDragY] = useState(0);
   const [full, setFull] = useState('');
@@ -163,6 +166,11 @@ export function SaveSheet({
           >
             <span className="mg-sheet-grabber" />
           </div>
+          {wide && (
+            <button type="button" className="mg-sheet-close" onClick={onClose} aria-label="Close">
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
 
           <div className="mg-sheet-pic">
             {/* The picture, with Edit on its top right corner. */}

@@ -33,7 +33,7 @@ export default function VideoExportSheet({ durationMs, onExport, onSave, onCopyF
   const gif = format === 'gif';
 
   return (
-    <div className="vt-export-layer">
+    <div className="vt-export-layer de-over">
       <div className="vt-export-dim" aria-hidden="true" onClick={onClose} />
       <Sheet Icon={Share} title="Export" onClose={onClose} className="ie-export-sheet vt-export-sheet">
         <div className="ie-export-form">

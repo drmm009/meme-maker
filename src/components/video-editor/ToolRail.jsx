@@ -1,15 +1,14 @@
-import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import React, { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
-  Gauge, Volume1, Volume2, VolumeX, Palette, RotateCw, Crop, Copy, Trash2,
+  Gauge, Volume1, Volume2, VolumeX, RotateCw, Crop, Copy, Trash2,
   Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate, Newspaper
 } from 'lucide-react';
 import { Sheet } from '../ui';
 import DeckBar from './DeckBar';
 import { BackgroundIcon, BubbleIcon, FiltersIcon, HeaderFooterIcon } from '../editor/panels/editorIcons';
-import { useWideScreen } from '../ui/useWideScreen';
 import { useSmoothHeight } from '../editor/panels/useSmoothHeight';
-import { useEditorStore, clipEffectBase, sourceTimeMs } from '../../store/useVideoEditorStore';
+import { useEditorStore } from '../../store/useVideoEditorStore';
 import { clipOpacity } from '../../model/videoProject';
 import { clipCrop, isCropped } from '../../utils/clipCrop';
 import CropPanel from './CropPanel';
@@ -28,23 +27,19 @@ import { PhotoBackgroundPanel, PhotoFiltersPanel, PhotoMorePanel } from './Photo
 import { photoFiltered, photoFiltersReset } from './photoFilters';
 import { isPhotoFramed } from '../../utils/photoLook';
 import { isGifSticker } from '../../utils/stickerLook';
-import { runJob } from './clipJobs';
-import { flashCanvas } from './preview/flashBus';
+import { freezeAtPlayhead, toggleClipEffect } from './clipEffectJobs';
+import { BackgroundPanel, EndCardPanel } from './CanvasPanels';
+import VoicePanel from './VoicePanel';
 import { VideoBackgroundAside, VideoBackgroundPanel } from './VideoBackgroundPanel';
 import VideoBandsPanel from './VideoBandsPanel';
 import VideoMemeStylePanel from './VideoMemeStylePanel';
 import VideoNewsPanel from './VideoNewsPanel';
 import VideoBubblePanel from './VideoBubblePanel';
 import { PHOTO_MOTIONS } from '../../utils/photoMotion';
-import { DEFAULT_END_CARD, endCardClip, isEndCard, renderEndCard } from '../../utils/brandCard';
-import { captureFrame, renderClipEffect } from '../../utils/clipEffects';
 import { FILTER_PRESETS } from '../../utils/clipFilters';
 import { CLIP_FX } from '../../utils/clipFx';
 import { TRANSITIONS, previousClip } from '../../utils/clipTransitions';
-import { canRecordVoice, startVoiceRecording } from '../../utils/voiceRecorder';
-import { togglePlayback } from './usePlaybackLoop';
 import { rotateAboutCenter } from './preview/previewMath';
-import { formatClock } from './timeline/timelineMath';
 import { DEFAULT_CHROMA_KEY } from '../../utils/chromaKey';
 import { SOUND_EFFECTS } from '../../data/soundEffects';
 
@@ -83,103 +78,9 @@ const DOCK = [
   ] },
 ];
 
-const BACKGROUND_SWATCHES = ['#ffffff', '#000000', '#1a1d27', '#ff5e36', '#ec4899', '#facc15', '#22c55e', '#3b82f6'];
-
 const MIN_SPLIT_MS = 100;
 
 const update = (id, patch) => useEditorStore.getState().updateItem(id, patch);
-
-// Freeze the frame under the playhead (the still is cut from what's showing, effects included).
-const freezeAtPlayhead = (item, playhead) => runJob('Freezing frame…', async () => {
-  const url = await captureFrame(item.url, sourceTimeMs(item, Math.min(Math.max(playhead, item.startMs), item.endMs)));
-  useEditorStore.getState().insertFreeze(item.id, playhead, url);
-  flashCanvas({ kind: 'freeze', url });
-});
-
-// Reverse/boomerang toggle: tapping the active effect switches it off.
-const toggleClipEffect = (item, effect) => {
-  if (item.effect === effect) {
-    useEditorStore.getState().applyClipEffect(item.id, null);
-    return;
-  }
-  const base = clipEffectBase(item);
-  const lengthMs = (base.endMs - item.startMs) * (item.playbackRate || 1);
-  runJob(effect === 'reverse' ? 'Reversing clip…' : 'Making a boomerang…', async () => {
-    const rendered = await renderClipEffect(base.url, effect, { startMs: base.trimStartMs, lengthMs });
-    useEditorStore.getState().applyClipEffect(item.id, effect, rendered);
-  });
-};
-
-function BackgroundPanel() {
-  const color = useEditorStore((s) => s.backgroundColor || '#ffffff');
-  const setColor = useEditorStore((s) => s.setBackgroundColor);
-  return (
-    <div className="vt-swatch-row" role="radiogroup" aria-label="Background colour">
-      {BACKGROUND_SWATCHES.map((c) => (
-        <button
-          key={c}
-          type="button"
-          role="radio"
-          aria-checked={color.toLowerCase() === c}
-          aria-label={c}
-          className={`vt-swatch-btn${color.toLowerCase() === c ? ' is-on' : ''}`}
-          style={{ background: c }}
-          onClick={() => setColor(c)}
-        />
-      ))}
-      <label className={`vt-swatch-btn vt-swatch-custom${BACKGROUND_SWATCHES.includes(color.toLowerCase()) ? '' : ' is-on'}`} title="Custom colour">
-        <Palette size={16} />
-        <input type="color" className="vt-hidden-input" value={color} onChange={(e) => setColor(e.target.value)} />
-      </label>
-    </div>
-  );
-}
-
-
-const END_CARD_SWATCHES = ['#111111', '#ffffff', '#ff5e36', '#ec4899', '#facc15', '#22c55e', '#3b82f6'];
-
-// A closing picture after everything else: a title, a line under it and a colour. Adding again
-// redraws it (and moves it back to the end).
-function EndCardPanel() {
-  const current = useEditorStore((s) => s.items.find(isEndCard));
-  const [card, setCard] = useState(() => current?.endCard || DEFAULT_END_CARD);
-  const set = (patch) => setCard((c) => ({ ...c, ...patch }));
-  const place = () => {
-    const { items, canvasAspectRatio, placeEndCard } = useEditorStore.getState();
-    const aspect = canvasAspectRatio || 16 / 9;
-    placeEndCard(endCardClip(card, renderEndCard(card, aspect), items, aspect));
-  };
-  return (
-    <>
-      <input className="vt-text-input" value={card.title} maxLength={60} placeholder="Title" aria-label="End card title" onChange={(e) => set({ title: e.target.value })} />
-      <input className="vt-text-input vt-text-input--small" value={card.subtitle} maxLength={80} placeholder="A line under it" aria-label="End card subtitle" onChange={(e) => set({ subtitle: e.target.value })} />
-      <div className="vt-swatch-row" role="radiogroup" aria-label="End card colour">
-        {END_CARD_SWATCHES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={card.color === c}
-            aria-label={c}
-            className={`vt-swatch-btn${card.color === c ? ' is-on' : ''}`}
-            style={{ background: c }}
-            onClick={() => set({ color: c })}
-          />
-        ))}
-        <label className={`vt-swatch-btn vt-swatch-custom${END_CARD_SWATCHES.includes(card.color) ? '' : ' is-on'}`} title="Custom colour">
-          <Palette size={16} />
-          <input type="color" className="vt-hidden-input" value={card.color} onChange={(e) => set({ color: e.target.value })} />
-        </label>
-      </div>
-      <div className="vt-chip-row">
-        <button type="button" className="vt-chip is-on" onClick={place} disabled={!card.title.trim() && !card.subtitle.trim()}>
-          {current ? 'Update end card' : 'Add end card'}
-        </button>
-        {current && <button type="button" className="vt-chip" onClick={() => useEditorStore.getState().removeItems([current.id])}>Remove</button>}
-      </div>
-    </>
-  );
-}
 
 // The meme sounds people reach for most, one tap each.
 const QUICK_SFX_IDS = ['vine_boom', 'bruh', 'airhorn', 'emotional_damage', 'metal_pipe', 'bonk', 'huh', 'anime_wow', 'faah', 'minecraft_oof'];
@@ -205,85 +106,6 @@ function SfxPanel({ onMore }) {
     </div>
   );
 }
-
-// Voiceover: recording plays the video from the playhead so you can talk over it; stopping (or the
-// video ending) drops the recording on the timeline where it started.
-function VoicePanel() {
-  const [state, setState] = useState('idle'); // idle | starting | recording
-  const [elapsed, setElapsed] = useState(0);
-  const [error, setError] = useState(null);
-  const recRef = useRef(null);
-  const startMsRef = useRef(0);
-
-  const finish = async () => {
-    const rec = recRef.current;
-    if (!rec) return;
-    recRef.current = null;
-    const st = useEditorStore.getState();
-    if (st.isPlaying) st.setIsPlaying(false);
-    const { blob, type, durationMs } = await rec.stop();
-    setState('idle');
-    if (!blob.size || durationMs < 300) return;
-    const count = useEditorStore.getState().items.filter((i) => i.isVoiceover).length;
-    useEditorStore.getState().addItem({
-      type: 'audio', url: URL.createObjectURL(blob), name: `Voiceover ${count + 1}`, icon: '🎙️',
-      durationMs, startMs: startMsRef.current, mimeType: type, isVoiceover: true,
-    });
-  };
-  const finishRef = useRef(finish);
-  finishRef.current = finish;
-
-  const start = async () => {
-    setError(null);
-    if (!canRecordVoice()) { setError('This browser can’t record audio.'); return; }
-    setState('starting');
-    try {
-      recRef.current = await startVoiceRecording();
-      if (!useEditorStore.getState().isPlaying) togglePlayback();
-      startMsRef.current = useEditorStore.getState().playhead;
-      setElapsed(0);
-      setState('recording');
-    } catch (e) {
-      setState('idle');
-      setError(e?.name === 'NotAllowedError'
-        ? 'Microphone access is blocked. Allow it in your browser settings to record.'
-        : 'Couldn’t start the microphone.');
-    }
-  };
-
-  // Count up while recording, and stop when playback stops (paused, or the video ended).
-  useEffect(() => {
-    if (state !== 'recording') return undefined;
-    const t0 = performance.now();
-    const timer = setInterval(() => setElapsed(performance.now() - t0), 250);
-    const unsub = useEditorStore.subscribe((s, p) => { if (p.isPlaying && !s.isPlaying) finishRef.current(); });
-    return () => { clearInterval(timer); unsub(); };
-  }, [state]);
-  // Closing the panel keeps what was recorded.
-  useEffect(() => () => { finishRef.current(); }, []);
-
-  const recording = state === 'recording';
-  return (
-    <div className="vt-voice">
-      <button
-        type="button"
-        className={`vt-rec-btn${recording ? ' is-recording' : ''}`}
-        onClick={recording ? finish : start}
-        disabled={state === 'starting'}
-        aria-label={recording ? 'Stop recording' : 'Start recording'}
-      >
-        <span />
-      </button>
-      <div className="vt-voice-text">
-        <strong>{recording ? `Recording ${formatClock(elapsed)}` : 'Record a voiceover'}</strong>
-        <span>{error || (recording ? 'Tap to stop. It lands where you started.' : 'The video plays from the playhead so you can talk over it.')}</span>
-      </div>
-    </div>
-  );
-}
-
-// Auto captions: transcribe the clips' speech on this device (Whisper, English) and lay it out as
-// short timed captions. Generating again replaces them; picking a style restyles them.
 
 // Every settings sheet: its title, the icon beside it, and what it shows (for the selected clip, or for nothing selected).
 const SHEETS = {
@@ -580,9 +402,7 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
   // preview if it must), so the timeline stays open and the preview keeps its size. A short one with
   // the timeline closed takes the timeline's place in the page, so the preview (shrinking to fit) and
   // the play button stay in view.
-  // On a desktop it opens beside the preview instead (videoDesktop.css), and the bar stays.
-  const beside = useWideScreen();
-  const floats = !beside && (Boolean(spec?.tall) || (Boolean(spec) && timelineOpen));
+  const floats = Boolean(spec?.tall) || (Boolean(spec) && timelineOpen);
 
   // The bottom's height without a sheet, kept while one is open (it then floats over the timeline,
   // never higher than the timeline's top, the element before it; with the timeline closed, as high
@@ -674,15 +494,6 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
         : <spec.Panel item={activeItem} onMore={() => { setSheet(null); onAdd('sounds'); }} onOpen={setSheet} onClose={closeSheet} />}
     </Sheet>
   ) : null;
-
-  if (beside) {
-    return (
-      <div className="vt-rail-wrap" ref={wrapRef}>
-        <div className="vt-bottom">{bar}</div>
-        {openSheet && <div className="vt-side">{openSheet}</div>}
-      </div>
-    );
-  }
 
   return (
     <div className="vt-rail-wrap" ref={wrapRef} style={floats && rest ? { height: rest.height } : undefined}>

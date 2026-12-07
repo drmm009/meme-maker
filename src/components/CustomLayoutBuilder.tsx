@@ -611,118 +611,127 @@ export default function CustomLayoutBuilder({
 
   return (
     <div className="clb ios ios-page">
-      <header className="clb-nav">
-        <h1 className="ios-title">Canvas Layout</h1>
-        <p className="ios-subtitle">{isVideo ? 'Every layout opens in the video editor' : 'Every layout opens in the image editor'}</p>
-      </header>
+      {/* On a desktop a column at the side that stays put while the layouts scroll. */}
+      <div className="clb-side">
+        <header className="clb-nav">
+          <h1 className="ios-title">Canvas Layout</h1>
+          <p className="ios-subtitle">{isVideo ? 'Every layout opens in the video editor' : 'Every layout opens in the image editor'}</p>
+        </header>
 
-      <AspectPicker value={aspect} onChange={pickAspect} />
+        <AspectPicker value={aspect} onChange={pickAspect} />
 
-      <button type="button" className="clb-start" onClick={openBlank}>
-        <span className="clb-start-pic" aria-hidden="true">
-          <Frame ratio={aspect.ratio} fill={0.62} className="clb-frame--blank">
-            {isVideo && <Play className="clb-start-play" fill="currentColor" strokeWidth={0} />}
-          </Frame>
-        </span>
-        <span className="clb-start-text">
-          <span className="clb-start-name">Blank Canvas</span>
-          <span className="clb-start-detail">{isVideo ? `An empty ${aspect.label.toLowerCase()} video` : `An empty ${aspect.label.toLowerCase()} canvas`} · {aspect.id}</span>
-        </span>
-        <ChevronRight className="clb-start-go" aria-hidden="true" />
-      </button>
+        <button type="button" className="clb-start" onClick={openBlank}>
+          <span className="clb-start-pic" aria-hidden="true">
+            <Frame ratio={aspect.ratio} fill={0.62} className="clb-frame--blank">
+              {isVideo && <Play className="clb-start-play" fill="currentColor" strokeWidth={0} />}
+            </Frame>
+          </span>
+          <span className="clb-start-text">
+            <span className="clb-start-name">Blank Canvas</span>
+            <span className="clb-start-detail">{isVideo ? `An empty ${aspect.label.toLowerCase()} video` : `An empty ${aspect.label.toLowerCase()} canvas`} · {aspect.id}</span>
+          </span>
+          <ChevronRight className="clb-start-go" aria-hidden="true" />
+        </button>
+      </div>
 
-      <section className="clb-section" aria-labelledby="clb-captions">
-        <h2 className="ios-section-title clb-section-title" id="clb-captions">
-          <Captions size={19} strokeWidth={2.2} className="clb-section-icon" aria-hidden="true" />
-          <span>Caption layouts</span>
-        </h2>
-        <p className="ios-section-sub">{isVideo ? 'Caption bars above and below the clip' : 'Caption bars above and below the picture'}</p>
-        <Slider>
-          {CAPTIONS.map((c) => (
-            <LayoutCard
-              key={c.type}
-              art={<CaptionArt type={c.type} ratio={aspect.ratio} video={isVideo} />}
-              title={c.title}
-              detail={c.detail}
-              onClick={() => openCaption(c.type)}
-            />
-          ))}
-        </Slider>
-      </section>
-
-      {/* Meme formats and collages are image layouts (the video editor has no poster frame or news bar). */}
-      {!isVideo && (
-        <>
-          <section className="clb-section" aria-labelledby="clb-formats">
-            <h2 className="ios-section-title clb-section-title" id="clb-formats">
-              <MemeFormatIcon className="clb-section-icon" />
-              <span>Meme formats</span>
-            </h2>
-            <p className="ios-section-sub">Famous looks, ready for your photo</p>
-            <Slider>
-              {FORMATS.map((f) => (
-                <LayoutCard key={f.id} art={f.art(aspect.ratio)} title={f.title} detail={f.detail} onClick={() => open(f.make(aspect))} />
-              ))}
-            </Slider>
-          </section>
-
-          <section className="clb-section" aria-labelledby="clb-collages">
-            <h2 className="ios-section-title clb-section-title" id="clb-collages">
-              <Columns2 size={19} strokeWidth={2.2} className="clb-section-icon" aria-hidden="true" />
-              <span>Collages</span>
-            </h2>
-            <p className="ios-section-sub">Several photos with text already in place</p>
-            <Slider>
-              {COLLAGES.map((f) => (
-                <LayoutCard key={f.id} art={f.art(aspect.ratio)} title={f.title} detail={f.detail} onClick={() => open(f.make(aspect))} />
-              ))}
-            </Slider>
-          </section>
-        </>
-      )}
-
-      <section className="clb-section" aria-labelledby="clb-grids">
-        <h2 className="ios-section-title clb-section-title" id="clb-grids">
-          <Grid3x3 size={19} strokeWidth={2.2} className="clb-section-icon" aria-hidden="true" />
-          <span>Grid layouts</span>
-        </h2>
-        <p className="ios-section-sub">{isVideo ? 'Clips side by side, stacked or in a grid' : 'Photos side by side, stacked or in a grid'}</p>
-        <Slider>
-          {[
-            <LayoutCard
-              key="custom"
-              art={<Frame ratio={aspect.ratio} className="clb-frame--custom"><Grid3x3 className="clb-mark clb-mark--big" strokeWidth={1.8} /></Frame>}
-              title="Custom Grid"
-              detail="Rows & columns"
-              pressed={customOpen}
-              onClick={() => setCustomOpen(true)}
-            />,
-            ...grids.map((g, n) => (
+      <div className="clb-main">
+        <section className="clb-section" aria-labelledby="clb-captions">
+          <h2 className="ios-section-title clb-section-title" id="clb-captions">
+            <Captions size={19} strokeWidth={2.2} className="clb-section-icon" aria-hidden="true" />
+            <span>Caption layouts</span>
+          </h2>
+          <p className="ios-section-sub">{isVideo ? 'Caption bars above and below the clip' : 'Caption bars above and below the picture'}</p>
+          <Slider>
+            {CAPTIONS.map((c) => (
               <LayoutCard
-                key={g.id}
-                art={<PanelsArt layout={g} ratio={aspect.ratio} video={isVideo} first={n} />}
-                title={g.title}
-                detail={g.detail}
-                onClick={() => openGrid({ id: g.id, slots: g.slots, name: layoutName(g.id, `${g.title} (${g.detail})`) })}
+                key={c.type}
+                art={<CaptionArt type={c.type} ratio={aspect.ratio} video={isVideo} />}
+                title={c.title}
+                detail={c.detail}
+                onClick={() => openCaption(c.type)}
               />
-            )),
-          ]}
-        </Slider>
+            ))}
+          </Slider>
+        </section>
 
-        {customOpen && (
-          <CustomGridSheet
-            layout={customLayout}
-            ratio={aspect.ratio}
-            video={isVideo}
-            cols={customCols}
-            rows={customRows}
-            onCols={setCustomCols}
-            onRows={setCustomRows}
-            onCreate={() => openGrid({ ...customLayout, name: `Custom ${customCols}x${customRows}` })}
-            onClose={() => setCustomOpen(false)}
-          />
+        {/* Meme formats and collages are image layouts (the video editor has no poster frame or news bar). */}
+        {!isVideo && (
+          <>
+            <section className="clb-section" aria-labelledby="clb-formats">
+              <h2 className="ios-section-title clb-section-title" id="clb-formats">
+                <MemeFormatIcon className="clb-section-icon" />
+                <span>Meme formats</span>
+              </h2>
+              <p className="ios-section-sub">Famous looks, ready for your photo</p>
+              <Slider>
+                {FORMATS.map((f) => (
+                  <LayoutCard key={f.id} art={f.art(aspect.ratio)} title={f.title} detail={f.detail} onClick={() => open(f.make(aspect))} />
+                ))}
+              </Slider>
+            </section>
+
+            <section className="clb-section" aria-labelledby="clb-collages">
+              <h2 className="ios-section-title clb-section-title" id="clb-collages">
+                <Columns2 size={19} strokeWidth={2.2} className="clb-section-icon" aria-hidden="true" />
+                <span>Collages</span>
+              </h2>
+              <p className="ios-section-sub">Several photos with text already in place</p>
+              <Slider>
+                {COLLAGES.map((f) => (
+                  <LayoutCard key={f.id} art={f.art(aspect.ratio)} title={f.title} detail={f.detail} onClick={() => open(f.make(aspect))} />
+                ))}
+              </Slider>
+            </section>
+          </>
         )}
-      </section>
+
+        <section className="clb-section" aria-labelledby="clb-grids">
+          <h2 className="ios-section-title clb-section-title" id="clb-grids">
+            <Grid3x3 size={19} strokeWidth={2.2} className="clb-section-icon" aria-hidden="true" />
+            <span>Grid layouts</span>
+          </h2>
+          <p className="ios-section-sub">{isVideo ? 'Clips side by side, stacked or in a grid' : 'Photos side by side, stacked or in a grid'}</p>
+          <Slider>
+            {[
+              <LayoutCard
+                key="custom"
+                art={<Frame ratio={aspect.ratio} className="clb-frame--custom"><Grid3x3 className="clb-mark clb-mark--big" strokeWidth={1.8} /></Frame>}
+                title="Custom Grid"
+                detail="Rows & columns"
+                pressed={customOpen}
+                onClick={() => setCustomOpen(true)}
+              />,
+              ...grids.map((g, n) => (
+                <LayoutCard
+                  key={g.id}
+                  art={<PanelsArt layout={g} ratio={aspect.ratio} video={isVideo} first={n} />}
+                  title={g.title}
+                  detail={g.detail}
+                  onClick={() => openGrid({ id: g.id, slots: g.slots, name: layoutName(g.id, `${g.title} (${g.detail})`) })}
+                />
+              )),
+            ]}
+          </Slider>
+
+          {customOpen && (
+            <CustomGridSheet
+              layout={customLayout}
+              ratio={aspect.ratio}
+              video={isVideo}
+              cols={customCols}
+              rows={customRows}
+              onCols={setCustomCols}
+              onRows={setCustomRows}
+              // The page stays mounted behind the editor, so the window is put away first.
+              onCreate={() => {
+                setCustomOpen(false);
+                openGrid({ ...customLayout, name: `Custom ${customCols}x${customRows}` });
+              }}
+              onClose={() => setCustomOpen(false)}
+            />
+          )}
+        </section>
+      </div>
     </div>
   );
 }

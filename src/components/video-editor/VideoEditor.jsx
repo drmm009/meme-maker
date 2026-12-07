@@ -31,7 +31,15 @@ import { DEFAULT_TEXT_LOOK, textBitmap } from '../../utils/textBitmap';
 import { DEFAULT_VIDEO_BAND, bandRects, centreInBand } from '../../utils/videoBands';
 import '../ui/ui.css';
 import './video-editor.css';
-import './videoDesktop.css';
+import { useWideScreen } from '../ui/useWideScreen';
+import VideoDeskTools from './desktop/VideoDeskTools';
+import VideoInspector from './desktop/VideoInspector';
+import DeskTimeline from './desktop/DeskTimeline';
+import { useVideoDeskKeys } from './desktop/useVideoDeskKeys';
+import { addFiles } from './desktop/addFiles';
+import { setVideoTool, TOOL_FOR } from './desktop/videoDesk';
+import '../editor/desktop/desk.css';
+import './desktop/videoDesk.css';
 
 // The canvas shapes, named like the image editor's (where each fits), with an outline w x h.
 const VIDEO_SIZES = [
@@ -171,6 +179,12 @@ export default function VideoEditor({ template, onBack, onSaved }) {
   const railRef = useRef(null);
   // The My Studio video this editor saves over (opened from My Studio, or saved once already).
   const savedIdRef = useRef(null);
+  // From 1024px the editor is laid out for a desktop (desktop/): the same stage, with the tools, the clip's
+  // settings and the timeline always round it.
+  const desk = useWideScreen();
+  const deskRef = useRef(desk);
+  deskRef.current = desk;
+  useVideoDeskKeys(desk);
 
   usePlaybackLoop();
 
@@ -183,7 +197,8 @@ export default function VideoEditor({ template, onBack, onSaved }) {
       if (!parseVideoLink(text)) return;
       e.preventDefault();
       offerLinkText(text);
-      railRef.current?.openSheet('link');
+      if (deskRef.current) setVideoTool('media');
+      else railRef.current?.openSheet('link');
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
@@ -340,20 +355,143 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     </div>
   );
 
+  // What the empty canvas's start card asks for: a file, or on a desktop the panel it's in.
+  const startWith = (kind) => {
+    if (desk && TOOL_FOR[kind] && kind !== 'video') setVideoTool(TOOL_FOR[kind]);
+    else if (kind === 'link') railRef.current?.openSheet('link');
+    else addRef.current?.open(kind);
+  };
+
+  // The parts both layouts have.
+  const sizeMenu = <SizeMenu align={desk ? 'center' : 'end'} sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => changeAspectRatio(sizes.find((s) => s.value === v).ratio)} />;
+  const exportButton = (
+    <button
+      type="button"
+      className="ui-btn-accent vt-export-btn"
+      onClick={() => setMenuOpen((o) => !o)}
+      disabled={isExporting || Boolean(busy)}
+      aria-label="Export"
+      aria-expanded={menuOpen}
+    >
+      {exportDone ? <Check size={17} strokeWidth={2.5} aria-hidden="true" /> : <Share size={16} strokeWidth={2.4} aria-hidden="true" />}
+      Export
+    </button>
+  );
+  const playButtons = (
+    <div className="vt-play-wrap">
+      <button type="button" className="vt-to-start" onClick={goToStart} aria-label="Back to start" title="Back to start">
+        <SkipBack size={16} fill="currentColor" aria-hidden="true" />
+      </button>
+      <button type="button" className="vt-play" onClick={togglePlayback} aria-label={isPlaying ? 'Pause' : 'Play'}>
+        {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" style={{ marginLeft: 2 }} />}
+      </button>
+    </div>
+  );
+  const frame = (
+    <div
+      className="vt-stage-frame video-canvas-area"
+      style={{ '--canvas-aspect-ratio': canvasAspectRatio }}
+      onPointerDown={deselectOnBackground}
+    >
+      <CanvasPreview>
+        <VideoStartArea open={desk || mode === 'preview'} onPick={startWith} />
+      </CanvasPreview>
+    </div>
+  );
+  const overlays = (
+    <>
+      {busy && (
+        <div className="vt-busy" role="status">
+          {/…$/.test(busy) && <LoaderCircle size={16} className="vt-spin" aria-hidden="true" />}
+          <span>{busy}</span>
+        </div>
+      )}
+
+      {draft.offer && (
+        <DraftOffer
+          className="vt-draft"
+          title="Continue editing?"
+          details={[`${draft.offer.clips} ${draft.offer.clips === 1 ? 'clip' : 'clips'}`, timeAgo(draft.offer.savedAt)]}
+          onRestore={() => draft.restore()}
+          older={draft.older.map((d) => ({ id: d.id, details: [`${d.clips} ${d.clips === 1 ? 'clip' : 'clips'}`, timeAgo(d.savedAt)] }))}
+          onRestoreOlder={(id) => draft.restore(id)}
+          onDeleteOlder={(id) => draft.remove(id)}
+          onDismiss={draft.dismiss}
+        />
+      )}
+
+      {/* Export: a sheet from the bottom over the whole editor (VideoExportSheet). */}
+      {menuOpen && (
+        <VideoExportSheet
+          durationMs={getContentEnd(useEditorStore.getState().items, 0)}
+          onExport={(format, resolution) => handleExport(format, resolution)}
+          onSave={() => saveToStudio()}
+          onCopyFrame={copyFrame}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+      {exported && !isExporting && <ExportReadyCard result={exported} onClose={() => setExported(null)} onSaveToStudio={() => saveToStudio(exported.blob)} />}
+
+      {isExporting && (
+        <div className="vt-export-overlay" role="status">
+          <div className="vt-export-ring" style={{ '--p': Math.round(exportProgress) }}>
+            <span>{Math.round(exportProgress)}%</span>
+          </div>
+          <p className="vt-export-phase">
+            {exportInfo.phase === 'preparing'
+              ? 'Preparing your media…'
+              : exportFormat === 'gif' ? 'Making your GIF…' : 'Rendering your video…'}
+          </p>
+          <p className="vt-export-eta">{formatEta(exportInfo.etaSec) || ' '}</p>
+          <button type="button" className="vt-export-cancel" onClick={cancelExport}>Cancel</button>
+        </div>
+      )}
+    </>
+  );
+
+  if (desk) {
+    const dropFiles = (e) => {
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault();
+      addFiles(e.dataTransfer.files);
+    };
+    return (
+      <div className="vt-editor vt-desk meme-editor--desk ui-theme" onDragOver={(e) => e.preventDefault()} onDrop={dropFiles}>
+        <AudioSync />
+        <header className="ui-topbar de-topbar">
+          <div className="de-topbar-start">
+            <button type="button" className="de-icon-btn" onClick={onBack} aria-label="Back" title="Back"><ChevronLeft size={20} strokeWidth={2.2} /></button>
+            <h1 className="de-topbar-name">{template?.name && template.category !== 'custom' ? template.name : 'New video'}</h1>
+            <span className="de-topbar-rule" aria-hidden="true" />
+            <button type="button" className="de-icon-btn" onClick={() => undo()} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 size={18} /></button>
+            <button type="button" className="de-icon-btn" onClick={() => redo()} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Y)"><Redo2 size={18} /></button>
+          </div>
+          {sizeMenu}
+          <div className="de-topbar-end">{exportButton}</div>
+        </header>
+        <VideoDeskTools onAddText={() => addRef.current?.open('text')} />
+        <section className="vt-stage" onPointerDown={deselectOnBackground}>
+          {frame}
+          {overlays}
+        </section>
+        <VideoInspector />
+        <DeskTimeline onAdd={(section) => (section === 'text' ? addRef.current?.open('text') : section === 'video' || section === 'image' ? addRef.current?.open(section === 'image' ? 'photo' : 'video') : setVideoTool(TOOL_FOR[section]))}>
+          <div className="vtd-transport">
+            {playButtons}
+            <Clock />
+          </div>
+        </DeskTimeline>
+        <AddMedia ref={addRef} />
+      </div>
+    );
+  }
+
   return (
     <div className={`vt-editor ui-theme is-${mode}`}>
       <AudioSync />
 
       <section className="vt-stage" onPointerDown={deselectOnBackground}>
-        <div
-          className="vt-stage-frame video-canvas-area"
-          style={{ '--canvas-aspect-ratio': canvasAspectRatio }}
-          onPointerDown={deselectOnBackground}
-        >
-          <CanvasPreview>
-            <VideoStartArea open={mode === 'preview'} onPick={(kind) => (kind === 'link' ? railRef.current?.openSheet('link') : addRef.current?.open(kind))} />
-          </CanvasPreview>
-        </div>
+        {frame}
 
         <button type="button" className="ui-icon-btn ui-topbar-back vt-back" onClick={onBack} aria-label="Back" title="Back">
           <ChevronLeft size={22} strokeWidth={2.3} />
@@ -365,83 +503,21 @@ export default function VideoEditor({ template, onBack, onSaved }) {
           {mode === 'preview' && history}
           {mode === 'preview' && (
             <div className="vt-ratio">
-              <SizeMenu sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => changeAspectRatio(sizes.find((s) => s.value === v).ratio)} />
+              {sizeMenu}
             </div>
           )}
           <div className="vt-export">
-            <button
-              type="button"
-              className="ui-btn-accent vt-export-btn"
-              onClick={() => setMenuOpen((o) => !o)}
-              disabled={isExporting || Boolean(busy)}
-              aria-label="Export"
-              aria-expanded={menuOpen}
-            >
-              {exportDone ? <Check size={17} strokeWidth={2.5} aria-hidden="true" /> : <Share size={16} strokeWidth={2.4} aria-hidden="true" />}
-              Export
-            </button>
+            {exportButton}
           </div>
         </div>
 
-        {busy && (
-          <div className="vt-busy" role="status">
-            {/…$/.test(busy) && <LoaderCircle size={16} className="vt-spin" aria-hidden="true" />}
-            <span>{busy}</span>
-          </div>
-        )}
-
-        {draft.offer && (
-          <DraftOffer
-            className="vt-draft"
-            title="Continue editing?"
-            details={[`${draft.offer.clips} ${draft.offer.clips === 1 ? 'clip' : 'clips'}`, timeAgo(draft.offer.savedAt)]}
-            onRestore={() => draft.restore()}
-            older={draft.older.map((d) => ({ id: d.id, details: [`${d.clips} ${d.clips === 1 ? 'clip' : 'clips'}`, timeAgo(d.savedAt)] }))}
-            onRestoreOlder={(id) => draft.restore(id)}
-            onDeleteOlder={(id) => draft.remove(id)}
-            onDismiss={draft.dismiss}
-          />
-        )}
-
-        {/* Export: a sheet from the bottom over the whole editor (VideoExportSheet). */}
-        {menuOpen && (
-          <VideoExportSheet
-            durationMs={getContentEnd(useEditorStore.getState().items, 0)}
-            onExport={(format, resolution) => handleExport(format, resolution)}
-            onSave={() => saveToStudio()}
-            onCopyFrame={copyFrame}
-            onClose={() => setMenuOpen(false)}
-          />
-        )}
-        {exported && !isExporting && <ExportReadyCard result={exported} onClose={() => setExported(null)} onSaveToStudio={() => saveToStudio(exported.blob)} />}
-
-        {isExporting && (
-          <div className="vt-export-overlay" role="status">
-            <div className="vt-export-ring" style={{ '--p': Math.round(exportProgress) }}>
-              <span>{Math.round(exportProgress)}%</span>
-            </div>
-            <p className="vt-export-phase">
-              {exportInfo.phase === 'preparing'
-                ? 'Preparing your media…'
-                : exportFormat === 'gif' ? 'Making your GIF…' : 'Rendering your video…'}
-            </p>
-            <p className="vt-export-eta">{formatEta(exportInfo.etaSec) || ' '}</p>
-            <button type="button" className="vt-export-cancel" onClick={cancelExport}>Cancel</button>
-          </div>
-        )}
+        {overlays}
       </section>
 
       <div className="vt-transport">
         <Clock />
         {/* Play in the middle, a small Back to start beside it (outside the row's flow, so play stays centred). */}
-        <div className="vt-play-wrap">
-          <button type="button" className="vt-to-start" onClick={goToStart} aria-label="Back to start" title="Back to start">
-            <SkipBack size={16} fill="currentColor" aria-hidden="true" />
-          </button>
-          <button type="button" className="vt-play" onClick={togglePlayback} aria-label={isPlaying ? 'Pause' : 'Play'}>
-            {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" style={{ marginLeft: 2 }} />}
-          </button>
-        </div>
+        {playButtons}
         {/* Opens the timeline up out of the bottom bar, and puts it away again: with it open, just a
             chevron (Done) after undo and redo, the top bar being away. */}
         <div className="vt-transport-end">

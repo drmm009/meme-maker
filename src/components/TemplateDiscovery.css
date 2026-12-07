@@ -329,3 +329,14 @@
     padding: 6px 10px calc(32px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* A desktop: the page's own width and margins (siteHeader.css), no dock to clear. */
+@media (min-width: 1024px) {
+  .template-discovery {
+    max-width: none;
+    padding-block: 0;
+  }
+  .featured-shelves-container > .ex-section:first-child {
+    margin-top: 20px;
+  }
+}

@@ -1194,3 +1194,46 @@
     animation: none !important;
   }
 }
+
+/* ---- A desktop: all five in a row (HomeTools' row) ---- */
+
+.hh-makers--row {
+  margin-block: 40px 8px !important;
+}
+
+.hh-makers--row .mf-fan {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+}
+
+.hh-makers--row .mf-card {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: auto;
+  height: 248px;
+  aspect-ratio: auto;
+  margin: 0;
+  border-radius: 18px;
+  transform: translateY(var(--lift, 0px));
+  transition: transform 0.2s var(--ios-ease);
+}
+
+@media (hover: hover) {
+  .hh-makers--row .mf-card:hover {
+    --lift: -3px;
+  }
+}
+
+.hh-makers--row .mf-go {
+  opacity: 1;
+  scale: 1;
+}
+
+.hh-makers--row .mf-stage > .mo {
+  scale: 1.3;
+}

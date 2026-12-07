@@ -1,6 +1,8 @@
 /* The Face Swap maker's page (FaceSwapStudio): a full-height page under the top bar, not a sheet.
    The two inputs (or the result) on top, choices below, and the action bar pinned to the bottom. */
 .ie-panels--full:has(> .ie-swap) { inset: 0; }
+/* The makers' settings: in the page's own column on a phone, a side panel on a desktop (makerPages.css). */
+.mk-side { display: contents; }
 .ie-swap {
   display: flex;
   flex-direction: column;
@@ -505,4 +507,10 @@
   .ie-swap-spinner { animation-duration: 2s; }
   .ie-swap-sheet-backdrop,
   .ie-swap-sheet { animation: none; }
+}
+
+/* A desktop has no front camera to open, only the same file picker. */
+@media (min-width: 1024px) and (hover: hover) {
+  .ie-swap-source--camera { display: none; }
+  .ie-swap-sources:has(.ie-swap-source--camera) { grid-template-columns: 1fr; }
 }

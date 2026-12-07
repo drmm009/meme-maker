@@ -1830,3 +1830,119 @@ describe('MemeEditor', () => {
   }, 30000);
 
 });
+
+// The desktop layout (editor/desktop): a rail and its panel, the stage, the inspector.
+describe('MemeEditor on a desktop', () => {
+  let phone;
+  const rail = () => within(screen.getByRole('navigation', { name: 'Editor tools' }));
+  const tool = (name) => rail().getByRole('button', { name });
+  const inspector = () => screen.getByRole('complementary', { name: / settings$/ });
+
+  beforeEach(() => {
+    stubBrowserAPIs();
+    phone = window.matchMedia;
+    window.matchMedia = (media) => ({ media, matches: media === '(min-width: 1024px)', addEventListener: () => {}, removeEventListener: () => {} });
+    localStorage.clear();
+    localStorage.setItem('meme-maker-editor-tour-v1', JSON.stringify('done'));
+  });
+  afterEach(() => {
+    cleanup();
+    window.matchMedia = phone;
+  });
+
+  it('has one panel open beside the rail; clicking its tool again shuts it', () => {
+    renderEditor();
+    expect(rail().getAllByRole('button').map((b) => b.textContent)).toEqual(['Templates', 'Text', 'Photos', 'Stickers', 'Emoji', 'Draw', 'AI', 'History']);
+    fireEvent.click(tool('Photos'));
+    expect(screen.getByRole('heading', { name: 'Photos' })).toBeTruthy();
+    fireEvent.click(tool('Draw'));
+    expect(screen.queryByRole('heading', { name: 'Photos' })).toBeNull();
+    expect(canvas.ui.drawTool).toBe('brush');
+    fireEvent.click(tool('Draw'));
+    expect(screen.queryByRole('heading', { name: 'Draw' })).toBeNull();
+    expect(canvas.ui.drawTool).toBeNull();
+  });
+
+  it('shows the meme’s settings, or the selected layer’s, with every layer under them', () => {
+    renderEditor();
+    act(() => canvas.props.onSelectLayer(null));
+    expect(within(inspector()).getByRole('heading', { name: 'Canvas' })).toBeTruthy();
+    act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
+    expect(within(inspector()).getByRole('heading', { name: 'Text' })).toBeTruthy();
+    expect(within(inspector()).getByRole('textbox', { name: 'Words' }).value).toBe(canvas.props.captions[0].text);
+    expect(within(inspector()).getByRole('button', { name: /Layers/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('types a new text’s words in the inspector, and drops it if left empty', () => {
+    renderEditor();
+    if (tool('Text').getAttribute('aria-expanded') !== 'true') fireEvent.click(tool('Text'));
+    const before = canvas.props.captions.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Add text' }));
+    const words = screen.getByRole('textbox', { name: 'Words' });
+    expect(document.activeElement).toBe(words);
+    fireEvent.change(words, { target: { value: 'desktop' } });
+    expect(captionTexts()).toContain('desktop');
+    fireEvent.change(words, { target: { value: '' } });
+    fireEvent.blur(words);
+    expect(canvas.props.captions.length).toBe(before);
+  });
+
+  it('puts a sheet opened from elsewhere in its place: a rail panel or an inspector section', () => {
+    renderEditor();
+    act(() => canvas.props.onSelectLayer(null));
+    act(() => canvas.ui.openSheet('templates'));
+    expect(tool('Templates').getAttribute('aria-expanded')).toBe('true');
+    expect(canvas.ui.sheet).toBeNull();
+    const watermark = () => within(inspector()).getByRole('button', { name: 'Watermark' });
+    expect(watermark().getAttribute('aria-expanded')).toBe('false');
+    act(() => canvas.ui.openSheet('watermark'));
+    expect(watermark().getAttribute('aria-expanded')).toBe('true');
+    // Export still opens over the editor.
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('dialog', { name: 'Export' })).toBeTruthy();
+  });
+
+  it('undoes after a slider was used, though the slider still has the focus', () => {
+    renderEditor();
+    act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
+    fireEvent.click(within(inspector()).getByRole('button', { name: 'Duplicate' }));
+    const count = canvas.props.captions.length;
+    const slider = within(inspector()).getAllByRole('slider')[0];
+    slider.focus();
+    fireEvent.keyDown(slider, { key: 'z', ctrlKey: true });
+    expect(canvas.props.captions.length).toBe(count - 1);
+  });
+
+  it('keeps the Social Card maker to what goes on a card, led by the card', () => {
+    renderEditor({ ...TEMPLATE, editorMode: 'social' });
+    expect(rail().getAllByRole('button').map((b) => b.textContent)).toEqual(['Text', 'Photos', 'Stickers', 'Emoji', 'History']);
+    expect(screen.getByRole('button', { name: 'Full editor' })).toBeTruthy();
+  });
+
+  it('edits a made sticker with the sticker’s tools and style', () => {
+    const { container } = renderEditor({ ...TEMPLATE, editorMode: 'sticker', imageLayers: [{ id: 'p', url: 'cut.png', originalUrl: 'photo.png', x: 0.5, y: 0.5 }] });
+    expect(container.querySelector('.meme-editor--desk')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Sticker tools' })).toBeNull();
+    expect(rail().getAllByRole('button').map((b) => b.textContent)).not.toContain('History');
+    expect(within(inspector()).getByRole('group', { name: 'Sticker style' })).toBeTruthy();
+  });
+
+  it('steps through an AI meme’s captions in the inspector', async () => {
+    renderEditor({ ...TEMPLATE, editorMode: 'ai', aiPrompt: 'mondays' });
+    const page = () => screen.getByRole('region', { name: 'Make an AI meme' });
+    fireEvent.click(within(page()).getByRole('button', { name: /^Meme: / }));
+    fireEvent.click(within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card')));
+    fireEvent.click(within(page()).getByRole('button', { name: 'Generate captions' }));
+    const next = await screen.findByRole('button', { name: 'Next caption' }, { timeout: 8000 });
+    const ideas = canvas.props.template.aiIdeas;
+    expect(captionTexts()).toEqual([ideas[0]]);
+    expect(inspector().contains(next)).toBe(true);
+    fireEvent.click(next);
+    await waitFor(() => expect(captionTexts()).toEqual([ideas[1]]));
+  }, 30000);
+
+  it('leaves the makers’ own pages as they are', () => {
+    const { container } = renderEditor({ ...TEMPLATE, editorMode: 'faceswap' });
+    expect(container.querySelector('.meme-editor--desk')).toBeNull();
+  });
+});

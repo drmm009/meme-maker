@@ -17,7 +17,7 @@ const sheet = (file: string): string => {
   return css;
 };
 
-const STEPS = [12, 13, 15, 17, 22, 34];
+const STEPS = [12, 13, 15, 17, 22, 34, 60];
 
 const ON_SCALE = [
   'src/App.css',

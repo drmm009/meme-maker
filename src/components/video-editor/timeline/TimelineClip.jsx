@@ -52,7 +52,9 @@ const PICK_SLOP_PX = 8;
 // One clip on a track. Tap selects; once selected it can be dragged and trimmed from either end.
 // A long press (or Shift/Ctrl-click) picks it to select several; while picking, taps add or remove
 // clips and dragging a picked clip moves them all.
-export default function TimelineClip({ item, left, width, selected, picked = false, picking = false, pxPerSec, onSnap }) {
+// `direct` (the desktop timeline): a mouse press selects the clip and drags it in one go, once it has moved a few
+// pixels, and holding still picks nothing.
+export default function TimelineClip({ item, left, width, selected, picked = false, picking = false, pxPerSec, onSnap, direct = false }) {
   const pressRef = useRef(null);
   const skipClickRef = useRef(false);
   const strip = useFilmstrip(item.url, item.type === 'video');
@@ -118,7 +120,10 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
 
   const startDrag = (e, action) => {
     if (picked && action === 'move') { if (e.button === 0) startGroupDrag(e); return; }
-    if (!selected) { if (!picking) startPress(e); return; }
+    const grab = direct && e.pointerType !== 'touch';
+    if (grab && (e.button > 0 || picking || e.shiftKey || e.ctrlKey || e.metaKey)) return;
+    if (grab && !selected) useEditorStore.getState().setActiveItem(item.id);
+    if (!selected && !grab) { if (!picking) startPress(e); return; }
     if (e.button > 0) return;
     e.stopPropagation();
     e.preventDefault();
@@ -136,7 +141,10 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
       ? startMs + (item.sourceDurationMs - trimStartMs) / rate
       : MAX_MS;
 
+    let moved = !grab;
     const onMove = (ev) => {
+      if (!moved && Math.abs(ev.clientX - startX) < 4) return;
+      moved = true;
       const delta = pxToMs(ev.clientX - startX, pxPerSec);
       let snap = null;
       let patch;
