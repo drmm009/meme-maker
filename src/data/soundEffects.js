@@ -418,32 +418,5 @@ export const SOUND_EFFECTS = [
     durationMs: 3004,
     icon: '📺',
     tags: ['well be right back', 'eric andre', 'commercial', 'freeze frame', 'music']
-  },
-  {
-    id: 'uthale_re_deva',
-    name: 'Uthale Re Deva (Hera Pheri)',
-    category: 'music',
-    url: '/sounds/uthale_re_deva.mp3',
-    durationMs: 4000,
-    icon: '👳',
-    tags: ['uthale re deva', 'babu bhaiya', 'hera pheri', 'hindi', 'comedy']
-  },
-  {
-    id: 'kehna_kya_chahte_ho',
-    name: 'Kehna Kya Chahte Ho?',
-    category: 'music',
-    url: '/sounds/kehna_kya_chahte_ho.mp3',
-    durationMs: 3500,
-    icon: '🤔',
-    tags: ['kehna kya chahte ho', '3 idiots', 'chatur', 'silencer', 'hindi']
-  },
-  {
-    id: 'paisa_hi_paisa',
-    name: 'Paisa Hi Paisa Hoga',
-    category: 'music',
-    url: '/sounds/paisa_hi_paisa.mp3',
-    durationMs: 3500,
-    icon: '🤑',
-    tags: ['paisa hi paisa', 'akshay kumar', 'hera pheri', 'rich', 'money']
   }
 ];
