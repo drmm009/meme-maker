@@ -129,6 +129,20 @@ const FORECAST_X = [0.1227, 0.3125, 0.5023, 0.6921, 0.8819];
 // Receipt (1080 × 1350): its item rows, and the item and price columns.
 const RECEIPT_Y = [0.237, 0.311, 0.385, 0.459, 0.533];
 
+// The mascot formats (scripts/formats/drawMascotFormats.ts): MemeLime's own versions of famous meme
+// layouts, drawn with its citrus cast. Text over the art is white with a black outline, as on a
+// classic meme; text in a plain panel is dark.
+const IMPACT = 'Impact, "Arial Black", sans-serif';
+const ON_ART: CaptionOptions = { fontFamily: IMPACT, color: '#ffffff', stroke: '#000000' };
+// A reaction face: a line over the top and a line under it.
+const topBottom = (top: string, bottom: string) => [
+  cap(top, 0.5, 0.09, 0.94, 76, { ...ON_ART, maxLines: 2 }),
+  cap(bottom, 0.5, 0.91, 0.94, 76, { ...ON_ART, maxLines: 2 }),
+];
+// The middles of a four-row (Galaxy Brain) and three-row (Panic / Calm / Panic) tall format.
+const FOUR_ROWS = [0.125, 0.375, 0.625, 0.875];
+const THREE_ROWS = [1 / 6, 0.5, 5 / 6];
+
 export const MEME_FORMATS: MemeFormat[] = [
   format('tier-list', 'Tier List', ['tier list', 'ranking', 'rating'], SQUARE, 92,
     ['Sleeping in', 'Free food', 'Long weekends', 'Group projects', 'Monday 9 AM meetings'].map((text, i) =>
@@ -316,4 +330,102 @@ export const MEME_FORMATS: MemeFormat[] = [
     ...['New week, new me', 'Old me is back', 'Why is it only Wednesday', 'Basically Friday', 'Plans!!', 'Cancelled the plans', 'Sunday scaries at 6 PM'].map((text, i) =>
       cap(text, 0.611, WEEK_Y[i], 0.72, 38, { align: 'left' })),
   ]),
+  // ——— MemeLime's own versions of famous formats, drawn with its mascot cast ———
+
+  format('nah-yeah', 'Nah / Yeah', ['classic', 'reject', 'prefer', 'two panel', 'choice'], SQUARE, 93, [
+    cap('Studying for the exam', 0.75, 0.25, 0.44, 60, { maxLines: 5 }),
+    cap('Making a colour-coded timetable to study for the exam', 0.75, 0.75, 0.44, 60, { maxLines: 5 }),
+  ]),
+
+  format('looking-back', 'Looking Back', ['classic', 'distracted', 'tempted', 'jealous'], SQUARE, 92, [
+    cap('A new hobby', 0.185, 0.3, 0.32, 60, ON_ART),
+    cap('Me', 0.5, 0.26, 0.3, 60, ON_ART),
+    cap('The hobby I started last week', 0.81, 0.3, 0.32, 60, ON_ART),
+  ]),
+
+  format('galaxy-brain', 'Galaxy Brain', ['classic', 'brain', 'smart', 'levels'], TALL, 91,
+    ['Setting one alarm', 'Setting five alarms', 'Sleeping in tomorrow\'s clothes to save time', 'Never sleeping at all'].map((text, i) =>
+      cap(text, 0.25, FOUR_ROWS[i], 0.44, 52, { maxLines: 5 }))),
+
+  format('exit-ramp', 'Exit Ramp', ['classic', 'exit', 'swerve', 'choice', 'road'], SQUARE, 91, [
+    cap('Going to bed early', 0.278, 0.134, 0.4, 46, { color: '#ffffff', maxLines: 3 }),
+    cap('One more episode', 0.722, 0.134, 0.4, 46, { color: '#ffffff', maxLines: 3 }),
+    cap('Me at 1 AM', 0.62, 0.5, 0.5, 56, ON_ART),
+  ]),
+
+  format('we-agree', 'We Agree', ['classic', 'handshake', 'agree', 'common ground'], SQUARE, 90, [
+    cap('Wishing the bell rang sooner', 0.5, 0.12, 0.86, 64, ON_ART),
+    cap('Students', 0.2, 0.83, 0.34, 56, ON_ART),
+    cap('Teachers', 0.8, 0.83, 0.34, 56, ON_ART),
+  ]),
+
+  format('is-this-a', 'Is This A…?', ['classic', 'butterfly', 'confused', 'mistake'], SQUARE, 90, [
+    cap('Me', 0.3, 0.22, 0.4, 56, ON_ART),
+    cap('Two days off', 0.76, 0.5, 0.36, 52, ON_ART),
+    cap('Is this a vacation?', 0.5, 0.93, 0.9, 58, { color: '#ffffff', maxLines: 2 }),
+  ]),
+
+  format('trade-offer', 'Trade Offer', ['classic', 'trade', 'deal', 'offer'], SQUARE, 91, [
+    cap('Your last samosa', 0.255, 0.356, 0.38, 46, { maxLines: 4 }),
+    cap('My best smile', 0.745, 0.356, 0.38, 46, { maxLines: 4 }),
+  ]),
+
+  format('smiling-through-it', 'Smiling Through It', ['reaction', 'fine', 'pain', 'smile'], SQUARE, 92,
+    topBottom('"Haha no worries"', 'Me, worrying a lot')),
+
+  format('side-eye', 'Side-Eye', ['reaction', 'side eye', 'suspicious', 'judging'], SQUARE, 91,
+    topBottom('When someone says', '"I\'ll pay you back tomorrow"')),
+
+  format('facepalm', 'Facepalm', ['reaction', 'facepalm', 'embarrassed', 'silly'], SQUARE, 90,
+    topBottom('Me after replying all', 'to the whole company')),
+
+  format('shocked', 'Shocked', ['reaction', 'shocked', 'surprised', 'omg'], SQUARE, 90,
+    topBottom('Me opening my', 'screen time report')),
+
+  format('thinking', 'Thinking Hard', ['reaction', 'thinking', 'hmm', 'logic'], SQUARE, 89,
+    topBottom('If I never check my bank balance', 'it can never be low')),
+
+  format('disappointed', 'Disappointed', ['reaction', 'disappointed', 'unimpressed', 'meh'], SQUARE, 88,
+    topBottom('"Delivered" says the app', 'The parcel: not here')),
+
+  format('strong-weak', 'Strong vs Weak', ['classic', 'strong', 'weak', 'then vs now', 'comparison'], SQUARE, 92, [
+    cap('Kids in 2005', 0.25, 0.08, 0.44, 54, { maxLines: 2 }),
+    cap('Kids now', 0.75, 0.08, 0.44, 54, { maxLines: 2 }),
+    cap('Played outside till the streetlights came on', 0.25, 0.9, 0.44, 40, { maxLines: 3 }),
+    cap('Need Wi-Fi to breathe', 0.75, 0.9, 0.44, 40, { maxLines: 3 }),
+  ]),
+
+  format('bell-curve', 'Bell Curve', ['classic', 'bell curve', 'iq', 'overthinking'], SQUARE, 90, [
+    cap('Sleep is good', 0.16, 0.5, 0.3, 36, { maxLines: 3 }),
+    cap('Sleep is for the weak, I\'ll grind all night!', 0.5, 0.17, 0.62, 40, { maxLines: 3 }),
+    cap('Sleep is good', 0.84, 0.5, 0.3, 36, { maxLines: 3 }),
+  ]),
+
+  format('panic-calm', 'Panic / Calm / Panic', ['classic', 'panic', 'calm', 'plot twist'], TALL, 91,
+    ['Phone at 2%', 'Found a charger', 'Wrong cable'].map((text, i) => cap(text, 0.25, THREE_ROWS[i], 0.44, 52, { maxLines: 5 }))),
+
+  format('the-plan', 'The Plan', ['classic', 'plan', 'board', 'four panel'], SQUARE, 90,
+    ['Make a budget', 'Order food to celebrate', 'Spend the budget', 'Spend the budget'].map((text, i) =>
+      cap(text, i % 2 ? 0.831 : 0.331, i < 2 ? 0.23 : 0.73, 0.26, 36, { maxLines: 6 }))),
+
+  format('right-right', 'Right? Right?', ['classic', 'right', 'hope', 'four panel'], SQUARE, 90, [
+    cap('I\'m starting the gym tomorrow', 0.25, 0.435, 0.46, 40, ON_ART),
+    cap('You\'ll actually go, right?', 0.75, 0.435, 0.46, 40, ON_ART),
+    cap('You\'ll actually go, right?', 0.75, 0.935, 0.46, 40, ON_ART),
+  ]),
+
+  format('gussa-stare', 'Gussa Stare', ['desi', 'reaction', 'angry', 'stare'], SQUARE, 91,
+    topBottom('Mummy when I say', '"I\'ll do it later"')),
+
+  format('rona-aa-gaya', 'Rona Aa Gaya', ['desi', 'reaction', 'crying', 'sad'], SQUARE, 90,
+    topBottom('When the chai', 'is finished')),
+
+  format('ye-kya', 'Ye Kya Kar Raha Hai?', ['desi', 'reaction', 'confused', 'what'], SQUARE, 90,
+    topBottom('Me watching my friend reply "ok"', 'to a two-page message')),
+
+  format('kya', 'Kya?!', ['desi', 'reaction', 'disbelief', 'shocked'], SQUARE, 90,
+    topBottom('When they say', '"Pizza without cheese"')),
+
+  format('sharmaana', 'Sharmaana', ['desi', 'reaction', 'shy', 'blush', 'crush'], SQUARE, 89,
+    topBottom('When your crush says', '"Hi"')),
 ];

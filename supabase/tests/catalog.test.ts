@@ -66,12 +66,12 @@ describe('templates', () => {
     expect(await ids(OWN)).toEqual(['cat-wave', 'clip-laugh']);
   });
 
-  it('has MemeLime\'s 27 meme formats published, pictures on our own storage', async () => {
+  it('has MemeLime\'s 50 meme formats published, pictures on our own storage', async () => {
     await actAs(db, 'anon');
     const formats = await rows<{ id: string; category_id: string; media_path: string; source: string }>(
       `select id, category_id, media_path, source from public.templates where id like 'format-%' order by id`
     );
-    expect(formats).toHaveLength(27);
+    expect(formats).toHaveLength(50);
     for (const f of formats) {
       expect(f.category_id).toBe('formats');
       expect(f.source).toBe('own');
