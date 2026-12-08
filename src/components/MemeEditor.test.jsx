@@ -1935,10 +1935,11 @@ describe('MemeEditor on a desktop', () => {
     fireEvent.click(within(page()).getByRole('button', { name: 'Generate captions' }));
     const next = await screen.findByRole('button', { name: 'Next caption' }, { timeout: 8000 });
     const ideas = canvas.props.template.aiIdeas;
-    expect(captionTexts()).toEqual([ideas[0]]);
+    // A two-line caption is two captions on the meme.
+    expect(captionTexts().join('\n')).toBe(ideas[0]);
     expect(inspector().contains(next)).toBe(true);
     fireEvent.click(next);
-    await waitFor(() => expect(captionTexts()).toEqual([ideas[1]]));
+    await waitFor(() => expect(captionTexts().join('\n')).toBe(ideas[1]));
   }, 30000);
 
   it('leaves the makers’ own pages as they are', () => {

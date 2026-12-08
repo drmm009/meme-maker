@@ -10,21 +10,21 @@
    snapping guides follow (canvas/render/handles.js accentOf). */
 .meme-editor--ai-edit,
 .meme-editor--ai-edit .ui-theme {
-  --sst-green: #a78bfa;
-  --sst-green-ink: #1b1036;
-  --sst-card: rgba(255, 255, 255, 0.06);
-  --sst-line: rgba(255, 255, 255, 0.08);
-  --ui-accent: #a78bfa;
-  --ui-accent-hover: #b9a2fc;
+  --sst-green: var(--lt-violet, #a78bfa);
+  --sst-green-ink: var(--lt-on-violet, #1b1036);
+  --sst-card: var(--lt-float, rgb(255 255 255 / 0.06));
+  --sst-line: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  --ui-accent: var(--lt-violet, #a78bfa);
+  --ui-accent-hover: var(--lt-violet-strong, #b9a2fc);
   --ui-accent-soft: rgba(167, 139, 250, 0.16);
-  --ui-accent-text: #c4b5fd;
-  --ui-accent-tint: #2a2142;
-  --ui-accent-edge: #9575f5;
+  --ui-accent-text: var(--lt-violet-strong, #c4b5fd);
+  --ui-accent-tint: var(--lt-violet-tint, #2a2142);
+  --ui-accent-edge: var(--lt-violet, #9575f5);
 }
 .meme-editor-container.meme-editor--ai-edit { gap: 0; }
 .meme-editor--ai-edit .aie-header .sst-export { box-shadow: 0 8px 18px -8px rgba(167, 139, 250, 0.7); }
 .meme-editor--ai-edit .ui-dock-item.is-on svg,
-.meme-editor--ai-edit .ui-dock-item.is-on span { color: #1b1036; }
+.meme-editor--ai-edit .ui-dock-item.is-on span { color: var(--lt-on-violet, #1b1036); }
 
 /* ════════ The board ════════
    The meme on a rounded dark board that hugs it (at most 380px wide), centred in the room. The
@@ -51,8 +51,8 @@
   overflow: hidden;
   border: none;
   border-radius: 22px !important;
-  background: #16171b;
-  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--lt-surface, #16171b);
+  box-shadow: 0 16px 34px -14px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1))), inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.08);
 }
 .meme-editor-container.meme-editor--ai-edit .meme-canvas { border-radius: 22px !important; }
 /* A light ring drawn over the board's edge (an inset shadow would sit under the canvas): black
@@ -64,7 +64,7 @@
   inset: 0;
   z-index: 5;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--lt-ink, 255 255 255) / 0.3);
   pointer-events: none;
 }
 
@@ -130,7 +130,7 @@
   min-height: 86px;
   padding: 12px 10px 12px 16px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
   box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.22);
 }
 .ie-ai-caption-main { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
@@ -138,7 +138,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #a78bfa;
+  color: var(--lt-violet, #a78bfa);
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -150,7 +150,7 @@
   overflow: hidden;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-size: 14.5px;
   font-weight: 700;
   line-height: 1.35;
@@ -164,19 +164,19 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1);
+  color: var(--lt-text, #ffffff);
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 .ie-ai-caption-nav button:active:not(:disabled) { transform: scale(0.92); }
 .ie-ai-caption-nav button:disabled { opacity: 0.35; cursor: default; }
-.ie-ai-caption-nav .ie-ai-caption-next { background: #a78bfa; color: #1b1036; box-shadow: 0 6px 14px -6px rgba(167, 139, 250, 0.8); }
+.ie-ai-caption-nav .ie-ai-caption-next { background: var(--lt-violet, #a78bfa); color: var(--lt-on-violet, #1b1036); box-shadow: 0 6px 14px -6px rgba(167, 139, 250, 0.8); }
 @media (hover: hover) {
-  .ie-ai-caption-nav button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
-  .ie-ai-caption-nav .ie-ai-caption-next:hover:not(:disabled) { background: #b9a2fc; }
+  .ie-ai-caption-nav button:hover:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.16); }
+  .ie-ai-caption-nav .ie-ai-caption-next:hover:not(:disabled) { background: var(--lt-violet-strong, #b9a2fc); }
 }
-.ie-ai-caption-nav button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.ie-ai-caption-nav button:focus-visible { outline: 2px solid var(--lt-violet, #a78bfa); outline-offset: 2px; }
 .ie-ai-caption.is-turning .ie-ai-caption-text { animation: ie-ai-turn 0.35s ease; }
 @keyframes ie-ai-turn { from { opacity: 0; transform: translateX(10px); } }
 
@@ -198,8 +198,8 @@
   padding: 9px 4px 8px;
   border: none;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(235, 235, 245, 0.75);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
+  color: rgb(var(--lt-ink, 235 235 245) / 0.75);
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -207,10 +207,10 @@
 }
 /* The picked one's ring, laid over it (global button rules strip outlines). */
 .ie-ai-choice::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.ie-ai-choice.is-on { color: #ffffff; }
-.ie-ai-choice.is-on::after { box-shadow: inset 0 0 0 2px #a78bfa; }
+.ie-ai-choice.is-on { color: var(--lt-text, #ffffff); }
+.ie-ai-choice.is-on::after { box-shadow: inset 0 0 0 2px var(--lt-violet, #a78bfa); }
 .ie-ai-choice:disabled { opacity: 0.5; cursor: default; }
-.ie-ai-choice:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.ie-ai-choice:focus-visible { outline: 2px solid var(--lt-violet, #a78bfa); outline-offset: 2px; }
 /* Aa in each look. */
 .ie-ai-look {
   display: grid;
@@ -241,7 +241,7 @@
 /* The Export sheet on the AI Meme maker's editing page: the picked format and size without the
    coloured glow under them, and Download in the screen's dark ink, as Export in the header. */
 .meme-editor-container.meme-editor--ai-edit .ie-export-sheet .ui-seg-btn.is-on { box-shadow: none; }
-.meme-editor--ai-edit .ie-export-sheet .ie-export-btn-primary { color: #1b1036; }
+.meme-editor--ai-edit .ie-export-sheet .ie-export-btn-primary { color: var(--lt-on-violet, #1b1036); }
 
 
 /* The dock's buttons as wide as their names (then sharing what's left), so Meme Style's two words

@@ -27,7 +27,7 @@
 .ie-cf-card--instagram[data-theme='light'] { --cf-bg: #fff; --cf-text: #262626; --cf-muted: #737373; }
 .ie-cf-card--whatsapp { --cf-bg: #0b141a; --cf-text: #e9edef; --cf-muted: #8696a0; --cf-head: #202c33; --cf-in: #202c33; --cf-out: #005c4b; }
 .ie-cf-card--whatsapp[data-theme='light'] { --cf-bg: #efeae2; --cf-text: #111b21; --cf-muted: #667781; --cf-head: #f0f2f5; --cf-in: #fff; --cf-out: #d9fdd3; }
-.ie-cf-card[data-theme='light'] { --cf-rule: rgba(0, 0, 0, 0.08); --cf-hover: rgba(0, 0, 0, 0.04); border-color: transparent; }
+.ie-cf-card[data-theme='light'] { --cf-rule: rgba(0, 0, 0, 0.08); --cf-hover: rgba(0, 0, 0, 0.04); border-color: var(--lt-edge, transparent); }
 
 /* Who it's from: avatar, then name over handle. */
 .ie-cf-who { display: flex; align-items: center; gap: 10px; }
@@ -165,7 +165,7 @@
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.ie-card-message-remove:hover { background: rgba(255, 69, 58, 0.18); color: #ff453a; }
+.ie-card-message-remove:hover { background: rgba(255, 69, 58, 0.18); color: var(--lt-danger, #ff453a); }
 
 .ie-card-add-msg-btn {
   display: flex;
@@ -203,8 +203,8 @@
 .ie-card-controls-group {
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.04);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.08);
   border-radius: var(--ui-radius-md, 16px);
   padding: 4px 14px;
 }
@@ -215,7 +215,7 @@
 }
 
 .ie-card-controls-group .ui-row + .ui-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.06);
 }
 
 .ie-card-controls-group .ui-row-label {
@@ -251,7 +251,7 @@
   padding: 0 14px;
   box-sizing: border-box;
   border-radius: var(--ui-radius-md, 16px);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.12);
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 .ie-card-theme-swatch i { display: block; height: 6px; border-radius: 3px; opacity: 0.9; }
@@ -280,9 +280,9 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border: 1px dashed rgb(var(--lt-ink, 255 255 255) / 0.2);
   border-radius: var(--ui-radius-sm, 12px) !important;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.03);
   color: var(--ui-text, #ffffff);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
@@ -292,8 +292,8 @@
 }
 
 .ie-card-photo-uploader:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.35);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07);
+  border-color: rgb(var(--lt-ink, 255 255 255) / 0.35);
 }
 
 .ie-card-photo-input {
@@ -311,8 +311,8 @@
   gap: 12px;
   padding: 8px 12px;
   border-radius: var(--ui-radius-sm, 12px);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.04);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
 }
 
 .ie-card-photo-thumb {
@@ -321,7 +321,7 @@
   border-radius: 8px;
   object-fit: cover;
   background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
 }
 
 .ie-card-photo-meta {
@@ -334,7 +334,7 @@
 .ie-card-photo-title {
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
 }
 
 .ie-card-photo-desc {
@@ -355,8 +355,8 @@
   justify-content: center;
   padding: 5px 10px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1);
+  color: var(--lt-text, #ffffff);
   font-size: var(--ui-fs-label, 12px);
   font-weight: 600;
   cursor: pointer;
@@ -365,7 +365,7 @@
 }
 
 .ie-card-photo-replace:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.18);
 }
 
 .ie-card-photo-remove {
@@ -376,7 +376,7 @@
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
   color: var(--ui-muted, rgba(255, 255, 255, 0.6));
   cursor: pointer;
   transition: all 0.15s ease;
@@ -384,5 +384,5 @@
 
 .ie-card-photo-remove:hover {
   background: rgba(255, 69, 58, 0.2);
-  color: #ff453a;
+  color: var(--lt-danger, #ff453a);
 }

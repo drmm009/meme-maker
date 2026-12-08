@@ -16,17 +16,17 @@
    dimmed to dampen bright canvas colors behind so the sheet stays comfortably dark. */
 .meme-editor-container .ui-sheet.ie-browse-sheet,
 .ie-panels--full .ui-sheet {
-  background: rgba(20, 21, 25, 0.92);
+  background: rgb(var(--lt-glass, 20 21 25) / 0.92);
   -webkit-backdrop-filter: blur(12px) brightness(0.65) saturate(1.1);
   backdrop-filter: blur(12px) brightness(0.65) saturate(1.1) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 -16px 36px -16px rgba(0, 0, 0, 0.75);
+  border-top: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.06);
+  box-shadow: 0 -16px 36px -16px rgb(0 0 0 / calc(0.75 * var(--lt-shade, 1)));
 }
 
 /* Use elevated mellow translucent glass color instead of black in browse sheets */
 .meme-editor-container .ui-sheet.ie-browse-sheet {
-  --ui-surface-2: rgba(255, 255, 255, 0.05);
-  --ui-surface-3: rgba(255, 255, 255, 0.1);
+  --ui-surface-2: rgb(var(--lt-ink, 255 255 255) / 0.05);
+  --ui-surface-3: rgb(var(--lt-ink, 255 255 255) / 0.1);
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet :is(
@@ -39,9 +39,9 @@
   .ie-browse-chip:not(.is-on),
   .ie-results-back
 ) {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.05) !important;
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.06);
+  color: var(--lt-text, #fff);
 }
 
 /* Inside segmented fill tracks, unselected chips remain transparent */
@@ -51,21 +51,21 @@
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-card-media {
-  background-color: rgba(0, 0, 0, 0.18);
+  background-color: var(--lt-well, rgba(0, 0, 0, 0.18));
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-card-media--paper {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgb(var(--lt-ink, 255 255 255) / 0.04);
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-browse-search input {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  color: #fff !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.05) !important;
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.07) !important;
+  color: var(--lt-text, #fff) !important;
 }
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-browse-search input:focus {
-  background: rgba(255, 255, 255, 0.09) !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.09) !important;
   border-color: rgba(255, 90, 54, 0.7) !important;
   box-shadow: 0 0 0 2px rgba(255, 90, 54, 0.25) !important;
 }
@@ -80,12 +80,12 @@
     .ie-browse-chip:not(.is-on),
     .ie-results-back
   ):hover {
-    background: rgba(255, 255, 255, 0.1) !important;
-    border-color: rgba(255, 255, 255, 0.12);
+    background: rgb(var(--lt-ink, 255 255 255) / 0.1) !important;
+    border-color: rgb(var(--lt-ink, 255 255 255) / 0.12);
   }
 
   .meme-editor-container .ui-sheet.ie-browse-sheet .ie-browse-chips--fill .ie-browse-chip:not(.is-on):hover {
-    background: rgba(255, 255, 255, 0.08) !important;
+    background: rgb(var(--lt-ink, 255 255 255) / 0.08) !important;
     border-color: transparent !important;
   }
 }
@@ -108,7 +108,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -168,7 +168,7 @@
   padding: 0 44px;
   border: 1px solid transparent;
   border-radius: var(--ui-radius-full, 999px);
-  background: #2c2c2e;
+  background: var(--lt-fill, #2c2c2e);
   color: var(--ui-text);
   font: inherit;
   font-size: 16px; /* not under 16px, or phones zoom in on it */
@@ -182,7 +182,7 @@
 .ie-browse-search input::-webkit-search-cancel-button { display: none; }
 .ie-browse-search input:focus {
   border-color: var(--ui-accent-edge);
-  background: #242426;
+  background: var(--lt-fill, #242426);
   box-shadow: 0 0 0 3px var(--ui-accent-soft);
 }
 .ie-browse-clear {
@@ -234,8 +234,8 @@
   padding: 0 18px;
   border: none;
   border-radius: var(--ui-radius-full, 999px);
-  background: #2c2c2e;
-  color: rgba(255, 255, 255, 0.75);
+  background: var(--lt-fill, #2c2c2e);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.75);
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
@@ -246,16 +246,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 .ie-browse-chip--standalone:hover:not(.is-on) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--lt-text, #ffffff);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
 }
 .ie-browse-chip--standalone.is-on {
-  background: #3a3a3c;
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  background: var(--lt-fill-2, #3a3a3c);
+  color: var(--lt-text, #ffffff);
+  box-shadow: 0 2px 6px rgb(0 0 0 / calc(0.25 * var(--lt-shade, 1)));
 }
 .ie-browse-chip--standalone.is-on svg {
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
 }
 
 /* A few kinds (Stickers: Stickers / Animated / GIFs): a segmented track sharing the width. */
@@ -264,7 +264,7 @@
   margin: 0 16px 12px;
   padding: 3px;
   border-radius: var(--ui-radius-full, 999px);
-  background: #2c2c2e;
+  background: var(--lt-fill, #2c2c2e);
 }
 .ie-browse-chips--fill.is-scrolled { border-bottom-color: transparent; }
 .ie-browse-chips--fill .ie-browse-chip {
@@ -274,18 +274,18 @@
   padding: 0 10px;
   border-radius: var(--ui-radius-full, 999px);
   background: transparent;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.75);
   font-weight: 600;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 .ie-browse-chips--fill .ie-browse-chip:hover:not(.is-on) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--lt-text, #ffffff);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.05);
 }
 .ie-browse-chips--fill .ie-browse-chip.is-on {
   background: var(--ui-accent, #ff5e36);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgb(0 0 0 / calc(0.25 * var(--lt-shade, 1)));
 }
 .ie-browse-chips--fill .ie-browse-chip.is-on svg { color: #ffffff; }
 .ie-browse-chip {
@@ -297,8 +297,8 @@
   padding: 0 13px;
   border: none;
   border-radius: var(--ui-radius-full, 999px);
-  background: #2c2c2e;
-  color: #ffffff;
+  background: var(--lt-fill, #2c2c2e);
+  color: var(--lt-text, #ffffff);
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
@@ -306,7 +306,7 @@
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
-.ie-browse-chip:hover:not(.is-on) { color: #ffffff; background: #3a3a3c; }
+.ie-browse-chip:hover:not(.is-on) { color: var(--lt-text, #ffffff); background: var(--lt-fill-2, #3a3a3c); }
 .ie-browse-chip svg { flex-shrink: 0; }
 .ie-browse-chip-emoji { font-size: 16px; line-height: 1; }
 .ie-browse-chip-count {
@@ -316,8 +316,8 @@
   margin-right: -3px;
   padding: 0 6px;
   border-radius: var(--ui-radius-full, 999px);
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.16);
+  color: var(--lt-text, #ffffff);
   font-size: var(--ui-fs-label, 12px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -328,13 +328,13 @@
   transition: background 0.16s ease;
 }
 .ie-browse-chip:hover:not(.is-on) .ie-browse-chip-count {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.24);
 }
 .ie-browse-chip.is-on {
   background: var(--ui-accent);
   color: #fff;
 }
-.ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(255, 255, 255, 0.28); color: #fff; }
+.ie-browse-chip.is-on .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.28); color: #fff; }
 
 /* The scrolling part. */
 .ie-browse-scroll {
@@ -374,7 +374,7 @@
 }
 .ie-browse-thumb.is-ready img { opacity: 1; transform: none; }
 .ie-browse-thumb.is-loading {
-  background: linear-gradient(100deg, var(--ui-surface-2) 30%, #3d3f46 50%, var(--ui-surface-2) 70%) 0 0 / 300% 100%;
+  background: linear-gradient(100deg, var(--ui-surface-2) 30%, var(--lt-fill-2, #3d3f46) 50%, var(--ui-surface-2) 70%) 0 0 / 300% 100%;
   animation: ie-browse-sheen 1.3s ease-in-out infinite;
 }
 @keyframes ie-browse-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -460,16 +460,16 @@
   overflow: hidden;
   border: none;
   border-radius: var(--ui-radius-md, 16px);
-  background: #2a2b30;
+  background: var(--lt-fill, #2a2b30);
   color: var(--ui-text);
   text-align: left;
 }
 .ie-card:active { transform: scale(0.965); }
 @media (hover: hover) {
-  .ie-card:hover { background: #313238; }
+  .ie-card:hover { background: var(--lt-fill-2, #313238); }
   .ie-card:hover .ie-browse-thumb.is-ready img { transform: scale(1.05); }
 }
-.ie-card-media { aspect-ratio: 1; background-color: #141518; }
+.ie-card-media { aspect-ratio: 1; background-color: var(--lt-surface, #141518); }
 .ie-card .ie-browse-thumb.is-failed { min-height: 100px; }
 .ie-card-name {
   display: block;
@@ -497,7 +497,7 @@
   padding: 0 13px 0 10px;
   border: none;
   border-radius: var(--ui-radius-full, 999px);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07);
   color: var(--ui-text);
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
@@ -521,9 +521,9 @@
 }
 
 /* Stickers and animated stickers: drawn on light paper, so black artwork (thug shades) shows. */
-.ie-card-media--paper { padding: 14%; background-color: #202124; }
+.ie-card-media--paper { padding: 14%; background-color: var(--lt-fill, #202124); }
 .ie-card-media--paper img { position: static; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)); }
-.ie-card-media--paper.is-loading { background: #202124; animation: none; }
+.ie-card-media--paper.is-loading { background: var(--lt-fill, #202124); animation: none; }
 .ie-card-grid--small { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; }
 .ie-shelf-card--small { flex: none; width: 68px; height: 68px; }
 /* Stickers sit in rounded squares; light paper background so dark artwork shows. */
@@ -558,11 +558,11 @@
   aspect-ratio: 1;
   border: none;
   border-radius: var(--ui-radius-md, 16px);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.05);
   font-size: 30px;
   line-height: 1;
 }
-@media (hover: hover) { .ie-emoji-card:hover { background: rgba(255, 255, 255, 0.1); } }
+@media (hover: hover) { .ie-emoji-card:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.1); } }
 .ie-shelf-grid,
 .ie-card-grid--emoji {
   display: grid;
@@ -632,7 +632,7 @@
 
 /* On the glass sheets a solid grey would melt into the blur, so the search field, chips, close button
    and cards are a white wash instead: always a step brighter than whatever shows through behind. */
-.ie-panels--full .ie-card { background: rgba(255, 255, 255, 0.12); }
+.ie-panels--full .ie-card { background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
 .ie-panels--full .ie-browse-search input,
 .ie-panels--full .ie-browse-close,
 .ie-panels--full .ie-browse-chips--fill,
@@ -640,19 +640,19 @@
 .ie-panels--full .ie-browse-chips:not(.ie-browse-chips--fill) > .ie-browse-chip:not(.is-on),
 .ie-panels--full .ie-results-back,
 .ie-panels--full .ie-card--sticker,
-.ie-panels--full .ie-emoji-card { background: rgba(255, 255, 255, 0.06); }
+.ie-panels--full .ie-emoji-card { background: rgb(var(--lt-ink, 255 255 255) / 0.06); }
 .ie-panels--full .ie-card--sticker .ie-card-media--paper { background: transparent; }
-.ie-panels--full .ie-browse-search input:focus { background: rgba(255, 255, 255, 0.10); }
-.ie-panels--full .ie-browse-chips--fill .ie-browse-chip:hover:not(.is-on) { background: rgba(255, 255, 255, 0.08); }
-.ie-panels--full .ie-browse-chips:not(.ie-browse-chips--fill) > .ie-browse-chip:not(.is-on) .ie-browse-chip-count { background: rgba(255, 255, 255, 0.08); }
+.ie-panels--full .ie-browse-search input:focus { background: rgb(var(--lt-ink, 255 255 255) / 0.10); }
+.ie-panels--full .ie-browse-chips--fill .ie-browse-chip:hover:not(.is-on) { background: rgb(var(--lt-ink, 255 255 255) / 0.08); }
+.ie-panels--full .ie-browse-chips:not(.ie-browse-chips--fill) > .ie-browse-chip:not(.is-on) .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.08); }
 @media (hover: hover) {
-  .ie-panels--full .ie-card:not(.ie-card--sticker):hover { background: rgba(255, 255, 255, 0.18); }
+  .ie-panels--full .ie-card:not(.ie-card--sticker):hover { background: rgb(var(--lt-ink, 255 255 255) / 0.18); }
   .ie-panels--full .ie-browse-close:hover,
   .ie-panels--full .ie-browse-chip--standalone:hover:not(.is-on),
   .ie-panels--full .ie-browse-chips:not(.ie-browse-chips--fill) > .ie-browse-chip:hover:not(.is-on),
   .ie-panels--full .ie-results-back:hover,
   .ie-panels--full .ie-card--sticker:hover,
-  .ie-panels--full .ie-emoji-card:hover { background: rgba(255, 255, 255, 0.12); }
+  .ie-panels--full .ie-emoji-card:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
 }
 
 /* A sheet laid over the canvas (Export): from the bottom, as tall as it needs, on a dim that closes
@@ -685,13 +685,13 @@
   max-height: 88%;
 }
 .ie-panels.ie-panels--over > .ui-sheet {
-  background: rgba(28, 28, 30, 0.8);
+  background: rgb(var(--lt-glass, 28 28 30) / 0.8);
   -webkit-backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
   backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
 }
 /* Tracks and the summary line in the glass: the white wash, so they don't melt into it. */
 .ie-panels--over .ui-seg,
-.ie-panels--over .ie-export-info { background: rgba(255, 255, 255, 0.12); }
+.ie-panels--over .ie-export-info { background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
 @keyframes ie-dim-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .ie-panels-dim { animation: none; }
@@ -713,5 +713,8 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  color: rgba(255, 255, 255, 0.22);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.22);
 }
+
+/* The categories' own colours are picked for dark; deepened so they show on white. */
+:root[data-theme='light'] :is(.ie-shelf-icon, .ie-browse-chip:not(.is-on)) > svg { filter: brightness(0.78) saturate(1.3); }

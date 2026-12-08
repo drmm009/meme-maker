@@ -8,7 +8,7 @@
   z-index: 2;
   padding: 3px 8px;
   border-radius: var(--ui-radius-full, 999px);
-  background: linear-gradient(135deg, #f59e0b, #ff5e36);
+  background: linear-gradient(135deg, #f59e0b, var(--lt-accent, #ff5e36));
   color: #fff;
   font-size: var(--ui-fs-label, 12px);
   font-weight: 800;
@@ -66,20 +66,20 @@
    (sst-templates, stickerStudioPage.css) in the editor's orange: its mark, the picked chip, the rank
    tags and See all, white ink on the orange; an orange glow at the top. ---- */
 .sst-templates.ie-tpl-orange {
-  --sst-green: #ff5a36;
+  --sst-green: var(--lt-accent, #ff5a36);
   --sst-green-ink: #ffffff;
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(255, 90, 54, 0.16) 0%, rgba(13, 14, 18, 0) 70%),
-    #111216;
+    var(--lt-surface, #111216);
 }
-.ie-tpl-orange .ie-browse-title-icon { color: #ff5a36; }
-.ie-tpl-orange .ie-shelf-see-all { color: #ff7a5c; }
-.ie-tpl-orange .ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.ie-tpl-orange .ie-browse-title-icon { color: var(--lt-accent, #ff5a36); }
+.ie-tpl-orange .ie-shelf-see-all { color: var(--lt-accent-strong, #ff7a5c); }
+.ie-tpl-orange .ie-browse-chip.is-on .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.22); color: #ffffff; }
 .ie-tpl-orange .ie-browse-thumb.is-loading,
 .ie-tpl-orange .ie-browse-thumb.is-failed {
   background:
     radial-gradient(circle at 50% 40%, rgba(255, 90, 54, 0.08), transparent 60%),
-    linear-gradient(160deg, #26282e, #1a1b20);
+    linear-gradient(160deg, var(--lt-fill, #26282e), var(--lt-surface, #1a1b20));
 }
 /* As tall as Sticker Studio's: over the whole editor, its top bar too (the studio's page has none),
    the title and close kept below the notch. The editor's container is the fixed box here. */
@@ -99,7 +99,7 @@
 .sst-templates .ie-shelf-card.ie-shelf-card--small { flex: none; flex-basis: auto; width: 68px; height: 68px; }
 .sst-templates .ie-card.ie-card--sticker.ie-browse-item {
   border-radius: var(--ui-radius-md, 16px);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
   box-shadow: none;
 }
 .sst-templates .ie-card.ie-card--sticker.ie-browse-item::after { content: none; }
@@ -111,15 +111,15 @@
 .ui-sheet.sst-templates.ie-tpl-orange .ie-browse-search input,
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates.ie-tpl-orange .ie-browse-search input {
   border: none !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06) !important;
   box-shadow: none !important;
 }
 .ui-sheet.sst-templates.ie-tpl-orange .ie-browse-search input:focus,
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates.ie-tpl-orange .ie-browse-search input:focus {
   border: none !important;
-  background: rgba(255, 255, 255, 0.1) !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1) !important;
   box-shadow: none !important;
   outline: none;
 }
 /* The chips (and the Stickers sheet's GIFs) in that same grey in either editor. */
-.ui-sheet.sst-templates.ie-tpl-orange .ie-browse-chip:not(.is-on) { background: rgba(255, 255, 255, 0.06); }
+.ui-sheet.sst-templates.ie-tpl-orange .ie-browse-chip:not(.is-on) { background: rgb(var(--lt-ink, 255 255 255) / 0.06); }

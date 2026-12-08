@@ -1,23 +1,23 @@
-/* Video editor. Always dark, in the image editor's look: pitch black, the dock and panels in one iOS
-   grey, no outlines, and solid orange (no gradients or glows) for what's on or primary. */
+/* Video editor, in the image editor's look: pitch black (pale grey in the light theme), the dock and panels in one
+   iOS grey (white), no outlines, and solid orange (no gradients or glows) for what's on or primary. */
 
 .vt-editor {
-  --vt-bg: #000000;
-  --vt-surface: #1c1c1e;
-  --vt-surface-2: #2c2c2e;
-  --vt-fill: rgba(255, 255, 255, 0.08);
-  --vt-text: #f4f4f6;
-  --vt-muted: #8e8e93;
-  --vt-accent: #ff5a36;
+  --vt-bg: var(--lt-well, #000000);
+  --vt-surface: var(--lt-surface, #1c1c1e);
+  --vt-surface-2: var(--lt-fill, #2c2c2e);
+  --vt-fill: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  --vt-text: var(--lt-text, #f4f4f6);
+  --vt-muted: var(--lt-muted, #8e8e93);
+  --vt-accent: var(--lt-accent, #ff5a36);
   /* Solid, like the image editor: what used to be a gradient with a glow. */
-  --vt-grad: #ff5a36;
+  --vt-grad: var(--lt-accent, #ff5a36);
   --vt-glow: none;
   --vt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --vt-clip-video: #ff5e36;
-  --vt-clip-text: #ff9100;
+  --vt-clip-video: var(--lt-accent, #ff5e36);
+  --vt-clip-text: var(--lt-clip-text-edge, #ff9100);
   --vt-clip-sticker: #ec4899;
   --vt-clip-image: #3b82f6;
-  --vt-clip-audio: #2dd4bf;
+  --vt-clip-audio: var(--lt-clip-audio-edge, #2dd4bf);
 
   /* Pinned to the screen like the image editor: viewport heights (100vh/100dvh) come out wrong
      in iOS home-screen apps and left an empty band under the tool rail. */
@@ -28,8 +28,8 @@
   flex-direction: column;
   overflow: hidden;
   /* The image editor's backdrop: the app's orange glow at the top over near-black (panels.css). */
-  background-color: #090a0f;
-  background-image: var(--bg-gradient-dark);
+  background-color: var(--lt-stage, #090a0f);
+  background-image: var(--lt-backdrop, var(--bg-gradient-dark));
   background-repeat: no-repeat;
   background-size: cover;
   color: var(--vt-text);
@@ -70,7 +70,7 @@
    canvas itself is black (or any dark colour); on a light canvas it is barely there. */
 .vt-stage-frame .canvas-container #stage-sink-wrapper {
   border-radius: 18px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 24px 60px -20px rgba(0, 0, 0, 0.9) !important;
+  box-shadow: 0 0 0 1px var(--lt-edge, rgb(255 255 255 / 0.16)), var(--lt-lift, 0 24px 60px -20px rgb(0 0 0 / 0.9)) !important;
 }
 .vt-editor.is-preview .vt-stage-frame .canvas-container #stage-sink-wrapper { border-radius: 26px !important; }
 
@@ -142,7 +142,7 @@
   left: 12px;
   z-index: 20;
   /* As the image editor's Back (ui.css .ui-topbar-back): a see-through white over the glow. */
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--lt-float, rgb(255 255 255 / 0.08));
 }
 .vt-top-actions {
   position: absolute;
@@ -195,12 +195,12 @@
 }
 .vt-editor .vt-export-sheet .ui-seg--fill {
   border: 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07);
 }
-.vt-editor .vt-export-sheet .ui-seg-btn { color: rgba(235, 235, 245, 0.62); }
+.vt-editor .vt-export-sheet .ui-seg-btn { color: var(--lt-muted, rgb(235 235 245 / 0.62)); }
 .vt-editor .vt-export-sheet .ui-seg-btn.is-on {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--lt-picked, rgb(255 255 255 / 0.18));
+  color: var(--lt-text, #ffffff);
   box-shadow: none;
 }
 .vt-editor .vt-export-sheet .ie-export-info {
@@ -208,7 +208,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: rgba(235, 235, 245, 0.5);
+  color: var(--lt-muted, rgb(235 235 245 / 0.5));
   font-size: var(--fs-sm);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -298,7 +298,7 @@
 .vt-to-start:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 /* Undo and redo at the top, a pill like the canvas size beside them. */
 /* Undo and redo in one capsule, as the image editor's: a see-through white over the glow. */
-.vt-editor .vt-history { display: flex; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); }
+.vt-editor .vt-history { display: flex; height: 36px; border-radius: 18px; background: var(--lt-float, rgb(255 255 255 / 0.08)); }
 .vt-icon-btn {
   position: relative;
   display: grid;
@@ -313,7 +313,7 @@
   cursor: pointer;
   transition: color 0.2s;
 }
-.vt-icon-btn:disabled { color: rgba(255, 255, 255, 0.2); cursor: default; }
+.vt-icon-btn:disabled { color: rgb(var(--lt-ink, 255 255 255) / 0.2); cursor: default; }
 /* The row's right end: Edit; or, with the timeline open, undo and redo then a round Done chevron. */
 .vt-transport-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .vt-transport-end .vt-history { animation: vt-fade-in 0.2s ease-out; }
@@ -396,7 +396,7 @@
   width: 2px;
   height: 8px;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.32);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.32);
   transform: translateX(-50%);
 }
 .vt-dot {
@@ -405,7 +405,7 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.28);
   transform: translateX(-50%);
 }
 
@@ -413,7 +413,7 @@
    chip with a hint of its clips' colour (--sec), just before the timeline's start (left set inline),
    so it scrolls away with the clips. A faint line across the tracks parts the sections. */
 .vt-tracks { display: flex; flex-direction: column; padding: 2px 0 12px; }
-.vt-section { position: relative; display: flex; padding: 5px 0; --sec: rgba(255, 255, 255, 0.85); }
+.vt-section { position: relative; display: flex; padding: 5px 0; --sec: rgb(var(--lt-ink, 255 255 255) / 0.85); }
 .vt-section--video { --sec: var(--vt-clip-video); }
 .vt-section--image { --sec: var(--vt-clip-image); }
 .vt-section--text { --sec: var(--vt-clip-text); }
@@ -426,7 +426,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
   pointer-events: none;
 }
 .vt-section-icon {
@@ -438,7 +438,7 @@
   place-items: center;
   pointer-events: none;
   /* Quiet: mostly grey, a hint of the clips' colour. */
-  color: color-mix(in srgb, var(--sec) 45%, #8e8e93);
+  color: color-mix(in srgb, var(--sec) 45%, var(--lt-muted, #8e8e93));
 }
 .vt-section-icon::before {
   content: '';
@@ -465,8 +465,8 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
-  color: color-mix(in srgb, var(--sec) 22%, #8e8e93);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.05);
+  color: color-mix(in srgb, var(--sec) 22%, var(--lt-muted, #8e8e93));
   cursor: pointer;
 }
 /* The + sits as a small badge on the circle's top right. */
@@ -479,11 +479,11 @@
   padding: 2px;
   box-sizing: border-box;
   border-radius: 50%;
-  background: #3a3a3c;
+  background: var(--lt-fill-2, #3a3a3c);
   color: var(--vt-text);
   box-shadow: 0 0 0 2px var(--vt-surface);
 }
-.vt-waiting-btn:active { background: rgba(255, 255, 255, 0.1); }
+.vt-waiting-btn:active { background: rgb(var(--lt-ink, 255 255 255) / 0.1); }
 .vt-waiting-btn:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 @media (hover: hover) { .vt-waiting-btn:hover { color: var(--vt-text); } }
 .vt-section-lines { flex: none; width: 100%; display: flex; flex-direction: column; gap: 6px; }
@@ -510,7 +510,7 @@
 }
 .vt-clip.is-selected {
   z-index: 2;
-  border-color: #fff;
+  border-color: var(--lt-text, #fff);
   box-shadow: 0 0 0 4px rgba(255, 90, 54, 0.35);
   cursor: grab;
   touch-action: none;
@@ -536,7 +536,7 @@
   pointer-events: none;
 }
 .vt-clip--video { background-color: var(--vt-surface-2); border-color: var(--vt-clip-video); }
-.vt-clip--text { background-color: rgba(255, 145, 0, 0.14); border-color: var(--vt-clip-text); color: #ffb547; }
+.vt-clip--text { background-color: rgba(255, 145, 0, 0.14); border-color: var(--vt-clip-text); color: var(--lt-clip-text, #ffb547); }
 .vt-clip--image { background-color: rgba(59, 130, 246, 0.14); border-color: var(--vt-clip-image); }
 .vt-clip--sticker {
   background-color: rgba(236, 72, 153, 0.14);
@@ -545,11 +545,11 @@
   background-repeat: space;
   background-position: center;
 }
-.vt-clip--audio { background-color: rgba(45, 212, 191, 0.12); border-color: var(--vt-clip-audio); color: #5eead4; }
+.vt-clip--audio { background-color: rgba(45, 212, 191, 0.12); border-color: var(--vt-clip-audio); color: var(--lt-clip-audio, #5eead4); }
 .vt-clip.is-selected.vt-clip--text,
 .vt-clip.is-selected.vt-clip--image,
 .vt-clip.is-selected.vt-clip--sticker,
-.vt-clip.is-selected.vt-clip--audio { border-color: #fff; }
+.vt-clip.is-selected.vt-clip--audio { border-color: var(--lt-text, #fff); }
 
 .vt-clip-labels {
   position: relative;
@@ -641,7 +641,7 @@
   width: 16px;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: var(--lt-text, #fff);
   cursor: ew-resize;
   touch-action: none;
 }
@@ -682,7 +682,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.vt-empty-clip:hover { color: var(--vt-text); background: rgba(255, 255, 255, 0.12); }
+.vt-empty-clip:hover { color: var(--vt-text); background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
 
 .vt-snap-line {
   position: absolute;
@@ -703,8 +703,8 @@
   width: 2px;
   margin-left: -1px;
   border-radius: 1px;
-  background: #fff;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+  background: var(--lt-text, #fff);
+  box-shadow: 0 0 10px rgb(0 0 0 / calc(0.6 * var(--lt-shade, 1)));
   pointer-events: none;
 }
 .vt-playhead-knob {
@@ -750,7 +750,7 @@
   display: flex;
   align-items: stretch;
   padding: 4px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-  border-top: 0.5px solid rgba(255, 255, 255, 0.1);
+  border-top: 0.5px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
   transition: border-color 0.35s var(--vt-ease);
 }
 .vt-editor.is-preview .vt-deckbar { border-top-color: transparent; }
@@ -769,7 +769,7 @@
 }
 /* Each button: a round black icon (--tint colours it, white by default) over a small grey label. */
 .vt-deckbar-btn {
-  --t: var(--tint, #f4f4f6);
+  --t: var(--tint, var(--lt-text, #f4f4f6));
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
@@ -782,7 +782,7 @@
   border: none;
   border-radius: 12px;
   background: none;
-  color: #a1a1a6;
+  color: var(--lt-muted, #a1a1a6);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -798,7 +798,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--t);
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s var(--vt-ease);
 }
@@ -806,17 +806,17 @@
 /* A setting that's on, or its sheet open: the icon and label take the accent (the circle stays black). */
 .vt-deckbar-btn.is-on { color: var(--vt-accent); }
 .vt-deckbar-btn.is-on .vt-deckbar-icon { color: var(--vt-accent); }
-.vt-deckbar-btn.is-danger { color: #ff453a; }
-.vt-deckbar-btn.is-danger .vt-deckbar-icon { background: rgba(255, 69, 58, 0.16); color: #ff453a; }
+.vt-deckbar-btn.is-danger { color: var(--lt-danger, #ff453a); }
+.vt-deckbar-btn.is-danger .vt-deckbar-icon { background: rgba(255, 69, 58, 0.16); color: var(--lt-danger, #ff453a); }
 .vt-deckbar-back {
   flex: 0 0 64px;
   min-width: 64px;
   border-radius: 12px 0 0 12px;
-  box-shadow: inset -0.5px 0 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset -0.5px 0 0 rgb(var(--lt-ink, 255 255 255) / 0.14);
 }
 @media (hover: hover) {
   .vt-deckbar-btn:hover { color: var(--vt-text); }
-  .vt-deckbar-btn:hover .vt-deckbar-icon { background: #0d0d0e; }
+  .vt-deckbar-btn:hover .vt-deckbar-icon { background: var(--lt-fill-2, #0d0d0e); }
 }
 .vt-deckbar-btn:focus-visible { outline: none; }
 .vt-deckbar-btn:focus-visible .vt-deckbar-icon { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
@@ -845,7 +845,7 @@
   cursor: pointer;
   transition: transform 0.1s ease, background 0.15s ease;
 }
-.vt-source:active { transform: scale(0.97); background: #262628; }
+.vt-source:active { transform: scale(0.97); background: var(--lt-fill, #262628); }
 .vt-source:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 .vt-source-icon {
   grid-row: 1 / 3;
@@ -858,10 +858,10 @@
 }
 .vt-source-label { align-self: end; font-size: var(--ui-fs-body, 15px); font-weight: 700; }
 .vt-source-sub { align-self: start; overflow: hidden; color: var(--vt-muted); font-size: var(--ui-fs-label, 12px); white-space: nowrap; text-overflow: ellipsis; }
-@media (hover: hover) { .vt-source:hover { background: #242426; } }
+@media (hover: hover) { .vt-source:hover { background: var(--lt-fill, #242426); } }
 /* Glass, a step lighter than the timeline it rises over. */
 .vt-sheet.ui-sheet {
-  background: rgba(44, 44, 46, 0.86);
+  background: rgb(var(--lt-glass, 44 44 46) / 0.86);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   border-top: none;
@@ -918,8 +918,8 @@
 }
 /* All sounds in the libraries' look: each row and its play button a soft grey, as its cards are. */
 .vt-editor .ui-sheet.sst-templates .vt-sound-play:not(.is-on),
-.vt-editor .ui-sheet.sst-templates .vt-sound-add { background: rgba(255, 255, 255, 0.07); }
-.vt-editor .ui-sheet.sst-templates .vt-sound-add:active { background: rgba(255, 255, 255, 0.14); }
+.vt-editor .ui-sheet.sst-templates .vt-sound-add { background: rgb(var(--lt-ink, 255 255 255) / 0.07); }
+.vt-editor .ui-sheet.sst-templates .vt-sound-add:active { background: rgb(var(--lt-ink, 255 255 255) / 0.14); }
 .vt-editor .ui-sheet.sst-templates .vt-sound-list { padding-left: 14px; padding-right: 14px; }
 .vt-clip-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .vt-clip-thumb { position: relative; display: block; }
@@ -962,7 +962,7 @@
   flex: none;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.12);
   color: var(--ui-text);
   cursor: pointer;
 }
@@ -977,19 +977,19 @@
   padding: 0 14px;
   border: none;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.12);
   color: var(--ui-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.vt-sound-add:active { background: rgba(255, 255, 255, 0.18); }
+.vt-sound-add:active { background: rgb(var(--lt-ink, 255 255 255) / 0.18); }
 .vt-sound-icon { font-size: 18px; line-height: 1; }
 .vt-sound-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
 .vt-sound-dur { color: var(--ui-faint); font-size: 13px; font-variant-numeric: tabular-nums; }
 .vt-sound-add svg { flex: none; color: var(--ui-accent); }
 @media (hover: hover) {
-  .vt-sound-add:hover, .vt-sound-play:not(.is-on):hover { background: rgba(255, 255, 255, 0.18); }
+  .vt-sound-add:hover, .vt-sound-play:not(.is-on):hover { background: rgb(var(--lt-ink, 255 255 255) / 0.18); }
 }
 
 .vt-slider-row {
@@ -1056,7 +1056,7 @@
   position: relative;
   width: 34px;
   height: 34px;
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  border: 2px solid rgb(var(--lt-ink, 255 255 255) / 0.18);
   border-radius: 50%;
   cursor: pointer;
   display: grid;
@@ -1064,7 +1064,7 @@
   color: var(--vt-text);
   transition: transform 0.15s var(--vt-ease);
 }
-.vt-swatch-btn.is-on { border-color: #fff; box-shadow: 0 0 0 3px var(--vt-accent); transform: scale(1.06); }
+.vt-swatch-btn.is-on { border-color: var(--lt-surface, #fff); box-shadow: 0 0 0 3px var(--vt-accent); transform: scale(1.06); }
 .vt-swatch-custom { background: conic-gradient(#ff5e36, #facc15, #22c55e, #3b82f6, #ec4899, #ff5e36); }
 
 /* ── Filmstrip tiles on video clips ─────────────────────────── */
@@ -1075,7 +1075,7 @@
   bottom: 0;
   background-size: cover;
   background-position: center;
-  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset -1px 0 0 rgb(0 0 0 / calc(0.35 * var(--lt-shade, 1)));
 }
 
 /* ── Export progress details ────────────────────────────────── */
@@ -1091,7 +1091,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.vt-export-cancel:hover { background: #3a3a3c; }
+.vt-export-cancel:hover { background: var(--lt-fill-2, #3a3a3c); }
 
 /* ── Export ready card ──────────────────────────────────────── */
 .vt-ready {
@@ -1117,7 +1117,7 @@
   padding: 16px;
   border-radius: 24px;
   background: var(--vt-surface);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 60px rgb(0 0 0 / calc(0.6 * var(--lt-shade, 1)));
   box-sizing: border-box;
 }
 .vt-ready-close {
@@ -1313,14 +1313,14 @@
   align-items: center;
   padding: 12px;
   border-radius: var(--ui-radius-md, 16px);
-  background: #000;
+  background: var(--lt-well, #000);
 }
 .vt-crop-frame { position: relative; overflow: hidden; border-radius: 4px; touch-action: none; user-select: none; }
 .vt-crop-frame img { display: block; width: 100%; height: 100%; pointer-events: none; }
 .vt-crop-box {
   position: absolute;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
-  outline: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 9999px var(--lt-scrim, rgb(0 0 0 / 0.6));
+  outline: 1.5px solid rgb(var(--lt-ink, 255 255 255) / 0.95);
   outline-offset: -1px;
   cursor: move;
   touch-action: none;
@@ -1330,11 +1330,11 @@
   content: '';
   position: absolute;
   inset: 33.333% 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  border-top: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28);
+  border-bottom: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28);
   pointer-events: none;
 }
-.vt-crop-box::after { inset: 0 33.333%; border: none; border-left: 1px solid rgba(255, 255, 255, 0.28); border-right: 1px solid rgba(255, 255, 255, 0.28); }
+.vt-crop-box::after { inset: 0 33.333%; border: none; border-left: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28); border-right: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28); }
 /* A corner's grab area (32px) and its bracket, both inside the box. */
 .vt-crop-handle { position: absolute; z-index: 1; width: 32px; height: 32px; touch-action: none; }
 .vt-crop-handle::before {
@@ -1364,14 +1364,14 @@
   padding: 0 12px;
   border: none;
   border-radius: 999px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-text);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
-.vt-crop-centre:disabled { color: #636366; cursor: default; }
+.vt-crop-centre:disabled { color: var(--lt-faint, #636366); cursor: default; }
 .vt-crop-centre:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 /* The shapes: black pills in a row that scrolls sideways; the picked one lighter, white. */
 .vt-crop-shapes {
@@ -1392,7 +1392,7 @@
   padding: 0 14px 0 12px;
   border: none;
   border-radius: 999px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-muted);
   font: inherit;
   font-size: 13px;
@@ -1425,13 +1425,13 @@
   cursor: pointer;
   transition: background 0.15s, transform 0.15s var(--vt-ease);
 }
-.vt-tool-tile-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
-.vt-tool-tile-label { max-width: 100%; color: #c7c7cc; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.vt-tool-tile-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(var(--lt-ink, 255 255 255) / 0.08); }
+.vt-tool-tile-label { max-width: 100%; color: var(--lt-text, #c7c7cc); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .vt-tool-tile.is-on .vt-tool-tile-icon { color: var(--vt-accent); }
 .vt-tool-tile.is-on .vt-tool-tile-label { color: var(--vt-accent); }
 .vt-tool-tile:active { transform: scale(0.96); }
 .vt-tool-tile:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
-@media (hover: hover) { .vt-tool-tile:hover { background: rgba(255, 255, 255, 0.11); } }
+@media (hover: hover) { .vt-tool-tile:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.11); } }
 /* A filter tile's still before the video's frame is ready. */
 .vt-filter-thumb-empty { display: block; background: var(--vt-fill); }
 
@@ -1441,10 +1441,10 @@
 /* Every bottom sheet matches the deck: the deck's grey, solid (no blur), with black controls on it.
    The kit's grey fills become black inside a sheet; a picked option stays a lighter grey or orange. */
 .vt-editor .ui-sheet {
-  --vt-fill: #000;
-  --vt-surface-2: #000;
-  --ui-surface-2: #000;
-  --ui-surface-3: #000;
+  --vt-fill: var(--lt-well, #000);
+  --vt-surface-2: var(--lt-well, #000);
+  --ui-surface-2: var(--lt-well, #000);
+  --ui-surface-3: var(--lt-well, #000);
 }
 .vt-editor .ui-sheet:not(.ui-sheet-ghost),
 .vt-editor .vt-sheet.ui-sheet {
@@ -1458,15 +1458,15 @@
 .vt-editor .ui-sheet .ui-seg--fill,
 .vt-editor .ui-sheet .ui-toggle--tile:not(.is-on),
 .vt-editor .ui-sheet .vt-sound-play:not(.is-on),
-.vt-editor .ui-sheet .vt-sound-add { background: #000; }
+.vt-editor .ui-sheet .vt-sound-add { background: var(--lt-well, #000); }
 /* The heading's icon: just the orange icon beside the title, no circle behind it. */
 .vt-editor .ui-sheet .ui-sheet-title-icon { width: auto; height: auto; margin-right: 0; border-radius: 0; background: none; color: var(--vt-accent); }
 .vt-editor .ui-sheet .ui-sheet-title-icon svg { width: 20px; height: 20px; }
 .vt-editor .ui-sheet .ui-chip.is-on,
-.vt-editor .ui-sheet .ui-seg-btn.is-on,
-.vt-editor .ui-sheet .vt-sound-add:active { background: #3a3a3c; }
-@media (hover: hover) { .vt-editor .ui-sheet .vt-tool-tile:hover { background: #0d0d0e; } }
-.vt-editor .ui-sheet .ui-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--ui-accent) var(--pct), #000 var(--pct)); }
+.vt-editor .ui-sheet .vt-sound-add:active { background: var(--lt-fill-2, #3a3a3c); }
+.vt-editor .ui-sheet .ui-seg-btn.is-on { background: var(--lt-picked, #3a3a3c); }
+@media (hover: hover) { .vt-editor .ui-sheet .vt-tool-tile:hover { background: var(--lt-fill-2, #0d0d0e); } }
+.vt-editor .ui-sheet .ui-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--lt-fill-2, #000) var(--pct)); }
 
 /* Speed and Volume sheets: the value big at the top (.vt-readout), its control below. */
 .vt-speed, .vt-volume { display: flex; flex-direction: column; gap: 18px; }
@@ -1484,7 +1484,7 @@
   right: calc(100% / 12);
   height: 4px;
   border-radius: 2px;
-  background: #000;
+  background: var(--lt-well, #000);
 }
 .vt-speed-stop {
   position: relative;
@@ -1534,7 +1534,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.vt-mute svg { box-sizing: content-box; padding: 10px; border-radius: 50%; background: #000; color: var(--vt-text); }
+.vt-mute svg { box-sizing: content-box; padding: 10px; border-radius: 50%; background: var(--lt-well, #000); color: var(--vt-text); }
 .vt-mute.is-on, .vt-mute.is-on svg { color: var(--vt-accent); }
 .vt-mute:active svg { transform: scale(0.92); }
 .vt-mute:focus-visible { outline: none; }
@@ -1545,7 +1545,7 @@
 /* A video's Filters sheet: a black two-way switch, then Looks (stills of the clip, scrolling
    sideways) or Adjust (sliders that fill out from the middle). */
 .vt-filters { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.vt-seg { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 12px; background: #000; }
+.vt-seg { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 12px; background: var(--lt-well, #000); }
 .vt-seg-btn {
   height: 34px;
   border: none;
@@ -1558,7 +1558,7 @@
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.vt-seg-btn.is-on { background: #3a3a3c; color: var(--vt-text); }
+.vt-seg-btn.is-on { background: var(--lt-picked, #3a3a3c); color: var(--vt-text); }
 .vt-seg-btn:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: -2px; }
 .vt-looks {
   display: flex;
@@ -1596,12 +1596,12 @@
   height: 92px;
   border-radius: 14px;
   overflow: hidden;
-  background: #000;
+  background: var(--lt-well, #000);
   transition: transform 0.15s var(--vt-ease);
 }
 .vt-look-thumb img, .vt-look-thumb .vt-filter-thumb-empty { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The picked look: a white ring with a gap of the sheet's grey, its name white. */
-.vt-look.is-on .vt-look-thumb { box-shadow: 0 0 0 2px var(--vt-surface), 0 0 0 4px #fff; }
+.vt-look.is-on .vt-look-thumb { box-shadow: 0 0 0 2px var(--vt-surface), 0 0 0 4px var(--lt-text, #fff); }
 .vt-look.is-on { color: var(--vt-text); }
 .vt-look:active .vt-look-thumb { transform: scale(0.96); }
 .vt-look:focus-visible { outline: none; }
@@ -1611,7 +1611,7 @@
 /* input.vt-bislider under .vt-editor: beats App.css's global range input look (orange knob, glow, margin). */
 .vt-adjust-row { display: flex; flex-direction: column; gap: 6px; }
 .vt-adjust-head { display: flex; align-items: center; gap: 10px; }
-.vt-adjust-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #000; color: var(--vt-text); }
+.vt-adjust-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lt-well, #000); color: var(--vt-text); }
 .vt-adjust-label { flex: 1; min-width: 0; color: var(--vt-text); font-size: 14px; font-weight: 600; }
 /* The value; tapping it puts the setting back to 0. */
 .vt-adjust-value {
@@ -1629,7 +1629,7 @@
   text-align: right;
   cursor: default;
 }
-.vt-adjust-value.is-set { background: #000; color: var(--vt-text); text-align: center; cursor: pointer; }
+.vt-adjust-value.is-set { background: var(--lt-well, #000); color: var(--vt-text); text-align: center; cursor: pointer; }
 .vt-adjust-value:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 .vt-editor input.vt-bislider {
   --lo: 50%;
@@ -1649,12 +1649,12 @@
   border-radius: 4px;
   background:
     linear-gradient(#5a5a5e, #5a5a5e) 50% 50% / 2px 10px no-repeat,
-    linear-gradient(to right, #000 var(--lo), var(--vt-accent) var(--lo), var(--vt-accent) var(--hi), #000 var(--hi));
+    linear-gradient(to right, var(--lt-well, #000) var(--lo), var(--vt-accent) var(--lo), var(--vt-accent) var(--hi), var(--lt-well, #000) var(--hi));
 }
 .vt-editor input.vt-bislider::-moz-range-track {
   height: 4px;
   border-radius: 4px;
-  background: linear-gradient(to right, #000 var(--lo), var(--vt-accent) var(--lo), var(--vt-accent) var(--hi), #000 var(--hi));
+  background: linear-gradient(to right, var(--lt-well, #000) var(--lo), var(--vt-accent) var(--lo), var(--vt-accent) var(--hi), var(--lt-well, #000) var(--hi));
 }
 .vt-editor input.vt-bislider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1682,20 +1682,20 @@
   padding: 14px 6px 12px;
   border: none;
   border-radius: 16px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-text);
   font: inherit;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.15s var(--vt-ease);
 }
-.vt-option-art { display: grid; place-items: center; height: 30px; margin-bottom: 4px; color: #aeaeb2; transition: color 0.15s ease; }
+.vt-option-art { display: grid; place-items: center; height: 30px; margin-bottom: 4px; color: var(--lt-muted, #aeaeb2); transition: color 0.15s ease; }
 .vt-option-label { max-width: 100%; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; }
 .vt-option-sub { max-width: 100%; color: var(--vt-muted); font-size: 11px; font-weight: 500; line-height: 1.25; text-align: center; }
-.vt-option.is-on { background: #3a3a3c; }
+.vt-option.is-on { background: var(--lt-fill-2, #3a3a3c); }
 .vt-option.is-on .vt-option-art { color: var(--vt-accent); }
 .vt-option:active { transform: scale(0.96); }
 .vt-option:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
-@media (hover: hover) { .vt-option:hover:not(.is-on) { background: #0d0d0e; } }
+@media (hover: hover) { .vt-option:hover:not(.is-on) { background: var(--lt-fill-2, #0d0d0e); } }
 .vt-transition { display: flex; flex-direction: column; gap: 14px; }
 .vt-transition-length { display: flex; align-items: center; gap: 12px; }
 .vt-transition-label { flex: none; color: var(--vt-text); font-size: 14px; font-weight: 600; }
@@ -1714,7 +1714,7 @@
   padding: 0 14px;
   border: none;
   border-radius: 999px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-muted);
   font: inherit;
   font-size: 13px;
@@ -1724,9 +1724,9 @@
   cursor: pointer;
   transition: background 0.15s, color 0.15s, transform 0.15s var(--vt-ease);
 }
-.vt-pill.is-on { background: #3a3a3c; color: var(--vt-text); }
+.vt-pill.is-on { background: var(--lt-fill-2, #3a3a3c); color: var(--vt-text); }
 button.vt-pill:active:not(:disabled) { transform: scale(0.96); }
-button.vt-pill:disabled { color: #636366; cursor: default; }
+button.vt-pill:disabled { color: var(--lt-faint, #636366); cursor: default; }
 .vt-pill:focus-visible, .vt-pill button:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 @media (hover: hover) { button.vt-pill:hover:not(:disabled):not(.is-on) { color: var(--vt-text); } }
 /* A punch: its time (go to it) and an × (remove it) in one pill. */
@@ -1743,7 +1743,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 0 4px #000;
+  box-shadow: inset 0 0 0 2px rgb(var(--lt-ink, 255 255 255) / 0.85), 0 0 0 4px var(--lt-well, #000);
   cursor: pointer;
 }
 .vt-key-swatch:focus-within { outline: 2px solid var(--vt-accent); outline-offset: 4px; }
@@ -1764,7 +1764,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   height: 52px;
   border: none;
   border-radius: var(--ui-radius-md, 16px);
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-text);
   font: inherit;
   font-size: 15px;
@@ -1773,9 +1773,9 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   transition: transform 0.15s var(--vt-ease), background 0.15s;
 }
 .vt-big-btn svg { color: var(--vt-accent); }
-.vt-big-btn:active:not(:disabled) { transform: scale(0.98); background: #3a3a3c; }
+.vt-big-btn:active:not(:disabled) { transform: scale(0.98); background: var(--lt-fill-2, #3a3a3c); }
 .vt-big-btn:disabled { color: var(--vt-muted); font-weight: 600; cursor: default; }
-.vt-big-btn:disabled svg { color: #636366; }
+.vt-big-btn:disabled svg { color: var(--lt-faint, #636366); }
 .vt-big-btn:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 
 /* The photo, text and sticker sheets reuse the image editor's controls (editor/panels); in the video
@@ -1785,23 +1785,23 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
 .vt-editor .ui-sheet .ui-tile:not(.is-on):not(.ie-filter-tile),
 .vt-editor .ui-sheet .ie-bg-card:not(.is-on),
 .vt-editor .ui-sheet .ie-style-save,
-.vt-editor .ui-sheet .ie-flip-pill:not(.is-on) { background: #000; }
+.vt-editor .ui-sheet .ie-flip-pill:not(.is-on) { background: var(--lt-well, #000); }
 .vt-editor .ui-sheet .ui-toggle.is-on,
 .vt-editor .ui-sheet .ui-tile.is-on:not(.ie-filter-tile),
 .vt-editor .ui-sheet .ie-bg-card.is-on,
 .vt-editor .ui-sheet .ie-flip-pill.is-on,
-.vt-editor .ui-sheet .vt-chip.is-on { background: #3a3a3c; color: var(--vt-text); box-shadow: none; }
+.vt-editor .ui-sheet .vt-chip.is-on { background: var(--lt-fill-2, #3a3a3c); color: var(--vt-text); box-shadow: none; }
 .vt-editor .ui-sheet .ui-tile.is-on:not(.ie-filter-tile) svg,
 .vt-editor .ui-sheet .ie-flip-pill.is-on svg { color: var(--vt-accent); }
 .vt-editor .ui-sheet .ie-bg-card.is-on .ie-bg-card-sub { color: var(--vt-muted); }
 .vt-editor .ui-sheet .ie-flip-pill { border: none; color: var(--vt-text); }
 .vt-editor .ui-sheet .ie-filter-tabs,
-.vt-editor .ui-sheet .ie-color-tabs { padding: 3px; border-radius: 12px; background: #000; }
+.vt-editor .ui-sheet .ie-color-tabs { padding: 3px; border-radius: 12px; background: var(--lt-well, #000); }
 .vt-editor .ui-sheet .ie-filter-tab.is-on,
-.vt-editor .ui-sheet .ie-color-tab.is-on { background: #3a3a3c; color: var(--vt-text); box-shadow: none; }
+.vt-editor .ui-sheet .ie-color-tab.is-on { background: var(--lt-fill-2, #3a3a3c); color: var(--vt-text); box-shadow: none; }
 @media (hover: hover) {
   .vt-editor .ui-sheet .ui-toggle:hover:not(.is-on),
-  .vt-editor .ui-sheet .ie-bg-card:hover:not(:disabled):not(.is-on) { background: #0d0d0e; }
+  .vt-editor .ui-sheet .ie-bg-card:hover:not(:disabled):not(.is-on) { background: var(--lt-fill-2, #0d0d0e); }
 }
 /* Five motion tiles side by side: a little tighter. */
 .vt-options[aria-label='Photo motion'] { gap: 6px; }
@@ -1819,7 +1819,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   min-width: 84px;
   height: 48px;
   border-radius: 10px;
-  background: linear-gradient(160deg, #8e8e93, #48484a);
+  background: linear-gradient(160deg, #8e8e93, var(--lt-fill-2, #48484a));
 }
 .vt-capstyle-word { padding: 1px 5px; border-radius: 3px; font-size: 15px; font-weight: 700; line-height: 1.2; letter-spacing: 0.01em; white-space: nowrap; }
 .vt-capstyles .vt-option:disabled { opacity: 0.5; cursor: default; }
@@ -1827,10 +1827,10 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
 .vt-capactions:has(.vt-capremove) { grid-template-columns: 1fr auto; }
 .vt-capremove { padding: 0 18px; }
 .vt-capremove svg { color: var(--vt-muted); }
-.vt-capjob { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--ui-radius-md, 16px); background: #000; }
+.vt-capjob { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--ui-radius-md, 16px); background: var(--lt-well, #000); }
 .vt-capjob-text { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--vt-text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.vt-capjob-text .vt-pill { background: #2c2c2e; color: var(--vt-text); }
-.vt-capjob .vt-captions-bar { background: #2c2c2e; }
+.vt-capjob-text .vt-pill { background: var(--lt-fill, #2c2c2e); color: var(--vt-text); }
+.vt-capjob .vt-captions-bar { background: var(--lt-fill, #2c2c2e); }
 .vt-capjob .vt-captions-bar span { background: var(--vt-accent); }
 
 /* Canvas > Watermark (WatermarkPanel), as the image editor's in the deck's look: black controls on the
@@ -1849,13 +1849,13 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   overflow: hidden;
   border: none;
   border-radius: 50%;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-muted);
   cursor: pointer;
   transition: color 0.15s, box-shadow 0.15s, transform 0.15s var(--vt-ease);
 }
 .vt-wm-logo:active { transform: scale(0.94); }
-.vt-wm-logo.is-open { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22); color: var(--vt-text); }
+.vt-wm-logo.is-open { box-shadow: inset 0 0 0 2px rgb(var(--lt-ink, 255 255 255) / 0.22); color: var(--vt-text); }
 .vt-wm-logo.is-set { color: var(--vt-accent); box-shadow: inset 0 0 0 2px var(--vt-accent); }
 .vt-wm-logo img { width: 100%; height: 100%; object-fit: cover; }
 .vt-wm-mark { display: inline-grid; flex: none; }
@@ -1868,7 +1868,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   height: 44px;
   padding: 0 16px;
   border-radius: 22px;
-  background: #000;
+  background: var(--lt-well, #000);
   cursor: text;
   transition: box-shadow 0.15s;
 }
@@ -1889,7 +1889,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   user-select: text;
   -webkit-user-select: text;
 }
-.vt-wm-name input::placeholder { color: #636366; }
+.vt-wm-name input::placeholder { color: var(--lt-faint, #636366); }
 /* The logos open below without a jump: the row's height grows from nothing. */
 .vt-wm-logos { display: grid; grid-template-rows: 0fr; margin-top: -14px; transition: grid-template-rows 0.25s var(--vt-ease), margin-top 0.25s var(--vt-ease); }
 .vt-wm-logos.is-open { grid-template-rows: 1fr; margin-top: 0; }
@@ -1905,7 +1905,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   padding: 0 12px;
   border: none;
   border-radius: 20px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-text);
   font: inherit;
   font-size: 13px;
@@ -1917,7 +1917,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
 .vt-wm-logo-pick:active { transform: scale(0.95); }
 .vt-wm-logo-pick.is-on { background: var(--vt-accent); color: #fff; }
 .vt-wm-nologo { color: var(--vt-muted); }
-.vt-wm-corners { display: flex; gap: 2px; width: 100%; height: 40px; padding: 3px; box-sizing: border-box; border-radius: 14px; background: #000; }
+.vt-wm-corners { display: flex; gap: 2px; width: 100%; height: 40px; padding: 3px; box-sizing: border-box; border-radius: 14px; background: var(--lt-well, #000); }
 .vt-wm-corner {
   flex: 1;
   display: grid;
@@ -1945,7 +1945,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   height: 48px;
   padding: 0 6px 0 14px;
   border-radius: 24px;
-  background: #000;
+  background: var(--lt-well, #000);
   cursor: text;
   transition: box-shadow 0.15s;
 }
@@ -1968,7 +1968,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   user-select: text;
   -webkit-user-select: text;
 }
-.vt-link-field input::placeholder { color: #636366; }
+.vt-link-field input::placeholder { color: var(--lt-faint, #636366); }
 /* The field shows focus as a whole (its ring), not the input inside it. */
 .vt-link-field input:focus, .vt-link-field input:focus-visible { outline: none; }
 .vt-link-field input:disabled { color: var(--vt-muted); }
@@ -1991,11 +1991,11 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   transition: transform 0.15s var(--vt-ease);
 }
 .vt-link-clear { width: 36px; padding: 0; background: none; color: var(--vt-muted); }
-.vt-link-paste { padding: 0 14px; background: #2c2c2e; }
+.vt-link-paste { padding: 0 14px; background: var(--lt-fill, #2c2c2e); }
 .vt-link-clear:active, .vt-link-paste:active { transform: scale(0.94); }
 .vt-link-hint { min-height: 16px; padding: 0 4px; }
 .vt-link-progress { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
-.vt-link-bar { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: #000; }
+.vt-link-bar { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: var(--lt-well, #000); }
 .vt-link-bar span {
   position: absolute;
   inset: 0 auto 0 0;
@@ -2013,7 +2013,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
 .vt-link-help code {
   padding: 1px 6px;
   border-radius: 6px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11.5px;
@@ -2026,7 +2026,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
   height: 48px;
   border: none;
   border-radius: 24px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--vt-text);
   font: inherit;
   font-size: 15px;
@@ -2037,7 +2037,7 @@ button.vt-pill:disabled { color: #636366; cursor: default; }
 .vt-link-btn.is-primary { background: var(--vt-accent); color: #fff; }
 .vt-link-btn:disabled { opacity: 0.4; cursor: default; }
 .vt-link-btn:not(:disabled):active { transform: scale(0.98); }
-.vt-link-fine { margin: -4px 0 0; color: #636366; font-size: 11px; text-align: center; }
+.vt-link-fine { margin: -4px 0 0; color: var(--lt-faint, #636366); font-size: 11px; text-align: center; }
 .vt-link-field button:focus-visible, .vt-link-btn:focus-visible { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .vt-link-bar.is-busy span { animation-duration: 3s; }

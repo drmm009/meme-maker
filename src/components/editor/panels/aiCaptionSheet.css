@@ -2,9 +2,9 @@
    a row of vibes), then the caption card alone. Solid fills a step lighter than the sheet, in the editor's colours
    (its orange accent). */
 .ie-ai-caption-sheet {
-  --aic-fill: rgba(255, 255, 255, 0.06);
-  --aic-fill-2: rgba(255, 255, 255, 0.1);
-  --aic-rule: rgba(255, 255, 255, 0.07);
+  --aic-fill: rgb(var(--lt-ink, 255 255 255) / 0.06);
+  --aic-fill-2: rgb(var(--lt-ink, 255 255 255) / 0.1);
+  --aic-rule: rgb(var(--lt-ink, 255 255 255) / 0.07);
   --aic-accent: var(--ui-accent);
   --aic-on-accent: #fff;
 }

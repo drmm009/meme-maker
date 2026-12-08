@@ -1,22 +1,25 @@
-/* Shared editor UI kit: dark chrome with one orange accent. Put .ui-theme on the editor's root
-   (anything portalled out of it needs the class too). */
+/* Shared editor UI kit, with one orange accent. Put .ui-theme on the editor's root (anything portalled out of
+   it needs the class too).
+   Colours are written var(--lt-x, dark): the --lt-* tokens exist only in the light theme (styles/theme.css), so in
+   the dark one every colour is the second value. Use them for the chrome; leave plain what is drawn on a picture or
+   on the accent. */
 .ui-theme {
-  --ui-bg: #000000; /* pitch black behind the meme; the dock and sheets are grey (--ui-surface) */
-  --ui-surface: #1c1c1e;
-  --ui-surface-2: #34363c;
-  --ui-surface-3: #3e4046;
-  --ui-line: rgba(255, 255, 255, 0.07);
-  --ui-line-strong: rgba(255, 255, 255, 0.14);
-  --ui-text: #f4f4f6;
-  --ui-muted: #a5a6ad;
-  --ui-accent-tint: #4c3025;
-  --ui-accent-edge: #e2674b;
-  --ui-faint: #6c6d77;
-  --ui-accent: #ff5a36;
-  --ui-accent-hover: #ff6d4d;
+  --ui-bg: var(--lt-stage, #000000); /* pitch black behind the meme; the dock and sheets are grey (--ui-surface) */
+  --ui-surface: var(--lt-surface, #1c1c1e);
+  --ui-surface-2: var(--lt-fill, #34363c);
+  --ui-surface-3: var(--lt-fill-2, #3e4046);
+  --ui-line: rgb(var(--lt-ink, 255 255 255) / 0.07);
+  --ui-line-strong: rgb(var(--lt-ink, 255 255 255) / 0.14);
+  --ui-text: var(--lt-text, #f4f4f6);
+  --ui-muted: var(--lt-muted, #a5a6ad);
+  --ui-accent-tint: var(--lt-accent-tint, #4c3025);
+  --ui-accent-edge: var(--lt-accent, #e2674b);
+  --ui-faint: var(--lt-faint, #6c6d77);
+  --ui-accent: var(--lt-accent, #ff5a36);
+  --ui-accent-hover: var(--lt-accent-strong, #ff6d4d);
   --ui-accent-soft: rgba(255, 90, 54, 0.14);
-  --ui-accent-text: #ff7652;
-  --ui-danger: #ff5268;
+  --ui-accent-text: var(--lt-accent-strong, #ff7652);
+  --ui-danger: var(--lt-danger, #ff5268);
   /* The editor's names for steps of the app's type scale (styles/theme.css --fs-*), and its corner
      radii. Use these, not new values. */
   --ui-fs-caption: var(--fs-xs, 12px);
@@ -29,7 +32,7 @@
   --ui-radius-md: 16px;
   --ui-radius-lg: 20px;
   --ui-radius-full: 999px;
-  --ui-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.75);
+  --ui-shadow: 0 18px 40px -14px rgb(0 0 0 / calc(0.75 * var(--lt-shade, 1)));
   /* The app's one UI font (src/styles/core.css), so the editor matches the other screens. */
   --ui-font: 'Plus Jakarta Sans', sans-serif;
   color: var(--ui-text);
@@ -79,23 +82,23 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.2);
   border-radius: var(--ui-radius-full, 999px);
   background: transparent;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ui-btn:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  border-color: rgb(var(--lt-ink, 255 255 255) / 0.5);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  color: var(--lt-text, #ffffff);
 }
 .ui-btn:disabled { opacity: 0.4; cursor: default; }
-.ui-btn--danger { color: #ff4d4f; border-color: rgba(255, 77, 79, 0.4); background: transparent; }
-.ui-btn--danger:hover:not(:disabled) { color: #ffffff; border-color: #ff4d4f; background: rgba(255, 77, 79, 0.22); }
+.ui-btn--danger { color: var(--lt-danger, #ff4d4f); border-color: rgba(255, 77, 79, 0.4); background: transparent; }
+.ui-btn--danger:hover:not(:disabled) { color: var(--lt-text, #ffffff); border-color: var(--lt-danger, #ff4d4f); background: rgba(255, 77, 79, 0.22); }
 .ui-btn--danger svg { color: inherit; }
 
 /* ── Top bar ─────────────────────────────────────────────── */
@@ -144,8 +147,8 @@
   color: var(--ui-text);
   transition: background 0.15s ease, transform 0.1s ease;
 }
-.ui-topbar-back:hover { background: rgba(255, 255, 255, 0.12); }
-.ui-topbar-back:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.16); }
+.ui-topbar-back:hover { background: var(--lt-float-hover, rgb(255 255 255 / 0.12)); }
+.ui-topbar-back:active { transform: scale(0.92); background: rgb(var(--lt-ink, 255 255 255) / 0.16); }
 .ui-topbar-back:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .ui-topbar-back svg { margin-left: -2px; }
 .ui-topbar-spacer {
@@ -164,7 +167,7 @@
 .ui-seg--floating { background: var(--ui-surface, #1c1c1e); }
 .ui-seg--fill { display: flex; }
 .ui-seg--fill .ui-seg-btn { flex: 1; }
-.ui-seg--divided, .ui-seg--fill { background: #3d3d40; }
+.ui-seg--divided, .ui-seg--fill { background: var(--lt-fill-2, #3d3d40); }
 .ui-seg-btn {
   position: relative;
   min-width: 40px;
@@ -191,9 +194,9 @@
 }
 .ui-seg-btn.is-on + .ui-seg-btn::before,
 .ui-seg-btn.is-on::before { opacity: 0; }
-.ui-seg-btn.is-on { background: var(--ui-surface-3); color: var(--ui-text); font-weight: 600; }
+.ui-seg-btn.is-on { background: var(--lt-picked, var(--ui-surface-3)); color: var(--ui-text); font-weight: 600; }
 .ui-seg--fill .ui-seg-btn + .ui-seg-btn::before,
-.ui-seg--divided .ui-seg-btn + .ui-seg-btn::before { content: ''; width: 1px; height: 16px; left: 0; background: rgba(255, 255, 255, 0.28); }
+.ui-seg--divided .ui-seg-btn + .ui-seg-btn::before { content: ''; width: 1px; height: 16px; left: 0; background: rgb(var(--lt-ink, 255 255 255) / 0.28); }
 .ui-seg--divided .ui-seg-btn { height: 34px; padding: 0 12px; font-size: var(--ui-fs-body, 15px); color: var(--ui-muted); }
 .ui-seg--divided .ui-seg-btn.is-on { background: transparent; color: var(--ui-text); font-weight: 500; }
 
@@ -207,10 +210,10 @@
   border-radius: var(--ui-radius-full, 999px);
   /* A little see-through, with the home page dock's blur behind it; over the pitch black editor
      it comes out exactly the sheets' grey (--ui-surface, #1c1c1e). */
-  background: rgba(32, 32, 34, 0.88);
+  background: rgb(var(--lt-glass, 32 32 34) / 0.88);
   -webkit-backdrop-filter: blur(20px) saturate(1.9);
   backdrop-filter: blur(20px) saturate(1.9);
-  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 14px 34px -10px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1)));
 }
 .ui-dock-item {
   flex: 1 1 0;
@@ -225,7 +228,7 @@
   border: none;
   border-radius: var(--ui-radius-full, 999px);
   background: transparent;
-  color: #d4d5db;
+  color: var(--lt-text, #d4d5db);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -234,15 +237,15 @@
   transition: background 0.2s, color 0.2s;
 }
 .ui-dock-item svg {
-  color: #d4d5db;
+  color: var(--lt-text, #d4d5db);
   stroke: currentColor;
 }
 .ui-dock-item span {
-  color: #d4d5db;
+  color: var(--lt-text, #d4d5db);
 }
 .ui-dock-item:hover:not(:disabled):not(.is-on) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  color: var(--lt-text, #ffffff);
 }
 /* The open section: a solid orange capsule with a white icon and label. */
 .ui-dock-item.is-on {
@@ -272,17 +275,17 @@
 }
 .ui-dock-item--primary:hover:not(:disabled) { background: var(--ui-accent-hover); }
 .ui-dock-item--secondary {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  color: #f5f5f7;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.14);
+  color: var(--lt-text, #f5f5f7);
 }
-.ui-dock-item--secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); }
+.ui-dock-item--secondary:hover:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.11); }
 .ui-dock-item--primary:active:not(:disabled),
 .ui-dock-item--secondary:active:not(:disabled) { transform: scale(0.98); }
 .ui-dock-item:disabled { cursor: default; }
 .ui-dock-item--primary:disabled {
   background: var(--ui-accent-tint);
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.55);
   box-shadow: none;
 }
 .ui-dock-item--primary svg,
@@ -309,17 +312,17 @@
   border: none;
   border-radius: var(--ui-radius-full, 999px);
   background: var(--ui-surface);
-  color: #d4d5db;
+  color: var(--lt-text, #d4d5db);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1)));
 }
 .ui-strip-btn .lucide-loader-circle { animation: ui-spin 0.9s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 /* The open tool: a normal button with an orange icon. */
-.ui-strip-btn.is-on { background: var(--ui-surface); color: #d4d5db; }
+.ui-strip-btn.is-on { background: var(--ui-surface); color: var(--lt-text, #d4d5db); }
 .ui-strip-btn.is-on svg { color: var(--ui-accent, #ff5a36); }
 /* In use with its settings closed (a brush still drawing): a normal button with an orange icon. */
 .ui-strip-btn.is-live svg { color: var(--ui-accent, #ff5a36); }
@@ -382,23 +385,23 @@
   border: none;
   border-radius: var(--ui-radius-lg, 20px);
   background: var(--ui-surface);
-  color: #fff;
+  color: var(--lt-text, #fff);
   font-size: var(--ui-fs-caption, 11px);
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1)));
   -webkit-tap-highlight-color: transparent;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
-.ui-float-label { color: #d4d5db; transition: color 0.15s ease; }
-.ui-float-item:hover:not(.is-on) { background: #26272b; }
+.ui-float-label { color: var(--lt-text, #d4d5db); transition: color 0.15s ease; }
+.ui-float-item:hover:not(.is-on) { background: var(--lt-fill, #26272b); }
 .ui-float-item:active { transform: scale(0.94); }
-.ui-float-item.is-on { background: var(--ui-surface); color: #d4d5db; }
+.ui-float-item.is-on { background: var(--ui-surface); color: var(--lt-text, #d4d5db); }
 .ui-float-item.is-on svg { color: var(--ui-accent, #ff5a36); }
-.ui-float-item.is-on .ui-float-label { color: #d4d5db; }
+.ui-float-item.is-on .ui-float-label { color: var(--lt-text, #d4d5db); }
 .ui-float-item--icon { min-width: 40px; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
-.ui-float-divider { flex: none; width: 1px; height: 28px; margin: 0 2px; background: rgba(255, 255, 255, 0.14); }
+.ui-float-divider { flex: none; width: 1px; height: 28px; margin: 0 2px; background: rgb(var(--lt-ink, 255 255 255) / 0.14); }
 .ui-visually-hidden {
   position: absolute;
   width: 1px;
@@ -413,7 +416,7 @@
   width: 12px;
   height: 12px;
   margin-left: -6px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
   background: rgb(58, 59, 65);
   transform: rotate(45deg);
   pointer-events: none;
@@ -422,9 +425,9 @@
 .ui-float-tail--top { top: -6px; border-bottom: none; border-right: none; }
 .ui-float-item--danger { color: #ff6961; }
 .ui-float-item--danger:hover:not(.is-on) { background: rgba(255, 105, 97, 0.16); }
-.ui-float-item--danger svg { color: #ff4d4f; }
-.ui-float-item--danger:hover { color: #ffffff; background: rgba(255, 77, 79, 0.22); }
-.ui-float-item--danger:hover svg { color: #ffffff; }
+.ui-float-item--danger svg { color: var(--lt-danger, #ff4d4f); }
+.ui-float-item--danger:hover { color: var(--lt-text, #ffffff); background: rgba(255, 77, 79, 0.22); }
+.ui-float-item--danger:hover svg { color: var(--lt-text, #ffffff); }
 
 /* ── Sheet ───────────────────────────────────────────────── */
 .ui-sheet {
@@ -432,10 +435,10 @@
   flex-direction: column;
   min-height: 0;
   max-height: 100%;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  border-top: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.09);
   border-radius: 24px 24px 0 0;
   background: var(--ui-surface, #1c1c1e);
-  box-shadow: 0 -18px 40px -16px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 -18px 40px -16px rgb(0 0 0 / calc(0.85 * var(--lt-shade, 1)));
   /* No fill: once in, the sheet's transform is free for a drag down to move it. */
   animation: ui-sheet-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, opacity;
@@ -508,7 +511,7 @@
   height: 4px;
   margin: 0 auto;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.28);
 }
 .ui-sheet-head {
   display: flex;
@@ -562,7 +565,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #3b383f;
+  background: var(--lt-fill-2, #3b383f);
   color: var(--ui-accent-text);
 }
 .ui-sheet-body {
@@ -579,7 +582,7 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-full, 999px);
   background: #6a513c;
-  color: #f6e1d0;
+  color: var(--lt-muted, #f6e1d0);
   font-size: var(--ui-fs-caption, 11px);
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -590,14 +593,14 @@
 /* ── Sections and rows ───────────────────────────────────── */
 .ui-section { padding: 10px 0; }
 /* A rule above the section, where the layout changes (as in the mockup: under the caption chips, above Adjustments). */
-.ui-section--rule { margin-top: 6px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.ui-section--rule { margin-top: 6px; padding-top: 16px; border-top: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.08); }
 .ui-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.ui-section-title { margin: 0; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; color: #ffffff; letter-spacing: -0.01em; }
+.ui-section-title { margin: 0; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; color: var(--lt-text, #ffffff); letter-spacing: -0.01em; }
 .ui-section-aside { color: var(--ui-muted); font-size: var(--ui-fs-label, 12px); }
 
 .ui-row { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .ui-row + .ui-row { margin-top: 6px; }
-.ui-row-label { flex-shrink: 0; width: 76px; color: #ffffff; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; letter-spacing: -0.01em; }
+.ui-row-label { flex-shrink: 0; width: 76px; color: var(--lt-text, #ffffff); font-size: var(--ui-fs-footnote, 13px); font-weight: 600; letter-spacing: -0.01em; }
 .ui-row-control { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .ui-row-control--end { justify-content: flex-end; }
 .ui-row-control > .ui-seg--fill, .ui-row-control > .ui-chips { flex: 1; min-width: 0; }
@@ -622,7 +625,7 @@
   padding: 0 15px;
   border: none;
   border-radius: var(--ui-radius-full, 999px);
-  background: #3a3c42;
+  background: var(--lt-fill-2, #3a3c42);
   color: var(--ui-text);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 500;
@@ -630,7 +633,7 @@
   cursor: pointer;
 }
 .ui-chip > span { overflow: hidden; text-overflow: ellipsis; }
-.ui-chip.is-on { background: #4b4d54; }
+.ui-chip.is-on { background: var(--lt-fill-2, #4b4d54); }
 
 /* ── Text field ──────────────────────────────────────────── */
 .ui-field {
@@ -670,12 +673,12 @@
   border: 1px solid transparent;
   border-radius: var(--ui-radius-sm);
   background: transparent;
-  color: #8f9098;
+  color: var(--lt-muted, #8f9098);
   font-size: var(--ui-fs-headline, 17px);
   cursor: pointer;
 }
-.ui-toggle.is-on { color: #fff; }
-.ui-toggle--tile { min-width: 54px; height: 44px; border-color: rgba(255, 255, 255, 0.06); background: #33333a; color: #fff; font-size: var(--ui-fs-title, 20px); }
+.ui-toggle.is-on { color: var(--lt-text, #fff); }
+.ui-toggle--tile { min-width: 54px; height: 44px; border-color: rgb(var(--lt-ink, 255 255 255) / 0.06); background: var(--lt-fill-2, #33333a); color: var(--lt-text, #fff); font-size: var(--ui-fs-title, 20px); }
 .ui-toggle--tile.is-on { border: 1.5px solid var(--ui-accent-edge); background: var(--ui-accent-tint); }
 
 /* ── Swatches ────────────────────────────────────────────── */
@@ -727,7 +730,7 @@
 .ui-theme .ui-slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 4px;
-  background: linear-gradient(to right, var(--ui-accent) var(--pct), #3b3e43 var(--pct));
+  background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--lt-fill-2, #3b3e43) var(--pct));
 }
 .ui-theme .ui-slider::-moz-range-track { height: 4px; border-radius: 4px; background: var(--ui-surface-3); }
 .ui-theme .ui-slider::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--ui-accent); }
@@ -754,7 +757,7 @@
   padding: 0;
   border: none;
   border-radius: var(--ui-radius-full, 999px);
-  background: #3a3b40;
+  background: var(--lt-fill-2, #3a3b40);
   cursor: pointer;
   transition: background 0.18s;
 }
@@ -787,9 +790,9 @@
   gap: 6px;
   min-height: 78px;
   padding: 10px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.06);
   border-radius: var(--ui-radius-sm, 12px);
-  background: #33363c;
+  background: var(--lt-fill-2, #33363c);
   color: var(--ui-text);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 500;

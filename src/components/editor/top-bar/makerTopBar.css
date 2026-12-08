@@ -9,7 +9,7 @@
   background:
     radial-gradient(ellipse 90% 45% at 50% -8%, color-mix(in srgb, var(--maker-tone, #14c08a) 24%, transparent) 0%, transparent 70%),
     radial-gradient(ellipse 60% 30% at 85% 0%, rgba(255, 90, 54, 0.08) 0%, transparent 60%),
-    linear-gradient(180deg, #101217 0%, #0b0c10 100%) !important;
+    linear-gradient(180deg, var(--lt-surface, #101217) 0%, var(--lt-stage, #0b0c10) 100%) !important;
 }
 
 /* A maker's own page (AI Meme, Face Swap: `.ie-swap`, a full panel over the editor) lets that glow
@@ -63,14 +63,14 @@
   border-radius: 999px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--mtb-tone) 25%, transparent) 0%, color-mix(in srgb, var(--mtb-tone) 12%, transparent) 100%);
   border: 1px solid color-mix(in srgb, var(--mtb-tone) 45%, transparent);
-  color: color-mix(in srgb, var(--mtb-tone) 70%, #fff);
+  color: color-mix(in srgb, var(--mtb-tone) 70%, var(--lt-text, #fff));
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   line-height: 1.2;
   white-space: nowrap;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--mtb-tone) 22%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--mtb-tone) 22%, transparent), inset 0 1px 0 rgb(var(--lt-ink, 255 255 255) / 0.25);
 }
 
 .mtb-tagline-icon {
@@ -101,11 +101,11 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--lt-float, rgb(255 255 255 / 0.06));
   color: var(--ui-text, #f4f4f6);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 8px rgb(0 0 0 / calc(0.25 * var(--lt-shade, 1)));
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
@@ -117,19 +117,19 @@
 .mtb-back {
   width: 42px;
   height: 42px;
-  border-color: rgba(255, 255, 255, 0.16);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border-color: rgb(var(--lt-ink, 255 255 255) / 0.16);
+  background: var(--lt-float, linear-gradient(145deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.03) 100%));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  color: #ffffff;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--lt-text, #ffffff);
+  box-shadow: 0 4px 16px -2px rgb(0 0 0 / calc(0.5 * var(--lt-shade, 1))), inset 0 1px 0 rgb(var(--lt-ink, 255 255 255) / 0.2);
 }
 .mtb-back svg {
   margin-left: -1px;
 }
 .mtb-round:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.12);
+  border-color: rgb(var(--lt-ink, 255 255 255) / 0.2);
   transform: scale(1.04);
 }
 .mtb-round:active {
@@ -140,13 +140,13 @@
 .mtb .mtb-title {
   margin: 0;
   padding: 0;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-size: 18.5px;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.15;
   white-space: nowrap;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 10px rgb(0 0 0 / calc(0.6 * var(--lt-soft, 1)));
 }
 
 /* Right Action End */
@@ -166,9 +166,9 @@
   height: 38px;
   padding: 0 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  background: var(--lt-float, rgb(255 255 255 / 0.06));
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
+  box-shadow: 0 2px 8px rgb(0 0 0 / calc(0.25 * var(--lt-shade, 1)));
 }
 
 .mtb-history-btn {
@@ -185,12 +185,12 @@
   transition: color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
 }
 .mtb-history-btn:disabled {
-  color: rgba(255, 255, 255, 0.25);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.25);
   cursor: default;
 }
 .mtb-history-btn:hover:not(:disabled) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--lt-text, #ffffff);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1);
 }
 .mtb-history-btn:active:not(:disabled) {
   transform: scale(0.92);
@@ -206,9 +206,9 @@
   max-width: 440px;
   list-style: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.035);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.06);
+  box-shadow: inset 0 1px 0 rgb(var(--lt-ink, 255 255 255) / 0.03);
 }
 
 .mtb-step {
@@ -216,7 +216,7 @@
   flex: none;
   align-items: center;
   gap: 7px;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--lt-muted, rgb(255 255 255 / 0.42));
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -234,7 +234,7 @@
   height: 2.5px;
   min-width: 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
   transition: background 0.28s ease, box-shadow 0.28s ease;
 }
 .mtb-step.is-done::after {
@@ -250,9 +250,9 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(255, 255, 255, 0.45);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.09);
+  color: var(--lt-muted, rgb(255 255 255 / 0.45));
   font-size: 11px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -261,19 +261,19 @@
 
 /* Current Step */
 .mtb-step.is-now {
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-weight: 700;
 }
 .mtb-step.is-now .mtb-dot {
   background: linear-gradient(135deg, var(--ui-accent, #ff5a36) 0%, #ff7647 100%);
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgb(var(--lt-ink, 255 255 255) / 0.24);
   color: #ffffff;
   box-shadow: 0 0 14px rgba(255, 90, 54, 0.55), 0 0 0 3px rgba(255, 90, 54, 0.18);
 }
 
 /* Completed Step */
 .mtb-step.is-done {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.88);
 }
 .mtb-step.is-done .mtb-dot {
   background: rgba(20, 192, 138, 0.18);

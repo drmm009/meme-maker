@@ -20,7 +20,7 @@
   min-height: 220px;
   padding: 12px;
   border-radius: var(--ui-radius-md, 16px);
-  background: #000;
+  background: var(--lt-well, #000);
 }
 
 .ie-crop-sheet .vt-crop-frame {
@@ -40,8 +40,8 @@
 
 .ie-crop-sheet .vt-crop-box {
   position: absolute;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
-  outline: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 9999px var(--lt-scrim, rgb(0 0 0 / 0.6));
+  outline: 1.5px solid rgb(var(--lt-ink, 255 255 255) / 0.95);
   outline-offset: -1px;
   cursor: move;
   touch-action: none;
@@ -53,15 +53,15 @@
   content: '';
   position: absolute;
   inset: 33.333% 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  border-top: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28);
+  border-bottom: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28);
   pointer-events: none;
 }
 .ie-crop-sheet .vt-crop-box::after {
   inset: 0 33.333%;
   border: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.28);
-  border-right: 1px solid rgba(255, 255, 255, 0.28);
+  border-left: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28);
+  border-right: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.28);
 }
 
 /* A corner's grab area (32px) and its bracket, both inside the box. */
@@ -123,7 +123,7 @@
   padding: 0 16px;
   border: none;
   border-radius: 999px;
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--ui-text, #fff);
   font: inherit;
   font-size: 13px;
@@ -131,7 +131,7 @@
   cursor: pointer;
 }
 .ie-crop-sheet .vt-crop-centre:disabled {
-  color: #636366;
+  color: var(--lt-faint, #636366);
   cursor: default;
 }
 .ie-crop-sheet .vt-crop-centre:focus-visible {
@@ -165,7 +165,7 @@
   padding: 8px 12px 7px;
   border: none;
   border-radius: var(--ui-radius-md, 16px);
-  background: #000;
+  background: var(--lt-well, #000);
   color: var(--ui-muted, rgba(255, 255, 255, 0.65));
   font: inherit;
   font-size: var(--ui-fs-label, 12px);

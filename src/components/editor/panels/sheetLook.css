@@ -4,8 +4,8 @@
    The desktop side panels (editor/desktop/desk.css) are darker, so they set lighter controls (--sheet-*).
    Kept in its own file, after the sheets' own styles (EditorPanels imports it). */
 .meme-editor-container .ui-sheet {
-  --ui-surface-2: var(--sheet-control, #000);
-  --ui-surface-3: var(--sheet-control, #000);
+  --ui-surface-2: var(--sheet-control, var(--lt-well, #000));
+  --ui-surface-3: var(--sheet-control, var(--lt-well, #000));
 }
 .meme-editor-container .ui-sheet:not(.ui-sheet-ghost):not(.ie-browse-sheet) {
   background: var(--ui-surface, #1c1c1e);
@@ -27,24 +27,24 @@
   .ui-btn:not(.ui-btn-accent):not(.is-active),
   .ui-tile:not(.is-on):not(.ie-filter-tile),
   .ie-shape-btn:not(.is-on)
-):not(.is-on) { background: var(--sheet-control, #000); }
+):not(.is-on) { background: var(--sheet-control, var(--lt-well, #000)); }
 .meme-editor-container .ui-sheet .ui-field { border-color: transparent; }
 .meme-editor-container .ui-sheet .ui-field:focus { box-shadow: inset 0 0 0 2px rgba(255, 90, 54, 0.7); }
 
 /* Picked: a lighter grey in a switch of tabs; orange elsewhere (the kit's own). */
-.meme-editor-container .ui-sheet .ui-seg-btn.is-on { background: var(--sheet-picked, #3a3a3c); }
+.meme-editor-container .ui-sheet .ui-seg-btn.is-on { background: var(--sheet-picked, var(--lt-picked, #3a3a3c)); }
 .meme-editor-container .ui-sheet .ui-chip.is-on:not([class*='accent']) { background: var(--ui-accent); color: #fff; }
 
 /* Hover on black stays near black. */
 @media (hover: hover) {
-  .meme-editor-container .ui-sheet :is(.ui-chip, .ui-btn, .ui-tile:not(.ie-filter-tile), .ie-shape-btn):not(.is-on):not(:disabled):hover { background: var(--sheet-control-hover, #0d0d0e); }
+  .meme-editor-container .ui-sheet :is(.ui-chip, .ui-btn, .ui-tile:not(.ie-filter-tile), .ie-shape-btn):not(.is-on):not(:disabled):hover { background: var(--sheet-control-hover, var(--lt-fill-2, #0d0d0e)); }
 }
 
 /* Sliders: orange up to the value, black after. */
 .meme-editor-container .ui-sheet .ui-slider::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--sheet-track, #000) var(--pct));
+  background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--sheet-track, var(--lt-fill-2, #000)) var(--pct));
 }
-.meme-editor-container .ui-sheet .ui-slider::-moz-range-track { background: var(--sheet-control, #000); }
+.meme-editor-container .ui-sheet .ui-slider::-moz-range-track { background: var(--sheet-control, var(--lt-fill-2, #000)); }
 
 /* The sheets' own parts on the grey: black too. */
 .meme-editor-container .ui-sheet :is(
@@ -67,9 +67,9 @@
   .ie-browse-chip:not(.is-on),
   .ie-browse-item.ie-card,
   .ui-badge
-) { background: var(--sheet-control, #000); }
-.meme-editor-container .ui-sheet input:not([type='range']):not([type='checkbox']):not([type='color']) { background: var(--sheet-control, #000); }
-.meme-editor-container .ui-sheet .ie-filter-tab.is-on { background: var(--sheet-picked, #3a3a3c); }
+) { background: var(--sheet-control, var(--lt-well, #000)); }
+.meme-editor-container .ui-sheet input:not([type='range']):not([type='checkbox']):not([type='color']) { background: var(--sheet-control, var(--lt-well, #000)); }
+.meme-editor-container .ui-sheet .ie-filter-tab.is-on { background: var(--sheet-picked, var(--lt-picked, #3a3a3c)); }
 .meme-editor-container .ui-sheet .ie-filter-tile { background: transparent !important; }
 .meme-editor-container .ui-sheet .ie-aic-pick,
 .meme-editor-container .ui-sheet .ie-aic-tool { background: transparent; }

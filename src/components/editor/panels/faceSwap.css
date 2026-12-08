@@ -35,7 +35,7 @@
 }
 .ie-swap-offline > div { flex: 1; min-width: 0; }
 .ie-swap-offline-title { margin: 0; color: var(--ui-text); font-size: var(--ui-fs-body, 15px); font-weight: 700; }
-.ie-swap-offline-body { margin: 2px 0 0; color: #e7c3b8; font-size: var(--ui-fs-footnote, 13px); line-height: 1.35; }
+.ie-swap-offline-body { margin: 2px 0 0; color: var(--lt-muted, #e7c3b8); font-size: var(--ui-fs-footnote, 13px); line-height: 1.35; }
 
 /* The stage: the two inputs, or the result */
 .ie-swap-stage {
@@ -76,7 +76,7 @@
     var(--ui-surface);
   box-shadow: inset 0 0 0 1.5px var(--ui-line-strong);
 }
-.ie-swap-tile:hover { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28); }
+.ie-swap-tile:hover { box-shadow: inset 0 0 0 1.5px rgb(var(--lt-ink, 255 255 255) / 0.28); }
 .ie-swap-tile:active { transform: scale(0.98); }
 .ie-swap-tile:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .ie-swap-tile img {
@@ -118,7 +118,7 @@
   width: 24px;
   height: 24px;
   border-radius: var(--ui-radius-full, 999px);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
   color: var(--ui-muted);
   font-size: var(--ui-fs-label, 12px);
   font-weight: 800;
@@ -145,13 +145,13 @@
   margin-top: 16px;
   padding: 7px 16px;
   border-radius: var(--ui-radius-full, 999px);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
   color: var(--ui-text);
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 700;
   transition: background 0.15s ease;
 }
-.ie-swap-tile:hover .ie-swap-empty-cta { background: rgba(255, 255, 255, 0.14); }
+.ie-swap-tile:hover .ie-swap-empty-cta { background: rgb(var(--lt-ink, 255 255 255) / 0.14); }
 /* Remove, on the picture's top corner. */
 .ie-swap-remove {
   position: absolute;
@@ -212,7 +212,7 @@
 .ie-swap-spinner {
   width: 26px;
   height: 26px;
-  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border: 2.5px solid rgb(var(--lt-ink, 255 255 255) / 0.2);
   border-top-color: var(--ui-accent);
   border-radius: var(--ui-radius-full, 999px);
   animation: ie-swap-spin 0.8s linear infinite;
@@ -256,7 +256,7 @@
 .ie-swap-panel-label svg { color: var(--ui-muted); }
 .ie-swap-panel-value { color: var(--ui-muted); font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
 .ie-swap-panel .ie-swap-row { flex-wrap: nowrap; justify-content: flex-end; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.ie-swap-panel .ie-swap-chip { height: 36px; background: rgba(255, 255, 255, 0.06); }
+.ie-swap-panel .ie-swap-chip { height: 36px; background: rgb(var(--lt-ink, 255 255 255) / 0.06); }
 .ie-swap-panel .ie-swap-chip.is-on { background: var(--ui-accent-soft); }
 .ie-swap-panel .ie-swap-face { flex-shrink: 0; width: 36px; height: 36px; }
 .ie-swap-strength { flex: 1; min-width: 0; }
@@ -293,7 +293,7 @@
   cursor: pointer;
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
-.ie-swap-chip:hover { background: #26272b; }
+.ie-swap-chip:hover { background: var(--lt-fill, #26272b); }
 .ie-swap-chip:focus-within,
 .ie-swap-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .ie-swap-chip.is-on { box-shadow: inset 0 0 0 2px var(--ui-accent); background: var(--ui-accent-soft); }
@@ -316,7 +316,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.12);
   pointer-events: none;
 }
 .ie-swap-face.is-on::after { box-shadow: inset 0 0 0 2.5px var(--ui-accent), inset 0 0 0 4px rgba(0, 0, 0, 0.35); }
@@ -353,7 +353,7 @@
 .ie-swap-btn:disabled {
   background: var(--ui-accent-tint);
   box-shadow: none;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.55);
   cursor: default;
 }
 
@@ -376,10 +376,10 @@
   width: 100%;
   padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   border-radius: 24px 24px 0 0;
-  background: rgba(28, 28, 30, 0.8);
+  background: rgb(var(--lt-glass, 28 28 30) / 0.8);
   -webkit-backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
   backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / calc(0.45 * var(--lt-shade, 1)));
   animation: ie-swap-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
@@ -388,8 +388,8 @@
 .ie-swap-sheet-head { touch-action: none; cursor: grab; }
 /* On the glass, a white wash keeps buttons a step brighter than what shows through. */
 .ie-swap-sheet .ie-swap-sheet-close,
-.ie-swap-sheet .ie-swap-source { background: rgba(255, 255, 255, 0.12); }
-.ie-swap-sheet .ie-swap-source:hover { background: rgba(255, 255, 255, 0.18); }
+.ie-swap-sheet .ie-swap-source { background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
+.ie-swap-sheet .ie-swap-source:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.18); }
 .ie-swap-sheet-grip {
   /* A taller hit area for the drag (it and the title row), the bar drawn in its middle. */
   display: block;
@@ -450,7 +450,7 @@
   transition: background 0.15s ease, transform 0.1s ease;
 }
 .ie-swap-source svg { color: var(--ui-accent); }
-.ie-swap-source:hover { background: #26272b; }
+.ie-swap-source:hover { background: var(--lt-fill, #26272b); }
 .ie-swap-source:active { transform: scale(0.98); }
 .ie-swap-source:focus-within,
 .ie-swap-source:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
@@ -495,7 +495,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border: 2px solid #161618;
+  border: 2px solid var(--lt-surface, #161618);
   border-radius: var(--ui-radius-full, 999px);
   background: var(--ui-accent);
   color: #fff;

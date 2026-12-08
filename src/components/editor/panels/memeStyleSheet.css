@@ -1,6 +1,6 @@
 /* The Meme style sheet (MemeStyleSheet.tsx): a row of style cards, each the meme drawn small in
    that style (the picked one ringed in orange), See all turning the row into a grid, then the
-   frame colours. The editor is always dark. */
+   frame colours. */
 
 .ie-panels--sheet .ie-tool-sheet.ms-sheet .ui-sheet-action.ui-sheet-action--primary {
   height: 34px;
@@ -55,7 +55,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: rgba(235, 235, 245, 0.64);
+  color: var(--lt-muted, rgb(235 235 245 / 0.64));
   font: inherit;
   cursor: pointer;
 }
@@ -75,7 +75,7 @@
 }
 
 .ms-card.is-on .ms-name {
-  color: #fff;
+  color: var(--lt-text, #fff);
 }
 
 /* ---- A card's drawing: a 4:5 meme ---- */
@@ -94,7 +94,7 @@
 }
 
 .ms-card.is-on .ms-art {
-  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px var(--ui-accent, #ff5a36);
+  box-shadow: 0 0 0 2px var(--lt-surface, #1c1c1e), 0 0 0 4px var(--ui-accent, #ff5a36);
 }
 
 .ms-photo {

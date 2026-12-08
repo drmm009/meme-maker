@@ -13,10 +13,10 @@
 }
 
 .aip {
-  --aip-violet: #a78bfa;
-  --aip-ink: #1b1036;
-  --aip-card: rgba(255, 255, 255, 0.06);
-  --aip-line: rgba(255, 255, 255, 0.08);
+  --aip-violet: var(--lt-violet, #a78bfa);
+  --aip-ink: var(--lt-on-violet, #1b1036);
+  --aip-card: var(--lt-float, rgb(255 255 255 / 0.06));
+  --aip-line: rgb(var(--lt-ink, 255 255 255) / 0.08);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -28,7 +28,7 @@
   padding: calc(8px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
   background:
     radial-gradient(ellipse 90% 45% at 50% -8%, rgba(139, 110, 250, 0.24) 0%, rgba(13, 14, 18, 0) 70%),
-    linear-gradient(180deg, #101217 0%, #0b0c10 100%) !important;
+    linear-gradient(180deg, var(--lt-surface, #101217) 0%, var(--lt-stage, #0b0c10) 100%) !important;
   color: var(--ui-text, #f4f4f6);
   font-family: var(--ui-font, 'Plus Jakarta Sans', sans-serif);
   -webkit-tap-highlight-color: transparent;
@@ -57,12 +57,12 @@
   border: none;
   border-radius: 50%;
   background: var(--aip-card);
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.16s ease;
 }
-.aip .aip-back:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.12); }
-@media (hover: hover) { .aip .aip-back:hover { background: rgba(255, 255, 255, 0.1); } }
+.aip .aip-back:active { transform: scale(0.92); background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
+@media (hover: hover) { .aip .aip-back:hover { background: var(--lt-float-hover, rgb(255 255 255 / 0.1)); } }
 .aip .aip-title {
   display: flex;
   align-items: center;
@@ -70,7 +70,7 @@
   gap: 9px;
   min-width: 0;
   margin: 0;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-size: clamp(22px, 6.2vw, 28px);
   font-weight: 850;
   line-height: 1.12;
@@ -114,7 +114,7 @@
   container: aip-stage / size;
   background:
     radial-gradient(circle at 50% 45%, rgba(167, 139, 250, 0.12), transparent 62%),
-    linear-gradient(160deg, #1d1f24, #16171b);
+    linear-gradient(160deg, var(--lt-fill, #1d1f24), var(--lt-surface, #16171b));
   box-shadow: inset 0 0 0 1px var(--aip-line);
 }
 .aip-meme {
@@ -149,13 +149,13 @@
   height: 84px;
   border: 5px solid #ffffff;
   border-radius: 24px;
-  background: linear-gradient(145deg, #3a3d44, #2b2d33);
+  background: linear-gradient(145deg, var(--lt-violet-tint, #3a3d44), var(--lt-violet-tint, #2b2d33));
   color: var(--aip-violet);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 30px rgb(0 0 0 / calc(0.45 * var(--lt-shade, 1)));
   transform: rotate(-6deg);
 }
-.aip-empty-title { color: #ffffff; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-.aip-empty-hint { color: rgba(235, 235, 245, 0.6); font-size: 13.5px; }
+.aip-empty-title { color: var(--lt-text, #ffffff); font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.aip-empty-hint { color: var(--lt-muted, rgb(235 235 245 / 0.6)); font-size: 13.5px; }
 /* Templates (violet) and Upload (grey), side by side under it. */
 .aip-empty-actions { display: flex; gap: 8px; margin-top: 10px; }
 .aip .aip-pick {
@@ -173,7 +173,7 @@
   cursor: pointer;
   transition: transform 0.15s ease, filter 0.15s ease;
 }
-.aip .aip-pick--quiet { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.aip .aip-pick--quiet { background: rgb(var(--lt-ink, 255 255 255) / 0.1); color: var(--lt-text, #ffffff); }
 .aip .aip-pick:active { transform: scale(0.96); }
 .aip-pick:focus-within { outline: 2px solid var(--aip-violet); outline-offset: 2px; }
 @media (hover: hover) { .aip .aip-pick:hover { filter: brightness(1.08); } }
@@ -311,7 +311,7 @@
   gap: 8px;
   margin: 0;
   padding: 0 14px;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-size: 15.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -327,9 +327,9 @@
   border: none;
   border-radius: 16px;
   outline: none;
-  background: rgba(0, 0, 0, 0.26);
+  background: var(--lt-well, rgba(0, 0, 0, 0.26));
   box-shadow: inset 0 0 0 1px var(--aip-line);
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font: inherit;
   font-size: 16px; /* 16px keeps phones from zooming in on focus */
   font-weight: 600;
@@ -337,7 +337,7 @@
   transition: box-shadow 0.15s ease;
 }
 .aip .aip-field:focus { box-shadow: inset 0 0 0 1.5px var(--aip-violet); }
-.aip .aip-field::placeholder { color: rgba(235, 235, 245, 0.4); }
+.aip .aip-field::placeholder { color: var(--lt-muted, rgb(235 235 245 / 0.4)); }
 .aip .aip-field:disabled { opacity: 0.5; }
 .aip-ideas {
   display: flex;
@@ -357,9 +357,9 @@
   border: none;
   border-radius: 999px;
   /* The text box's dark well (.aip-field), so the row reads as part of the same form. */
-  background: rgba(0, 0, 0, 0.26);
+  background: var(--lt-well, rgba(0, 0, 0, 0.26));
   box-shadow: inset 0 0 0 1px var(--aip-line);
-  color: rgba(235, 235, 245, 0.88);
+  color: rgb(var(--lt-ink, 235 235 245) / 0.88);
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
@@ -373,7 +373,7 @@
 /* The vibe: its name in a violet pill, then a row of emoji tiles, the picked one ringed. */
 .aip-vibes { display: grid; gap: 8px; padding: 14px 0 10px; }
 .aip-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; }
-.aip-card-title { display: inline-flex; align-items: center; gap: 8px; color: #ffffff; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+.aip-card-title { display: inline-flex; align-items: center; gap: 8px; color: var(--lt-text, #ffffff); font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
 .aip-card-title svg { color: var(--aip-violet); }
 .aip-picked {
   padding: 3px 10px;
@@ -410,7 +410,7 @@
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  background: rgba(0, 0, 0, 0.26);
+  background: var(--lt-well, rgba(0, 0, 0, 0.26));
   box-shadow: inset 0 0 0 1px var(--aip-line);
   font-size: 26px;
   line-height: 1;
@@ -419,7 +419,7 @@
 .aip-vibe-name {
   max-width: 100%;
   overflow: hidden;
-  color: rgba(235, 235, 245, 0.6);
+  color: var(--lt-muted, rgb(235 235 245 / 0.6));
   font-size: 11.5px;
   font-weight: 650;
   text-overflow: ellipsis;
@@ -427,9 +427,9 @@
 }
 .aip .aip-vibe.is-on .aip-vibe-icon {
   background: rgba(167, 139, 250, 0.16);
-  box-shadow: 0 0 0 2px #0f1014, 0 0 0 4px var(--aip-violet);
+  box-shadow: 0 0 0 2px var(--lt-surface, #0f1014), 0 0 0 4px var(--aip-violet);
 }
-.aip .aip-vibe.is-on .aip-vibe-name { color: #ffffff; font-weight: 750; }
+.aip .aip-vibe.is-on .aip-vibe-name { color: var(--lt-text, #ffffff); font-weight: 750; }
 .aip .aip-vibe:active:not(:disabled) .aip-vibe-icon { transform: scale(0.94); }
 .aip .aip-vibe:disabled { opacity: 0.5; cursor: default; }
 
@@ -453,9 +453,9 @@
   transition: transform 0.16s ease, filter 0.15s ease;
 }
 .aip .aip-go:active:not(:disabled) { transform: scale(0.98); }
-.aip .aip-go:disabled { background: rgba(255, 255, 255, 0.08); color: rgba(235, 235, 245, 0.4); box-shadow: none; cursor: default; }
+.aip .aip-go:disabled { background: rgb(var(--lt-ink, 255 255 255) / 0.08); color: rgb(var(--lt-ink, 235 235 245) / 0.4); box-shadow: none; cursor: default; }
 @media (hover: hover) { .aip .aip-go:hover:not(:disabled) { filter: brightness(1.06); } }
-.aip-note { color: rgba(235, 235, 245, 0.5); font-size: 12.5px; line-height: 1.3; text-align: center; }
+.aip-note { color: var(--lt-muted, rgb(235 235 245 / 0.5)); font-size: 12.5px; line-height: 1.3; text-align: center; }
 
 /* Short phones: a smaller stage and slimmer cards. */
 @media (max-height: 700px) {
@@ -484,21 +484,21 @@
    stickerStudioPage.css) with the AI maker's violet: its mark, the picked chip, the rank tags, See
    all and the search's ring; a violet glow at the top. ---- */
 .sst-templates.aip-templates {
-  --sst-green: #a78bfa;
-  --sst-green-ink: #1b1036;
-  --ui-accent: #a78bfa;
-  --ui-accent-hover: #b9a2fc;
+  --sst-green: var(--lt-violet, #a78bfa);
+  --sst-green-ink: var(--lt-on-violet, #1b1036);
+  --ui-accent: var(--lt-violet, #a78bfa);
+  --ui-accent-hover: var(--lt-violet-strong, #b9a2fc);
   --ui-accent-soft: rgba(167, 139, 250, 0.16);
-  --ui-accent-text: #c4b5fd;
+  --ui-accent-text: var(--lt-violet-strong, #c4b5fd);
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(167, 139, 250, 0.18) 0%, rgba(13, 14, 18, 0) 70%),
-    #111216;
+    var(--lt-surface, #111216);
 }
-.aip-templates .ie-browse-title-icon { color: #a78bfa; }
+.aip-templates .ie-browse-title-icon { color: var(--lt-violet, #a78bfa); }
 .aip-templates .ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(27, 16, 54, 0.16); }
 .aip-templates .ie-browse-thumb.is-loading,
 .aip-templates .ie-browse-thumb.is-failed {
   background:
     radial-gradient(circle at 50% 40%, rgba(167, 139, 250, 0.1), transparent 60%),
-    linear-gradient(160deg, #26282e, #1a1b20);
+    linear-gradient(160deg, var(--lt-fill, #26282e), var(--lt-surface, #1a1b20));
 }

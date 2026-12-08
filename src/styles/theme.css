@@ -81,6 +81,60 @@
   --shadow-card: 0 14px 34px -8px rgba(15, 23, 42, 0.06);
 }
 
+/* The editors' and makers' light theme (components/ui/ui.css says how these are used). They are set only here:
+   with no value, each use falls back to its own dark colour. */
+:root[data-theme='light'] {
+  /* Surfaces: round the meme, a panel, a hollow or control on a panel, and two stronger fills. */
+  --lt-stage: #e6e6ec;
+  --lt-surface: #ffffff;
+  --lt-well: #f0f0f4;
+  --lt-fill: #ececf1;
+  --lt-fill-2: #dfdfe6;
+  --lt-check: #d3d3dc; /* a see-through canvas, dark enough for a sticker's white edge */
+  --lt-check-2: #e1e1e8;
+  --lt-picked: #ffffff; /* the picked one in a switch, on its grey track */
+  --lt-glass: 255 255 255;
+  /* Buttons floating on the backdrop, over the meme. */
+  --lt-float: rgb(255 255 255 / 0.78);
+  --lt-float-hover: #ffffff;
+  /* Round the meme: a hairline and a soft shadow. */
+  --lt-edge: rgb(23 23 28 / 0.08);
+  --lt-edge-shadow: rgb(23 23 28 / 0.16);
+  --lt-lift: 0 2px 8px rgb(23 23 28 / 0.12); /* short, as the video stage cuts it off */
+  --lt-backdrop: linear-gradient(180deg, #f3e3de 0%, #ebe6ec 34%, #e6e6ec 70%);
+  /* Text, and the ink that see-through lines and fills are made of. */
+  --lt-text: #17171c;
+  --lt-text-strong: #000000;
+  --lt-muted: #5c5c68;
+  --lt-faint: #696975;
+  --lt-ink: 23 23 28;
+  /* How much of a dark theme's shadow is left. */
+  --lt-scrim: rgb(230 230 236 / 0.76); /* over the part a crop leaves out */
+  --lt-shade: 0.3;
+  --lt-soft: 0; /* shadows and glows that only work on dark */
+  /* Accents deep enough to read on white and carry white text. */
+  --lt-accent: #d8401c;
+  --lt-accent-strong: #c03512;
+  --lt-accent-tint: #ffe6de;
+  --lt-danger: #cf2238;
+  --lt-violet: #7446e8;
+  --lt-violet-strong: #5f32cf;
+  --lt-violet-tint: #ece5ff;
+  --lt-on-violet: #ffffff;
+  --lt-green: #0a8059;
+  --lt-green-strong: #076547;
+  --lt-green-tint: #d9f4e9;
+  --lt-on-green: #ffffff;
+  --lt-lime: #567a00;
+  --lt-lime-tint: #e6f2c4;
+  --lt-on-lime: #ffffff;
+  /* Text and audio clips on the video timeline: the name, then the outline and the track's icon. */
+  --lt-clip-text: #8f4a00;
+  --lt-clip-audio: #0b6b60;
+  --lt-clip-text-edge: #c56a00;
+  --lt-clip-audio-edge: #11907f;
+}
+
 :root[data-theme='dark'] {
   --bg-dark: #090a0f;
   --bg-surface-1: #13161f;

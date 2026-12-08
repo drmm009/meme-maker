@@ -6,10 +6,10 @@
 
 .sst,
 .meme-editor--sticker-mode {
-  --sst-green: #2fd39b;
-  --sst-green-ink: #062419;
-  --sst-card: rgba(255, 255, 255, 0.06);
-  --sst-line: rgba(255, 255, 255, 0.08);
+  --sst-green: var(--lt-green, #2fd39b);
+  --sst-green-ink: var(--lt-on-green, #062419);
+  --sst-card: var(--lt-float, rgb(255 255 255 / 0.06));
+  --sst-line: rgb(var(--lt-ink, 255 255 255) / 0.08);
 }
 
 .sst { gap: 12px; }
@@ -36,16 +36,16 @@
   border: none;
   border-radius: 50%;
   background: var(--sst-card);
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease, transform 0.16s ease;
 }
 
-.sst-back:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.12); }
+.sst-back:active { transform: scale(0.92); background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
 
 @media (hover: hover) {
-  .sst-back:hover { background: rgba(255, 255, 255, 0.1); }
+  .sst-back:hover { background: var(--lt-float-hover, rgb(255 255 255 / 0.1)); }
 }
 
 .sst-title {
@@ -59,7 +59,7 @@
   font-weight: 850;
   line-height: 1.12;
   letter-spacing: -0.022em;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   white-space: nowrap;
 }
 
@@ -106,7 +106,7 @@
   overflow: hidden;
   border-radius: 28px;
   background:
-    repeating-conic-gradient(#2a2c31 0% 25%, #222428 0% 50%) 50% / 24px 24px;
+    repeating-conic-gradient(var(--lt-surface, #2a2c31) 0% 25%, var(--lt-fill, #222428) 0% 50%) 50% / 24px 24px;
   box-shadow: inset 0 0 0 1px var(--sst-line);
   transition: box-shadow 0.2s ease;
 }
@@ -145,9 +145,9 @@
   height: 108px;
   border: 6px solid #ffffff;
   border-radius: 30px;
-  background: linear-gradient(145deg, #3a3d44, #2b2d33);
+  background: linear-gradient(145deg, var(--lt-green-tint, #3a3d44), var(--lt-green-tint, #2b2d33));
   color: var(--sst-green);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 30px rgb(0 0 0 / calc(0.45 * var(--lt-shade, 1)));
   transform: rotate(-7deg);
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -173,20 +173,20 @@
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
 }
 
 .sst-empty-hint {
   max-width: 28ch;
   font-size: 13.5px;
   line-height: 1.4;
-  color: rgba(235, 235, 245, 0.6);
+  color: var(--lt-muted, rgb(235 235 245 / 0.6));
 }
 
 /* With a photo: the sticker as it will look, its outline thicker than in the small style pictures. */
 .sst-preview {
   --e: 4px;
-  --s: 0 10px 22px rgba(0, 0, 0, 0.5);
+  --s: 0 10px 22px rgb(0 0 0 / calc(0.5 * var(--lt-shade, 1)));
   max-width: 78%;
   max-height: 78%;
   object-fit: contain;
@@ -284,7 +284,7 @@
   border-radius: 20px;
   background: var(--sst-card);
   box-shadow: inset 0 0 0 1px var(--sst-line);
-  color: rgba(235, 235, 245, 0.92);
+  color: rgb(var(--lt-ink, 235 235 245) / 0.92);
   font: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -357,7 +357,7 @@
   font-size: 15px;
   font-weight: 750;
   letter-spacing: -0.01em;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
 }
 
 .ssp-title svg { flex: none; color: var(--sst-green); }
@@ -366,7 +366,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(47, 211, 155, 0.16);
-  color: #2fd39b;
+  color: var(--lt-green, #2fd39b);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -386,7 +386,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: rgba(235, 235, 245, 0.55);
+  color: var(--lt-muted, rgb(235 235 245 / 0.55));
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -400,7 +400,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 14px;
-  background: repeating-conic-gradient(#33353b 0% 25%, #2a2c31 0% 50%) 50% 50% / 10px 10px;
+  background: repeating-conic-gradient(var(--lt-check, #33353b) 0% 25%, var(--lt-check-2, #2a2c31) 0% 50%) 50% 50% / 10px 10px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   transition: box-shadow 0.18s ease, transform 0.16s ease;
 }
@@ -426,18 +426,18 @@
 
 /* The picked one: a green ring with a small gap round the tile, its name in white. */
 .ssp-style.is-on .ssp-tile {
-  box-shadow: 0 0 0 2px #1c1d21, 0 0 0 4px #2fd39b;
+  box-shadow: 0 0 0 2px var(--lt-surface, #1c1d21), 0 0 0 4px var(--lt-green, #2fd39b);
 }
 
 .ssp-style.is-on .ssp-name {
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   font-weight: 700;
 }
 
 .ssp-style:active:not(:disabled) .ssp-tile { transform: scale(0.94); }
 
 @media (hover: hover) {
-  .ssp-style:hover:not(:disabled):not(.is-on) .ssp-name { color: #ffffff; }
+  .ssp-style:hover:not(:disabled):not(.is-on) .ssp-name { color: var(--lt-text, #ffffff); }
 }
 
 .ssp-style:disabled {
@@ -446,7 +446,7 @@
 }
 
 .ssp-style:focus-visible { outline: none; }
-.ssp-style:focus-visible .ssp-tile { box-shadow: 0 0 0 2px #1c1d21, 0 0 0 4px rgba(255, 255, 255, 0.7); }
+.ssp-style:focus-visible .ssp-tile { box-shadow: 0 0 0 2px var(--lt-surface, #1c1d21), 0 0 0 4px rgb(var(--lt-ink, 255 255 255) / 0.7); }
 
 @media (prefers-reduced-motion: reduce) {
   .ssp-tile,
@@ -484,8 +484,8 @@
 .sst-go:active:not(:disabled) { transform: scale(0.98); }
 
 .sst-go:disabled {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(235, 235, 245, 0.4);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  color: rgb(var(--lt-ink, 235 235 245) / 0.4);
   box-shadow: none;
   cursor: default;
 }
@@ -499,7 +499,7 @@
   font-size: 12.5px;
   line-height: 1.3;
   text-align: center;
-  color: rgba(235, 235, 245, 0.5);
+  color: var(--lt-muted, rgb(235 235 245 / 0.5));
 }
 
 .sst-back:focus-visible,
@@ -523,7 +523,7 @@
 .meme-editor-container.meme-editor--sticker-mode .canvas-interactive-wrapper {
   border: none;
   border-radius: 28px !important;
-  background: repeating-conic-gradient(#2a2c31 0% 25%, #222428 0% 50%) 50% 50% / 24px 24px;
+  background: repeating-conic-gradient(var(--lt-check, #2a2c31) 0% 25%, var(--lt-check-2, #222428) 0% 50%) 50% 50% / 24px 24px;
   box-shadow: inset 0 0 0 1px var(--sst-line);
 }
 
@@ -556,13 +556,13 @@
   border: none;
   border-radius: 999px;
   background: none;
-  color: #ffffff;
+  color: var(--lt-text, #ffffff);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.sst-history button:active:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
-.sst-history button:disabled { color: rgba(235, 235, 245, 0.3); cursor: default; }
+.sst-history button:active:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
+.sst-history button:disabled { color: rgb(var(--lt-ink, 235 235 245) / 0.3); cursor: default; }
 
 .sst-export {
   display: inline-flex;
@@ -587,7 +587,7 @@
 .sst-export:active { transform: scale(0.96); }
 
 @media (hover: hover) {
-  .sst-history button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+  .sst-history button:hover:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.08); }
   .sst-export:hover { filter: brightness(1.06); }
 }
 
@@ -608,7 +608,7 @@
 .ie-stk-style-thumb {
   display: grid;
   place-items: center;
-  background: repeating-conic-gradient(#33353b 0% 25%, #2a2c31 0% 50%) 50% 50% / 10px 10px;
+  background: repeating-conic-gradient(var(--lt-check, #33353b) 0% 25%, var(--lt-check-2, #2a2c31) 0% 50%) 50% 50% / 10px 10px;
 }
 
 .ie-stk-style-thumb img {
@@ -661,12 +661,12 @@
    snapping guides follow too (canvas/render/handles.js accentOf). */
 .meme-editor--sticker-mode,
 .meme-editor--sticker-mode .ui-theme {
-  --ui-accent: #2fd39b;
-  --ui-accent-hover: #4fe0ae;
+  --ui-accent: var(--lt-green, #2fd39b);
+  --ui-accent-hover: var(--lt-green-strong, #4fe0ae);
   --ui-accent-soft: rgba(47, 211, 155, 0.14);
-  --ui-accent-text: #4fe0ae;
-  --ui-accent-tint: #1b3a2f;
-  --ui-accent-edge: #29b886;
+  --ui-accent-text: var(--lt-green-strong, #4fe0ae);
+  --ui-accent-tint: var(--lt-green-tint, #1b3a2f);
+  --ui-accent-edge: var(--lt-green, #29b886);
 }
 
 /* The board as wide as the room allows (8px from the sides, at most 420px on a wide screen), centred. The room keeps 84px free at the bottom: a
@@ -726,11 +726,11 @@
    shelf's mark and the top three's rank tags in green; the pictures as big rounded cards, each name
    over a dark fade at the bottom, the kind and the star on frosted pills. */
 .sst-templates {
-  --sst-green: #2fd39b;
-  --sst-green-ink: #062419;
+  --sst-green: var(--lt-green, #2fd39b);
+  --sst-green-ink: var(--lt-on-green, #062419);
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(20, 192, 138, 0.16) 0%, rgba(13, 14, 18, 0) 70%),
-    #111216;
+    var(--lt-surface, #111216);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-radius: 28px 28px 0 0;
@@ -742,23 +742,23 @@
 .sst-templates .ie-browse-total {
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(235, 235, 245, 0.6);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  color: var(--lt-muted, rgb(235 235 245 / 0.6));
   font-size: 13px;
   font-weight: 700;
 }
-.sst-templates .ie-browse-close { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+.sst-templates .ie-browse-close { width: 40px; height: 40px; background: rgb(var(--lt-ink, 255 255 255) / 0.08); color: var(--lt-text, #ffffff); }
 .sst-templates .ie-browse-search { margin: 0 14px 12px; }
 .sst-templates .ie-browse-search input {
   height: 46px;
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.06);
 }
-.sst-templates .ie-browse-search input:focus { border-color: transparent; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1.5px var(--sst-green); }
+.sst-templates .ie-browse-search input:focus { border-color: transparent; background: rgb(var(--lt-ink, 255 255 255) / 0.09); box-shadow: inset 0 0 0 1.5px var(--sst-green); }
 .sst-templates .ie-browse-chips { padding-left: 14px; padding-right: 14px; }
-.sst-templates .ie-browse-chip { height: 36px; background: rgba(255, 255, 255, 0.07); color: rgba(235, 235, 245, 0.85); font-weight: 650; }
+.sst-templates .ie-browse-chip { height: 36px; background: rgb(var(--lt-ink, 255 255 255) / 0.07); color: rgb(var(--lt-ink, 235 235 245) / 0.85); font-weight: 650; }
 .sst-templates .ie-browse-chip svg { color: var(--sst-green) !important; }
-.sst-templates .ie-browse-chip .ie-browse-chip-count { background: rgba(255, 255, 255, 0.1); color: rgba(235, 235, 245, 0.7); }
+.sst-templates .ie-browse-chip .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.1); color: rgb(var(--lt-ink, 235 235 245) / 0.7); }
 .sst-templates .ie-browse-chip.is-on { background: var(--sst-green); color: var(--sst-green-ink); }
 .sst-templates .ie-browse-chip.is-on svg { color: var(--sst-green-ink) !important; }
 .sst-templates .ie-browse-chip.is-on .ie-browse-chip-count { background: rgba(6, 36, 25, 0.16); color: var(--sst-green-ink); }
@@ -784,15 +784,15 @@
 .sst-templates .ie-card.ie-browse-item {
   position: relative;
   border-radius: 20px;
-  background: #1c1d22;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: var(--lt-surface, #1c1d22);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.06);
 }
 .sst-templates .ie-card-media { aspect-ratio: 1; }
 .sst-templates .ie-browse-thumb.is-loading,
 .sst-templates .ie-browse-thumb.is-failed {
   background:
     radial-gradient(circle at 50% 40%, rgba(47, 211, 155, 0.08), transparent 60%),
-    linear-gradient(160deg, #26282e, #1a1b20);
+    linear-gradient(160deg, var(--lt-fill, #26282e), var(--lt-surface, #1a1b20));
   animation: none;
 }
 .sst-templates .ie-card.ie-browse-item::after {
@@ -829,7 +829,7 @@
 .ie-panels .ui-sheet.sst-templates {
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, color-mix(in srgb, var(--sst-green) 14%, transparent) 0%, rgba(13, 14, 18, 0) 70%),
-    #111216;
+    var(--lt-surface, #111216);
   -webkit-backdrop-filter: none;
   backdrop-filter: none !important;
   border-top: none;
@@ -837,17 +837,17 @@
 /* (browseSheet.css gives every browse sheet's chips and search a faint border, and the search an
    orange ring on focus, all !important.) */
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip { border: none !important; font-size: 14px; font-weight: 650; }
-.meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip:not(.is-on) { background: rgba(255, 255, 255, 0.06) !important; color: rgba(235, 235, 245, 0.85); }
+.meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip:not(.is-on) { background: rgb(var(--lt-ink, 255 255 255) / 0.06) !important; color: rgb(var(--lt-ink, 235 235 245) / 0.85); }
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip:not(:first-child) svg { display: none; }
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip.is-on { background: var(--sst-green); color: var(--sst-green-ink); }
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-search input {
   border: none !important;
-  background: rgba(255, 255, 255, 0.07) !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07) !important;
   box-shadow: none !important;
 }
 .meme-editor-container .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-search input:focus {
   border: none !important;
-  background: rgba(255, 255, 255, 0.1) !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1) !important;
   box-shadow: none !important;
 }
 .ie-panels .ui-sheet.sst-templates .ie-shelf-see-all { font-size: 16px; }
@@ -867,10 +867,10 @@
 }
 .meme-editor-container.meme-editor--sticker-mode .ie-sticker-export .ie-sticker-export-icon {
   border: none;
-  background: #000 !important;
+  background: var(--lt-well, #000) !important;
   box-shadow: none;
 }
-.meme-editor-container.meme-editor--sticker-mode .ie-sticker-export .ie-sticker-export-icon:hover:not(:disabled) { background: #161618 !important; }
+.meme-editor-container.meme-editor--sticker-mode .ie-sticker-export .ie-sticker-export-icon:hover:not(:disabled) { background: var(--lt-surface, #161618) !important; }
 
 /* With a photo: no box, just the photo as big as the room allows, with Remove (an X) on its top-right
    corner and, while it's cut out, the light sweeping across it alone. */

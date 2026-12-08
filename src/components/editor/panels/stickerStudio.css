@@ -37,7 +37,7 @@
   background:
     radial-gradient(ellipse 90% 45% at 50% -8%, rgba(20, 192, 138, 0.22) 0%, rgba(13, 14, 18, 0) 70%),
     radial-gradient(ellipse 60% 30% at 85% 0%, color-mix(in srgb, var(--ui-accent, #ff5a36) 8%, transparent) 0%, transparent 60%),
-    linear-gradient(180deg, #101217 0%, #0b0c10 100%);
+    linear-gradient(180deg, var(--lt-surface, #101217) 0%, var(--lt-stage, #0b0c10) 100%);
   color: var(--ui-text, #f4f4f6);
   font-family: var(--ui-font, 'Plus Jakarta Sans', sans-serif);
   /* Top inset keeps the header below the iPhone notch / status bar. */
@@ -50,7 +50,7 @@
 /* The editing page's tile greys. */
 .meme-editor-container.meme-editor--sticker-mode {
   --stk-btn: var(--ui-surface, #1c1c1e);
-  --stk-btn-hover: #26272b;
+  --stk-btn-hover: var(--lt-fill, #26272b);
 }
 
 /* ── Die-Cut Style Filter Definitions ── */
@@ -105,7 +105,7 @@
   background:
     radial-gradient(ellipse 90% 45% at 50% -8%, rgba(20, 192, 138, 0.22) 0%, rgba(13, 14, 18, 0) 70%),
     radial-gradient(ellipse 60% 30% at 85% 0%, color-mix(in srgb, var(--ui-accent, #ff5a36) 8%, transparent) 0%, transparent 60%),
-    linear-gradient(180deg, #101217 0%, #0b0c10 100%) !important;
+    linear-gradient(180deg, var(--lt-surface, #101217) 0%, var(--lt-stage, #0b0c10) 100%) !important;
   gap: 0;
   height: 100%;
   max-height: 100%;
@@ -152,10 +152,10 @@
   height: 100%;
   border-radius: 28px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
-              0 20px 40px -18px rgba(0, 0, 0, 0.9);
-  background: repeating-conic-gradient(#1c1d22 0% 25%, #131418 0% 50%) 50% 50% / 22px 22px;
+  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
+  box-shadow: inset 0 1px 0 rgb(var(--lt-ink, 255 255 255) / 0.1),
+              0 20px 40px -18px rgb(0 0 0 / calc(0.9 * var(--lt-shade, 1)));
+  background: repeating-conic-gradient(var(--lt-check, #1c1d22) 0% 25%, var(--lt-check-2, #131418) 0% 50%) 50% 50% / 22px 22px;
 }
 
 .meme-editor-container.meme-editor--sticker-mode .meme-canvas {
@@ -222,7 +222,7 @@
   border: none;
   border-radius: var(--ui-radius-lg, 20px);
   box-shadow: none;
-  background: repeating-conic-gradient(#1f2025 0% 25%, #15161a 0% 50%) 50% 50% / 20px 20px;
+  background: repeating-conic-gradient(var(--lt-check, #1f2025) 0% 25%, var(--lt-check-2, #15161a) 0% 50%) 50% 50% / 20px 20px;
 }
 .meme-editor-container.meme-editor--sticker-mode .meme-canvas {
   border-radius: var(--ui-radius-lg, 20px);

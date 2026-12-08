@@ -7,19 +7,19 @@
 .ie-crop {
   --crop-accent: var(--ui-accent, #ff5a36);
   --crop-ink: #ffffff;
-  --crop-card: rgba(255, 255, 255, 0.07);
+  --crop-card: rgb(var(--lt-ink, 255 255 255) / 0.07);
   position: fixed;
   inset: 0;
   z-index: 1500;
   display: flex;
   flex-direction: column;
-  background: #000;
+  background: var(--lt-well, #000);
   user-select: none;
   animation: ie-crop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ie-crop--sticker {
-  --crop-accent: #2fd39b;
-  --crop-ink: #062419;
+  --crop-accent: var(--lt-green, #2fd39b);
+  --crop-ink: var(--lt-on-green, #062419);
 }
 
 @keyframes ie-crop-in {
@@ -46,8 +46,8 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1);
+  color: var(--lt-text, #fff);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background 0.15s ease, transform 0.15s ease;
@@ -62,14 +62,14 @@
 }
 .ie-crop-title {
   margin: 0;
-  color: #fff;
+  color: var(--lt-text, #fff);
   font-size: var(--ui-fs-headline, 17px);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 .ie-crop-size {
   min-height: 15px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--lt-muted, rgb(255 255 255 / 0.5));
   font-size: var(--ui-fs-label, 12px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -121,8 +121,8 @@
 .ie-crop-box {
   position: absolute;
   box-sizing: border-box;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.66);
+  border: 1.5px solid rgb(var(--lt-ink, 255 255 255) / 0.92);
+  box-shadow: 0 0 0 9999px var(--lt-scrim, rgb(0 0 0 / 0.66));
   cursor: move;
   touch-action: none;
 }
@@ -133,8 +133,8 @@
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.5) calc(33.333% - 0.5px), rgba(255, 255, 255, 0.5) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.5) calc(66.666% - 0.5px), rgba(255, 255, 255, 0.5) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
-    linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.5) calc(33.333% - 0.5px), rgba(255, 255, 255, 0.5) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.5) calc(66.666% - 0.5px), rgba(255, 255, 255, 0.5) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px));
+    linear-gradient(to right, transparent calc(33.333% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(33.333% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(66.666% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(33.333% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(66.666% - 0.5px), rgb(var(--lt-ink, 255 255 255) / 0.5) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px));
   opacity: 0.35;
   transition: opacity 0.2s ease;
 }
@@ -177,9 +177,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
-  background: #1c1c1e;
+  background: var(--lt-surface, #1c1c1e);
   border-radius: 28px 28px 0 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgb(var(--lt-ink, 255 255 255) / 0.06);
 }
 .ie-crop-panel > * { box-sizing: border-box; width: 100%; max-width: 520px; margin: 0 auto; }
 
@@ -204,7 +204,7 @@
   border: none;
   border-radius: 999px;
   background: var(--crop-card);
-  color: rgba(255, 255, 255, 0.78);
+  color: rgb(var(--lt-ink, 255 255 255) / 0.78);
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
@@ -244,7 +244,7 @@
   border: none;
   border-radius: 14px;
   background: transparent;
-  color: #fff;
+  color: var(--lt-text, #fff);
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
@@ -253,11 +253,11 @@
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 .ie-crop-action svg { color: var(--crop-accent); }
-.ie-crop-action:active:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.ie-crop-action:active:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.08); }
 .ie-crop-action:disabled { opacity: 0.35; cursor: default; }
 @media (hover: hover) {
-  .ie-crop-action:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
-  .ie-crop-round:hover { background: rgba(255, 255, 255, 0.16); }
+  .ie-crop-action:hover:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.06); }
+  .ie-crop-round:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.16); }
 }
 
 .ie-crop-restore-btn {
@@ -268,13 +268,13 @@
   height: 34px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--lt-muted, rgb(255 255 255 / 0.55));
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
   cursor: pointer;
 }
-.ie-crop-restore-btn:hover { color: #fff; }
+.ie-crop-restore-btn:hover { color: var(--lt-text, #fff); }
 
 .ie-crop-round:focus-visible,
 .ie-crop-done:focus-visible,
@@ -289,7 +289,7 @@
    On the editing screen's background (set inline), the header's height kept for Crop and the size,
    the photo in the board's room, and one bar where the dock is: the shapes as plain words (the
    picked one green), then round Cancel, Turn, Reset (and Back to the original) with Done on the right. */
-.ie-crop--inline { background-color: #090a0f; animation: ie-crop-fade 0.18s ease-out; }
+.ie-crop--inline { background-color: var(--lt-stage, #090a0f); animation: ie-crop-fade 0.18s ease-out; }
 @keyframes ie-crop-fade { from { opacity: 0; } }
 .ie-crop-top {
   flex: none;
@@ -316,12 +316,12 @@
   height: 34px;
   padding: 0 12px;
   background: transparent;
-  color: rgba(235, 235, 245, 0.6);
+  color: var(--lt-muted, rgb(235 235 245 / 0.6));
   font-size: 13.5px;
 }
 .ie-crop--inline .ie-crop-shape-btn.is-on { background: rgba(47, 211, 155, 0.16); color: var(--crop-accent); }
 .ie-crop-dock-row { display: flex; align-items: center; gap: 10px; padding: 0 16px; }
-.ie-crop-dock-row .ie-crop-round { width: 46px; height: 46px; background: rgba(255, 255, 255, 0.08); }
+.ie-crop-dock-row .ie-crop-round { width: 46px; height: 46px; background: rgb(var(--lt-ink, 255 255 255) / 0.08); }
 .ie-crop-dock-row .ie-crop-round:disabled { opacity: 0.35; cursor: default; }
 .ie-crop-dock-row .ie-crop-done { margin-left: auto; height: 46px; padding: 0 22px 0 18px; }
 

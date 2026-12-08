@@ -26,7 +26,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: background 0.15s ease;
 }
-@media (hover: hover) { .ie-social-app:hover { background: rgba(255, 255, 255, 0.05); } }
+@media (hover: hover) { .ie-social-app:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.05); } }
 .ie-social-app:focus-visible { outline: 2px solid var(--ui-accent, #ff5e36); outline-offset: 2px; }
 
 /* The app icon: a round circle in the app's colours, its mark in white. */

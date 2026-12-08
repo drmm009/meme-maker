@@ -1174,21 +1174,6 @@ input:checked + .slider.round:before {
    ========================================================================== */
 
 /* Studio Canvas Stage Presentation */
-[data-theme='light'] .canvas-wrapper {
-  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.55) 0%, rgba(240, 244, 255, 0.2) 65%, transparent 100%) !important;
-  border-radius: 20px !important;
-  padding: 16px !important;
-}
-
-[data-theme='light'] .meme-canvas {
-  box-shadow:
-    0 24px 60px -12px rgba(31, 38, 135, 0.16),
-    0 8px 24px -4px rgba(15, 23, 42, 0.08),
-    0 0 0 1px rgba(255, 255, 255, 0.9) !important;
-  border-radius: 14px !important;
-  transition: box-shadow 0.25s ease, transform 0.25s ease !important;
-}
-
 /* Studio Editor Topbar */
 [data-theme='light'] .editor-topbar {
   background: rgba(255, 255, 255, 0.48) !important;
@@ -1263,7 +1248,7 @@ input:checked + .slider.round:before {
   border-radius: 24px !important;
 }
 
-/* Inputs & Form Controls in Light Mode. Not in the editors and makers (.ui-theme), which are always dark. */
+/* Inputs & Form Controls in Light Mode. Not in the editors and makers (.ui-theme), which have their own light colours (--lt-*). */
 [data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)),
 [data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)),
 [data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)) {
