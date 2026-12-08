@@ -78,6 +78,27 @@ const NOTES: Record<string, TemplateNote> = {
   nobodyme: note('"Nobody:" then "Me:" doing something odd unprompted.', 'Nobody:', 'Absolutely no one:', 'Me at a time:', 'the odd thing I do'),
   tierlist: note('A tier list ranking things from S (best) at the top to the worst at the bottom.', 'S tier, the best', 'A tier', 'B tier', 'C tier', 'D tier, the worst'),
   starterpack: note('A title and the items everyone of a type has.', 'the starter pack title', 'item', 'item', 'item', 'item', 'one more item'),
+  // The animal photos (src/data/animalTemplates.ts).
+  judgingcat: note('A grey cat with orange eyes silently judges you.', 'what I am doing or claiming', 'who is judging, or their silent verdict'),
+  laughinglion: note('A lion throws its head back as if roaring with laughter.', 'the claim or promise nobody believes', 'the truth that makes it laughable'),
+  shockedcat: note('A cat stares wide-eyed, frozen in shock.', 'the normal thing I did or checked', 'the shocking thing I found'),
+  gossipcows: note('Two cows lean in like neighbours sharing gossip.', 'what the first cow whispers', 'the second cow\'s reply, or who already knows'),
+  donewithtodaydog: note('A dog lies flat on the floor, completely worn out.', 'how tired or done I am', 'the reason, which is far too early or too small'),
+  angryowl: note('An owl glares with a furious, disappointed stare.', 'who is glaring (a parent, teacher, boss)', 'the small thing that made them angry'),
+  whomesquirrel: note('A squirrel holds its paws to its chest, pretending to be innocent.', 'the question or accusation', 'the innocent act of someone clearly guilty'),
+  peekingkitten: note('A kitten peeks over a blanket, hiding and checking if it is safe.', 'what I am nervously checking', 'the thing I am hiding from'),
+  blanketpug: note('A pug sits wrapped in a blanket with a gloomy face, refusing to face the world.', 'the small inconvenience (cold, Monday, an outing)', 'me, overreacting in a blanket'),
+  happiestdog: note('A golden dog beams with pure joy.', 'the situation', 'the small good news that makes me this happy'),
+  studynightdog: note('A dog in glasses has fallen asleep.', 'the ambitious plan to study or work', 'how soon I fell asleep'),
+  suspiciousmonkey: note('A monkey looks at you sideways, not believing a word.', 'the claim that sounds too good', 'the catch, or the doubt'),
+  snootycamel: note('A camel holds its nose high, feeling superior.', 'me acting superior', 'the tiny achievement behind it'),
+  unimpressedgorilla: note('A gorilla looks on, stern and not impressed at all.', 'the achievement I am proud of', 'the unimpressed reply'),
+  fivemoreminutescat: note('A cat sleeps with a paw by its face, refusing to get up.', 'what should wake me up', 'my excuse to keep sleeping'),
+  sorrypuppy: note('A puppy looks up with big guilty eyes.', 'the apology', 'how bad the thing actually was'),
+  nottalkingtoyoucat: note('A cat has turned its face away, sulking.', 'what they say ("I\'m fine")', 'how they really behave'),
+  excusemegoat: note('A goat stops and stares, as if it cannot believe what it heard.', 'the outrageous thing someone said or charged', 'the offended reply'),
+  sadpug: note('A pug stares into the dark, heartbroken.', 'the hopeful moment', 'the small heartbreak that followed'),
+  halfasleepowl: note('An owl sits with its eyes barely open, awake only in theory.', 'where I am supposed to be paying attention', 'the state I am really in'),
 };
 
 const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');

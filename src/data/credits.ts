@@ -25,6 +25,7 @@ export const CREDIT_GROUPS: CreditGroup[] = [
   {
     title: 'Meme templates',
     items: [
+      { name: 'StockSnap', what: 'Animal photos', license: 'CC0 1.0', url: 'https://stocksnap.io/license' },
       { name: 'memegen.link', what: 'Blank meme templates', license: 'MIT (code)', url: 'https://memegen.link' },
       { name: 'Imgflip', what: 'Top 100 meme templates', license: 'Imgflip API', url: 'https://imgflip.com/api' },
     ],

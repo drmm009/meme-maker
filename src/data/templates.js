@@ -1,4 +1,5 @@
-// MemeLime's own formats (memeFormats.ts) follow the social cards.
+// MemeLime's own formats (memeFormats.ts) follow the social cards, then the CC0 animal photos.
+import { ANIMAL_TEMPLATES } from './animalTemplates';
 import { MEME_FORMATS } from './memeFormats';
 
 export const MEME_TEMPLATES = [
@@ -136,6 +137,7 @@ export const MEME_TEMPLATES = [
     ]
   },
   ...MEME_FORMATS,
+  ...ANIMAL_TEMPLATES,
   {
     "id": "demotivational-poster",
     "name": "Demotivational Poster",

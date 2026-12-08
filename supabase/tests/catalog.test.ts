@@ -56,8 +56,9 @@ describe('categories', () => {
 });
 
 describe('templates', () => {
-  // The seeded meme formats (format-*) are published too; these tests' own templates are the rest.
-  const OWN = `select id from public.templates where id not like 'format-%' order by id`;
+  // The seeded meme formats (format-*) and animal photos (animal-*) are published too; these tests' own
+  // templates are the rest.
+  const OWN = `select id from public.templates where id not like 'format-%' and id not like 'animal-%' order by id`;
 
   it('shows only published templates to the app', async () => {
     await actAs(db, 'anon');
@@ -76,6 +77,20 @@ describe('templates', () => {
       expect(f.category_id).toBe('formats');
       expect(f.source).toBe('own');
       expect(f.media_path).toMatch(/^images\/formats\/[a-z-]+\.svg$/);
+    }
+  });
+
+  it('has the 20 animal photos published, each with its CC0 source', async () => {
+    await actAs(db, 'anon');
+    const animals = await rows<{ category_id: string; media_path: string; source: string; license: string; attribution: string; source_url: string }>(
+      `select category_id, media_path, source, license, attribution, source_url from public.templates where id like 'animal-%'`
+    );
+    expect(animals).toHaveLength(20);
+    for (const a of animals) {
+      expect(a).toMatchObject({ category_id: 'animals', source: 'cc0', license: 'CC0 1.0' });
+      expect(a.media_path).toMatch(/^images\/animals\/[a-z-]+\.webp$/);
+      expect(a.attribution).toMatch(/ \/ StockSnap$/);
+      expect(a.source_url).toMatch(/^https:\/\/stocksnap\.io\/photo\//);
     }
   });
 

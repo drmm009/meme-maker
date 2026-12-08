@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { templateNote } from './templates';
 import { aiCaptionBoxes } from '../../../src/components/editor/aiMeme';
+import { ANIMAL_TEMPLATES } from '../../../src/data/animalTemplates';
 
 // Each meme the app places by hand (aiMeme.ts PANELS), by its Imgflip name and picture.
 const PLACED: [string, string][] = [
@@ -30,5 +31,9 @@ describe('template notes', () => {
     const places = aiCaptionBoxes({ imageUrl: `https://i.imgflip.com/${picture}` }).length;
     expect(places).toBeGreaterThanOrEqual(2);
     expect(templateNote(name)?.boxes).toHaveLength(places);
+  });
+
+  it.each(ANIMAL_TEMPLATES.map((t) => [t.name, t] as const))('%s: the AI knows the joke and each caption\'s part', (name, t) => {
+    expect(templateNote(name)?.boxes).toHaveLength(aiCaptionBoxes(t).length);
   });
 });
