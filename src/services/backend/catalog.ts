@@ -59,15 +59,17 @@ export function catalogTemplate(row: CatalogRow): CatalogTemplate {
   return { ...base, imageUrl: media, fallbackUrl: media, ...(row.preview_path ? { previewUrl: mediaUrl(row.preview_path) } : {}) };
 }
 
-// The built-in list with the catalog laid over it: same id replaced in place, new ones after.
+// The built-in list with the catalog laid over it: same id replaced in place, new ones after. Our own
+// and CC0 templates (the ones with a `source`) are all in the catalog, so one it no longer lists was
+// retired or taken down there and goes from the app too.
 export function overlayCatalog<T extends { id: unknown }>(local: T[], catalog: CatalogTemplate[]): (T | CatalogTemplate)[] {
   const byId = new Map(catalog.map((t) => [t.id, t]));
   const used = new Set<string>();
-  const out: (T | CatalogTemplate)[] = local.map((t) => {
+  const out = local.flatMap((t): (T | CatalogTemplate)[] => {
     const hit = byId.get(String(t.id));
-    if (!hit) return t;
+    if (!hit) return catalog.length && 'source' in t ? [] : [t];
     used.add(hit.id);
-    return hit;
+    return [hit];
   });
   for (const t of catalog) if (!used.has(t.id)) out.push(t);
   return out;

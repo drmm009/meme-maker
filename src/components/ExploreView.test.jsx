@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ExploreView from './ExploreView';
+import * as memeService from '../services/memeService';
 
 afterEach(() => {
   cleanup();
@@ -113,5 +114,16 @@ describe('ExploreView', () => {
     // Give requestAnimationFrame timer a turn to execute scroll
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(scrollToSpy).toHaveBeenCalled();
+  });
+
+  it("shows the list the database and the online sources make, in the built-in one's place", async () => {
+    const spy = vi.spyOn(memeService, 'fetchOpenSourceMemes').mockResolvedValue([
+      { id: 'animal-judging-cat', name: 'Cat From The Database', category: 'animals', imageUrl: 'https://cdn.test/cat.webp', tags: [] },
+    ]);
+    render(<ExploreView onSelectTemplate={() => {}} initialCategory="animals" />);
+    expect((await screen.findAllByText('Cat From The Database')).length).toBe(1);
+    expect(screen.queryByText('Judging Cat')).toBeNull();
+    expect(screen.queryByText('Angry Owl')).toBeNull();
+    expect(spy).toHaveBeenCalled();
   });
 });

@@ -143,6 +143,8 @@ const topBottom = (top: string, bottom: string) => [
 const FOUR_ROWS = [0.125, 0.375, 0.625, 0.875];
 const THREE_ROWS = [1 / 6, 0.5, 5 / 6];
 
+// No name here may be a famous template's own (Trade Offer, Bell Curve): of two templates with one
+// name the app keeps the first, which would hide the famous one (utils/memeTemplateSources.ts).
 export const MEME_FORMATS: MemeFormat[] = [
   format('tier-list', 'Tier List', ['tier list', 'ranking', 'rating'], SQUARE, 92,
     ['Sleeping in', 'Free food', 'Long weekends', 'Group projects', 'Monday 9 AM meetings'].map((text, i) =>
@@ -365,7 +367,7 @@ export const MEME_FORMATS: MemeFormat[] = [
     cap('Is this a vacation?', 0.5, 0.93, 0.9, 58, { color: '#ffffff', maxLines: 2 }),
   ]),
 
-  format('trade-offer', 'Trade Offer', ['classic', 'trade', 'deal', 'offer'], SQUARE, 91, [
+  format('trade-offer', 'The Deal', ['classic', 'trade', 'trade offer', 'deal', 'offer'], SQUARE, 91, [
     cap('Your last samosa', 0.255, 0.356, 0.38, 46, { maxLines: 4 }),
     cap('My best smile', 0.745, 0.356, 0.38, 46, { maxLines: 4 }),
   ]),
@@ -395,7 +397,7 @@ export const MEME_FORMATS: MemeFormat[] = [
     cap('Need Wi-Fi to breathe', 0.75, 0.9, 0.44, 40, { maxLines: 3 }),
   ]),
 
-  format('bell-curve', 'Bell Curve', ['classic', 'bell curve', 'iq', 'overthinking'], SQUARE, 90, [
+  format('bell-curve', 'Genius Curve', ['classic', 'bell curve', 'iq', 'overthinking'], SQUARE, 90, [
     cap('Sleep is good', 0.16, 0.5, 0.3, 36, { maxLines: 3 }),
     cap('Sleep is for the weak, I\'ll grind all night!', 0.5, 0.17, 0.62, 40, { maxLines: 3 }),
     cap('Sleep is good', 0.84, 0.5, 0.3, 36, { maxLines: 3 }),

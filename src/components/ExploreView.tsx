@@ -119,11 +119,8 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
     let isCancelled = false;
     fetchOpenSourceMemes().then((online: Template[]) => {
       if (!isCancelled && online && online.length > 0) {
-        setTemplatesList((prev) => {
-          const existingIds = new Set(prev.map((t) => t.id));
-          const uniqueNew = online.filter((t) => !existingIds.has(t.id));
-          return [...prev, ...uniqueNew];
-        });
+        // As Home: the whole list again, so the database's version of a template replaces the built-in one.
+        setTemplatesList([...online, ...VIDEO_MEME_TEMPLATES]);
       }
     });
     return () => {

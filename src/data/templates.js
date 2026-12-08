@@ -290,7 +290,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "87743020",
     "name": "Two Buttons",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1g8my4.jpg",
     "defaultCaptions": [
@@ -335,7 +335,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "112126428",
     "name": "Distracted Boyfriend",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1ur9b0.jpg",
     "defaultCaptions": [
@@ -819,7 +819,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "129242436",
     "name": "Change My Mind",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/24y43o.jpg",
     "defaultCaptions": [
@@ -887,7 +887,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "309868304",
     "name": "Trade Offer",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/54hjww.jpg",
     "defaultCaptions": [
@@ -928,40 +928,6 @@ export const MEME_TEMPLATES = [
     "width": 607,
     "height": 794,
     "trendingScore": 12
-  },
-  {
-    "id": "224015000",
-    "name": "Bernie Sanders Once Again Asking",
-    "category": "popular",
-    "tag": "free",
-    "imageUrl": "https://i.imgflip.com/3pdf2w.png",
-    "defaultCaptions": [
-      {
-        "text": "TEXT 1",
-        "x": 0.5,
-        "y": 0.1,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      },
-      {
-        "text": "TEXT 2",
-        "x": 0.5,
-        "y": 0.8,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      }
-    ],
-    "width": 926,
-    "height": 688,
-    "trendingScore": 6
   },
   {
     "id": "161865971",
@@ -1249,7 +1215,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "188390779",
     "name": "Woman Yelling At Cat",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/345v97.jpg",
     "defaultCaptions": [
@@ -1475,7 +1441,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "93895088",
     "name": "Expanding Brain",
-    "category": "popular",
+    "category": "multi-panel",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1jwhww.jpg",
     "defaultCaptions": [
@@ -2344,7 +2310,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "89370399",
     "name": "Roll Safe Think About It",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1h7in3.jpg",
     "defaultCaptions": [
@@ -2681,40 +2647,6 @@ export const MEME_TEMPLATES = [
     "trendingScore": 11
   },
   {
-    "id": "371619279",
-    "name": "Megamind no bitches",
-    "category": "popular",
-    "tag": "free",
-    "imageUrl": "https://i.imgflip.com/65939r.jpg",
-    "defaultCaptions": [
-      {
-        "text": "TEXT 1",
-        "x": 0.5,
-        "y": 0.1,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      },
-      {
-        "text": "TEXT 2",
-        "x": 0.5,
-        "y": 0.8,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      }
-    ],
-    "width": 674,
-    "height": 734,
-    "trendingScore": 3
-  },
-  {
     "id": "133946291",
     "name": "You know, I'm something of a scientist myself",
     "category": "popular",
@@ -2941,11 +2873,11 @@ export const MEME_TEMPLATES = [
     "trendingScore": 6
   },
   {
-    "id": "129315248",
-    "name": "No - Yes",
-    "category": "popular",
+    "id": "91998305",
+    "name": "Drake Blank",
+    "category": "reaction",
     "tag": "free",
-    "imageUrl": "https://i.imgflip.com/24zoa8.jpg",
+    "imageUrl": "https://i.imgflip.com/1iruch.jpg",
     "defaultCaptions": [
       {
         "text": "TEXT 1",
@@ -2970,8 +2902,8 @@ export const MEME_TEMPLATES = [
         "align": "center"
       }
     ],
-    "width": 429,
-    "height": 343,
+    "width": 717,
+    "height": 717,
     "trendingScore": 3
   },
   {
@@ -3063,51 +2995,6 @@ export const MEME_TEMPLATES = [
     "width": 800,
     "height": 450,
     "trendingScore": 6
-  },
-  {
-    "id": "142009471",
-    "name": "is this butterfly",
-    "category": "popular",
-    "tag": "free",
-    "imageUrl": "https://i.imgflip.com/2cjr7j.jpg",
-    "defaultCaptions": [
-      {
-        "text": "TEXT 1",
-        "x": 0.5,
-        "y": 0.1,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      },
-      {
-        "text": "TEXT 2",
-        "x": 0.5,
-        "y": 0.35,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      },
-      {
-        "text": "TEXT 3",
-        "x": 0.5,
-        "y": 0.5,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      }
-    ],
-    "width": 1587,
-    "height": 1425,
-    "trendingScore": 3
   },
   {
     "id": "145139900",
@@ -3395,94 +3282,6 @@ export const MEME_TEMPLATES = [
     trendingScore: 96
   },
   {
-    id: 'drake',
-    name: 'Drake Hotline Bling',
-    category: 'reaction',
-    tag: 'free',
-    imageUrl: 'https://api.memegen.link/images/drake.png',
-    fallbackUrl: 'https://imgflip.com/s/meme/Drake-Hotline-Bling.jpg',
-    defaultCaptions: [
-      { text: 'Using default templates', x: 0.65, y: 0.25, width: 0.3, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' },
-      { text: 'Creating custom memes with ant-editor', x: 0.65, y: 0.75, width: 0.3, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' }
-    ],
-    width: 600,
-    height: 600,
-    trendingScore: 99
-  },
-  {
-    id: 'distracted-bf',
-    name: 'Distracted Boyfriend',
-    category: 'comparison',
-    tag: 'free',
-    imageUrl: 'https://api.memegen.link/images/disastergirl.png',
-    fallbackUrl: 'https://imgflip.com/s/meme/Distracted-Boyfriend.jpg',
-    defaultCaptions: [
-      { text: 'New Shiny Tech Stack', x: 0.2, y: 0.7, width: 0.3, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' },
-      { text: 'Developer', x: 0.55, y: 0.65, width: 0.25, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' },
-      { text: 'Current Stable App', x: 0.82, y: 0.7, width: 0.3, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' }
-    ],
-    width: 800,
-    height: 533,
-    trendingScore: 95
-  },
-  {
-    id: 'two-buttons',
-    name: 'Two Buttons',
-    category: 'comparison',
-    tag: 'free',
-    imageUrl: 'https://api.memegen.link/images/two-buttons.png',
-    defaultCaptions: [
-      { text: 'Fix bugs in production', x: 0.22, y: 0.16, width: 0.25, height: 0.15, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' },
-      { text: 'Rewrite app from scratch', x: 0.52, y: 0.12, width: 0.25, height: 0.15, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' }
-    ],
-    width: 600,
-    height: 900,
-    trendingScore: 94
-  },
-  {
-    id: 'change-my-mind',
-    name: 'Change My Mind',
-    category: 'reaction',
-    tag: 'free',
-    imageUrl: 'https://api.memegen.link/images/change-my-mind.png',
-    defaultCaptions: [
-      { text: 'Memes are the highest form of communication.\nChange my mind.', x: 0.48, y: 0.65, width: 0.45, height: 0.25, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' }
-    ],
-    width: 768,
-    height: 512,
-    trendingScore: 91
-  },
-  {
-    id: 'expanding-brain',
-    name: 'Expanding Brain',
-    category: 'multi-panel',
-    tag: 'pro',
-    imageUrl: 'https://api.memegen.link/images/brain.png',
-    defaultCaptions: [
-      { text: 'Writing plain text', x: 0.25, y: 0.12, width: 0.4, height: 0.2, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' },
-      { text: 'Using emojis', x: 0.25, y: 0.37, width: 0.4, height: 0.2, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' },
-      { text: 'Making a meme', x: 0.25, y: 0.62, width: 0.4, height: 0.2, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' },
-      { text: 'Building a Meme Maker App', x: 0.25, y: 0.87, width: 0.4, height: 0.2, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center' }
-    ],
-    width: 857,
-    height: 1200,
-    trendingScore: 98
-  },
-  {
-    id: 'woman-cat',
-    name: 'Woman Yelling at Cat',
-    category: 'reaction',
-    tag: 'free',
-    imageUrl: 'https://api.memegen.link/images/woman-cat.png',
-    defaultCaptions: [
-      { text: 'YOU SAID YOU WOULD BE DONE IN 5 MINS!!', x: 0.25, y: 0.15, width: 0.45, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' },
-      { text: 'npm run build', x: 0.75, y: 0.15, width: 0.45, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' }
-    ],
-    width: 600,
-    height: 400,
-    trendingScore: 96
-  },
-  {
     id: 'doge',
     name: 'Doge Classic',
     category: 'classic',
@@ -3496,32 +3295,6 @@ export const MEME_TEMPLATES = [
     width: 600,
     height: 600,
     trendingScore: 92
-  },
-  {
-    id: 'roll-safe',
-    name: 'Roll Safe (Think About It)',
-    category: 'reaction',
-    tag: 'free',
-    imageUrl: 'https://api.memegen.link/images/rollsafe.png',
-    defaultCaptions: [
-      { text: "Can't get bugs if you don't write code", x: 0.5, y: 0.1, width: 0.9, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' }
-    ],
-    width: 700,
-    height: 500,
-    trendingScore: 89
-  },
-  {
-    id: 'trade-offer',
-    name: 'Trade Offer',
-    category: 'comparison',
-    tag: 'pro',
-    imageUrl: 'https://api.memegen.link/images/trade-offer.png',
-    defaultCaptions: [
-      { text: 'i receive: your feedback', x: 0.25, y: 0.35, width: 0.4, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' },
-      { text: 'you receive: viral meme', x: 0.75, y: 0.35, width: 0.4, height: 0.2, fontSize: 45, color: '#ffffff', stroke: '#000000', align: 'center' }
-    ],
-    width: 600,
-    height: 600,
   },
   {
     id: 'custom-mirror-selfie',

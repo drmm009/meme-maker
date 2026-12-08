@@ -70,6 +70,12 @@ describe('catalog templates', () => {
     expect(out[1].name).toBe('Tier List');
   });
 
+  it('drops one of our own templates the catalog no longer lists', () => {
+    const local = [{ id: 'format-tier-list', name: 'Tier List', source: 'own' }, { id: 'animal-gone', name: 'Gone', source: 'cc0' }, { id: 'drake', name: 'Drake' }];
+    expect(overlayCatalog(local, [catalogTemplate(row())]).map((t) => t.id)).toEqual(['format-tier-list', 'drake']);
+    expect(overlayCatalog(local, [])).toEqual(local);
+  });
+
   it('leaves the built-in list alone with no catalog', () => {
     const local = [{ id: 'a', name: 'A' }];
     expect(overlayCatalog(local, [])).toEqual(local);
