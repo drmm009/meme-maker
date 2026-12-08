@@ -10,7 +10,7 @@ describe('SiteNav', () => {
     const onGo = vi.fn();
     render(<SiteNav current="explore" saved={3} onGo={onGo} />);
     const links = within(screen.getByRole('navigation', { name: 'Pages' })).getAllByRole('button');
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Explore', 'Builder', 'Social', 'My Studio3']);
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Explore', 'Builder', 'Ideas', 'My Studio3']);
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Explore']);
     fireEvent.click(links[2]);
     expect(onGo).toHaveBeenCalledWith('builder');

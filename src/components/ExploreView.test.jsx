@@ -81,7 +81,7 @@ describe('ExploreView', () => {
     localStorage.removeItem('meme_favorite_templates');
     const onSelectTemplate = vi.fn();
     render(<ExploreView onSelectTemplate={onSelectTemplate} initialCategory="social" />);
-    fireEvent.click(screen.getByRole('button', { name: /X Post Card.*views/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^(?!Add).*X Post Card/ }));
     expect(onSelectTemplate).toHaveBeenCalledWith(expect.objectContaining({ id: 'social-tweet-card' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Tweet / X Post Card to favorites' }));

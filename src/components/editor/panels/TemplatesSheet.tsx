@@ -6,6 +6,7 @@ import { TEMPLATE_TAGS, filterTemplates } from './mediaPickers';
 import type { PickerTemplate } from './mediaPickers';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { toggleFavorite, useFavorites } from '../../../utils/favorites';
+import TemplateSources from '../../pages/TemplateSources';
 import type { EditorActions } from './selection';
 import './templatesSheet.css';
 
@@ -170,6 +171,7 @@ export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 
       {!browsing && !list.length && (tag === 'favorites' && !query
         ? <BrowseEmpty Icon={Star} title="No favourites yet" text="Tap the star on any template and it’ll wait for you here." />
         : <BrowseEmpty Icon={Search} title={`Nothing matches “${query.trim()}”`} text="Try a shorter word, or a meme’s nickname." action={{ label: 'Clear search', onClick: () => setQuery('') }} />)}
+      <TemplateSources />
     </BrowseSheet>
   );
 }

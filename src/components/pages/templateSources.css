@@ -1,0 +1,14 @@
+.tpl-sources {
+  margin: 20px 16px 8px;
+  color: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0.8;
+}
+.tpl-sources a {
+  color: inherit;
+  text-decoration: underline;
+  /* A larger tap area, with no change to the line. */
+  padding: 12px 0;
+}

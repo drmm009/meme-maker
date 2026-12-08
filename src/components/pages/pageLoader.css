@@ -74,33 +74,9 @@
   border-radius: 18px;
 }
 
-/* ---- Social ---- */
-
-.pl-avatar {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-}
+/* ---- Ideas ---- */
 
 .pl-post { margin-top: 22px; }
-
-.pl-post-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.pl-dot {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
-
-.pl-line {
-  width: 120px;
-  height: 14px;
-  border-radius: 7px;
-}
 
 .pl-post-pic {
   height: 280px;

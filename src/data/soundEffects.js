@@ -89,35 +89,8 @@ export const SOUND_EFFECTS = [
     icon: '🏃',
     tags: ['why are you running', 'nigerian movie', 'run', 'escape', 'chase']
   },
-  {
-    id: 'taco_bell',
-    name: 'Taco Bell Bong',
-    category: 'popular',
-    url: '/sounds/taco-bell.mp3',
-    durationMs: 2500,
-    icon: '🔔',
-    tags: ['taco bell', 'bong', 'bell', 'gong', 'hit', 'pain']
-  },
 
   // --- LAUGHING SOUNDS ---
-  {
-    id: 'jj_jameson_laugh',
-    name: 'J.J. Jameson Wheeze',
-    category: 'laugh',
-    url: '/sounds/jj_jameson_laugh.mp3',
-    durationMs: 4500,
-    icon: '🗞️',
-    tags: ['laugh', 'laughing', 'jj jameson', 'spider-man', 'wheeze', 'hysterical', 'jk simmons']
-  },
-  {
-    id: 'spongebob_laugh',
-    name: 'SpongeBob Laugh',
-    category: 'laugh',
-    url: '/sounds/spongebob_laugh.mp3',
-    durationMs: 2000,
-    icon: '🧽',
-    tags: ['laugh', 'laughing', 'spongebob', 'cartoon', 'chuckle', 'giggle']
-  },
   {
     id: 'seth_rogen_laugh',
     name: 'Seth Rogen Laugh',
@@ -135,15 +108,6 @@ export const SOUND_EFFECTS = [
     durationMs: 1800,
     icon: '😂',
     tags: ['laugh', 'laughing', 'contagious', 'wheeze', 'choke', 'funny laugh']
-  },
-  {
-    id: 'joker_laugh',
-    name: 'Joker Laugh',
-    category: 'laugh',
-    url: '/sounds/joker_laugh.mp3',
-    durationMs: 3733,
-    icon: '🃏',
-    tags: ['laugh', 'laughing', 'joker', 'batman', 'maniacal', 'insane', 'crazy']
   },
   {
     id: 'evil_laugh',
@@ -173,15 +137,6 @@ export const SOUND_EFFECTS = [
     tags: ['laugh', 'laughing', 'nerd', 'snort', 'geek', 'dork']
   },
   {
-    id: 'woody_woodpecker_laugh',
-    name: 'Woody Woodpecker Laugh',
-    category: 'laugh',
-    url: '/sounds/woody-woodpecker-laugh.mp3',
-    durationMs: 1977,
-    icon: '🐦',
-    tags: ['laugh', 'laughing', 'woody woodpecker', 'cartoon', 'classic laugh']
-  },
-  {
     id: 'ohno_laugh',
     name: 'Oh No No No Laugh',
     category: 'laugh',
@@ -200,15 +155,6 @@ export const SOUND_EFFECTS = [
     durationMs: 2200,
     icon: '✨',
     tags: ['anime wow', 'wow', 'kawaii', 'cute', 'fairy tail', 'reaction']
-  },
-  {
-    id: 'minecraft_oof',
-    name: 'Minecraft Oof',
-    category: 'reaction',
-    url: '/sounds/minecraft_oof.mp3',
-    durationMs: 1000,
-    icon: '⛏️',
-    tags: ['oof', 'minecraft', 'roblox', 'damage', 'hurt', 'pain']
   },
   {
     id: 'bonk',
@@ -238,15 +184,6 @@ export const SOUND_EFFECTS = [
     tags: ['huh', 'cat', 'confused', 'question', 'what']
   },
   {
-    id: 'among_us',
-    name: 'Among Us Role / Impostor',
-    category: 'reaction',
-    url: '/sounds/among_us.mp3',
-    durationMs: 3000,
-    icon: '🚀',
-    tags: ['among us', 'sus', 'impostor', 'crewmate', 'sabotage']
-  },
-  {
     id: 'fart_reverb',
     name: 'Fart with Reverb',
     category: 'reaction',
@@ -274,15 +211,6 @@ export const SOUND_EFFECTS = [
     tags: ['crickets', 'silence', 'awkward', 'quiet', 'chirp']
   },
   {
-    id: 'windows_error',
-    name: 'Windows Error',
-    category: 'reaction',
-    url: '/sounds/windows_error.mp3',
-    durationMs: 1248,
-    icon: '💻',
-    tags: ['windows error', 'critical stop', 'xp error', 'computer', 'fail']
-  },
-  {
     id: 'ding',
     name: 'Bell Ding (Idea!)',
     category: 'reaction',
@@ -299,15 +227,6 @@ export const SOUND_EFFECTS = [
     durationMs: 1881,
     icon: '🥁',
     tags: ['badumtss', 'rimshot', 'drums', 'joke', 'pun', 'comedy']
-  },
-  {
-    id: 'nope',
-    name: 'Engineer "Nope"',
-    category: 'reaction',
-    url: '/sounds/nope.mp3',
-    durationMs: 1000,
-    icon: '🙅',
-    tags: ['nope', 'no', 'tf2', 'engineer', 'refuse']
   },
   {
     id: 'ishowspeed_scream',
@@ -330,60 +249,6 @@ export const SOUND_EFFECTS = [
     tags: ['sad violin', 'sad', 'crying', 'sorrow', 'dramatic', 'violin', 'meme']
   },
   {
-    id: 'coffin_dance',
-    name: 'Coffin Dance (Astronomia)',
-    category: 'music',
-    url: '/sounds/coffin-dance.mp3',
-    durationMs: 6000,
-    icon: '⚰️',
-    tags: ['coffin dance', 'astronomia', 'funeral dance', 'fail', 'died', 'music']
-  },
-  {
-    id: 'to_be_continued',
-    name: 'To Be Continued (Roundabout)',
-    category: 'music',
-    url: '/sounds/to_be_continued.mp3',
-    durationMs: 6000,
-    icon: '➡️',
-    tags: ['to be continued', 'jojo', 'roundabout', 'yes', 'freeze frame', 'bassline']
-  },
-  {
-    id: 'run',
-    name: 'RUN! (AWOLNATION)',
-    category: 'music',
-    url: '/sounds/run.mp3',
-    durationMs: 4500,
-    icon: '🏃‍♂️',
-    tags: ['run', 'awolnation', 'drop', 'beat drop', 'chase', 'panic']
-  },
-  {
-    id: 'gta_wasted',
-    name: 'GTA V Wasted',
-    category: 'music',
-    url: '/sounds/gta5-wasted.mp3',
-    durationMs: 4000,
-    icon: '💀',
-    tags: ['gta', 'wasted', 'grand theft auto', 'death', 'fail', 'black and white']
-  },
-  {
-    id: 'rick_roll',
-    name: 'Rick Roll (Never Gonna Give You Up)',
-    category: 'music',
-    url: '/sounds/rick-roll.mp3',
-    durationMs: 5000,
-    icon: '🕺',
-    tags: ['rick roll', 'rick astley', 'never gonna give you up', 'troll', 'music']
-  },
-  {
-    id: 'john_cena',
-    name: 'And His Name is John Cena!',
-    category: 'music',
-    url: '/sounds/john-cena-intro.mp3',
-    durationMs: 4000,
-    icon: '🎺',
-    tags: ['john cena', 'horns', 'wwe', 'wrestling', 'intro', 'loud']
-  },
-  {
     id: 'dun_dun_dun',
     name: 'DUN DUN DUN! (Dramatic)',
     category: 'music',
@@ -392,31 +257,128 @@ export const SOUND_EFFECTS = [
     icon: '🦝',
     tags: ['dun dun dun', 'dramatic', 'gasp', 'shock', 'suspense', 'chipmunk']
   },
+
+  // --- MEMELIME'S OWN (scripts/make-sounds.mjs) ---
   {
-    id: 'spongebob_fail',
-    name: 'SpongeBob Sad Trombone',
+    id: 'own_sad_trombone',
+    name: 'Sad Trombone',
     category: 'music',
-    url: '/sounds/spongebob_fail.mp3',
-    durationMs: 3424,
+    url: '/sounds/own/sad-trombone.wav',
+    durationMs: 3200,
     icon: '🎺',
-    tags: ['spongebob fail', 'sad trombone', 'wah wah wah', 'lose', 'fail']
+    tags: ['sad trombone', 'wah wah', 'fail', 'lose']
   },
   {
-    id: 'undertaker_bell',
-    name: 'Undertaker Funeral Bell',
+    id: 'own_game_over',
+    name: 'Game Over',
     category: 'music',
-    url: '/sounds/undertaker_bell.mp3',
-    durationMs: 4253,
-    icon: '🔕',
-    tags: ['undertaker bell', 'funeral bell', 'wwe', 'chimes', 'doom']
+    url: '/sounds/own/game-over.wav',
+    durationMs: 2200,
+    icon: '🕹️',
+    tags: ['game over', '8 bit', 'retro', 'arcade', 'fail', 'died']
   },
   {
-    id: 'wewillberightback',
-    name: "We'll Be Right Back",
+    id: 'own_church_bell',
+    name: 'Big Bell',
     category: 'music',
-    url: '/sounds/wewillberightback.mp3',
-    durationMs: 3004,
-    icon: '📺',
-    tags: ['well be right back', 'eric andre', 'commercial', 'freeze frame', 'music']
+    url: '/sounds/own/church-bell.wav',
+    durationMs: 4200,
+    icon: '🔔',
+    tags: ['bell', 'bong', 'church', 'doom', 'gong']
+  },
+  {
+    id: 'own_drum_roll',
+    name: 'Drum Roll',
+    category: 'music',
+    url: '/sounds/own/drum-roll.wav',
+    durationMs: 3000,
+    icon: '🥁',
+    tags: ['drum roll', 'reveal', 'suspense', 'crash']
+  },
+  {
+    id: 'own_suspense',
+    name: 'Suspense Build',
+    category: 'music',
+    url: '/sounds/own/suspense.wav',
+    durationMs: 3200,
+    icon: '🫣',
+    tags: ['suspense', 'tension', 'riser', 'drop', 'dramatic']
+  },
+  {
+    id: 'own_victory_fanfare',
+    name: 'Victory Fanfare',
+    category: 'music',
+    url: '/sounds/own/victory-fanfare.wav',
+    durationMs: 2600,
+    icon: '🏆',
+    tags: ['victory', 'win', 'trumpets', 'horns', 'hero', 'intro']
+  },
+  {
+    id: 'own_error_beep',
+    name: 'Error Beep',
+    category: 'reaction',
+    url: '/sounds/own/error-beep.wav',
+    durationMs: 700,
+    icon: '💻',
+    tags: ['error', 'wrong', 'computer', 'buzzer', 'no']
+  },
+  {
+    id: 'own_ouch',
+    name: '8-bit Ouch',
+    category: 'reaction',
+    url: '/sounds/own/ouch.wav',
+    durationMs: 450,
+    icon: '👾',
+    tags: ['ouch', 'oof', 'hurt', 'damage', 'hit', 'retro']
+  },
+  {
+    id: 'own_boing',
+    name: 'Boing',
+    category: 'reaction',
+    url: '/sounds/own/boing.wav',
+    durationMs: 900,
+    icon: '🪀',
+    tags: ['boing', 'spring', 'bounce', 'jump', 'cartoon']
+  },
+  {
+    id: 'own_whoosh',
+    name: 'Whoosh',
+    category: 'reaction',
+    url: '/sounds/own/whoosh.wav',
+    durationMs: 800,
+    icon: '🌬️',
+    tags: ['whoosh', 'swoosh', 'swipe', 'fast', 'transition']
+  },
+  {
+    id: 'own_pop',
+    name: 'Pop',
+    category: 'reaction',
+    url: '/sounds/own/pop.wav',
+    durationMs: 160,
+    icon: '🫧',
+    tags: ['pop', 'bubble', 'appear', 'click']
   }
 ];
+
+// Sounds the app no longer has (songs, and clips from games, films and brands), by their old file, and
+// the sound that takes each one's place in a project saved with it (src/model/videoProject.ts).
+export const RETIRED_SOUNDS = {
+  'taco-bell.mp3': 'own_church_bell',
+  'undertaker_bell.mp3': 'own_church_bell',
+  'jj_jameson_laugh.mp3': 'contagious_laugh',
+  'spongebob_laugh.mp3': 'contagious_laugh',
+  'woody-woodpecker-laugh.mp3': 'contagious_laugh',
+  'joker_laugh.mp3': 'evil_laugh',
+  'minecraft_oof.mp3': 'own_ouch',
+  'windows_error.mp3': 'own_error_beep',
+  'nope.mp3': 'own_error_beep',
+  'among_us.mp3': 'own_suspense',
+  'to_be_continued.mp3': 'own_suspense',
+  'run.mp3': 'own_suspense',
+  'wewillberightback.mp3': 'own_suspense',
+  'gta5-wasted.mp3': 'own_game_over',
+  'spongebob_fail.mp3': 'own_sad_trombone',
+  'coffin-dance.mp3': 'own_victory_fanfare',
+  'rick-roll.mp3': 'own_victory_fanfare',
+  'john-cena-intro.mp3': 'own_victory_fanfare'
+};

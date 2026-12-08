@@ -7,7 +7,7 @@ const LINKS: { id: SiteView; label: string }[] = [
   { id: 'templates', label: 'Home' },
   { id: 'explore', label: 'Explore' },
   { id: 'builder', label: 'Builder' },
-  { id: 'social', label: 'Social' },
+  { id: 'social', label: 'Ideas' },
   { id: 'gallery', label: 'My Studio' },
 ];
 

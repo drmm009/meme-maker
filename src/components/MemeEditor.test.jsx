@@ -72,7 +72,7 @@ import { aiBlankTemplate } from './editor/aiMeme';
 const TEMPLATE = {
   id: 'test-template',
   name: 'Test Template',
-  imageUrl: '/images/drake-pointing.jpg',
+  imageUrl: '/images/creator-drake.jpg',
 };
 
 function stubBrowserAPIs() {

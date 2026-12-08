@@ -17,17 +17,18 @@ const MakerSheet = lazy(() => import('./components/MakerSheet'));
 const MemeEditor = lazy(() => import('./components/MemeEditor'));
 const VideoEditor = lazy(() => import('./components/video-editor/VideoEditor'));
 const NotificationsModal = lazy(() => import('./components/NotificationsModal'));
-const SocialFeed = lazy(() => import('./components/SocialFeed'));
+const MemeIdeas = lazy(() => import('./components/MemeIdeas'));
 const AiCaptionModal = lazy(() => import('./components/AiCaptionModal'));
 const ExploreView = lazy(() => import('./components/ExploreView'));
 const GifMaker = lazy(() => import('./components/gif-maker/GifMaker'));
 import { MEME_TEMPLATES } from './data/templates';
 import { makerOfLink, makerTemplate, linkOfTemplate } from './components/editor/makers';
-import { INITIAL_NOTIFICATIONS } from './data/notifications';
+import { INITIAL_NOTIFICATIONS, withReadMarks } from './data/notifications';
 import { idbPutMeme, idbGetAllMemes, idbGetMeme, idbDeleteMeme, dataURLToBlob, createThumbnail, toMetadata, repairStickerThumbnails } from './utils/galleryStore';
+import { keepSaves } from './utils/keepSaves';
 import { galleryRecord } from './model/galleryRecord';
 import { deleteSavedVideo, getSavedVideoFile, listSavedVideos } from './utils/videoDraftStore';
-import { FolderHeart, User, Sun, Moon, Bell, Plus, Users, Compass, Home } from 'lucide-react';
+import { FolderHeart, User, Sun, Moon, Bell, Plus, Lightbulb, Compass, Home } from 'lucide-react';
 // The slim motion build: `m` components with only the DOM animation features loaded (the full
 // `motion` used by pages that load later still works inside LazyMotion).
 import { LazyMotion, domAnimation, m as motion, AnimatePresence } from 'framer-motion';
@@ -119,7 +120,7 @@ function App() {
   const [notifications, setNotifications] = useState(() => {
     try {
       const saved = localStorage.getItem('meme_studio_notifications');
-      if (saved) return JSON.parse(saved);
+      if (saved) return withReadMarks(JSON.parse(saved));
     } catch {}
     return INITIAL_NOTIFICATIONS;
   });
@@ -525,7 +526,7 @@ function App() {
     }
   };
 
-  const handleRemixCommunityMeme = (post) => {
+  const handleRemixIdea = (post) => {
     const matchedTemplate = MEME_TEMPLATES.find((t) => String(t.id) === String(post.templateId));
     if (matchedTemplate) {
       setSelectedTemplate({
@@ -597,10 +598,14 @@ function App() {
     setLastBuilderView('custom-builder');
     setCurrentView('gallery');
     requestStudioSync();
+    keepSaves('meme', signedInAccount);
     return true;
   };
 
-  const handleVideoSaved = (meta) => setSavedVideos((prev) => [meta, ...prev.filter((v) => v.id !== meta.id)]);
+  const handleVideoSaved = (meta) => {
+    setSavedVideos((prev) => [meta, ...prev.filter((v) => v.id !== meta.id)]);
+    keepSaves('video');
+  };
   const handleOpenVideo = (meta) => handleSelectTemplate({ id: `saved-${meta.id}`, type: 'video', category: 'saved', name: meta.name, savedVideoId: meta.id });
   const handleDeleteVideo = (id) => {
     setSavedVideos((prev) => prev.filter((v) => v.id !== id));
@@ -779,9 +784,9 @@ function App() {
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
             >
-              <Suspense fallback={<PageLoader title="Social" layout="social" />}>
-                <SocialFeed
-                  onRemixMeme={handleRemixCommunityMeme}
+              <Suspense fallback={<PageLoader title="Ideas" layout="social" />}>
+                <MemeIdeas
+                  onRemix={handleRemixIdea}
                 />
               </Suspense>
             </motion.div>
@@ -943,8 +948,8 @@ function App() {
             className={`dock-nav-item ${currentView === 'social' ? 'active' : ''}`}
             onClick={() => setCurrentView('social')}
           >
-            <Users className="dock-icon" size={20} />
-            <span className="dock-label">Social</span>
+            <Lightbulb className="dock-icon" size={20} />
+            <span className="dock-label">Ideas</span>
             {currentView === 'social' && <span className="dock-active-dot" />}
           </button>
 

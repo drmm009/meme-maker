@@ -1,35 +1,10 @@
+// The bell's tips: what the app can do, each opening it.
 export const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'notif-trending-drake',
-    type: 'trending',
-    title: 'Trending template',
-    message: '"Drake Hotline Bling" is dominating today\'s trending board. Remix it with your punchline!',
-    timestamp: '15m ago',
-    read: false,
-    action: {
-      type: 'template',
-      templateId: '181913649',
-      label: 'Remix template'
-    }
-  },
-  {
-    id: 'notif-curved-studio',
-    type: 'feature',
-    title: 'Curved text & arcs',
-    message: 'New studio typography engine: curve, warp, and circle text along custom radiuses!',
-    timestamp: '2h ago',
-    read: false,
-    action: {
-      type: 'custom-builder',
-      label: 'Open studio'
-    }
-  },
   {
     id: 'notif-ai-generator',
     type: 'ai',
-    title: 'AI caption generator',
-    message: 'Need witty meme ideas? Use the AI Caption generator for instant viral comedy scripts.',
-    timestamp: '5h ago',
+    title: 'AI captions',
+    message: 'Stuck for words? Type an idea and get four captions for your meme.',
     read: false,
     action: {
       type: 'ai-prompt',
@@ -37,11 +12,21 @@ export const INITIAL_NOTIFICATIONS = [
     }
   },
   {
+    id: 'notif-curved-studio',
+    type: 'feature',
+    title: 'Curved text',
+    message: 'Bend a caption into an arc or a full circle in the editor.',
+    read: false,
+    action: {
+      type: 'custom-builder',
+      label: 'Open studio'
+    }
+  },
+  {
     id: 'notif-offline-first',
     type: 'tip',
-    title: 'Local & private storage',
-    message: 'Your memes and high-res exports are preserved directly in your browser. No watermark, 100% free forever.',
-    timestamp: '1d ago',
+    title: 'Keep your memes safe',
+    message: 'Your saves stay on this device. Sign in or use Back up in My Studio to keep a copy somewhere else.',
     read: false,
     action: {
       type: 'gallery',
@@ -49,3 +34,9 @@ export const INITIAL_NOTIFICATIONS = [
     }
   }
 ];
+
+// Today's tips, with the ones already read on this device marked so (`saved`: what it kept).
+export function withReadMarks(saved) {
+  const read = new Set((Array.isArray(saved) ? saved : []).filter((n) => n?.read).map((n) => n.id));
+  return INITIAL_NOTIFICATIONS.map((n) => ({ ...n, read: read.has(n.id) }));
+}

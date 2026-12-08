@@ -1,6 +1,7 @@
 // The focused makers (editor modes other than 'full') as things to open: the template each starts
 // on, and its link (`#/stickers`…), used by Home's cards, links opened from outside and the PWA's
 // home-screen shortcuts (vite.config.js).
+import { FACE_SWAP } from '../../utils/features';
 import type { EditorMode } from './editorModes';
 import { makeStickerTemplate } from './stickerMaker';
 import { aiBlankTemplate } from './aiMeme';
@@ -36,6 +37,7 @@ export function makerTemplate(maker: Maker, templates: Template[], prompt = '') 
   if (maker === 'sticker') return makeStickerTemplate();
   if (maker === 'ai') return aiBlankTemplate(prompt);
   if (maker === 'faceswap') {
+    if (!FACE_SWAP) return null;
     // The classic two-panel Drake: both faces face the camera, so the swap finds them (Drake
     // Approving's side profile has none it can find).
     const drake = templates.find((t) => t.id === '91998305') || templates.find((t) => String(t.name || '').toLowerCase().includes('drake')) || templates[0];

@@ -11,7 +11,14 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png" />
     <link rel="icon" href="./favicon.ico" sizes="48x48" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Pinching zooms the pages. An iPhone also zooms in by itself on any field with text under 16px,
+         which maximum-scale stops there (it doesn't stop a pinch on an iPhone, as it does on Android). -->
+    <script>
+      if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1.0';
+      }
+    </script>
     <meta name="description" content="Make memes in seconds with 300+ templates, or turn photos into stickers, GIFs and meme videos. Free, works in your browser, no sign-up needed." />
     <link rel="canonical" href="https://memelime.com/" />
     <!-- Link previews (WhatsApp, X, Facebook, Discord…): public/og-image.png, 1200x630. -->

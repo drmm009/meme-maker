@@ -1,7 +1,7 @@
 // What a page shows while its code loads (App's Suspense fallbacks), in the pages' iOS look
 // (pageLoader.css): the page's own large title straight away, where the page will put it, and under
-// it a faint shimmering outline of that page (Explore's search, chips and shelves; Social's creators
-// and posts; My Studio's account card, chips and collage; Canvas Layout's picker and shapes). The
+// it a faint shimmering outline of that page (Explore's search, chips and shelves; Ideas' search
+// and pictures; My Studio's account card, chips and collage; Canvas Layout's picker and shapes). The
 // outline fades in only after a moment, so a page that loads quickly just shows its title.
 import './iosLook.css';
 import './pageLoader.css';
@@ -39,17 +39,9 @@ function Outline({ layout }: { layout: PageLoaderLayout }) {
   if (layout === 'social') {
     return (
       <>
-        <div className="pl-row">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Bone key={i} className="pl-avatar" />
-          ))}
-        </div>
-        {[0, 1].map((i) => (
+        <Bone className="pl-search" />
+        {[0, 1, 2].map((i) => (
           <div key={i} className="pl-post">
-            <div className="pl-post-head">
-              <Bone className="pl-dot" />
-              <Bone className="pl-line" />
-            </div>
             <Bone className="pl-post-pic" />
           </div>
         ))}

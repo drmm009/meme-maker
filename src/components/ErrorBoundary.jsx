@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { reportCrash } from '../utils/crashReport';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -13,6 +14,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary] STACK TRACE:\n' + (error?.stack || error) + '\nCOMPONENT STACK:\n' + (info?.componentStack || ''));
+    reportCrash(error, 'editor');
   }
 
   handleReset = () => {

@@ -7,6 +7,7 @@ import { memeFrame } from './editor/memeStyles';
 import { useCanvasInteraction } from './canvas/interaction/useCanvasInteraction';
 import { useCanvasView } from './canvas/interaction/useCanvasView';
 import { isZoomed, MAX_ZOOM } from './canvas/interaction/viewZoom';
+import PictureFailed from './canvas/PictureFailed';
 import ZoomBar from './canvas/interaction/ZoomBar';
 import { useWideScreen } from './ui/useWideScreen';
 import { useAnimatedLayers } from './canvas/media/useAnimatedLayers';
@@ -90,6 +91,9 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   // Redraws for changes that live in refs rather than state (e.g. snap guides cleared on release).
   const [redrawTick, requestRedraw] = useReducer((n) => n + 1, 0);
 
+  // The template's picture that didn't load (offline, or gone): a note with Try again covers the blank.
+  const [failedSrc, setFailedSrc] = useState(null);
+
   const activeIsNativeLayout = isNativeLayout;
   const activeLayoutDef = layoutDef;
   const imgSrc = template?.canvasOnly ? null : (template?.rawImageUrl || imageUrl || template?.imageUrl);
@@ -155,7 +159,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
     canvasW, captions, compCanvasRef, demotivational, dragTarget, drawings, footerExtH, frame: styleFrame,
     getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, headerExtH, imageCacheRef,
     imageFit, imageLayers, imgSrc, isDragging, isDrawingMode, isFooterEnabled, isHeaderEnabled,
-    isNativeLayout, liveBgColor, loadingMediaRef, naturalSize, setNaturalSize, showDrawingHandles,
+    isNativeLayout, liveBgColor, loadingMediaRef, naturalSize, setFailedSrc, setNaturalSize, showDrawingHandles,
     slotImages, slotTransforms, snappingLines, stickers, totalCanvasH, watermark,
     latest: () => sceneRef.current
   };
@@ -273,6 +277,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
 
       {/* Overlays laid on the canvas (a blank canvas's start prompt). */}
       {children}
+      {failedSrc && failedSrc === imgSrc && !activeIsNativeLayout && <PictureFailed onRetry={requestRedraw} />}
 
     </div>
     {zoomButtons ? (

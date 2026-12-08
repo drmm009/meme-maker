@@ -3,10 +3,9 @@
 // scrolls sideways off the screen's edge. A chart (Trending) gives each card its place as a huge
 // numeral outlined in orange, the picture sliding over its edge, as on a streaming app.
 // TemplateCard is one template: its picture (a video's frame with its length; a social card's livelier
-// preview), its name and views, and a star on the picture that keeps it as a favourite.
+// preview), its name, and a star on the picture that keeps it as a favourite.
 import type { LucideIcon } from 'lucide-react';
 import { ChevronRight, Star } from 'lucide-react';
-import { templateNumericId } from '../../utils/templateOrder';
 import { durationClock } from '../../utils/timeLabels';
 import TemplateThumb from '../TemplateThumb';
 import './iosLook.css';
@@ -25,15 +24,10 @@ export interface ShelfTemplate {
   durationMs?: number;
 }
 
-// The made-up view count on a card: [spread, lowest], in thousands, steady per template, the same on
-// every page.
-const SHELF_VIEWS: [number, number] = [28, 20];
-
 interface TemplateCardProps<T extends ShelfTemplate> {
   template: T;
   // Its place in a chart (the Trending shelf), shown before the name.
   rank?: number;
-  views?: [number, number];
   isFavorite: boolean;
   onToggleFavorite: (templateId: string) => void;
   onSelectTemplate?: (template: T) => void;
@@ -42,13 +36,11 @@ interface TemplateCardProps<T extends ShelfTemplate> {
 export function TemplateCard<T extends ShelfTemplate>({
   template,
   rank,
-  views = SHELF_VIEWS,
   isFavorite,
   onToggleFavorite,
   onSelectTemplate,
 }: TemplateCardProps<T>) {
   const isVideo = template.type === 'video';
-  const [spread, lowest] = views;
   const hasLength = typeof template.durationMs === 'number' && Number.isFinite(template.durationMs);
 
   return (
@@ -67,7 +59,6 @@ export function TemplateCard<T extends ShelfTemplate>({
           <span className="ex-card-words">
             {rank !== undefined && <span className="ex-sr">Number {rank}: </span>}
             <span className="ex-card-name" title={template.name}>{template.name}</span>
-            <span className="ex-card-views">{(templateNumericId(template) % spread) + lowest}K views</span>
           </span>
         </span>
       </button>

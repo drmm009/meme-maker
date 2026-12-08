@@ -1,0 +1,38 @@
+/* On the canvas's image area, between any bands. Presses go through to the meme's layers, except on
+   the button. */
+.pic-failed {
+  position: absolute;
+  inset: var(--canvas-img-top, 0%) 0 auto;
+  height: var(--canvas-img-h, 100%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 16px;
+  background: #24262d;
+  color: #fff;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+.pic-failed strong {
+  font-size: var(--fs-base);
+}
+.pic-failed button {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #171310;
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}

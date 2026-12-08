@@ -5,13 +5,38 @@
 // Models: Llama 3.3 70B (the funniest, on-format captions in a side-by-side test), given 6 seconds;
 // if it's slower or fails, Llama 3.1 8B (half a second). Limits: 20 requests a minute per visitor
 // (the LIMITER binding) and Workers AI's free 10,000 neurons a day (a few hundred requests with the
-// 70B). Past either, it answers 429 or 503 and the app falls back to its built-in caption library.
-// Nothing is stored. Deploy: npx wrangler deploy (from this folder).
+// 70B), of which one visitor gets 60 requests a day (the DAILY counters). Past any of them, it answers
+// 429 or 503 and the app falls back to its built-in caption library. Only the app's own pages may ask.
+// What people ask isn't stored; the day's count per visitor wipes itself after a day.
+//
+// POST /crash with { message, stack, where } writes the app's crash report (src/utils/crashReport.ts)
+// to this Worker's log: Cloudflare dashboard, Workers, memelime-ai, Logs, search "app-crash".
+// Deploy: npx wrangler deploy (from this folder).
 import { ORIGINS, answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
+import { readCrash, readSmallJson, visitorKey } from './limits';
+
+// The runtime finds the counter's class here (wrangler.toml).
+export { DailyCounter } from './limits';
+
+const PER_DAY = 60;
+const MAX_BODY = 8192;
 
 interface Env {
   AI: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
   LIMITER: { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
+  DAILY: { idFromName: (name: string) => unknown; get: (id: unknown) => { fetch: (url: string) => Promise<Response> } };
+}
+
+// A counter that can't answer lets the request through: the minute's limit still holds.
+async function pastToday(env: Env, visitor: string): Promise<boolean> {
+  try {
+    const name = `${new Date().toISOString().slice(0, 10)} ${visitor}`;
+    const res = await env.DAILY.get(env.DAILY.idFromName(name)).fetch('https://counter/');
+    return Number(await res.text()) > PER_DAY;
+  } catch (err) {
+    console.error('ai-captions', 'daily counter', (err as Error)?.message || err);
+    return false;
+  }
 }
 
 const MODELS: { id: string; waitMs: number }[] = [
@@ -33,20 +58,34 @@ const within = <T>(promise: Promise<T>, ms: number): Promise<T> =>
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const headers = cors(req.headers.get('origin'));
+    const origin = req.headers.get('origin');
+    const headers = cors(origin);
     const reply = (status: number, body: Record<string, unknown>) =>
       new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-    const url = new URL(req.url);
-    if (url.pathname !== '/ai/captions') return reply(404, { error: 'Not found.' });
+    const { pathname } = new URL(req.url);
+    if (pathname !== '/ai/captions' && pathname !== '/crash') return reply(404, { error: 'Not found.' });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (req.method !== 'POST') return reply(405, { error: 'Use POST.' });
+    if (!origin || !ORIGINS.has(origin)) return reply(403, { error: 'Only MemeLime can ask.' });
 
-    const visitor = req.headers.get('cf-connecting-ip') || 'unknown';
-    const { success } = await env.LIMITER.limit({ key: visitor });
+    const visitor = visitorKey(req.headers.get('cf-connecting-ip'));
+    const { success } = await env.LIMITER.limit({ key: pathname === '/crash' ? `crash:${visitor}` : visitor });
     if (!success) return reply(429, { error: 'Too many requests. Try again in a minute.' });
 
-    const ask = readAsk(await req.json().catch(() => null));
+    const { big, body } = await readSmallJson(req, MAX_BODY);
+    if (big) return reply(413, { error: 'Too long.' });
+
+    if (pathname === '/crash') {
+      const crash = readCrash(body);
+      if (!crash) return reply(400, { error: 'Not a crash report.' });
+      console.error('app-crash', JSON.stringify(crash));
+      return new Response(null, { status: 204, headers });
+    }
+
+    if (await pastToday(env, visitor)) return reply(429, { error: 'That is all for today. Try again tomorrow.' });
+
+    const ask = readAsk(body);
     const messages = buildMessages(ask);
     for (const model of MODELS) {
       try {

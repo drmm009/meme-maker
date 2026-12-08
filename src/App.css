@@ -2375,3 +2375,29 @@ button.btn-primary:hover {
     animation: none;
   }
 }
+
+/* utils/announce.ts: a short message over everything, above the dock. */
+.app-announce {
+  position: fixed;
+  left: 50%;
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483000;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  padding: 12px 18px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: #1c1c1f;
+  color: #fff;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* The editors have their own pinch (the canvas, the timeline): a pinch beside it doesn't zoom the page. */
+.persistent-builder-view.active-view {
+  touch-action: pan-x pan-y;
+}

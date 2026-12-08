@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { RETIRED_SOUNDS, SOUND_EFFECTS } from '../data/soundEffects';
 import { VIDEO_PROJECT_VERSION, clipOpacity, isClip, migrateVideoProject } from './videoProject';
 
 const video = { id: 'v', type: 'video', url: 'blob:x', startMs: 0, endMs: 3000 };
@@ -25,6 +26,16 @@ describe('migrateVideoProject', () => {
     const project = migrateVideoProject({ duration: 9000, items: [video, { id: 'broken', type: 'video' }, text] });
     expect(project?.duration).toBe(9000);
     expect(project?.items.map((i) => i.id)).toEqual(['v', 't']);
+  });
+
+  it('swaps sounds the app no longer has for ones it does', () => {
+    const sound = (url: string) => ({ id: url, type: 'audio', url, name: 'Old', startMs: 100, endMs: 900, trimStartMs: 50 });
+    const { items } = migrateVideoProject({ items: [sound('/sounds/rick-roll.mp3'), sound('/sounds/bruh.mp3'), sound('blob:x')] }, 6)!;
+    expect(items[0]).toMatchObject({ url: '/sounds/own/victory-fanfare.wav', name: 'Victory Fanfare', startMs: 100, endMs: 900, trimStartMs: 0 });
+    expect(items[1]).toMatchObject({ url: '/sounds/bruh.mp3', name: 'Old' });
+    expect(items[2]).toMatchObject({ url: 'blob:x' });
+    // Every stand-in is a sound the app has.
+    for (const id of Object.values(RETIRED_SOUNDS)) expect(SOUND_EFFECTS.some((s) => s.id === id)).toBe(true);
   });
 
   it('reads current drafts as they are', () => {

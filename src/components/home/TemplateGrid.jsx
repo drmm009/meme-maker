@@ -1,8 +1,7 @@
 // Home's grid view: every template of one kind in columns, more loading as the page scrolls, with a
 // way back to the shelves. Shown instead of the shelves when a kind is picked and there is no Explore
 // page to go to.
-import { Sparkles, Image as ImageIcon, Video, Flame, Star, Drama, Smile, Zap, Eye, Share2 } from 'lucide-react';
-import { templateNumericId } from '../../utils/templateOrder';
+import { Sparkles, Image as ImageIcon, Video, Flame, Star, Drama, Smile, Zap, Share2 } from 'lucide-react';
 import TemplateThumb from '../TemplateThumb';
 
 // Compute dynamic, contextual badges so templates show a variety of labels
@@ -124,11 +123,6 @@ export default function TemplateGrid({
                               : 'HD'}
                           </div>
                         )}
-
-                        <div className="card-views-bottom-right-badge">
-                          <Eye size={11} />
-                          <span>{((templateNumericId(template) % 30) + 12)}K</span>
-                        </div>
                       </div>
 
                       <div className="template-card-footer">

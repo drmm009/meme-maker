@@ -33,7 +33,7 @@ describe('the makers as links', () => {
     expect(String(makerTemplate('social', MEME_TEMPLATES)?.id)).toMatch(/whatsapp|tweet/);
   });
 
-  it('the home-screen shortcuts open every maker', () => {
-    for (const maker of MAKERS) expect(viteConfig).toContain(`url: './${MAKER_LINKS[maker]}'`);
+  it('the home-screen shortcuts open makers, but not Face Swap, which the published app leaves out', () => {
+    for (const maker of MAKERS) expect(viteConfig.includes(`url: './${MAKER_LINKS[maker]}'`)).toBe(maker !== 'faceswap');
   });
 });

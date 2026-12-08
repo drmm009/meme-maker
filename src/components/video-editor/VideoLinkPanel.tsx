@@ -3,6 +3,7 @@ import { ClipboardPaste, Link2, X } from 'lucide-react';
 import { addMediaFile } from './mediaFile';
 import { LINK_SERVER_COMMAND, LinkError, loadVideoLink, onOfferedLink, parseVideoLink, takeOfferedLink } from '../../utils/videoLink';
 import type { LinkErrorCode } from '../../utils/videoLink';
+import { SOCIAL_VIDEO_LINKS } from '../../utils/features';
 
 type Status =
   | { state: 'idle' }
@@ -105,7 +106,7 @@ export default function VideoLinkPanel({ onClose, quiet = false }: { onClose?: (
           autoComplete="off"
           spellCheck={false}
           aria-label="Video link"
-          placeholder="Paste a TikTok, Reel, Short or X link"
+          placeholder={SOCIAL_VIDEO_LINKS ? 'Paste a TikTok, Reel, Short or X link' : 'Paste a link to a video file'}
           value={text}
           disabled={loading}
           onChange={(e) => { setText(e.target.value); if (status.state === 'error') setStatus({ state: 'idle' }); }}
@@ -145,15 +146,15 @@ export default function VideoLinkPanel({ onClose, quiet = false }: { onClose?: (
       ) : status.state === 'error' ? (
         <div className="vt-link-error" role="alert">
           {/* The link helper only runs beside the dev server; anyone else is told what to do instead. */}
-          {status.code === 'server-off' && !import.meta.env.DEV ? (
+          {status.code === 'server-off' && !SOCIAL_VIDEO_LINKS ? (
             <>
-              <p>Links from TikTok, Instagram, YouTube and other apps can't be opened here yet.</p>
-              <p className="vt-link-help">Save the video to your device, then add it with Upload. A direct link to a video file (ending in .mp4 or .webm) works.</p>
+              <p>That link isn't a video file, or its site won't share it.</p>
+              <p className="vt-link-help">Save the video to your device, then add it with Upload. Posts on TikTok, Instagram or YouTube can't be opened from a link.</p>
             </>
           ) : (
             <>
               <p>{status.message}</p>
-              {status.code === 'server-off' && import.meta.env.DEV && (
+              {status.code === 'server-off' && (
                 <p className="vt-link-help">Run <code>{LINK_SERVER_COMMAND}</code> in the app folder on your computer, then try again.</p>
               )}
             </>
@@ -163,7 +164,8 @@ export default function VideoLinkPanel({ onClose, quiet = false }: { onClose?: (
         <p className="vt-panel-hint vt-link-hint">
           {link
             ? link.site ? `${link.site} link` : link.kind === 'file' ? 'Video file link' : 'Web link'
-            : 'Public posts from TikTok, Instagram, YouTube, X, Reddit and more.'}
+            : SOCIAL_VIDEO_LINKS ? 'Public posts from TikTok, Instagram, YouTube, X, Reddit and more.'
+              : 'A direct link to a video, ending in .mp4 or .webm. For a TikTok, Reel or Short, save the video first, then upload it.'}
         </p>
       )}
 

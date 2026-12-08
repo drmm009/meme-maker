@@ -6,6 +6,7 @@ import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useSelection } from './selection';
 import type { EditorActions } from './selection';
 import { primeKeyboard } from './textWriterKeyboard';
+import { FACE_SWAP } from '../../../utils/features';
 
 // The selected layer's quick tools, a pill sitting just above the dock in place of the tab's tool
 // strip (EditorPanels). A caption's has Edit (the writing mode, TextWriter, where every text tool is),
@@ -101,7 +102,7 @@ export default function LayerToolbar({ actions }: { actions: EditorActions }) {
       },
     ] : [];
     items = [
-      { id: 'faceswap', label: 'Face Swap', title: 'Face swap with AI', Icon: ScanFace, onClick: () => actions.handleStartMorphFace(image) },
+      ...(FACE_SWAP ? [{ id: 'faceswap', label: 'Face Swap', title: 'Face swap with AI', Icon: ScanFace, onClick: () => actions.handleStartMorphFace(image) }] : []),
       { id: 'background', label: 'Background', title: 'Background blur and background removal', Icon: BackgroundIcon, ...opens('background') },
       { id: 'filters', label: 'Filters', Icon: FiltersIcon, ...opens('filters') },
       ...panelTools,

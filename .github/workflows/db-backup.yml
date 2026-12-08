@@ -23,8 +23,10 @@ on:
     - cron: '17 3 */3 * *'
   workflow_dispatch:
 
+# actions: write is for the last step, which keeps GitHub from switching this schedule off.
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: db-backup
@@ -91,3 +93,11 @@ jobs:
           aws s3 cp backup.tar.gz "s3://$BUCKET/$key" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           echo "Stored $key"
           rm -rf out backup.tar.gz
+
+      # GitHub switches a schedule off after 60 days with no commits in a public repository. Enabling the
+      # workflow again (even when it's on) starts those 60 days over.
+      - name: Keep this schedule on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/db-backup.yml/enable"

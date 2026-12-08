@@ -244,11 +244,11 @@ export const MEME_TEMPLATES = [
     "name": "Drake Approving",
     "category": "popular",
     "tag": "free",
-    "imageUrl": "./images/drake-pointing.jpg",
+    "imageUrl": "./images/creator-drake.jpg",
     "fallbackUrl": "https://i.imgflip.com/30b1gx.jpg",
     "defaultCaptions": [
       {
-        "text": "CREATING WITH MEME STUDIO",
+        "text": "MAKING THE MEME INSTEAD",
         "x": 0.5,
         "y": 0.82,
         "width": 0.8,

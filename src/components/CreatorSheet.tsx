@@ -17,6 +17,8 @@ import './pages/iosLook.css';
 import './creatorSheet.css';
 
 export type CanvasKind = 'image' | 'video';
+import { FACE_SWAP } from '../utils/features';
+
 export type CreatorMaker = 'ai' | 'stickers' | 'faceswap' | 'gif';
 
 const MAIN: { kind: CanvasKind; label: string; about: string; Icon: LucideIcon; picture: string }[] = [
@@ -28,7 +30,7 @@ const MAIN: { kind: CanvasKind; label: string; about: string; Icon: LucideIcon; 
 const TOOLS: { maker: CreatorMaker; label: string; about: string; Icon: LucideIcon | null }[] = [
   { maker: 'stickers', label: 'Stickers', about: 'Cut out a photo', Icon: Scissors },
   { maker: 'gif', label: 'GIF maker', about: 'From a clip', Icon: null },
-  { maker: 'faceswap', label: 'Face swap', about: 'Swap a face', Icon: ScanFace },
+  ...(FACE_SWAP ? [{ maker: 'faceswap' as const, label: 'Face swap', about: 'Swap a face', Icon: ScanFace }] : []),
 ];
 
 const GifGlyph = () => <span className="cs-gif-glyph">GIF</span>;

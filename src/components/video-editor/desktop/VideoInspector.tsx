@@ -32,6 +32,7 @@ import { setVideoFonts, useVideoFonts } from '../videoFonts';
 import { closeVideoWriter, useVideoWriter } from '../videoWriter';
 import VideoSection from './VideoSection';
 import { showVideoSection } from './videoDesk';
+import { FACE_SWAP } from '../../../utils/features';
 
 interface Store {
   items: Clip[];
@@ -168,7 +169,7 @@ function VideoSections({ item, items }: { item: VideoClip; items: Clip[] }) {
         {item.chromaKey ? <GreenScreenPanel item={item} /> : <p className="vt-panel-hint">Clears a plain coloured background, so what’s under the clip shows through.</p>}
       </VideoSection>
       {item.bgRemoval && <VideoSection id="v-cutout" title="Background" aside={<VideoBackgroundAside item={item} />}><VideoBackgroundPanel item={item} /></VideoSection>}
-      <VideoSection id="v-face" title="Face swap" shut><FaceSwapPanel item={item} /></VideoSection>
+      {FACE_SWAP && <VideoSection id="v-face" title="Face swap" shut><FaceSwapPanel item={item} /></VideoSection>}
     </>
   );
 }
@@ -183,7 +184,7 @@ function PhotoSections({ item, items }: { item: ImageClip; items: Clip[] }) {
       <VideoSection id="v-photo-bg" title="Background"><PhotoBackgroundPanel item={item} /></VideoSection>
       <VideoSection id="v-photo-filter" title="Filters" action={photoFiltersReset(item)}><PhotoFiltersPanel item={item} /></VideoSection>
       <VideoSection id="v-crop" title="Crop" shut action={cropReset(item)}><CropPanel item={item as never} /></VideoSection>
-      <VideoSection id="v-face" title="Face swap" shut><FaceSwapPanel item={item as never} /></VideoSection>
+      {FACE_SWAP && <VideoSection id="v-face" title="Face swap" shut><FaceSwapPanel item={item as never} /></VideoSection>}
     </>
   );
 }

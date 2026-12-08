@@ -1,6 +1,7 @@
 import { History, ImagePlus, LayoutTemplate, PenLine, Smile, Sparkles, Sticker, Type } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { EditorMode } from '../editorModes';
+import { FACE_SWAP } from '../../../utils/features';
 
 // The desktop rail's tools: what can be added to the meme, each with a panel beside the rail.
 export type DeskTool = 'templates' | 'text' | 'photos' | 'stickers' | 'emoji' | 'draw' | 'ai' | 'history';
@@ -14,7 +15,7 @@ const DESK_TOOLS: DeskToolItem[] = [
   { id: 'stickers', label: 'Stickers', title: 'Stickers and GIFs', Icon: Sticker },
   { id: 'emoji', label: 'Emoji', title: 'Add an emoji', Icon: Smile },
   { id: 'draw', label: 'Draw', title: 'Brushes, shapes and censor', Icon: PenLine },
-  { id: 'ai', label: 'AI', title: 'AI captions, face swap and background', Icon: Sparkles },
+  { id: 'ai', label: 'AI', title: FACE_SWAP ? 'AI captions, face swap and background' : 'AI captions and background', Icon: Sparkles },
 ];
 export const HISTORY_TOOL: DeskToolItem = { id: 'history', label: 'History', title: 'History, saved memes and shortcuts', Icon: History };
 

@@ -187,22 +187,6 @@
   z-index: 5;
 }
 
-.card-views-bottom-right-badge {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  background: rgba(0, 0, 0, 0.8);
-  color: #cbd5e1;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  z-index: 5;
-}
-
 .template-card-footer {
   padding: 10px 12px;
   background: #13161f;

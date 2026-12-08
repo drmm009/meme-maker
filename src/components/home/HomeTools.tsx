@@ -17,6 +17,7 @@ import { CaptionBubble, FaceSwapPair, GifLoop, StickerSheet, VideoEdit } from '.
 import { fanOffset, fanPlace } from './makerFan';
 import { motionAllowed, watchOnScreen } from './motion';
 import { useWideScreen } from '../ui/useWideScreen';
+import { FACE_SWAP } from '../../utils/features';
 import '../pages/iosLook.css';
 import '../pages/templateShelf.css';
 import './homeTools.css';
@@ -33,7 +34,7 @@ interface ToolItem {
 // Round the ring in this order, Meme video first at the front.
 const TOOLS: ToolItem[] = [
   { action: 'video', label: 'Meme video', about: 'Caption any clip', Object: VideoEdit },
-  { action: 'faceswap', label: 'Face swap', about: 'Your face, any meme', Object: FaceSwapPair },
+  ...(FACE_SWAP ? [{ action: 'faceswap' as const, label: 'Face swap', about: 'Your face, any meme', Object: FaceSwapPair }] : []),
   { action: 'ai', label: 'AI meme', about: 'Idea in, meme out', Object: CaptionBubble },
   { action: 'gif', label: 'GIF maker', about: 'Clips into GIFs', Object: GifLoop },
   { action: 'stickers', label: 'Stickers', about: 'Cut out any photo', Object: StickerSheet },

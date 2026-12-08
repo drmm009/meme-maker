@@ -1195,7 +1195,7 @@
   }
 }
 
-/* ---- A desktop: all five in a row (HomeTools' row) ---- */
+/* ---- A desktop: all of them in a row (HomeTools' row) ---- */
 
 .hh-makers--row {
   margin-block: 40px 8px !important;
@@ -1203,7 +1203,8 @@
 
 .hh-makers--row .mf-fan {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 16px;
   height: auto;
   margin: 0;

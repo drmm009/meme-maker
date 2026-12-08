@@ -4,6 +4,8 @@
 // (video_link_server.py on :5175, using yt-dlp) fetches it. That's reached through the dev server's
 // /api/video-link proxy (so a phone on the same Wi-Fi gets it too), or else straight at 127.0.0.1.
 
+import { SOCIAL_VIDEO_LINKS } from './features';
+
 export type LinkKind = 'file' | 'site';
 
 export interface VideoLink {
@@ -129,6 +131,9 @@ const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortEr
 
 // Fetched by the local helper; the first address that answers as the helper wins.
 async function viaServer(url: string, signal: AbortSignal | undefined, onProgress?: Progress): Promise<{ blob: Blob; title: string | null }> {
+  // Nobody but a developer has the helper, and looking for it makes the browser ask visitors for
+  // access to their own computer.
+  if (!SOCIAL_VIDEO_LINKS) throw new LinkError('server-off');
   for (const endpoint of SERVER_URLS) {
     let res: Response;
     // The helper downloads the whole video before answering; one that never answers (it stopped

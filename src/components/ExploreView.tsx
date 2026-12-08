@@ -31,6 +31,7 @@ import SearchField from './pages/SearchField';
 import TemplateShelf, { TemplateCard } from './pages/TemplateShelf';
 import PullDownMenu from './pages/PullDownMenu';
 import CategoryChips from './pages/CategoryChips';
+import TemplateSources from './pages/TemplateSources';
 import './ExploreView.css';
 
 interface Template {
@@ -66,7 +67,7 @@ const SORT_OPTIONS = [
 
 // The shelves shown under All, in order, with how many each holds.
 const SHELVES = [
-  { id: 'trending', label: 'Trending Memes', size: 10, Icon: Flame, subtitle: 'Updated today' },
+  { id: 'trending', label: 'Trending Memes', size: 10, Icon: Flame, subtitle: 'Our top picks' },
   { id: 'social', label: 'Social Media Cards', size: 8, Icon: Share2, subtitle: 'Twitter, WhatsApp & Instagram' },
   { id: 'formats', label: 'Meme Formats', size: 15, Icon: Shapes, subtitle: 'Our own formats, ready to fill in' },
   { id: 'videos', label: 'Motion Video Templates', size: 8, Icon: Clapperboard, subtitle: 'Motion clips & video templates' },
@@ -284,7 +285,6 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
               <TemplateCard
                 key={template.id}
                 template={template}
-                views={[30, 12]}
                 isFavorite={favorites.includes(template.id)}
                 onToggleFavorite={toggleFavorite}
                 onSelectTemplate={onSelectTemplate}
@@ -319,6 +319,7 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
           </button>
         </div>
       )}
+      <TemplateSources />
     </div>
   );
 }

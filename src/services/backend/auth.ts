@@ -8,6 +8,7 @@
 // cleared. Without a backend configured nothing here runs and the app works as before.
 import type { GoTrueClient, Session } from '@supabase/auth-js';
 import { SUPABASE_KEY, SUPABASE_URL, backendConfigured } from './config';
+import { isNativeApp } from '../../utils/nativeFiles';
 import { readProfile, setAccountProfile, signOutLocally } from '../../utils/localProfile';
 
 const STORAGE_KEY = 'memelime-auth';
@@ -60,11 +61,9 @@ function showSession(session: Session | null) {
   }
 }
 
-// Whether this device runs the Android (Capacitor) app, where Google's sign-in page won't open inside
+// Not in the Android (Capacitor) app: Google's sign-in page won't open inside
 // the app's web view; Google sign-in there needs the native setup, so it shows as coming soon.
-const inNativeApp = (): boolean => Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
-
-export const googleSignInAvailable = (): boolean => backendConfigured() && !inNativeApp();
+export const googleSignInAvailable = (): boolean => backendConfigured() && !isNativeApp();
 
 type StartResult = { justSignedIn: boolean; error?: string };
 let starting: Promise<StartResult> | null = null;

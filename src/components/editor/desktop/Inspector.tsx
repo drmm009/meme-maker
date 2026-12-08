@@ -32,6 +32,7 @@ import { useAiCaptions } from '../panels/useAiCaptions';
 import { StickerStyleSheet } from '../panels/StickerStrip';
 import { AI_CAPTION_PREFIX } from '../aiMeme';
 import DeskSection from './DeskSection';
+import { FACE_SWAP } from '../../../utils/features';
 
 // The inspector's sections have nothing to close.
 const noop = () => {};
@@ -179,9 +180,11 @@ function PhotoInspector({ image, actions }: { image: Record<string, unknown>; ac
             <SegmentedControl ariaLabel="In its panel" variant="fill" value={sizing} options={SIZINGS} onChange={(v) => actions.handleFitImageToPanel(v)} />
           </Row>
         )}
-        <button type="button" className="de-wide-btn" onClick={() => actions.handleStartMorphFace(image)}>
-          <ScanFace size={17} strokeWidth={2.1} aria-hidden="true" />Swap the face
-        </button>
+        {FACE_SWAP && (
+          <button type="button" className="de-wide-btn" onClick={() => actions.handleStartMorphFace(image)}>
+            <ScanFace size={17} strokeWidth={2.1} aria-hidden="true" />Swap the face
+          </button>
+        )}
       </div>
       <DeskSection id="background"><BackgroundSheet actions={actions} onClose={noop} /></DeskSection>
       <DeskSection id="filters"><FiltersSheet actions={actions} onClose={noop} /></DeskSection>

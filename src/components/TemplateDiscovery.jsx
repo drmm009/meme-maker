@@ -6,6 +6,7 @@ import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
 import HeroBento from './home/HeroBento';
 import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
+import TemplateSources from './pages/TemplateSources';
 import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
@@ -315,7 +316,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
           {/* The rows look as Explore's (pages/TemplateShelf.tsx): Trending as a chart. */}
           <TemplateShelf
             title="Trending Memes"
-            subtitle="Updated today"
+            subtitle="Our top picks"
             Icon={Flame}
             templates={trendingShelfTemplates}
             ranked
@@ -399,6 +400,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
           handleResetToFeatured={handleResetToFeatured}
         />
       )}
+      <TemplateSources />
       {/* Privacy, Terms, Report and support, always visible (Google's brand check needs the privacy link). */}
       <SiteFooter />
     </div>

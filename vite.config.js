@@ -1,8 +1,16 @@
 import { defineConfig } from 'vite'
+import { rmSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
+// The Face Swap samples are for development only (src/utils/features.ts): published builds leave them out.
+const withoutDevFiles = {
+  name: 'without-dev-files',
+  apply: 'build',
+  closeBundle: () => rmSync('dist/faces', { recursive: true, force: true })
+}
+
 export default defineConfig({
   base: './',
   // The speech worker imports transformers.js at runtime, which needs an ES module worker.
@@ -30,6 +38,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    withoutDevFiles,
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
@@ -74,7 +83,7 @@ export default defineConfig({
         shortcuts: [
           { name: 'Make a sticker', short_name: 'Sticker', url: './#/stickers' },
           { name: 'AI meme', short_name: 'AI Meme', url: './#/ai-meme' },
-          { name: 'Face swap', short_name: 'Face Swap', url: './#/face-swap' },
+          { name: 'GIF maker', short_name: 'GIF', url: './#/gif' },
           { name: 'Social card', short_name: 'Social Card', url: './#/social-card' }
         ].map((s) => ({ ...s, icons: [{ src: './favicon.svg', sizes: 'any', type: 'image/svg+xml' }] }))
       }

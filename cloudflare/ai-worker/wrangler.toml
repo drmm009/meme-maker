@@ -21,5 +21,15 @@ namespace_id = "1001"
   limit = 20
   period = 60
 
+# 60 caption requests a day per visitor: a small counter each, which wipes itself after a day.
+[[durable_objects.bindings]]
+name = "DAILY"
+class_name = "DailyCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCounter"]
+
+# Keeps the logs (crash reports among them) for a few days in the Cloudflare dashboard.
 [observability]
 enabled = true

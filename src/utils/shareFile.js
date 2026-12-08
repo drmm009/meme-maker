@@ -1,4 +1,5 @@
 // Share an exported file through the system share sheet (WhatsApp, Instagram…) or save it.
+import { isNativeApp, saveNative } from './nativeFiles';
 
 export const canShareFile = (file, nav = typeof navigator !== 'undefined' ? navigator : null) =>
   Boolean(nav?.canShare && nav.share && nav.canShare({ files: [file] }));
@@ -15,7 +16,12 @@ export async function shareFile(file, { title } = {}, nav = typeof navigator !==
   }
 }
 
+// Saves a file: the browser's downloads, or the phone's Documents in the Android app.
 export function downloadBlob(blob, fileName) {
+  if (isNativeApp()) {
+    void saveNative(blob, fileName);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

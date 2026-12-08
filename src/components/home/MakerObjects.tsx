@@ -16,7 +16,7 @@ import { Clapperboard, Mic, Repeat, ScanFace, Scissors, Sparkles } from 'lucide-
  */
 const VIDEO_CLIP = './images/Magnus-Carlsen-table-slam-1024x419.webp';
 const TIMELINE = [
-  { src: './images/drake-pointing.jpg', focus: '60% 30%' },
+  { src: './images/creator-drake.jpg', focus: '65% 35%' },
   { src: VIDEO_CLIP, focus: '85% 50%' },
   { src: './images/aura-farming-kid.webp', focus: '50% 35%' },
 ];

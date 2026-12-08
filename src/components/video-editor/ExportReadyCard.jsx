@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Download, FolderHeart, Share2, X } from 'lucide-react';
 import { canShareFile, downloadBlob, shareFile } from '../../utils/shareFile';
+import { isNativeApp } from '../../utils/nativeFiles';
 
 // Shown when an export finishes: a preview, then share (phones) or download, and save to My Studio
 // (the project and this file, to play, share or edit again later).
@@ -32,7 +33,7 @@ export default function ExportReadyCard({ result, onClose, onSaveToStudio }) {
 
   const save = () => {
     downloadBlob(blob, fileName);
-    setNote('Saved to your downloads.');
+    setNote(isNativeApp() ? 'Saving to your Documents…' : 'Saved to your downloads.');
   };
 
   return (

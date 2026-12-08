@@ -34,7 +34,6 @@ export const rememberFace = (face: Picture | null) => {
 // Sample portraits to try the swap with: real photos the server can find a face in (cut from the
 // meme pictures in public/images).
 export const SAMPLE_FACES: Picture[] = [
-  { src: './user_face.jpg', name: 'Sample' },
   { src: './faces/drake.jpg', name: 'Drake' },
   { src: './faces/doakes.jpg', name: 'Doakes' },
   { src: './faces/arjun.jpg', name: 'Arjun' },

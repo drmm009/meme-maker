@@ -41,6 +41,7 @@ import { CLIP_FX } from '../../utils/clipFx';
 import { TRANSITIONS, previousClip } from '../../utils/clipTransitions';
 import { rotateAboutCenter } from './preview/previewMath';
 import { DEFAULT_CHROMA_KEY } from '../../utils/chromaKey';
+import { FACE_SWAP, SOCIAL_VIDEO_LINKS } from '../../utils/features';
 import { SOUND_EFFECTS } from '../../data/soundEffects';
 
 // The add tools: one flat row in the bottom bar, scrolling sideways when they don't fit (new tools
@@ -49,7 +50,7 @@ import { SOUND_EFFECTS } from '../../data/soundEffects';
 const DOCK = [
   { kind: 'videos', label: 'Video', Icon: Video, title: 'Add video', sources: [
     { kind: 'video', label: 'Upload', sub: 'From your phone', Icon: Upload },
-    { kind: 'link', label: 'Link', sub: 'TikTok, Reels, Shorts', Icon: Link2 },
+    { kind: 'link', label: 'Link', sub: SOCIAL_VIDEO_LINKS ? 'TikTok, Reels, Shorts' : 'To a video file', Icon: Link2 },
     { kind: 'clips', label: 'Clips', sub: 'Meme video clips', Icon: Clapperboard },
   ] },
   { kind: 'image', label: 'Photo', Icon: ImageIcon, title: 'Add photo', sources: [
@@ -83,7 +84,7 @@ const MIN_SPLIT_MS = 100;
 const update = (id, patch) => useEditorStore.getState().updateItem(id, patch);
 
 // The meme sounds people reach for most, one tap each.
-const QUICK_SFX_IDS = ['vine_boom', 'bruh', 'airhorn', 'emotional_damage', 'metal_pipe', 'bonk', 'huh', 'anime_wow', 'faah', 'minecraft_oof'];
+const QUICK_SFX_IDS = ['vine_boom', 'bruh', 'airhorn', 'emotional_damage', 'metal_pipe', 'bonk', 'huh', 'anime_wow', 'faah', 'own_ouch'];
 const QUICK_SFX = QUICK_SFX_IDS.map((id) => SOUND_EFFECTS.find((s) => s.id === id)).filter(Boolean);
 
 function SfxPanel({ onMore }) {
@@ -238,7 +239,7 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
     // replace and the look).
     const more = Boolean(item.flipX || item.flipY || isCropped(clipCrop(item)) || isPhotoFramed(item) || clipOpacity(item) < 1);
     tools.push(
-      { id: 'faceswap', label: 'Face swap', title: 'Face swap with AI', Icon: ScanFace, ...opens('faceswap', Boolean(item.faceSwapOf)) },
+      ...(FACE_SWAP ? [{ id: 'faceswap', label: 'Face swap', title: 'Face swap with AI', Icon: ScanFace, ...opens('faceswap', Boolean(item.faceSwapOf)) }] : []),
       { id: 'background', label: 'Background', title: 'Background blur and background removal', Icon: BackgroundIcon, ...opens('photobg', (item.bgBlur || 0) > 0 || Boolean(item.originalUrl)) },
       { id: 'filter', label: 'Filters', Icon: FiltersIcon, ...opens('photofilter', photoFiltered(item)) },
       { id: 'more', label: 'More', title: 'More: mirror, crop, replace, look', Icon: Ellipsis, ...opens('photomore', more) },
@@ -262,7 +263,7 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
       { id: 'reverse', label: 'Reverse', Icon: Rewind, active: item.effect === 'reverse', onClick: () => toggleClipEffect(item, 'reverse') },
       { id: 'boomerang', label: 'Boomerang', Icon: Repeat, active: item.effect === 'boomerang', onClick: () => toggleClipEffect(item, 'boomerang') },
       { id: 'punch', label: 'Punch', Icon: ZoomIn, ...opens('punch', Boolean(item.punches?.length)) },
-      { id: 'faceswap', label: 'Face swap', Icon: ScanFace, ...opens('faceswap', item.effect === 'faceswap') },
+      ...(FACE_SWAP ? [{ id: 'faceswap', label: 'Face swap', Icon: ScanFace, ...opens('faceswap', item.effect === 'faceswap') }] : []),
     );
     if (item.bgRemoval) {
       tools.push({ id: 'bgremove', label: 'Background', title: 'Background removal (on)', Icon: BackgroundIcon, active: true, ...opens('bgremove', true) });

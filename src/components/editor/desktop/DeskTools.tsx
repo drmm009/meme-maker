@@ -22,6 +22,7 @@ import type { EditorActions } from '../panels/selection';
 import DeskSection from './DeskSection';
 import { deskToolsOf, HISTORY_TOOL } from './toolList';
 import type { DeskTool, DeskToolItem } from './toolList';
+import { FACE_SWAP } from '../../../utils/features';
 
 interface UiState {
   mode: EditorMode;
@@ -126,13 +127,13 @@ function AiPanel({ actions, onClose }: PanelProps) {
   return (
     <>
       <DeskSection id="ai-caption" fixed><AiCaptionSheet actions={actions} onClose={onClose} /></DeskSection>
-      <div className="de-block">
+      {FACE_SWAP && <div className="de-block">
         <h3 className="de-subtitle">Face swap</h3>
         <p className="de-note">Put your face, or a friend’s, on the {image ? 'selected photo' : 'meme'}.</p>
         <button type="button" className="de-wide-btn" onClick={() => (image ? actions.handleStartMorphFace(image) : actions.setShowFaceMorphModal(true))}>
           <ScanFace size={17} strokeWidth={2.1} aria-hidden="true" />Choose a face
         </button>
-      </div>
+      </div>}
       <DeskSection id="ai-background" fixed><BackgroundSheet actions={actions} onClose={onClose} /></DeskSection>
     </>
   );

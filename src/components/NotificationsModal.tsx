@@ -19,7 +19,6 @@ export interface AppNotification {
   type: 'trending' | 'feature' | 'ai' | 'tip' | string;
   title: string;
   message: string;
-  timestamp: string;
   read: boolean;
   action?: { type: string; label: string; templateId?: string } | null;
 }
@@ -51,7 +50,6 @@ function Row({ item, onAction }: { item: AppNotification; onAction?: (item: AppN
         <span className="nt-body">
           <span className="nt-top">
             <span className="nt-title">{plainTitle(item.title)}</span>
-            <span className="nt-time">{item.timestamp}</span>
           </span>
           <span className="nt-message">{item.message}</span>
           {item.action?.label && (

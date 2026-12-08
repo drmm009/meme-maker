@@ -19,7 +19,7 @@ export function renderScene(scene) {
     canvasW, captions, compCanvasRef, demotivational, dragTarget, drawings, footerExtH, frame = null,
     getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, headerExtH, imageCacheRef,
     imageFit, imageLayers, imgSrc, isDragging, isDrawingMode, isFooterEnabled, isHeaderEnabled,
-    isNativeLayout, liveBgColor, loadingMediaRef, naturalSize, setNaturalSize, showDrawingHandles,
+    isNativeLayout, liveBgColor, loadingMediaRef, naturalSize, setFailedSrc, setNaturalSize, showDrawingHandles,
     slotImages, slotTransforms, snappingLines, stickers, totalCanvasH, watermark, latest
   } = scene;
 
@@ -266,9 +266,11 @@ export function renderScene(scene) {
           setNaturalSize({ w: baseImg.width, h: baseImg.height });
         }
         baseImgRef.current = baseImg;
+        setFailedSrc?.(null);
         renderCanvas(baseImg);
       };
       baseImg.onerror = () => {
+        setFailedSrc?.(imgSrc);
         renderCanvas(null);
       };
       baseImg.src = imgSrc;

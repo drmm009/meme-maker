@@ -21,13 +21,16 @@ const STEPS = [12, 13, 15, 17, 22, 34, 60];
 
 const ON_SCALE = [
   'src/App.css',
+  'src/components/crashScreen.css',
+  'src/components/pages/templateSources.css',
+  'src/components/canvas/pictureFailed.css',
   'src/styles/core.css',
   'src/components/TemplateDiscovery.css',
   'src/components/home/heroBento.css',
   'src/components/home/homeTools.css',
   'src/components/ExploreView.css',
   'src/components/pages/categoryChips.css',
-  'src/components/SocialFeed.css',
+  'src/components/MemeIdeas.css',
   'src/components/MyGallery.css',
   'src/components/studioAccountCard.css',
   'src/components/studioBackupSheet.css',

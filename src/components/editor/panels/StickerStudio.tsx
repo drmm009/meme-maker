@@ -20,7 +20,7 @@ interface PhotoStore {
 }
 
 // What the outline styles are shown on until there is a photo.
-const STYLE_PREVIEW_URL = '/faces/drake.jpg';
+const STYLE_PREVIEW_URL = './images/hero/bento-shiba.webp';
 
 // A new photo takes the old one's place: added (the add appends to the photos there), then the
 // photos from before dropped.

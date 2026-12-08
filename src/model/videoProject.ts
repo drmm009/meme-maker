@@ -1,6 +1,7 @@
 // The video editor's project: the clips on its timeline and how a project is saved.
 // Positions and sizes are in the preview's 800-wide stage units; times are timeline milliseconds
 // unless a field says otherwise.
+import { RETIRED_SOUNDS, SOUND_EFFECTS } from '../data/soundEffects';
 import { resolveFilter } from '../utils/clipFilters';
 import type { VideoBand } from '../utils/videoBands';
 import type { VideoFrame } from '../utils/videoFrame';
@@ -270,7 +271,7 @@ export interface VideoProject {
 
 // Saved projects carry this. Bump it when the saved shape changes, and teach
 // migrateVideoProject to upgrade the previous version.
-export const VIDEO_PROJECT_VERSION = 6;
+export const VIDEO_PROJECT_VERSION = 7;
 
 const CLIP_TYPES = new Set<ClipType>(['video', 'image', 'sticker', 'text', 'audio']);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -303,7 +304,19 @@ export function migrateVideoProject(raw: unknown, version = 0): VideoProject | n
   // 5 -> 6: a meme style's frame (`videoFrame`) and a text's news bar (`isBreakingNews`,
   // `newsChannel`, `newsTicker`), optional and none when missing, so a version 5 project needs
   // nothing.
-  return { ...project, items: version < 3 ? v2.map((c) => (c.type === 'image' ? upgradePhotoFilter(c) : c)) : v2 };
+  const v3 = version < 3 ? v2.map((c) => (c.type === 'image' ? upgradePhotoFilter(c) : c)) : v2;
+  // 6 -> 7: sounds the app no longer has give way to ones it does (see replaceRetiredSound).
+  return { ...project, items: version < 7 ? v3.map(replaceRetiredSound) : v3 };
+}
+
+// A clip of a sound that was taken out of the app (data/soundEffects) as the sound in its place,
+// played from its start. Left alone, its missing file would fail the whole export.
+export function replaceRetiredSound(clip: Clip): Clip {
+  const file = clip.type === 'audio' ? /^\.?\/?sounds\/([^/?#]+)$/.exec(clip.url)?.[1] : undefined;
+  const id = file && (RETIRED_SOUNDS as Record<string, string>)[file];
+  const sound = id ? SOUND_EFFECTS.find((s) => s.id === id) : undefined;
+  if (!sound) return clip;
+  return { ...clip, url: sound.url, name: sound.name, icon: sound.icon, trimStartMs: 0, sourceDurationMs: sound.durationMs } as Clip;
 }
 
 // A version 2 photo's colour filter (a video filter preset and sliders) as the image editor's filter
