@@ -26,14 +26,14 @@
   <main>
     <header><a href="../">← MemeLime</a></header>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: 1 December 2026</p>
+    <p class="updated">Last updated: 8 December 2026</p>
 
     <div class="summary">
       <ul>
         <li><strong>Your memes, photos and videos stay on your device</strong> unless you sign in. If you do, the memes, stickers and GIFs in My Studio are backed up privately to your account so you get them on every device. Videos always stay on your device.</li>
-        <li>Editing, background removal, face swap and video export run on your device.</li>
+        <li>Editing, background removal and video export run on your device.</li>
         <li><strong>No ads, no analytics, no tracking,</strong> and we don't sell data.</li>
-        <li>The only thing we count is how often our own templates are used, without knowing who used them.</li>
+        <li>We count how often our own templates are used, without knowing who used them, and get a short technical note if the app crashes.</li>
         <li><strong>Accounts are optional.</strong> If you sign in (with Google, or with a code we email you), we keep your email (and, from Google, your name and Google account ID), plus your backed-up saves, and you can delete it all in the app at any time.</li>
       </ul>
     </div>
@@ -58,10 +58,11 @@
       <li><strong>Cloud backup (only when you're signed in):</strong> your memes, stickers and GIFs, as explained in section 5.</li>
       <li><strong>Our templates:</strong> MemeLime's template list comes from our database (Supabase), and its pictures and clips from cdn.memelime.com (Cloudflare).</li>
       <li><strong>Other template sources:</strong> extra meme templates load straight from Imgflip and memegen.link, and some video clips from the sites that host them.</li>
-      <li><strong>AI captions:</strong> when you ask for AI captions (AI Meme), the idea you type, the template's name and the vibe you picked are sent to our AI service, which runs an open AI model on Cloudflare (Workers AI) on our behalf. It writes the captions and keeps nothing; we don't store your ideas. Your pictures are not sent. Please don't type personal details into the idea box.</li>
+      <li><strong>AI captions:</strong> when you ask for AI captions (AI Meme), the idea you type, the template's name and the vibe you picked are sent to our AI service, which runs an open AI model on Cloudflare (Workers AI) on our behalf. It writes the captions and we don't store your ideas. To share the free service fairly, it counts how many times each internet address asks in a day; the count is deleted after about a day. Your pictures are not sent. Please don't type personal details into the idea box.</li>
       <li><strong>Tools and fonts:</strong> fonts come from Google Fonts. The code and models behind video export and the AI tools (such as background removal) are downloaded from public code hosts (jsDelivr, unpkg and Google Cloud Storage) the first time you use them. They run on your device; your photos are not sent to these hosts.</li>
     </ul>
     <p><strong>Template use counts.</strong> When you open, export or save one of MemeLime's own templates, the app tells our database which template it was and what happened (opened, exported or saved). We store a count per template per day. Nothing identifies you or your device. This only tells us which templates people like.</p>
+    <p><strong>Crash reports.</strong> If the app breaks, it sends a short technical note to our own service on Cloudflare: the error message, the place in our code it came from and which part of the app it was. It doesn't include your pictures, your memes, your name or your email. It's only used to fix the problem, and is kept in Cloudflare's logs for up to a week, along with the technical details every web request carries.</p>
     <p><strong>Reports.</strong> If you use our <a href="../report/">report form</a>, we keep what you send (your name or organisation, email, which template and why) to deal with the report, and email it to our own inbox through our email provider, Resend. Cloudflare Turnstile checks the form isn't being sent by a script, as for sign-in codes (section 5).</p>
     <p><strong>Sharing.</strong> When you share a meme, you choose where it goes (a chat app, social network or your files), and that service's own privacy policy applies.</p>
 
