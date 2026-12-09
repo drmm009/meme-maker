@@ -1,1 +1,0 @@
-import{Br as e,Tr as t}from"./index-DMd0TUGY.js";import{t as n}from"./jsx-runtime-RZtVFqcF.js";var r=n();function i({onClose:n,disabled:i=!1}){return t()?(0,r.jsx)(`button`,{type:`button`,className:`ios-window-close`,onClick:n,disabled:i,"aria-label":`Close`,children:(0,r.jsx)(e,{size:18,"aria-hidden":`true`})}):null}export{i as t};
