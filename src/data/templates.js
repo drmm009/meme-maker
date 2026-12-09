@@ -141,7 +141,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "demotivational-poster",
     "name": "Demotivational Poster",
-    "category": "popular",
+    "category": "classic",
     "tag": "trending",
     "imageUrl": "./images/demotivational-poster.svg",
     "fallbackUrl": "./images/demotivational-poster.svg",
@@ -242,7 +242,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "drake-approving",
     "name": "Drake Approving",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "./images/creator-drake.jpg",
     "fallbackUrl": "https://i.imgflip.com/30b1gx.jpg",
@@ -266,7 +266,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "181913649",
     "name": "Drake Hotline Bling",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "./images/drake-smile.jpg",
     "fallbackUrl": "https://i.imgflip.com/30b1gx.jpg",
@@ -380,7 +380,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "222403160",
     "name": "Bernie I Am Once Again Asking For Your Support",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3oevdk.jpg",
     "defaultCaptions": [
@@ -414,7 +414,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "217743513",
     "name": "UNO Draw 25 Cards",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3lmzyx.jpg",
     "defaultCaptions": [
@@ -448,7 +448,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "124822590",
     "name": "Left Exit 12 Off Ramp",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/22bdq6.jpg",
     "defaultCaptions": [
@@ -493,7 +493,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "252600902",
     "name": "Always Has Been",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/46e43q.png",
     "defaultCaptions": [
@@ -527,7 +527,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "322841258",
     "name": "Anakin Padme 4 Panel",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/5c7lwq.png",
     "defaultCaptions": [
@@ -572,7 +572,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "135256802",
     "name": "Epic Handshake",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/28j0te.jpg",
     "defaultCaptions": [
@@ -617,7 +617,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "131087935",
     "name": "Running Away Balloon",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/261o3j.jpg",
     "defaultCaptions": [
@@ -684,7 +684,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "131940431",
     "name": "Gru's Plan",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/26jxvz.jpg",
     "defaultCaptions": [
@@ -740,7 +740,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "4087833",
     "name": "Waiting Skeleton",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2fm6x.jpg",
     "defaultCaptions": [
@@ -774,7 +774,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "80707627",
     "name": "Sad Pablo Escobar",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1c1uej.jpg",
     "defaultCaptions": [
@@ -819,7 +819,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "129242436",
     "name": "Change My Mind",
-    "category": "reaction",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/24y43o.jpg",
     "defaultCaptions": [
@@ -853,7 +853,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "97984",
     "name": "Disaster Girl",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/23ls.jpg",
     "defaultCaptions": [
@@ -932,7 +932,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "161865971",
     "name": "Marked Safe From",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2odckz.jpg",
     "defaultCaptions": [
@@ -966,7 +966,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "124055727",
     "name": "Y'all Got Any More Of That",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/21uy0f.jpg",
     "defaultCaptions": [
@@ -1000,7 +1000,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "101470",
     "name": "Ancient Aliens",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/26am.jpg",
     "defaultCaptions": [
@@ -1034,7 +1034,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "438680",
     "name": "Batman Slapping Robin",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/9ehk.jpg",
     "defaultCaptions": [
@@ -1068,7 +1068,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "91538330",
     "name": "X, X Everywhere",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1ihzfe.jpg",
     "defaultCaptions": [
@@ -1102,7 +1102,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "102156234",
     "name": "Mocking Spongebob",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1otk96.jpg",
     "defaultCaptions": [
@@ -1136,7 +1136,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "61579",
     "name": "One Does Not Simply",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1bij.jpg",
     "defaultCaptions": [
@@ -1170,7 +1170,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "79132341",
     "name": "Bike Fall",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1b42wl.jpg",
     "defaultCaptions": [
@@ -1215,7 +1215,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "188390779",
     "name": "Woman Yelling At Cat",
-    "category": "reaction",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/345v97.jpg",
     "defaultCaptions": [
@@ -1249,7 +1249,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "100777631",
     "name": "Is This A Pigeon",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1o00in.jpg",
     "defaultCaptions": [
@@ -1294,7 +1294,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "505705955",
     "name": "Absolute Cinema",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/8d317n.png",
     "defaultCaptions": [
@@ -1328,7 +1328,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "177682295",
     "name": "You Guys are Getting Paid",
-    "category": "popular",
+    "category": "work",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2xscjb.png",
     "defaultCaptions": [
@@ -1362,7 +1362,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "427308417",
     "name": "0 days without (Lenny, Simpsons)",
-    "category": "popular",
+    "category": "work",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/72epa9.png",
     "defaultCaptions": [
@@ -1396,7 +1396,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "180190441",
     "name": "They're The Same Picture",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2za3u1.jpg",
     "defaultCaptions": [
@@ -1441,7 +1441,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "93895088",
     "name": "Expanding Brain",
-    "category": "multi-panel",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1jwhww.jpg",
     "defaultCaptions": [
@@ -1497,7 +1497,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "252758727",
     "name": "Mother Ignoring Kid Drowning In A Pool",
-    "category": "popular",
+    "category": "relatable",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/46hhvr.jpg",
     "defaultCaptions": [
@@ -1553,7 +1553,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "3218037",
     "name": "This Is Where I'd Put My Trophy If I Had One",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1wz1x.jpg",
     "defaultCaptions": [
@@ -1587,7 +1587,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "178591752",
     "name": "Tuxedo Winnie The Pooh",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2ybua0.png",
     "defaultCaptions": [
@@ -1621,7 +1621,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "247375501",
     "name": "Buff Doge vs. Cheems",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/43a45p.png",
     "defaultCaptions": [
@@ -1677,7 +1677,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "67452763",
     "name": "Squidward window",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/145qvv.jpg",
     "defaultCaptions": [
@@ -1711,7 +1711,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "370867422",
     "name": "Megamind peeking",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/64sz4u.png",
     "defaultCaptions": [
@@ -1745,7 +1745,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "28251713",
     "name": "Oprah You Get A",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/gtj5t.jpg",
     "defaultCaptions": [
@@ -1779,7 +1779,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "55311130",
     "name": "This Is Fine",
-    "category": "popular",
+    "category": "work",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/wxica.jpg",
     "defaultCaptions": [
@@ -1813,7 +1813,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "316466202",
     "name": "where monkey",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/58eyvu.png",
     "defaultCaptions": [
@@ -1847,7 +1847,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "110163934",
     "name": "I Bet He's Thinking About Other Women",
-    "category": "popular",
+    "category": "relatable",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1tl71a.jpg",
     "defaultCaptions": [
@@ -1881,7 +1881,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "533936279",
     "name": "Bell Curve",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/8tw3vb.png",
     "defaultCaptions": [
@@ -1926,7 +1926,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "77045868",
     "name": "Pawn Stars Best I Can Do",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/19vcz0.jpg",
     "defaultCaptions": [
@@ -1960,7 +1960,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "195515965",
     "name": "Clown Applying Makeup",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/38el31.jpg",
     "defaultCaptions": [
@@ -2016,7 +2016,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "171305372",
     "name": "Soldier protecting sleeping child",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2tzo2k.jpg",
     "defaultCaptions": [
@@ -2061,7 +2061,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "284929871",
     "name": "They don't know",
-    "category": "popular",
+    "category": "relatable",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/4pn1an.png",
     "defaultCaptions": [
@@ -2095,7 +2095,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "206151308",
     "name": "Spider Man Triple",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3eqjd8.jpg",
     "defaultCaptions": [
@@ -2140,7 +2140,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "354700819",
     "name": "Two guys on a bus",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/5v6gwj.jpg",
     "defaultCaptions": [
@@ -2174,7 +2174,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "148909805",
     "name": "Monkey Puppet",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2gnnjh.jpg",
     "defaultCaptions": [
@@ -2208,7 +2208,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "208915813",
     "name": "George Bush 9/11",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3gdsh1.jpg",
     "defaultCaptions": [
@@ -2242,7 +2242,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "137501417",
     "name": "Friendship ended",
-    "category": "popular",
+    "category": "relatable",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/29v4rt.jpg",
     "defaultCaptions": [
@@ -2276,7 +2276,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "163573",
     "name": "Imagination Spongebob",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3i7p.jpg",
     "defaultCaptions": [
@@ -2344,7 +2344,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "1035805",
     "name": "Boardroom Meeting Suggestion",
-    "category": "popular",
+    "category": "work",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/m78d.jpg",
     "defaultCaptions": [
@@ -2400,7 +2400,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "27813981",
     "name": "Hide the Pain Harold",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/gk5el.jpg",
     "defaultCaptions": [
@@ -2434,7 +2434,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "216523697",
     "name": "All My Homies Hate",
-    "category": "popular",
+    "category": "relatable",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3kwur5.jpg",
     "defaultCaptions": [
@@ -2468,7 +2468,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "84341851",
     "name": "Evil Kermit",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1e7ql7.jpg",
     "defaultCaptions": [
@@ -2502,7 +2502,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "61556",
     "name": "Grandma Finds The Internet",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1bhw.jpg",
     "defaultCaptions": [
@@ -2536,7 +2536,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "119215120",
     "name": "Types of Headaches meme",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1yz6z4.jpg",
     "defaultCaptions": [
@@ -2570,7 +2570,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "166969924",
     "name": "Flex Tape",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2reqtg.png",
     "defaultCaptions": [
@@ -2615,7 +2615,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "99683372",
     "name": "Sleeping Shaq",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1nck6k.jpg",
     "defaultCaptions": [
@@ -2649,7 +2649,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "133946291",
     "name": "You know, I'm something of a scientist myself",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/27qxmb.jpg",
     "defaultCaptions": [
@@ -2683,7 +2683,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "224514655",
     "name": "Anime Girl Hiding from Terminator",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3po4m7.jpg",
     "defaultCaptions": [
@@ -2717,7 +2717,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "114585149",
     "name": "Inhaling Seagull",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1w7ygt.jpg",
     "defaultCaptions": [
@@ -2773,7 +2773,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "247113703",
     "name": "A train hitting a school bus",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/434i5j.png",
     "defaultCaptions": [
@@ -2807,7 +2807,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "234202281",
     "name": "AJ Styles & Undertaker",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3vfrmx.jpg",
     "defaultCaptions": [
@@ -2841,7 +2841,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "221578498",
     "name": "Grant Gustin over grave",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/3nx72a.png",
     "defaultCaptions": [
@@ -2875,7 +2875,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "91998305",
     "name": "Drake Blank",
-    "category": "reaction",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1iruch.jpg",
     "defaultCaptions": [
@@ -2909,7 +2909,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "187102311",
     "name": "Three-headed Dragon",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/33e92f.jpg",
     "defaultCaptions": [
@@ -2965,7 +2965,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "110133729",
     "name": "spiderman pointing at spiderman",
-    "category": "popular",
+    "category": "comparison",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/1tkjq9.jpg",
     "defaultCaptions": [
@@ -2999,7 +2999,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "145139900",
     "name": "Scooby doo mask reveal",
-    "category": "popular",
+    "category": "classic",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2eeunw.jpg",
     "defaultCaptions": [
@@ -3055,7 +3055,7 @@ export const MEME_TEMPLATES = [
   {
     "id": "155067746",
     "name": "Surprised Pikachu",
-    "category": "popular",
+    "category": "reaction",
     "tag": "free",
     "imageUrl": "https://i.imgflip.com/2kbn1e.jpg",
     "defaultCaptions": [
@@ -3284,7 +3284,7 @@ export const MEME_TEMPLATES = [
   {
     id: 'doge',
     name: 'Doge Classic',
-    category: 'classic',
+    category: 'animals',
     tag: 'free',
     imageUrl: 'https://api.memegen.link/images/doge.png',
     defaultCaptions: [
@@ -3399,16 +3399,4 @@ export const LAYOUT_OPTIONS = [
   { id: '3-horiz', name: '3 Panels (Side-by-Side)', slots: 3 },
   { id: '4-grid', name: '4 Panels (2x2 Grid)', slots: 4 },
   { id: '3-hybrid', name: '3 Panels (1 Top / 2 Bottom)', slots: 3 }
-];
-
-export const CATEGORIES = [
-  { id: 'all', label: 'All Templates' },
-  { id: 'trending', label: '🔥 Trending' },
-  { id: 'social', label: '📱 Social Media' },
-  { id: 'desi', label: '🇮🇳 Desi' },
-  { id: 'reaction', label: '🎭 Reaction' },
-  { id: 'comparison', label: '⚖️ Comparison' },
-  { id: 'multi-panel', label: '🧱 Multi-Panel' },
-  { id: 'classic', label: '⭐ Classic' },
-  { id: 'custom', label: '📸 Custom' }
 ];

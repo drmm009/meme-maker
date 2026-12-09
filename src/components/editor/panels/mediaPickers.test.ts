@@ -19,7 +19,8 @@ describe('media pickers', () => {
       { id: 'd', name: 'Tweet', category: 'social', tags: ['social'], trendingScore: 3 },
     ];
     expect(filterTemplates(list, '', 'all', []).map((t) => t.id)).toEqual(['b', 'd', 'a']);
-    expect(filterTemplates(list, '', 'classics', []).map((t) => t.id)).toEqual(['a']);
+    expect(filterTemplates(list, '', 'classic', []).map((t) => t.id)).toEqual(['a']);
+    expect(filterTemplates(list, '', 'reaction', []).map((t) => t.id)).toEqual(['b']);
     expect(filterTemplates(list, '', 'favorites', ['d']).map((t) => t.id)).toEqual(['d']);
     expect(filterTemplates(list, 'CAT', 'all', []).map((t) => t.id)).toEqual(['b']);
   });

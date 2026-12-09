@@ -10,6 +10,8 @@ export interface PickerTemplate {
   id: string;
   name?: string;
   imageUrl?: string;
+  /** A livelier picture for its card than the template's own (the social cards' sample posts). */
+  previewUrl?: string;
   category?: string;
   tags?: string[];
   type?: string;
@@ -20,14 +22,20 @@ export interface PickerTemplate {
 // The hand-picked meme emoji, in their list order (the Emoji sheet's Popular shelf).
 export const POPULAR_EMOJIS = STICKERS as EmojiItem[];
 
+// The Templates sheet's categories: Explore's (data/exploreCategories.js), each template in the one
+// it's filed under (data/templateCategories.ts).
 export const TEMPLATE_TAGS = [
   { id: 'all', label: 'All' },
-  { id: 'social', label: 'Social Media' },
-  { id: 'images', label: 'Images' },
+  { id: 'social', label: 'Social Cards' },
+  { id: 'formats', label: 'Meme Formats' },
   { id: 'reaction', label: 'Reactions' },
+  { id: 'comparison', label: 'Comparison & VS' },
+  { id: 'work', label: 'Work & Office' },
+  { id: 'relatable', label: 'Relationships' },
+  { id: 'animals', label: 'Animals' },
+  { id: 'desi', label: 'Bollywood' },
+  { id: 'classic', label: 'Classics' },
   { id: 'favorites', label: 'Favorites' },
-  { id: 'classics', label: 'Classics' },
-  { id: 'multi-panel', label: 'Multi-Panel' },
 ];
 
 const has = (text: string | undefined, q: string) => Boolean(text && text.toLowerCase().includes(q));
@@ -48,11 +56,9 @@ export function filterTemplates(list: PickerTemplate[], query: string, tag: stri
   const q = query.trim().toLowerCase();
   const inTag = (t: PickerTemplate) => {
     if (tag === 'social') return t.category === 'social' || t.category === 'social media' || Boolean(t.tags?.includes('social'));
-    if (tag === 'reaction') return t.category === 'reaction';
     if (tag === 'favorites') return favorites.includes(t.id);
-    if (tag === 'classics') return t.category === 'classic' || t.category === 'popular';
-    if (tag === 'multi-panel') return t.category === 'multi-panel';
-    return true;
+    if (tag === 'all') return true;
+    return t.category === tag;
   };
   return list
     .filter((t) => t.type !== 'video' && t.mediaType !== 'video')

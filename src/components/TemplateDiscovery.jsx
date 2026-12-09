@@ -14,6 +14,13 @@ import HomeTools from './home/HomeTools';
 import SiteFooter from './home/SiteFooter';
 import { makerTemplate } from './editor/makers';
 
+// A category's row on Home: its templates by the category they're filed under (data/templateCategories.ts),
+// highest score first (the list puts the built-in ones before the catalog's, whatever their score).
+const categoryRow = (list, category) => list
+  .filter((t) => t.category === category)
+  .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
+  .slice(0, 10);
+
 export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
@@ -85,21 +92,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
       }
       if (selectedTag === 'images') return template.type !== 'video';
       if (selectedTag === 'videos') return template.type === 'video';
-      if (selectedTag === 'reaction') {
-        return template.category === 'reaction' || (template.tags && template.tags.includes('reaction'));
-      }
-      if (selectedTag === 'classics') {
-        return template.category === 'classic' || (template.tags && template.tags.includes('classic'));
-      }
-      if (selectedTag === 'multi-panel') {
-        return template.category === 'multi-panel' || (template.tags && template.tags.includes('multi-panel'));
-      }
-      if (selectedTag === 'desi') {
-        const desiKeys = ['akshay', 'arjun', 'hera pheri', 'jethalal', 'babu bhaiya', 'majnu', 'modi'];
-        const nameLower = (template.name || '').toLowerCase();
-        return template.category === 'desi' || desiKeys.some((k) => nameLower.includes(k));
-      }
-
+      // Every other category by the one each template is filed under (data/templateCategories.ts).
+      if (selectedTag === 'classics') return template.category === 'classic';
       return template.category === selectedTag;
     }).sort((a, b) => {
       if (sortBy === 'popular') return (b.trendingScore || 0) - (a.trendingScore || 0);
@@ -126,39 +120,9 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
     return templatesList.filter(t => t.category === 'formats').slice(0, 15);
   }, [templatesList]);
 
-  const workShelfTemplates = useMemo(() => {
-    const workKeywords = [
-      'meeting', 'fine', 'skeleton', 'clown', 'bernie', 'same picture', 'paid', 
-      'lenny', 'harold', 'brain', 'homies', 'scientist', 'kermit'
-    ];
-    return templatesList.filter(t => 
-      t.category !== 'social' && (
-        workKeywords.some(k => t.name.toLowerCase().includes(k)) ||
-        (t.tags && t.tags.some(tag => workKeywords.some(k => tag.toLowerCase().includes(k))))
-      )
-    ).slice(0, 10);
-  }, [templatesList]);
-
-  const relationshipShelfTemplates = useMemo(() => {
-    const relKeywords = ['boyfriend', 'cat', 'thinking about other', 'padme', 'friendship ended', 'drake', 'buttons', 'couple'];
-    return templatesList.filter(t => 
-      t.category !== 'social' && (
-        relKeywords.some(k => t.name.toLowerCase().includes(k)) ||
-        (t.tags && t.tags.some(tag => relKeywords.some(k => tag.toLowerCase().includes(k))))
-      )
-    ).slice(0, 10);
-  }, [templatesList]);
-
-  const reactionsShelfTemplates = useMemo(() => {
-    const reactKeywords = ['hotline', 'disaster', 'change my mind', 'spiderman pointing', 'pikachu', 'roll safe', 'simply', 'batman'];
-    return templatesList.filter(t => 
-      t.category !== 'social' && (
-        t.category === 'reaction' ||
-        reactKeywords.some(k => t.name.toLowerCase().includes(k)) ||
-        (t.tags && t.tags.some(tag => reactKeywords.some(k => tag.toLowerCase().includes(k))))
-      )
-    ).slice(0, 10);
-  }, [templatesList]);
+  const workShelfTemplates = useMemo(() => categoryRow(templatesList, 'work'), [templatesList]);
+  const relationshipShelfTemplates = useMemo(() => categoryRow(templatesList, 'relatable'), [templatesList]);
+  const reactionsShelfTemplates = useMemo(() => categoryRow(templatesList, 'reaction'), [templatesList]);
 
   // Determine active view mode: Shelves vs Grid
   const isGridView = selectedTag !== 'featured' || searchQuery.trim().length > 0;
@@ -374,7 +338,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
           />
 
           <TemplateShelf
-            title="Reaction & Classic"
+            title="Reactions"
             subtitle="Timeless internet gold"
             Icon={Zap}
             templates={reactionsShelfTemplates}

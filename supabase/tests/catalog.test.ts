@@ -110,6 +110,18 @@ describe('templates', () => {
     }
   });
 
+  it('files the classics in the categories the screens list, by hand (src/data/templateCategories.ts)', async () => {
+    await actAs(db, 'anon');
+    const filed = await rows<{ id: string; category_id: string }>(`select id, category_id from public.templates where id like 'classic-%'`);
+    const by = Object.fromEntries(filed.map((r) => [r.id, r.category_id]));
+    expect(new Set(filed.map((r) => r.category_id))).toEqual(new Set(['reaction', 'comparison', 'work', 'relatable', 'animals', 'classic']));
+    expect(by['classic-blinking-guy']).toBe('reaction');
+    expect(by['classic-here-we-go-again']).toBe('reaction');
+    expect(by['classic-naruto-handshake-meme-template']).toBe('comparison');
+    expect(by['classic-hard-to-swallow-pills']).toBe('relatable');
+    expect(by['classic-success-kid']).toBe('classic');
+  });
+
   it('ranks the best-known classics above the rest, and none into Trending (140 and up)', async () => {
     await actAs(db, 'anon');
     const scores = await rows<{ editorial_score: number; n: number }>(

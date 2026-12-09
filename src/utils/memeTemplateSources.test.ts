@@ -5,9 +5,9 @@ import { MEME_TEMPLATES } from '../data/templates';
 describe('meme template sources', () => {
   it('maps Imgflip and memegen templates to the editor’s shape', () => {
     expect(fromImgflip({ id: '181913649', name: 'Drake Hotline Bling', url: 'https://i.imgflip.com/30b1gx.jpg', width: 1200, height: 1200, box_count: 2 }, 0))
-      .toMatchObject({ id: 'imgflip-181913649', category: 'reaction', imageUrl: 'https://i.imgflip.com/30b1gx.jpg', boxCount: 2, trendingScore: 100 });
+      .toMatchObject({ id: 'imgflip-181913649', category: 'comparison', imageUrl: 'https://i.imgflip.com/30b1gx.jpg', boxCount: 2, trendingScore: 100 });
     const dragon = fromMemegen({ id: '3hd', name: 'Three-Headed Dragon', lines: 3, blank: 'https://api.memegen.link/images/3hd.jpg', keywords: ['King Ghidorah'] });
-    expect(dragon).toMatchObject({ id: 'memegen-3hd', category: 'multi-panel', imageUrl: 'https://api.memegen.link/images/3hd.jpg', tags: ['king ghidorah'], trendingScore: 0 });
+    expect(dragon).toMatchObject({ id: 'memegen-3hd', category: 'comparison', imageUrl: 'https://api.memegen.link/images/3hd.jpg', tags: ['king ghidorah'], trendingScore: 0 });
     expect(dragon.defaultCaptions.map((c) => [c.text, c.y])).toEqual([['TOP TEXT', 0.12], ['TEXT 2', 0.5], ['BOTTOM TEXT', 0.88]]);
   });
 
@@ -17,11 +17,15 @@ describe('meme template sources', () => {
     expect(autoCaptions('x', 9)).toHaveLength(4);
   });
 
-  it('guesses a category from the name', () => {
-    expect(templateCategory('Two Buttons', 40)).toBe('comparison');
-    expect(templateCategory('Expanding Brain', 40, 4)).toBe('multi-panel');
-    expect(templateCategory('Bad Luck Brian', 40)).toBe('classic');
-    expect(templateCategory('Sweating Bullets', 40)).toBe('trending');
+  it('files a template by its name, the same wherever it comes from, and an unknown one as a classic', () => {
+    expect(templateCategory('Two Buttons')).toBe('comparison');
+    expect(templateCategory('the two-buttons')).toBe('comparison');
+    expect(templateCategory('Expanding Brain')).toBe('comparison');
+    expect(templateCategory('Hide the Pain Harold')).toBe('reaction');
+    expect(templateCategory('Boardroom Meeting Suggestion')).toBe('work');
+    // Not "relatable" for having "cat" in it, nor "reaction" for "guy".
+    expect(templateCategory('Woman Yelling At Cat')).toBe('classic');
+    expect(templateCategory('Some Obscure Macro')).toBe('classic');
   });
 
   it('keeps each meme once, the earlier list winning', () => {

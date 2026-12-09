@@ -3,6 +3,7 @@
 // open source, CORS-enabled). Both are mapped to the template shape the editors use; the same meme
 // from two places is kept once (the curated one first, then Imgflip, then memegen), also where the
 // places give it different names (SAME_MEME).
+import { FALLBACK_CATEGORY, categoryForName } from '../data/templateCategories';
 
 export interface AutoCaption {
   id: string; text: string; x: number; y: number; fontSize: number; color: string; stroke: string; align: 'center'; fontFamily: string;
@@ -26,17 +27,9 @@ export interface OnlineTemplate {
 export interface ImgflipMeme { id: string; name: string; url: string; width?: number; height?: number; box_count?: number }
 export interface MemegenTemplate { id: string; name: string; lines?: number; blank: string; keywords?: string[] }
 
-const has = (name: string, words: string[]) => words.some((w) => name.includes(w));
-
-// A rough category from the name (and how many text boxes it has), for the Templates filters.
-export function templateCategory(name: string, index: number, boxCount = 2): string {
-  const n = name.toLowerCase();
-  if (has(n, ['cat', 'dog', 'drake', 'yell', 'guy', 'man', 'face', 'smile', 'crying', 'kid', 'pepe'])) return 'reaction';
-  if (has(n, ['vs', 'button', 'trade', 'compare', 'choice', 'boyfriend', 'car', 'road'])) return 'comparison';
-  if (boxCount >= 3 || has(n, ['brain', 'panel', 'board', 'gru'])) return 'multi-panel';
-  if (index < 25 || has(n, ['classic', 'doge', 'bad luck', 'success'])) return 'classic';
-  return 'trending';
-}
+// The category a template's name is filed under (src/data/templateCategories.ts), else a classic: the
+// same answer for a meme wherever it comes from.
+export const templateCategory = (name: string): string => categoryForName(name) ?? FALLBACK_CATEGORY;
 
 // Starting captions spread down the picture: one at the bottom, two top and bottom, more in between.
 export function autoCaptions(id: string, boxes: number): AutoCaption[] {
@@ -60,7 +53,7 @@ export function autoCaptions(id: string, boxes: number): AutoCaption[] {
 export const fromImgflip = (m: ImgflipMeme, index: number): OnlineTemplate => ({
   id: `imgflip-${m.id}`,
   name: m.name,
-  category: templateCategory(m.name, index, m.box_count),
+  category: templateCategory(m.name),
   tag: 'free',
   imageUrl: m.url,
   rawImageUrl: m.url,
@@ -75,7 +68,7 @@ export const fromImgflip = (m: ImgflipMeme, index: number): OnlineTemplate => ({
 export const fromMemegen = (t: MemegenTemplate): OnlineTemplate => ({
   id: `memegen-${t.id}`,
   name: t.name,
-  category: templateCategory(t.name, Infinity, t.lines),
+  category: templateCategory(t.name),
   tag: 'free',
   tags: (t.keywords ?? []).map((k) => k.toLowerCase()),
   imageUrl: t.blank,

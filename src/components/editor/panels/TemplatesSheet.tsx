@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LayoutGrid, Share2, Image, Smile, Star, Drama, Columns2, Search, Flame, LayoutTemplate } from 'lucide-react';
+import { Briefcase, Drama, Flame, Heart, LayoutGrid, LayoutTemplate, PawPrint, Search, Shapes, Share2, Smile, Sparkles, Star } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import BrowseSheet, { BrowseEmpty, ResultsHead, Shelf, Thumb } from './BrowseSheet';
 import { TEMPLATE_TAGS, filterTemplates } from './mediaPickers';
@@ -13,28 +13,29 @@ import './templatesSheet.css';
 // Each category's icon and colour, as on the Explore page.
 const TAG_META: Record<string, { label: string; Icon: LucideIcon; color: string }> = {
   all: { label: 'All', Icon: LayoutGrid, color: '#ff5e36' },
-  social: { label: 'Social', Icon: Share2, color: '#38bdf8' },
-  images: { label: 'Images', Icon: Image, color: '#10b981' },
+  social: { label: 'Social Cards', Icon: Share2, color: '#38bdf8' },
+  formats: { label: 'Meme Formats', Icon: Shapes, color: '#84cc16' },
   reaction: { label: 'Reactions', Icon: Smile, color: '#a855f7' },
+  comparison: { label: 'Comparison & VS', Icon: LayoutGrid, color: '#6366f1' },
+  work: { label: 'Work & Office', Icon: Briefcase, color: '#f59e0b' },
+  relatable: { label: 'Relationships', Icon: Heart, color: '#ec4899' },
+  animals: { label: 'Animals', Icon: PawPrint, color: '#84cc16' },
+  desi: { label: 'Bollywood', Icon: Sparkles, color: '#10b981' },
+  classic: { label: 'Classics', Icon: Drama, color: '#eab308' },
   favorites: { label: 'Favorites', Icon: Star, color: '#fbbf24' },
-  classics: { label: 'Classics', Icon: Drama, color: '#eab308' },
-  'multi-panel': { label: 'Multi-Panel', Icon: Columns2, color: '#6366f1' },
 };
-const TABS = TEMPLATE_TAGS.map((t) => ({ id: t.id, ...TAG_META[t.id] }));
+const TABS = TEMPLATE_TAGS.map((t) => ({ ...TAG_META[t.id], id: t.id, label: t.label }));
 const TRENDING = { label: 'Trending now', Icon: Flame, color: '#ff3b60' };
 const SHELF_SIZE = 10;
 // The shelves under Trending, in order; a shelf with nothing in it is left out.
-const SHELVES = ['reaction', 'classics', 'multi-panel', 'social', 'images'];
+const SHELVES = ['social', 'formats', 'reaction', 'comparison', 'work', 'relatable', 'animals', 'desi', 'classic'];
 
 type SizedTemplate = PickerTemplate & { width?: number; height?: number };
 
-// The badge on a grid card: the template's own kind.
+// The badge on a grid card: the category the template is filed under.
 function badgeOf(t: SizedTemplate) {
   if (t.category === 'social' || t.category === 'social media' || t.tags?.includes('social')) return TAG_META.social;
-  if (t.category === 'reaction') return TAG_META.reaction;
-  if (t.category === 'classic') return TAG_META.classics;
-  if (t.category === 'multi-panel') return TAG_META['multi-panel'];
-  return { label: 'Popular', Icon: Flame, color: '#ff5e36' };
+  return (t.category && t.category !== 'all' && t.category !== 'favorites' && TAG_META[t.category]) || { label: 'Popular', Icon: Flame, color: '#ff5e36' };
 }
 
 interface CardProps {
@@ -59,7 +60,7 @@ function ShelfCard({ template, rank, ...rest }: CardProps & { rank?: number }) {
   return (
     <div className="ie-shelf-card">
       <button type="button" className="ie-browse-item ie-card" aria-label={name} onClick={() => rest.onPick(template)}>
-        <Thumb src={template.imageUrl} className="ie-card-media" />
+        <Thumb src={template.previewUrl || template.imageUrl} className="ie-card-media" />
         <span className="ie-card-name">{name}</span>
       </button>
       {rank && rank <= 3 && <span className="ie-tpl-rank" aria-hidden="true">#{rank}</span>}
@@ -75,7 +76,7 @@ function GridCard({ template, ...rest }: CardProps) {
   return (
     <div className="ie-grid-card">
       <button type="button" className="ie-browse-item ie-card" aria-label={name} onClick={() => rest.onPick(template)}>
-        <Thumb src={template.imageUrl} className="ie-card-media" />
+        <Thumb src={template.previewUrl || template.imageUrl} className="ie-card-media" />
         <span className="ie-card-name">{name}</span>
       </button>
       <span className="ie-tpl-badge" style={{ borderColor: `${badge.color}55` }} aria-hidden="true">
@@ -122,7 +123,7 @@ export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 
     const trending = filterTemplates(templates, '', 'all', favorites).filter((t) => t.category !== 'social').slice(0, SHELF_SIZE);
     return [
       { id: 'trending', ...TRENDING, items: trending },
-      ...SHELVES.map((id) => ({ id, ...TAG_META[id], label: id === 'social' ? 'Social cards' : TAG_META[id].label, items: filterTemplates(templates, '', id, favorites).slice(0, SHELF_SIZE) })),
+      ...SHELVES.map((id) => ({ id, ...TAG_META[id], label: TAG_META[id].label, items: filterTemplates(templates, '', id, favorites).slice(0, SHELF_SIZE) })),
     ].filter((s) => s.items.length);
   }, [browsing, templates, favorites]);
   const list: SizedTemplate[] = browsing ? [] : filterTemplates(templates, query, tag, favorites);

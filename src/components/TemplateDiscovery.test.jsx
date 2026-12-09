@@ -138,7 +138,7 @@ describe('TemplateDiscovery', () => {
     const trending = screen.getByRole('region', { name: 'Trending Memes' });
     expect(trending.querySelector('.ex-shelf--ranked')).toBeTruthy();
     expect(trending.querySelectorAll('.ex-rank').length).toBeGreaterThan(2);
-    for (const name of ['Social Media Cards', 'Work & Office', 'Relationships & Life', 'Reaction & Classic']) {
+    for (const name of ['Social Media Cards', 'Work & Office', 'Relationships & Life', 'Reactions']) {
       const row = screen.getByRole('region', { name });
       expect(row.querySelector('.ex-shelf')).toBeTruthy();
       expect(row.querySelector('.ex-rank')).toBeNull();

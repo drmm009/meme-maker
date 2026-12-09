@@ -14,6 +14,7 @@ import {
   Drama,
   Flame,
   Heart,
+  LayoutGrid,
   Search,
   PawPrint, Shapes,
   Share2,
@@ -73,6 +74,7 @@ const SHELVES = [
   { id: 'videos', label: 'Motion Video Templates', size: 8, Icon: Clapperboard, subtitle: 'Motion clips & video templates' },
   { id: 'work', label: 'Work & 9-to-5 Memes', size: 10, Icon: Briefcase, subtitle: 'Relatable 9-to-5 & tech humor' },
   { id: 'reaction', label: 'Expressive Reactions', size: 10, Icon: Zap, subtitle: 'Timeless internet gold' },
+  { id: 'comparison', label: 'Comparison & VS', size: 10, Icon: LayoutGrid, subtitle: 'This or that, side by side' },
   { id: 'animals', label: 'Animal Moods', size: 10, Icon: PawPrint, subtitle: 'Cats, dogs & other moods' },
   { id: 'relatable', label: 'Relationships Memes', size: 10, Icon: Heart, subtitle: 'Dating, couples & friendships' },
   { id: 'desi', label: 'Bollywood Culture', size: 10, Icon: Sparkles, subtitle: 'Iconic cinema & pop culture memes' },
@@ -92,6 +94,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   reaction: Zap,
   animals: PawPrint,
   relatable: Heart,
+  comparison: LayoutGrid,
   desi: Sparkles,
   classic: Drama,
   favorites: Star,
@@ -133,11 +136,11 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
   }, []);
 
 
-  // Which templates a category holds: by its own category or tag, or by words in its name (Work and
-  // Relationships also by words, for the built-in ones filed elsewhere).
+  // Which templates a category holds: Trending, Popular, Social Cards, Video Memes and My Favorites
+  // are worked out here; every other category is the one each template is filed under
+  // (data/templateCategories.ts), the same as on Home and in the editor's Templates sheet.
   const matchesCategory = useCallback((t: Template, catId: string) => {
     if (!t) return false;
-    const nameLower = (t.name || '').toLowerCase();
     const tags = t.tags || [];
 
     switch (catId) {
@@ -149,28 +152,6 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
         return (t.trendingScore && t.trendingScore >= 140) || t.tag === 'trending';
       case 'social':
         return t.category === 'social' || tags.includes('social');
-      case 'reaction': {
-        const reactKeys = ['hotline', 'disaster', 'change my mind', 'spiderman pointing', 'pikachu', 'roll safe', 'simply', 'batman'];
-        return t.category === 'reaction' || tags.includes('reaction') || reactKeys.some((k) => nameLower.includes(k));
-      }
-      case 'work': {
-        const workKeys = ['meeting', 'fine', 'skeleton', 'clown', 'bernie', 'same picture', 'paid', 'lenny', 'harold', 'brain', 'homies', 'scientist', 'kermit'];
-        return t.category === 'work' || t.category !== 'social' && (workKeys.some((k) => nameLower.includes(k)) || tags.some((tg) => workKeys.some((k) => tg.toLowerCase().includes(k))));
-      }
-      case 'relatable': {
-        const relKeys = ['boyfriend', 'cat', 'thinking about other', 'padme', 'friendship ended', 'drake', 'buttons', 'couple'];
-        return t.category === 'relatable' || t.category !== 'social' && (relKeys.some((k) => nameLower.includes(k)) || tags.some((tg) => relKeys.some((k) => tg.toLowerCase().includes(k))));
-      }
-      case 'classic': {
-        const classicKeys = ['ancient', 'doge', 'wonka', 'y u no', 'philosoraptor', 'success kid'];
-        return t.category === 'classic' || (t.trendingScore && t.trendingScore >= 135 && t.trendingScore < 140) || classicKeys.some((k) => nameLower.includes(k));
-      }
-      case 'comparison':
-        return t.category === 'comparison' || nameLower.includes('vs') || nameLower.includes('comparison') || nameLower.includes('buttons');
-      case 'desi': {
-        const desiKeys = ['akshay', 'arjun', 'hera pheri', 'jethalal', 'babu bhaiya', 'majnu', 'modi'];
-        return t.category === 'desi' || desiKeys.some((k) => nameLower.includes(k));
-      }
       case 'popular':
         return (t.trendingScore && t.trendingScore >= 50) || t.tag === 'popular';
       case 'videos':
