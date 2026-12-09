@@ -1,8 +1,8 @@
 /* The image editor's shell on the shared UI kit (components/ui). */
-/* Home's backdrop: the orange glow at the top, over near-black or (light theme) pale grey. */
+/* A softer take on Home's backdrop: a faint orange glow at the top, over near-black or (light theme) pale grey. */
 .meme-editor-container.ui-theme {
   background-color: var(--lt-stage, #090a0f) !important;
-  background-image: var(--lt-backdrop, var(--bg-gradient-dark)) !important;
+  background-image: var(--lt-backdrop, var(--bg-gradient-editor)) !important;
   background-repeat: no-repeat !important;
   background-size: cover !important;
 }

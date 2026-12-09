@@ -44,6 +44,11 @@
     radial-gradient(ellipse 90% 30% at 50% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 60%),
     radial-gradient(ellipse 110% 70% at 50% -5%, rgba(255, 94, 54, 0.50) 0%, rgba(249, 115, 22, 0.35) 38%, rgba(255, 59, 96, 0.15) 65%, transparent 85%),
     linear-gradient(180deg, rgba(255, 94, 54, 0.06) 0%, transparent 40%, rgba(9, 10, 15, 0.95) 100%);
+  /* The editors' backdrop: Home's glow at about half the strength and reaching less far down, so
+     the top bar and the picture under it don't sit in an orange haze on a phone. */
+  --bg-gradient-editor:
+    radial-gradient(ellipse 100% 40% at 50% -5%, rgba(255, 94, 54, 0.24) 0%, rgba(249, 115, 22, 0.14) 40%, rgba(255, 59, 96, 0.05) 68%, transparent 88%),
+    linear-gradient(180deg, rgba(255, 94, 54, 0.03) 0%, transparent 30%);
   --bg-gradient: var(--bg-gradient-dark);
   --bg-surface-1: #13161f;
   --bg-surface-2: #181b24;

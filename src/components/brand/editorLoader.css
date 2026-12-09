@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: center;
   gap: 26px;
-  background: var(--lt-backdrop, var(--bg-gradient-dark)), var(--lt-stage, var(--bg-dark, #090a0f));
+  background: var(--lt-backdrop, var(--bg-gradient-editor)), var(--lt-stage, var(--bg-dark, #090a0f));
   color: var(--lt-muted, rgb(255 255 255 / 0.62));
   font-size: var(--fs-base, 15px);
   font-weight: 600;

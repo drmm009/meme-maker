@@ -27,9 +27,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* The image editor's backdrop: the app's orange glow at the top over near-black (panels.css). */
+  /* The image editor's backdrop: a faint orange glow at the top over near-black (panels.css). */
   background-color: var(--lt-stage, #090a0f);
-  background-image: var(--lt-backdrop, var(--bg-gradient-dark));
+  background-image: var(--lt-backdrop, var(--bg-gradient-editor));
   background-repeat: no-repeat;
   background-size: cover;
   color: var(--vt-text);
