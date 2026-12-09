@@ -56,9 +56,9 @@ describe('categories', () => {
 });
 
 describe('templates', () => {
-  // The seeded meme formats (format-*) and animal photos (animal-*) are published too; these tests' own
-  // templates are the rest.
-  const OWN = `select id from public.templates where id not like 'format-%' and id not like 'animal-%' order by id`;
+  // The seeded meme formats (format-*), animal photos (animal-*) and classics (classic-*) are published
+  // too; these tests' own templates are the rest.
+  const OWN = `select id from public.templates where id not like 'format-%' and id not like 'animal-%' and id not like 'classic-%' order by id`;
 
   it('shows only published templates to the app', async () => {
     await actAs(db, 'anon');
@@ -94,6 +94,20 @@ describe('templates', () => {
     }
   });
 
+  it('has the classic meme templates published, marked third-party, pictures on our own storage', async () => {
+    await actAs(db, 'anon');
+    const classics = await rows<{ media_path: string; thumb_path: string; source: string; default_captions: unknown[] }>(
+      `select media_path, thumb_path, source, default_captions from public.templates where id like 'classic-%'`
+    );
+    expect(classics).toHaveLength(175);
+    for (const c of classics) {
+      expect(c.source).toBe('third-party');
+      expect(c.media_path).toMatch(/^images\/classics\/[a-z0-9-]+\.webp$/);
+      expect(c.thumb_path).toMatch(/^images\/classics\/thumbs\/[a-z0-9-]+\.webp$/);
+      expect(c.default_captions).toHaveLength(2);
+    }
+  });
+
   it('cannot be changed from the app', async () => {
     await actAs(db, 'anon');
     await expect(insertTemplate(template('sneaky', { status: 'published' }))).rejects.toThrow(/permission denied/);
@@ -116,7 +130,7 @@ describe('templates', () => {
     expect((await rows<{ published_at: Date | null }>(`select published_at from public.templates where id = 'late-pub'`))[0].published_at).toBeInstanceOf(Date);
   });
 
-  it('accepts only rights-cleared media on our own storage', async () => {
+  it('accepts only media on our own storage, from a known kind of source', async () => {
     await actAs(db, 'postgres');
     await expect(insertTemplate(template('imgflip-copy', { source: 'imgflip' }))).rejects.toThrow(/check constraint/);
     await expect(insertTemplate(template('hotlink', { media_path: 'https://i.imgflip.com/30b1gx.jpg' }))).rejects.toThrow(/check constraint/);
