@@ -79,6 +79,9 @@ const SHELVES = [
   { id: 'classic', label: 'Classic Legends', size: 10, Icon: Drama, subtitle: 'Historic meme hall of fame' },
 ];
 
+// The shelves that keep the list's order rather than sorting by score.
+const LIST_ORDER = new Set(['trending', 'social', 'formats']);
+
 // A category's icon, beside its title when it is picked.
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   trending: Flame,
@@ -210,11 +213,17 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
     return sorted;
   }, [templatesList, selectedCategory, searchQuery, sortBy, matchesCategory]);
 
-  // The shelves, shown only under All with nothing searched.
+  // The shelves, shown only under All with nothing searched: each its category's highest by score, as
+  // the grid sorts them (the list puts the built-in templates before the database's, whatever their
+  // score). Trending, Social Media Cards and Meme Formats keep the list's own order, which we picked.
   const shelves = useMemo(() => {
     if (searchQuery.trim().length > 0 || selectedCategory !== 'all') return null;
+    const byScore = (a: Template, b: Template) => (b.trendingScore || 0) - (a.trendingScore || 0);
     return SHELVES
-      .map((s) => ({ ...s, templates: templatesList.filter((t) => matchesCategory(t, s.id)).slice(0, s.size) }))
+      .map((s) => {
+        const held = templatesList.filter((t) => matchesCategory(t, s.id));
+        return { ...s, templates: (LIST_ORDER.has(s.id) ? held : held.sort(byScore)).slice(0, s.size) };
+      })
       .filter((s) => s.templates.length > 0);
   }, [templatesList, searchQuery, selectedCategory, matchesCategory]);
 

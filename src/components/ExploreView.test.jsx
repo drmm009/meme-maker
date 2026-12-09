@@ -139,4 +139,14 @@ describe('ExploreView', () => {
     render(<ExploreView onSelectTemplate={() => {}} initialCategory="relatable" />);
     expect(await screen.findByText('Sofa Pair')).toBeTruthy();
   });
+
+  it("fills a shelf with its category's highest scores, wherever they come in the list", async () => {
+    vi.spyOn(memeService, 'fetchOpenSourceMemes').mockResolvedValue([
+      ...Array.from({ length: 12 }, (_, i) => ({ id: `low-${i}`, name: `Low Work ${i}`, category: 'work', trendingScore: 5, imageUrl: 'https://cdn.test/l.webp', tags: [] })),
+      { id: 'classic-top', name: 'Top Work Pick', category: 'work', trendingScore: 120, imageUrl: 'https://cdn.test/t.webp', tags: [] },
+    ]);
+    render(<ExploreView onSelectTemplate={() => {}} />);
+    const shelf = (await screen.findByText('Top Work Pick')).closest('section');
+    expect(shelf.querySelector('article').textContent).toContain('Top Work Pick');
+  });
 });
