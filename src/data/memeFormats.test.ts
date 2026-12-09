@@ -15,8 +15,8 @@ const { readFileSync, existsSync } = (await import(/* @vite-ignore */ FS)) as {
 const fileOf = (url: string) => url.replace(/^\.\//, 'public/');
 
 describe('meme formats', () => {
-  it('has fifty formats with unique ids', () => {
-    expect(MEME_FORMATS).toHaveLength(50);
+  it('has twenty-seven formats with unique ids', () => {
+    expect(MEME_FORMATS).toHaveLength(27);
     expect(new Set(MEME_FORMATS.map((f) => f.id)).size).toBe(MEME_FORMATS.length);
   });
 
