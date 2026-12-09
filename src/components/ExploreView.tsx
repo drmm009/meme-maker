@@ -130,7 +130,8 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
   }, []);
 
 
-  // Which templates a category holds: by its own category or tag, or by words in its name.
+  // Which templates a category holds: by its own category or tag, or by words in its name (Work and
+  // Relationships also by words, for the built-in ones filed elsewhere).
   const matchesCategory = useCallback((t: Template, catId: string) => {
     if (!t) return false;
     const nameLower = (t.name || '').toLowerCase();
@@ -151,11 +152,11 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
       }
       case 'work': {
         const workKeys = ['meeting', 'fine', 'skeleton', 'clown', 'bernie', 'same picture', 'paid', 'lenny', 'harold', 'brain', 'homies', 'scientist', 'kermit'];
-        return t.category !== 'social' && (workKeys.some((k) => nameLower.includes(k)) || tags.some((tg) => workKeys.some((k) => tg.toLowerCase().includes(k))));
+        return t.category === 'work' || t.category !== 'social' && (workKeys.some((k) => nameLower.includes(k)) || tags.some((tg) => workKeys.some((k) => tg.toLowerCase().includes(k))));
       }
       case 'relatable': {
         const relKeys = ['boyfriend', 'cat', 'thinking about other', 'padme', 'friendship ended', 'drake', 'buttons', 'couple'];
-        return t.category !== 'social' && (relKeys.some((k) => nameLower.includes(k)) || tags.some((tg) => relKeys.some((k) => tg.toLowerCase().includes(k))));
+        return t.category === 'relatable' || t.category !== 'social' && (relKeys.some((k) => nameLower.includes(k)) || tags.some((tg) => relKeys.some((k) => tg.toLowerCase().includes(k))));
       }
       case 'classic': {
         const classicKeys = ['ancient', 'doge', 'wonka', 'y u no', 'philosoraptor', 'success kid'];

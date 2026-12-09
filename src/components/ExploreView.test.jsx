@@ -126,4 +126,17 @@ describe('ExploreView', () => {
     expect(screen.queryByText('Angry Owl')).toBeNull();
     expect(spy).toHaveBeenCalled();
   });
+
+  it('puts a template filed under Work or Relationships on that shelf, whatever its name', async () => {
+    vi.spyOn(memeService, 'fetchOpenSourceMemes').mockResolvedValue([
+      { id: 'classic-a', name: 'Quiet Office Guy', category: 'work', imageUrl: 'https://cdn.test/a.webp', tags: [] },
+      { id: 'classic-b', name: 'Sofa Pair', category: 'relatable', imageUrl: 'https://cdn.test/b.webp', tags: [] },
+    ]);
+    const { unmount } = render(<ExploreView onSelectTemplate={() => {}} initialCategory="work" />);
+    expect(await screen.findByText('Quiet Office Guy')).toBeTruthy();
+    expect(screen.queryByText('Sofa Pair')).toBeNull();
+    unmount();
+    render(<ExploreView onSelectTemplate={() => {}} initialCategory="relatable" />);
+    expect(await screen.findByText('Sofa Pair')).toBeTruthy();
+  });
 });

@@ -108,6 +108,14 @@ describe('templates', () => {
     }
   });
 
+  it('ranks the best-known classics above the rest, and none into Trending (140 and up)', async () => {
+    await actAs(db, 'anon');
+    const scores = await rows<{ editorial_score: number; n: number }>(
+      `select editorial_score, count(*)::int as n from public.templates where id like 'classic-%' group by 1 order by 1`
+    );
+    expect(scores).toEqual([{ editorial_score: 91, n: 140 }, { editorial_score: 120, n: 35 }]);
+  });
+
   it('cannot be changed from the app', async () => {
     await actAs(db, 'anon');
     await expect(insertTemplate(template('sneaky', { status: 'published' }))).rejects.toThrow(/permission denied/);
