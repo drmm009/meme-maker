@@ -1,12 +1,5 @@
-import { blobToDataURL } from '../../../utils/galleryStore';
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
-
-const readFile = async (e) => {
-  const file = e.target.files?.[0];
-  e.target.value = '';
-  if (!file || !file.type.startsWith('image/')) return null;
-  return blobToDataURL(file);
-};
+import { readImageFile as readFile } from '../readImageFile';
 
 // The main photo and photo layers swapped or cropped in place: every layer, and the layer's own
 // position, size and look, stay as they were. Each is an undo step.

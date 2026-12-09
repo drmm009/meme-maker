@@ -155,6 +155,8 @@ describe('paintCaption: selection handles', () => {
       { ...base, text: 'BUBBLE', bubbleStyle: 'imessage-send', bgColor: '#0a84ff' },
       { ...base, text: 'CUSTOM', hasCustomWidth: true, width: 0.6 },
       { ...base, text: 'tweet body', isTweetCard: true },
+      { ...base, text: 'tweet with a photo', isTweetCard: true, tweetImage: { url: 'data:image/png;base64,x', width: 1600, height: 900 } },
+      { ...base, text: 'photo post', isInstagramCard: true, igPostImage: 'data:image/png;base64,x', igPostImageSize: { width: 1080, height: 1350 } },
     ];
     for (const cap of caps) {
       const box = selectionBox(paint(cap, { activeLayerId: 'c1' }).drawHandles());

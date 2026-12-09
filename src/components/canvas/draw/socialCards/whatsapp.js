@@ -1,5 +1,6 @@
 import { drawRoundRect, wrapText } from '../text';
 import { drawTweetVectorStrokeIcon } from './shared';
+import { cardImageHeight, drawCardImage, isCardImage, roundedRectPath } from './cardImage';
 import { iosChevronPath, iosPhonePath } from '../paths';
 
 // WhatsApp Doodle Wallpaper Offscreen Canvas Pattern Cache
@@ -254,6 +255,12 @@ export function drawCanvasPaperclipIcon(ctx, cx, cy, size, color) {
   ctx.restore();
 }
 
+// A photo message: 360px wide at the chat's own scale (about two thirds of it), between 16:10
+// wide and 3:4 tall as WhatsApp shows one, inside the bubble with a thin margin and its caption
+// (if any) under it. It shrinks with everything else when the chat must fit the canvas.
+const WA_PHOTO_FIT = { minRatio: 0.62, maxRatio: 1.34 };
+const WA_PHOTO_W = 360;
+
 export const getWhatsAppCardMetrics = (ctx, cap, cardW) => {
   const mCtx = ctx || (typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null);
   const canvasH = mCtx?.canvas?.height || 1080;
@@ -294,6 +301,29 @@ export const getWhatsAppCardMetrics = (ctx, cap, cardW) => {
 
     for (let i = 0; i < messages.length; i++) {
       const msg = messages[i];
+      const isConsecutive = (i > 0 && messages[i - 1].direction === msg.direction);
+      const gap = isConsecutive ? Math.round(3 * s) : Math.round(8 * s);
+      const timeStr = msg.time || '11:42 PM';
+      const image = isCardImage(msg.image) ? msg.image : null;
+      if (image) {
+        // The photo fills the bubble but for its margin; the caption, then the time, under it, or
+        // with no caption the time sits on the photo's corner.
+        const photoInset = Math.round(3 * s);
+        const bubbleW = Math.round(Math.min(bubbleMaxW, WA_PHOTO_W * s));
+        const photoW = bubbleW - photoInset * 2;
+        const photoH = cardImageHeight(image, photoW, WA_PHOTO_FIT);
+        const captionLines = msg.text && mCtx ? wrapText(mCtx, msg.text, bubbleW - Math.round(20 * s)) : (msg.text ? [msg.text] : []);
+        const textH = captionLines.length * Math.round(bodyFontSize * 1.36);
+        const bubbleH = captionLines.length
+          ? photoInset + photoH + Math.round(7 * s) + textH + Math.round(7 * s) + timeFontSize
+          : photoInset * 2 + photoH;
+        totalBubblesH += gap + bubbleH;
+        bubbleLayouts.push({
+          msg, wrappedLines: captionLines, bubbleW, bubbleH, gap, isConsecutive,
+          isSent: msg.direction === 'sent', timeStr, textH, image, photoInset, photoW, photoH,
+        });
+        continue;
+      }
       const wrappedLines = mCtx ? wrapText(mCtx, msg.text || '', bubbleMaxW - Math.round(24 * s)) : [msg.text || ''];
       let maxLineW = 0;
       if (mCtx) {
@@ -302,13 +332,10 @@ export const getWhatsAppCardMetrics = (ctx, cap, cardW) => {
           if (lw > maxLineW) maxLineW = lw;
         }
       }
-      const timeStr = msg.time || '11:42 PM';
       const timeMetricsW = mCtx ? mCtx.measureText(`${timeStr}  ✓✓`).width : (timeFontSize * 6);
       const bubbleW = Math.max(Math.round(82 * s), Math.min(bubbleMaxW, Math.max(maxLineW, timeMetricsW) + Math.round(24 * s)));
       const textH = Math.max(1, wrappedLines.length) * Math.round(bodyFontSize * 1.36);
       const bubbleH = textH + Math.round(14 * s) + timeFontSize;
-      const isConsecutive = (i > 0 && messages[i - 1].direction === msg.direction);
-      const gap = isConsecutive ? Math.round(3 * s) : Math.round(8 * s);
 
       totalBubblesH += gap + bubbleH;
       bubbleLayouts.push({
@@ -582,8 +609,30 @@ export const drawWhatsAppCard = (ctx, cardW, cap) => {
     ctx.fill();
     ctx.restore();
 
-    // Message text inside bubble
-    let textY = bubbleY + Math.round(7 * scale);
+    // A photo message: the photo inside the bubble, its caption under it.
+    const { image, photoInset, photoW, photoH } = layout;
+    const onPhoto = Boolean(image) && wrappedLines.length === 0;
+    if (image) {
+      const photoX = bubbleX + photoInset;
+      const photoY = bubbleY + photoInset;
+      drawCardImage(ctx, image.url, photoX, photoY, photoW, photoH, Math.round(6 * scale), isDark ? '#2a3942' : '#d1d7db');
+      if (onPhoto) {
+        // A soft shade along the photo's foot keeps the time readable on it.
+        ctx.save();
+        const shadeH = Math.round(28 * scale);
+        const shade = ctx.createLinearGradient(0, photoY + photoH - shadeH, 0, photoY + photoH);
+        shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        shade.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+        ctx.fillStyle = shade;
+        roundedRectPath(ctx, photoX, photoY, photoW, photoH, Math.round(6 * scale));
+        ctx.clip();
+        ctx.fillRect(photoX, photoY + photoH - shadeH, photoW, shadeH);
+        ctx.restore();
+      }
+    }
+
+    // Message text inside bubble (a photo's caption under the photo)
+    let textY = image ? bubbleY + photoInset + photoH + Math.round(7 * scale) : bubbleY + Math.round(7 * scale);
     ctx.fillStyle = bubbleTextColor;
     ctx.font = `normal ${bodyFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'left';
@@ -594,27 +643,29 @@ export const drawWhatsAppCard = (ctx, cardW, cap) => {
       textY += Math.round(bodyFontSize * 1.36);
     }
 
-    // Timestamp & read receipts
-    const timeY = bubbleY + bubbleH - timeFontSize - Math.round(4 * scale);
-    const timeEndX = bubbleX + bubbleW - Math.round(8 * scale);
+    // Timestamp & read receipts (in white on a photo without a caption)
+    const timeY = onPhoto
+      ? bubbleY + photoInset + photoH - timeFontSize - Math.round(6 * scale)
+      : bubbleY + bubbleH - timeFontSize - Math.round(4 * scale);
+    const timeEndX = bubbleX + bubbleW - Math.round(onPhoto ? 10 * scale : 8 * scale);
     ctx.font = `normal ${timeFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
 
     if (isSent) {
       const ticks = msg.ticks || 'blue';
-      const tickColor = ticks === 'blue' ? '#53bdeb' : '#8696a0';
+      const tickColor = ticks === 'blue' ? '#53bdeb' : (onPhoto ? '#ffffff' : '#8696a0');
       ctx.fillStyle = tickColor;
       ctx.font = `bold ${Math.round(11 * scale)}px sans-serif`;
       const tickStr = ticks === 'single' ? '✓' : '✓✓';
       ctx.fillText(tickStr, timeEndX, timeY - Math.round(1 * scale));
       const tickW = ctx.measureText(tickStr).width;
 
-      ctx.fillStyle = timeColor;
+      ctx.fillStyle = onPhoto ? '#ffffff' : timeColor;
       ctx.font = `normal ${timeFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
       ctx.fillText(timeStr, timeEndX - tickW - Math.round(3 * scale), timeY);
     } else {
-      ctx.fillStyle = timeColor;
+      ctx.fillStyle = onPhoto ? '#ffffff' : timeColor;
       ctx.fillText(timeStr, timeEndX, timeY);
     }
 

@@ -1,8 +1,22 @@
 import { drawRoundRect, wrapText } from '../text';
-import { drawTweetVectorStrokeIcon, drawTweetVerifiedBadge, parseLikesCount, setSocialCardImage, socialCardImageCache } from './shared';
+import { drawTweetVectorStrokeIcon, drawTweetVerifiedBadge, parseLikesCount } from './shared';
+import { cardImageHeight, drawCardImage } from './cardImage';
 import { instagramSendPath, tweetBookmarkPath, tweetCommentPath, tweetHeartPath, tweetRepeatPath } from '../paths';
 
-export const getInstagramCardHeight = (ctx, cap, cardW) => {
+// The post photo's height: a photo picked with its size keeps its shape within what Instagram
+// allows (1.91:1 wide to 4:5 tall), short enough for the card to stay on the canvas; others
+// (preset photos, cards saved before) are 0.72 of the card's width.
+const IG_IMAGE_FIT = { minRatio: 1 / 1.91, maxRatio: 1.25, fallbackRatio: 0.72 };
+const IG_MAX_CANVAS_SHARE = 0.92;
+const igPostImageHeight = (ctx, cap, cardW, restH) => {
+  const size = (cap.igPostImage || cap.postImage) ? cap.igPostImageSize : null;
+  if (!size) return Math.round(cardW * 0.72);
+  const canvasH = Number(ctx?.canvas?.height) || 0;
+  const maxH = canvasH ? Math.max(cardW * 0.4, canvasH * IG_MAX_CANVAS_SHARE - restH) : 0;
+  return cardImageHeight(size, cardW, { ...IG_IMAGE_FIT, maxH });
+};
+
+export const getInstagramCardLayout = (ctx, cap, cardW) => {
   const scale = Math.max(0.4, Math.min(3.5, cardW / 480));
   const pad = Math.round(14 * scale);
   const avatarSize = Math.round(40 * scale);
@@ -11,7 +25,6 @@ export const getInstagramCardHeight = (ctx, cap, cardW) => {
   const iconSize = Math.round(20 * scale);
 
   const headerH = Math.max(avatarSize, Math.round(44 * scale));
-  const postImageH = Math.round(cardW * 0.72);
 
   ctx.save();
   ctx.font = `normal ${bodyFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
@@ -28,9 +41,12 @@ export const getInstagramCardHeight = (ctx, cap, cardW) => {
   const timeH = timeFontSize + Math.round(5 * scale);
 
   // Pad + Header + Gap + Post Image + Actions Row + Caption + (Optional Top Comment) + Timestamp + Pad
-  const totalH = Math.round(pad + headerH + Math.round(10 * scale) + postImageH + actionsH + captionH + topCommentH + timeH + pad);
-  return totalH;
+  const restH = pad + headerH + Math.round(10 * scale) + actionsH + captionH + topCommentH + timeH + pad;
+  const postImageH = igPostImageHeight(ctx, cap, cardW, restH);
+  return { totalH: Math.round(restH + postImageH), postImageH };
 };
+
+export const getInstagramCardHeight = (ctx, cap, cardW) => getInstagramCardLayout(ctx, cap, cardW).totalH;
 
 export const drawInstagramCard = (ctx, cardW, cap) => {
   ctx.save();
@@ -72,7 +88,7 @@ export const drawInstagramCard = (ctx, cardW, cap) => {
   ctx.font = `normal ${bodyFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
   const wrappedLines = wrapText(ctx, `${username} ${text}`, cardW - pad * 2);
 
-  const cardH = getInstagramCardHeight(ctx, cap, cardW);
+  const { totalH: cardH, postImageH } = getInstagramCardLayout(ctx, cap, cardW);
   const startX = - cardW / 2;
   const startY = - cardH / 2;
 
@@ -185,49 +201,9 @@ export const drawInstagramCard = (ctx, cardW, cap) => {
   // ─── Post Image Section (Square Feed Photo) ───
   const headerH = Math.max(avatarR * 2, Math.round(44 * scale));
   const postImageY = startY + pad + headerH + Math.round(10 * scale);
-  const postImageH = Math.round(cardW * 0.72);
 
   if (postImageSrc) {
-    let cached = socialCardImageCache.get(postImageSrc);
-    if (!cached) {
-      cached = new Image();
-      if (!postImageSrc.startsWith('data:') && !postImageSrc.startsWith('blob:')) {
-        cached.crossOrigin = 'anonymous';
-      }
-      cached.onload = () => {
-        if (typeof window !== 'undefined' && window.__memeCanvasForceRender) {
-          window.__memeCanvasForceRender();
-        }
-      };
-      cached.src = postImageSrc;
-      setSocialCardImage(postImageSrc, cached);
-    }
-
-    if (cached.complete) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(startX, postImageY, cardW, postImageH);
-      ctx.clip();
-
-      const natW = cached.naturalWidth || cached.width || 600;
-      const natH = cached.naturalHeight || cached.height || 600;
-      const imgAspect = natW / natH;
-      const targetAspect = cardW / postImageH;
-      let sx = 0, sy = 0, sw = natW, sh = natH;
-      if (imgAspect > targetAspect) {
-        sw = natH * targetAspect;
-        sx = (natW - sw) / 2;
-      } else {
-        sh = natW / targetAspect;
-        sy = (natH - sh) / 2;
-      }
-      try {
-        ctx.drawImage(cached, sx, sy, sw, sh, startX, postImageY, cardW, postImageH);
-      } catch {
-        // Fallback
-      }
-      ctx.restore();
-    } else {
+    if (!drawCardImage(ctx, postImageSrc, startX, postImageY, cardW, postImageH, 0)) {
       ctx.save();
       const grad = ctx.createLinearGradient(startX, postImageY, startX + cardW, postImageY + postImageH);
       grad.addColorStop(0, isDark ? '#18181b' : '#f4f4f5');

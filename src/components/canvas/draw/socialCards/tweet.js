@@ -1,6 +1,7 @@
 import { tweetBookmarkPath, tweetCommentPath, tweetHeartPath, tweetRepeatPath, tweetSharePath, tweetXLogoPath } from '../paths';
 import { drawRoundRect, wrapText } from '../text';
 import { drawTweetVectorStrokeIcon, drawTweetVerifiedBadge } from './shared';
+import { cardImageHeight, drawCardImage, isCardImage, roundedRectPath } from './cardImage';
 
 export const TWEET_TREND_PRESETS = {
   viral: {
@@ -73,13 +74,22 @@ export const drawTweetXLogo = (ctx, x, y, size, color) => {
   ctx.restore();
 };
 
-export const getTweetCardHeight = (ctx, cap, cardW) => {
+// A tweet's attached photo: its own shape between 2:1 wide and 4:5 tall, as X shows one photo.
+const TWEET_IMAGE_FIT = { minRatio: 0.5, maxRatio: 1.25 };
+// The card stays within this share of the canvas's height; a tall photo is cropped to fit.
+const TWEET_MAX_CANVAS_SHARE = 0.92;
+
+export const tweetImageOf = (cap) => (isCardImage(cap?.tweetImage) ? cap.tweetImage : null);
+
+// The card's height and where its parts go: the words, then the photo under them (if any).
+export const getTweetCardLayout = (ctx, cap, cardW) => {
   const scale = Math.max(0.4, Math.min(3.5, cardW / 480));
   const pad = Math.round(18 * scale);
   const avatarSize = Math.round(40 * scale);
   const bodyFontSize = Math.round(Math.max(12, (cap.fontSize || 18) * scale));
   const metricsFontSize = Math.round(13 * scale);
   const iconSize = Math.round(15 * scale);
+  const image = tweetImageOf(cap);
 
   ctx.save();
   ctx.font = `normal ${bodyFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
@@ -97,9 +107,27 @@ export const getTweetCardHeight = (ctx, cap, cardW) => {
     : (cap.tweetTrendRank ? TWEET_TREND_PRESETS[cap.tweetTrendRank]?.topic : (cap.tweetTrendRank === 'casual' ? null : TWEET_TREND_PRESETS.viral.topic));
   const trendH = trendTopic ? Math.round(18 * scale) : 0;
 
-  const totalH = Math.round(pad + trendH + headerH + Math.round(10 * scale) + bodyH + Math.round(12 * scale) + timeH + dividerGap + metricsH + pad);
-  return totalH;
+  const textH = pad + trendH + headerH + Math.round(10 * scale) + bodyH + Math.round(12 * scale) + timeH + dividerGap + metricsH + pad;
+
+  let imageW = 0;
+  let imageH = 0;
+  let imageGap = 0;
+  if (image) {
+    imageW = cardW - pad * 2;
+    // A photo under words sits a little below them; a photo alone goes straight under the name.
+    imageGap = wrappedLines.length ? Math.round(12 * scale) : 0;
+    const canvasH = Number(ctx?.canvas?.height) || 0;
+    const maxH = canvasH ? Math.max(imageW * 0.35, canvasH * TWEET_MAX_CANVAS_SHARE - textH - imageGap) : 0;
+    imageH = cardImageHeight(image, imageW, { ...TWEET_IMAGE_FIT, maxH });
+  }
+
+  return {
+    scale, pad, wrappedLines, trendTopic, trendH, image, imageW, imageH, imageGap,
+    totalH: Math.round(textH + imageGap + imageH),
+  };
 };
+
+export const getTweetCardHeight = (ctx, cap, cardW) => getTweetCardLayout(ctx, cap, cardW).totalH;
 
 export const drawTweetCard = (ctx, cardW, cap) => {
   ctx.save();
@@ -123,9 +151,12 @@ export const drawTweetCard = (ctx, cardW, cap) => {
   const mutedColor = isDark ? '#71767b' : '#536471';
   const borderColor = isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)';
 
+  const layout = getTweetCardLayout(ctx, cap, cardW);
+  const { image, imageW, imageH, imageGap } = layout;
   const name = cap.tweetName || 'Elon Musk';
   const handle = cap.tweetHandle || '@elonmusk';
-  const text = cap.text || "thinking about deleting the database and moving to the woods";
+  // A photo can be the whole post; without one an empty post shows the sample words.
+  const text = cap.text || (image ? '' : "thinking about deleting the database and moving to the woods");
   const time = cap.tweetTime || '10:42 PM · Oct 8, 2026';
   const isVerified = cap.tweetVerified !== false;
   const parsedMetrics = parseTweetMetrics(cap.tweetMetrics, cap.tweetTrendRank);
@@ -138,7 +169,7 @@ export const drawTweetCard = (ctx, cardW, cap) => {
   ctx.font = `normal ${bodyFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
   const wrappedLines = wrapText(ctx, text, cardW - pad * 2);
 
-  const cardH = getTweetCardHeight(ctx, cap, cardW);
+  const cardH = layout.totalH;
   const startX = - cardW / 2;
   const startY = - cardH / 2;
 
@@ -210,6 +241,18 @@ export const drawTweetCard = (ctx, cardW, cap) => {
   for (const line of wrappedLines) {
     ctx.fillText(line, startX + pad, curY);
     curY += (bodyFontSize * 1.35);
+  }
+
+  // The attached photo under the words, rounded and outlined as X shows it.
+  if (image) {
+    curY += imageGap;
+    const imageX = startX + pad;
+    drawCardImage(ctx, image.url, imageX, curY, imageW, imageH, cornerRadius, isDark ? '#16181c' : '#eff3f4');
+    roundedRectPath(ctx, imageX, curY, imageW, imageH, cornerRadius);
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    curY += imageH;
   }
 
   // Timestamp & Views (above divider, matching modal exactly)

@@ -263,126 +263,87 @@
 .ie-card-theme:focus-visible .ie-card-theme-swatch { box-shadow: 0 0 0 2px var(--ui-bg, #111), 0 0 0 4px var(--ui-accent, #ff5e36); }
 .ie-card-theme:focus-visible { outline: none; }
 
-/* Post photo uploader in Instagram Look */
-.ie-card-photo-box {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.ie-card-photo-uploader {
+/* Photos on the card (CardPhoto.tsx): the picture as the card shows it, a cross to remove it in
+   its corner and Replace on its foot, over the picture in a dark glass so they read on any photo. */
+.ie-cf-photo {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px dashed rgb(var(--lt-ink, 255 255 255) / 0.2);
-  border-radius: var(--ui-radius-sm, 12px) !important;
-  background: rgb(var(--lt-ink, 255 255 255) / 0.03);
-  color: var(--ui-text, #ffffff);
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s ease;
   overflow: hidden;
+  border: 1px solid var(--cf-rule);
+  border-radius: 16px;
+  background: var(--cf-hover);
 }
-
-.ie-card-photo-uploader:hover {
-  background: rgb(var(--lt-ink, 255 255 255) / 0.07);
-  border-color: rgb(var(--lt-ink, 255 255 255) / 0.35);
-}
-
-.ie-card-photo-input {
+.ie-cf-photo-img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+.ie-cf-photo--instagram { margin: 0 -14px; border-width: 1px 0; border-radius: 0; }
+.ie-cf-photo--instagram .ie-cf-photo-img { max-height: 300px; }
+.ie-cf-photo-remove,
+.ie-cf-photo-replace {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.ie-card-photo-preview {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: var(--ui-radius-sm, 12px);
-  background: rgb(var(--lt-ink, 255 255 255) / 0.04);
-  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
-}
-
-.ie-card-photo-thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  object-fit: cover;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
-}
-
-.ie-card-photo-meta {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ie-card-photo-title {
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
-  color: var(--lt-text, #ffffff);
-}
-
-.ie-card-photo-desc {
-  font-size: var(--ui-fs-label, 12px);
-  color: var(--ui-muted, rgba(255, 255, 255, 0.6));
-}
-
-.ie-card-photo-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ie-card-photo-replace {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: rgb(var(--lt-ink, 255 255 255) / 0.1);
-  color: var(--lt-text, #ffffff);
-  font-size: var(--ui-fs-label, 12px);
+  gap: 5px;
+  border: none;
+  background: rgba(15, 20, 25, 0.72);
+  color: #fff;
+  font: inherit;
+  font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
   cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   transition: background-color 0.15s ease;
-  overflow: hidden;
 }
+.ie-cf-photo-remove { top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+.ie-cf-photo-replace { bottom: 8px; left: 8px; height: 30px; padding: 0 12px; border-radius: var(--ui-radius-full, 999px); }
+.ie-cf-photo-remove:hover,
+.ie-cf-photo-replace:hover { background: rgba(15, 20, 25, 0.88); }
+.ie-cf-photo-remove:focus-visible,
+.ie-cf-photo-replace:focus-within { outline: 2px solid var(--ui-accent, #ff5e36); outline-offset: 2px; }
 
-.ie-card-photo-replace:hover {
-  background: rgb(var(--lt-ink, 255 255 255) / 0.18);
-}
-
-.ie-card-photo-remove {
+/* Add a photo: X's media button in its blue; Instagram's, a wide box where the photo goes. */
+.ie-cf-add-photo {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  color: var(--ui-muted, rgba(255, 255, 255, 0.6));
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #1d9bf0;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
 }
+.ie-cf-add-photo:hover { background: rgba(29, 155, 240, 0.12); }
+.ie-cf-add-photo:focus-within { outline: 2px solid var(--ui-accent, #ff5e36); outline-offset: 1px; }
+.ie-cf-add-photo--wide {
+  display: flex;
+  gap: 8px;
+  width: auto;
+  height: 120px;
+  margin: 0 -14px;
+  border-radius: 0;
+  background: var(--cf-hover);
+  color: var(--cf-muted);
+  font-size: var(--ui-fs-body, 15px);
+  font-weight: 600;
+}
+.ie-cf-add-photo--wide:hover { background: var(--cf-rule); }
 
-.ie-card-photo-remove:hover {
-  background: rgba(255, 69, 58, 0.2);
-  color: var(--lt-danger, #ff453a);
+/* WhatsApp: a photo message's picture fills its bubble but for a thin margin, caption under it. */
+.ie-cf-bubble--photo { padding: 3px 3px 2px; }
+.ie-cf-bubble--photo .ie-cf-photo { border: none; border-radius: 10px; }
+.ie-cf-card .ie-cf-bubble--photo textarea.ie-cf-input { min-height: 34px; }
+.ie-cf-msg-photo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--cf-hover);
+  color: var(--cf-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
 }
+.ie-cf-msg-photo:hover { color: var(--cf-text); }
+.ie-cf-msg-photo:focus-within { outline: 2px solid var(--ui-accent, #ff5e36); outline-offset: 1px; }
+.ie-cf-chat-add { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 10px; }
+.ie-cf-chat-add .ie-card-add-msg-btn { align-self: auto; margin-top: 2px; white-space: nowrap; }

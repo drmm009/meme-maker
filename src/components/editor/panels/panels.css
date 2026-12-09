@@ -1494,7 +1494,7 @@ div.ie-layer-pick { cursor: default; }
 /* ══════════════════════════════════════════════════════════════════════════
    BOTTOM SHEET ROUNDED EDGES: Universal Pill Buttons & Rounded Containers
    ══════════════════════════════════════════════════════════════════════════ */
-.ie-panels--sheet button:not(.ui-tile):not(.ie-shape-btn):not(.ie-filter-tile):not(.ui-icon-btn):not(.ui-swatch):not(.ie-font-upload):not(.ie-style-remove):not(.ie-browse-item):not(.ie-bg-card):not(.ie-filter-tab):not(.ie-style-apply):not(.ie-style-save):not(.ui-toggle):not(.ui-chip):not(.ui-seg-btn):not(.ie-bubble-card):not(.ie-ai-choice):not(.ie-aic-btn):not(.ie-social-app):not(.ie-swap-tile):not(.ie-swap-source):not(.ie-card-add-msg-btn):not(.ie-card-theme):not(.ie-card-message-remove):not(.ie-card-photo-uploader):not(.ie-card-photo-replace):not(.ie-card-photo-remove):not(.vt-wm-corner):not(.ms-card):not(.ms-see-all),
+.ie-panels--sheet button:not(.ui-tile):not(.ie-shape-btn):not(.ie-filter-tile):not(.ui-icon-btn):not(.ui-swatch):not(.ie-font-upload):not(.ie-style-remove):not(.ie-browse-item):not(.ie-bg-card):not(.ie-filter-tab):not(.ie-style-apply):not(.ie-style-save):not(.ui-toggle):not(.ui-chip):not(.ui-seg-btn):not(.ie-bubble-card):not(.ie-ai-choice):not(.ie-aic-btn):not(.ie-social-app):not(.ie-swap-tile):not(.ie-swap-source):not(.ie-card-add-msg-btn):not(.ie-card-theme):not(.ie-card-message-remove):not(.ie-cf-photo-remove):not(.vt-wm-corner):not(.ms-card):not(.ms-see-all),
 .ie-panels--sheet .ui-btn,
 .ie-panels--sheet .ui-btn-accent,
 .ie-panels--sheet .ui-btn--danger,

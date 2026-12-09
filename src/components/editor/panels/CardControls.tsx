@@ -1,5 +1,4 @@
-import type { ChangeEvent } from 'react';
-import { Settings, ImagePlus, X } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { Section, Row, ChipRow, Chip, Switch, SegmentedControl } from '../../ui';
 import { TWEET_TREND_PRESETS } from '../../canvas/draw/socialCards/tweet';
 import { useEditorUiStore } from '../store/useEditorUiStore';
@@ -77,14 +76,6 @@ export default function CardControls({
   const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
   const set = onChange ?? ((patch: Partial<Caption>) => actions.updateActiveCaptionProps(patch));
 
-  const uploadPostImage = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => set({ igPostImage: ev.target?.result });
-    reader.readAsDataURL(file);
-  };
-
   const controls = (
     <div className="ie-card-controls">
       {caption.isTweetCard && (
@@ -143,39 +134,6 @@ export default function CardControls({
                 onChange={(on) => set({ igHasStoryRing: on })}
               />
             </Row>
-          </div>
-
-          <div className="ie-card-photo-box">
-            {caption.igPostImage ? (
-              <div className="ie-card-photo-preview">
-                <img className="ie-card-photo-thumb" src={caption.igPostImage} alt="Post preview" />
-                <div className="ie-card-photo-meta">
-                  <span className="ie-card-photo-title">Post photo</span>
-                  <span className="ie-card-photo-desc">Attached to card</span>
-                </div>
-                <div className="ie-card-photo-actions">
-                  <label className="ie-card-photo-replace" title="Replace photo">
-                    Change
-                    <input type="file" accept="image/*" className="ie-card-photo-input" onChange={uploadPostImage} />
-                  </label>
-                  <button
-                    type="button"
-                    className="ie-card-photo-remove"
-                    aria-label="Remove post photo"
-                    title="Remove post photo"
-                    onClick={() => set({ igPostImage: null })}
-                  >
-                    <X size={15} strokeWidth={2.4} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <label className="ie-card-photo-uploader" title="Upload post photo">
-                <ImagePlus size={18} strokeWidth={2} aria-hidden="true" />
-                Upload post photo
-                <input type="file" accept="image/*" className="ie-card-photo-input" onChange={uploadPostImage} />
-              </label>
-            )}
           </div>
         </>
       )}

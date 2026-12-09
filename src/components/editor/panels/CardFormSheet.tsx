@@ -1,19 +1,14 @@
-import { CheckCheck, Check, Clock, Heart, Plus, X, FileText, Palette } from 'lucide-react';
+import type { ChangeEvent } from 'react';
+import { CheckCheck, Check, Clock, Heart, ImagePlus, Plus, X, FileText, Palette } from 'lucide-react';
 import { Sheet, SegmentedControl } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import CardControls from './CardControls';
-import { useCard, platformOf } from './socialCard';
+import { AttachedPhoto, PhotoPicker } from './CardPhoto';
+import { useCard, platformOf, usePatchCardNow, usePickCardPhoto, waMessagesOf } from './socialCard';
 import type { Caption, Platform } from './socialCard';
 import type { EditorActions } from './selection';
+import type { CardImage, WhatsAppMessage as Message } from '../../../model/memeDocument';
 import './cardForm.css';
-
-interface Message {
-  id: string;
-  text: string;
-  direction: 'sent' | 'received';
-  time?: string;
-  ticks?: string;
-}
 
 const PLATFORM_NAMES: Record<Platform, string> = {
   tweet: 'X post',
@@ -27,6 +22,15 @@ const POST_LIMIT = 280;
 function usePatchCard(card: Caption | null) {
   const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
   return (patch: Partial<Caption>) => card && patchLayer('captions', card.id, patch);
+}
+
+// What a form needs to change its card: `set` while typing, `setNow` and `pick` for photos (each
+// an undo step at once; `pick` reads the picture from the device, then patches the card).
+interface FormProps {
+  card: Caption;
+  set: (patch: Partial<Caption>) => void;
+  setNow: (patch: Partial<Caption>) => void;
+  pick: (e: ChangeEvent<HTMLInputElement>, toPatch: (image: CardImage, current: Caption) => Partial<Caption>) => void;
 }
 
 // A round avatar with the name's first letter, as the card draws a missing photo.
@@ -63,8 +67,10 @@ function Bare({
 }
 
 // X: the post as the composer shows it, name and handle beside the avatar, the post under them.
-function TweetForm({ card, set }: { card: Caption; set: (patch: Partial<Caption>) => void }) {
+function TweetForm({ card, set, setNow, pick }: FormProps) {
   const text = card.text || '';
+  const image: CardImage | null = card.tweetImage?.url ? card.tweetImage : null;
+  const attach = (e: ChangeEvent<HTMLInputElement>) => pick(e, (tweetImage) => ({ tweetImage }));
   return (
     <div className="ie-cf-card ie-cf-card--tweet" data-theme={card.tweetTheme || 'dark'}>
       <div className="ie-cf-who">
@@ -75,7 +81,11 @@ function TweetForm({ card, set }: { card: Caption; set: (patch: Partial<Caption>
         </div>
       </div>
       <Bare label="Post" rows={3} placeholder="What's happening?" value={text} onChange={(t) => set({ text: t })} />
+      {image && (
+        <AttachedPhoto src={image.url} name="post photo" onReplace={attach} onRemove={() => setNow({ tweetImage: null })} className="ie-cf-photo--tweet" />
+      )}
       <div className="ie-cf-foot">
+        {!image && <PhotoPicker label="Add a photo to the post" onFile={attach} className="ie-cf-add-photo" />}
         <label className="ie-cf-meta">
           <Clock size={15} strokeWidth={2} aria-hidden="true" />
           <Bare label="Time" kind="meta" placeholder="10:42 PM · Oct 8, 2026" value={card.tweetTime || ''} onChange={(tweetTime) => set({ tweetTime })} />
@@ -87,7 +97,9 @@ function TweetForm({ card, set }: { card: Caption; set: (patch: Partial<Caption>
 }
 
 // Instagram: the post's header (avatar in its story ring, username, subtitle), caption, then likes and date.
-function InstagramForm({ card, set }: { card: Caption; set: (patch: Partial<Caption>) => void }) {
+function InstagramForm({ card, set, setNow, pick }: FormProps) {
+  const photo: string | null = card.igPostImage || card.postImage || null;
+  const attach = (e: ChangeEvent<HTMLInputElement>) => pick(e, ({ url, width, height }) => ({ igPostImage: url, igPostImageSize: { width, height } }));
   return (
     <div className="ie-cf-card ie-cf-card--instagram" data-theme={card.igTheme || 'dark'}>
       <div className="ie-cf-who">
@@ -97,6 +109,20 @@ function InstagramForm({ card, set }: { card: Caption; set: (patch: Partial<Capt
           <Bare label="Subtitle" kind="sub" placeholder="Location or Sponsored" value={card.igSubtitle || ''} onChange={(igSubtitle) => set({ igSubtitle })} />
         </div>
       </div>
+      {photo ? (
+        <AttachedPhoto
+          src={photo}
+          name="post photo"
+          onReplace={attach}
+          onRemove={() => setNow({ igPostImage: null, igPostImageSize: null, postImage: null })}
+          className="ie-cf-photo--instagram"
+        />
+      ) : (
+        <PhotoPicker label="Add the post photo" onFile={attach} className="ie-cf-add-photo ie-cf-add-photo--wide">
+          <ImagePlus size={18} strokeWidth={2} aria-hidden="true" />
+          Add photo
+        </PhotoPicker>
+      )}
       <Bare label="Caption" rows={3} placeholder="Write a caption..." value={card.text || ''} onChange={(text) => set({ text })} />
       <div className="ie-cf-foot">
         <label className="ie-cf-meta">
@@ -113,26 +139,35 @@ function InstagramForm({ card, set }: { card: Caption; set: (patch: Partial<Capt
 }
 
 // WhatsApp: the chat's header, then the messages as bubbles on the chat wallpaper, yours on the right.
-function WhatsAppForm({ card, set }: { card: Caption; set: (patch: Partial<Caption>) => void }) {
-  const messages: Message[] = card.waMessages?.length
-    ? card.waMessages
-    : [{ id: 'm1', text: card.text || '', direction: card.waDirection || 'received', time: card.waTime || '11:42 PM', ticks: card.waTicks || 'blue' }];
-  // The card's text follows its first message, as the studio keeps it.
-  const save = (next: Message[]) => set({ waMessages: next, text: next[0]?.text || '' });
-  const edit = (id: string, patch: Partial<Message>) => save(messages.map((m) => (m.id === id ? { ...m, ...patch } : m)));
-  const add = () => {
-    const last = messages[messages.length - 1];
-    save([
-      ...messages,
-      {
-        id: `m_${Date.now()}`,
-        text: '',
-        direction: last?.direction === 'sent' ? 'received' : 'sent',
-        time: last?.time || '11:45 PM',
-        ticks: 'blue',
-      },
-    ]);
+// The chat with `next` as its messages; the card's text follows the first, as the studio keeps it.
+const chatPatch = (next: Message[]): Partial<Caption> => ({ waMessages: next, text: next[0]?.text || '' });
+const withMessagePatch = (messages: Message[], id: string, patch: Partial<Message>) => messages.map((m) => (m.id === id ? { ...m, ...patch } : m));
+// A new message after the last, from the other side.
+const nextMessage = (messages: Message[], extra: Partial<Message> = {}): Message => {
+  const last = messages[messages.length - 1];
+  return {
+    id: `m_${Date.now()}`,
+    text: '',
+    direction: last?.direction === 'sent' ? 'received' : 'sent',
+    time: last?.time || '11:45 PM',
+    ticks: 'blue',
+    ...extra,
   };
+};
+
+function WhatsAppForm({ card, set, setNow, pick }: FormProps) {
+  const messages = waMessagesOf(card);
+  const save = (next: Message[]) => set(chatPatch(next));
+  const edit = (id: string, patch: Partial<Message>) => save(withMessagePatch(messages, id, patch));
+  const add = () => save([...messages, nextMessage(messages)]);
+  // Photos: on a message, or a new photo message at the end (read from the card as it is then).
+  const attach = (id: string) => (e: ChangeEvent<HTMLInputElement>) =>
+    pick(e, (image, current) => chatPatch(withMessagePatch(waMessagesOf(current), id, { image })));
+  const addPhoto = (e: ChangeEvent<HTMLInputElement>) =>
+    pick(e, (image, current) => {
+      const now = waMessagesOf(current);
+      return chatPatch([...now, nextMessage(now, { image })]);
+    });
   const ticks = card.waTicks || 'blue';
   const Tick = ticks === 'single' ? Check : CheckCheck;
 
@@ -148,8 +183,22 @@ function WhatsAppForm({ card, set }: { card: Caption; set: (patch: Partial<Capti
       <ol className="ie-cf-chat" aria-label="Messages">
         {messages.map((m, i) => (
           <li key={m.id} className={`ie-cf-msg ie-cf-msg--${m.direction}`}>
-            <div className="ie-cf-bubble">
-              <Bare label={`Message ${i + 1}`} rows={2} placeholder="Message" value={m.text} onChange={(text) => edit(m.id, { text })} />
+            <div className={`ie-cf-bubble${m.image?.url ? ' ie-cf-bubble--photo' : ''}`}>
+              {m.image?.url && (
+                <AttachedPhoto
+                  src={m.image.url}
+                  name={`message ${i + 1} photo`}
+                  onReplace={attach(m.id)}
+                  onRemove={() => setNow(chatPatch(withMessagePatch(messages, m.id, { image: null })))}
+                />
+              )}
+              <Bare
+                label={m.image?.url ? `Message ${i + 1} caption` : `Message ${i + 1}`}
+                rows={m.image?.url ? 1 : 2}
+                placeholder={m.image?.url ? 'Add a caption' : 'Message'}
+                value={m.text}
+                onChange={(text) => edit(m.id, { text })}
+              />
               <span className="ie-cf-bubble-meta">
                 <Bare label={`Message ${i + 1} time`} kind="meta" placeholder="11:42 PM" value={m.time || ''} onChange={(time) => edit(m.id, { time })} />
                 {m.direction === 'sent' && <Tick size={15} strokeWidth={2.2} className={`ie-cf-tick ie-cf-tick--${ticks}`} aria-hidden="true" />}
@@ -165,6 +214,9 @@ function WhatsAppForm({ card, set }: { card: Caption; set: (patch: Partial<Capti
                 ]}
                 onChange={(direction) => edit(m.id, { direction: direction as Message['direction'] })}
               />
+              {!m.image?.url && (
+                <PhotoPicker label={`Add a photo to message ${i + 1}`} onFile={attach(m.id)} className="ie-cf-msg-photo" />
+              )}
               {messages.length > 1 && (
                 <button
                   type="button"
@@ -180,10 +232,16 @@ function WhatsAppForm({ card, set }: { card: Caption; set: (patch: Partial<Capti
           </li>
         ))}
       </ol>
-      <button type="button" className="ie-card-add-msg-btn" onClick={add}>
-        <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
-        Add message
-      </button>
+      <div className="ie-cf-chat-add">
+        <button type="button" className="ie-card-add-msg-btn" onClick={add}>
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+          Add message
+        </button>
+        <PhotoPicker label="Add a photo message" onFile={addPhoto} className="ie-card-add-msg-btn">
+          <ImagePlus size={16} strokeWidth={2.2} aria-hidden="true" />
+          Add photo
+        </PhotoPicker>
+      </div>
     </div>
   );
 }
@@ -193,6 +251,9 @@ function WhatsAppForm({ card, set }: { card: Caption; set: (patch: Partial<Capti
 export default function CardFormSheet({ actions: _actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const card = useCard();
   const set = usePatchCard(card);
+  const setNow = usePatchCardNow(card);
+  const pickPhoto = usePickCardPhoto(card);
+  const pick: FormProps['pick'] = (e, toPatch) => void pickPhoto(e, toPatch);
   const platform = card ? platformOf(card) : null;
   const title = platform ? PLATFORM_NAMES[platform] : 'Card details';
 
@@ -205,9 +266,9 @@ export default function CardFormSheet({ actions: _actions, onClose }: { actions:
       onClose={onClose}
     >
       {!card && <p className="ie-empty">No social card on this meme. Add one from the Text &gt; Social Card menu.</p>}
-      {card?.isTweetCard && <TweetForm card={card} set={set} />}
-      {card?.isInstagramCard && <InstagramForm card={card} set={set} />}
-      {card?.isWhatsAppCard && <WhatsAppForm card={card} set={set} />}
+      {card?.isTweetCard && <TweetForm card={card} set={set} setNow={setNow} pick={pick} />}
+      {card?.isInstagramCard && <InstagramForm card={card} set={set} setNow={setNow} pick={pick} />}
+      {card?.isWhatsAppCard && <WhatsAppForm card={card} set={set} setNow={setNow} pick={pick} />}
     </Sheet>
   );
 }

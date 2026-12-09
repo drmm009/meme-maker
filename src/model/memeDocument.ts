@@ -64,12 +64,41 @@ export interface MemeCaption extends MemeLayerBase {
   isInstagramCard?: boolean;
   isWhatsAppCard?: boolean;
   isBreakingNews?: boolean;
+  // Pictures on social cards (draw/socialCards/cardImage): a tweet's attached photo, the
+  // Instagram post's photo (a URL; its size since photos could be picked, older cards keep the
+  // fixed shape) and photo messages in a WhatsApp chat. All optional and ignored by older code
+  // (a chat's photo message there shows as its caption), so saved data needs no migration.
+  tweetImage?: CardImage | null;
+  igPostImage?: string | null;
+  igPostImageSize?: ImageSize | null;
+  waMessages?: WhatsAppMessage[];
   // A label a collage layout starts with in a panel ("HOW IT STARTED"): it doesn't count as the
   // panel's content, so the panel keeps its start card until a photo goes in (ImagePanelPrompts).
   // Optional and ignored by older code, so saved data needs no migration.
   isPanelLabel?: boolean;
   // The caption a meme style lays out (editor/memeStyles); optional, so no migration either.
   styleCaption?: boolean;
+}
+
+export interface ImageSize {
+  width: number;
+  height: number;
+}
+
+// A picture on a social card, with its size in pixels so the card's height is known before the
+// picture has loaded. `url` is a data: URL (from the device) or any image URL.
+export interface CardImage extends ImageSize {
+  url: string;
+}
+
+// One message in a WhatsApp chat card. With an image it's a photo message and `text` its caption.
+export interface WhatsAppMessage {
+  id: string;
+  text: string;
+  direction: 'sent' | 'received';
+  time?: string;
+  ticks?: string;
+  image?: CardImage | null;
 }
 
 // Blend mode and shadow (stickers and photos), corners and border (photos): canvas/draw/layerLook.
