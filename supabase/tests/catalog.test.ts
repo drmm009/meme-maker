@@ -160,6 +160,39 @@ describe('templates', () => {
     await expect(db.query(`delete from public.templates where id = 'cat-wave'`)).rejects.toThrow(/permission denied/);
   });
 
+  it('cannot be added or changed by a signed-in person who is not an admin', async () => {
+    await actAs(db, 'authenticated', BOB);
+    expect((await rows<{ is_admin: boolean }>('select public.is_admin()'))[0].is_admin).toBe(false);
+    await expect(insertTemplate(template('bob-adds', { status: 'published' }))).rejects.toThrow(/row-level security/);
+    const changed = await db.query(`update public.templates set name = 'x' where id = 'cat-wave'`);
+    expect(changed.affectedRows).toBe(0);
+    expect(await ids(`select id from public.templates where id = 'cat-draft'`)).toEqual([]);
+  });
+
+  it('can be added, changed, hidden and seen whatever their status by an admin, never deleted', async () => {
+    await actAs(db, 'postgres');
+    await db.query('insert into public.admins (user_id) values ($1)', [ALICE]);
+    await actAs(db, 'authenticated', ALICE);
+    expect((await rows<{ is_admin: boolean }>('select public.is_admin()'))[0].is_admin).toBe(true);
+    await insertTemplate(template('alice-adds', { status: 'published', source: 'third-party', license: 'Not licensed' }));
+    await db.query(`update public.templates set name = 'Renamed', status = 'retired' where id = 'alice-adds'`);
+    expect(await rows(`select name, status from public.templates where id = 'alice-adds'`)).toEqual([{ name: 'Renamed', status: 'retired' }]);
+    expect(await ids(`select id from public.templates where id = 'cat-draft'`)).toEqual(['cat-draft']);
+    await expect(db.query(`delete from public.templates where id = 'alice-adds'`)).rejects.toThrow(/permission denied/);
+    // Hidden from everyone else.
+    await actAs(db, 'anon');
+    expect(await ids(`select id from public.templates where id = 'alice-adds'`)).toEqual([]);
+  });
+
+  it('keeps the list of admins from the app', async () => {
+    await actAs(db, 'authenticated', ALICE);
+    await expect(db.query('select * from public.admins')).rejects.toThrow(/permission denied/);
+    await actAs(db, 'authenticated', BOB);
+    await expect(db.query('insert into public.admins (user_id) values ($1)', [BOB])).rejects.toThrow(/permission denied/);
+    await actAs(db, 'anon');
+    await expect(db.query('select public.is_admin()')).rejects.toThrow(/permission denied/);
+  });
+
   it('can be managed by our scripts (service_role)', async () => {
     await actAs(db, 'service_role');
     await insertTemplate(template('from-script'));

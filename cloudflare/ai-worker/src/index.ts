@@ -11,7 +11,9 @@
 //
 // POST /crash with { message, stack, where } writes the app's crash report (src/utils/crashReport.ts)
 // to this Worker's log: Cloudflare dashboard, Workers, memelime-ai, Logs, search "app-crash".
+// PUT /admin/upload stores a picture or clip for the catalog, for admins only (src/admin.ts).
 // Deploy: npx wrangler deploy (from this folder).
+import { type AdminEnv, handleUpload } from './admin';
 import { ORIGINS, answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
 import { readCrash, readSmallJson, visitorKey } from './limits';
 
@@ -21,7 +23,7 @@ export { DailyCounter } from './limits';
 const PER_DAY = 60;
 const MAX_BODY = 8192;
 
-interface Env {
+interface Env extends AdminEnv {
   AI: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
   LIMITER: { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
   DAILY: { idFromName: (name: string) => unknown; get: (id: unknown) => { fetch: (url: string) => Promise<Response> } };
@@ -45,10 +47,10 @@ const MODELS: { id: string; waitMs: number }[] = [
   { id: '@cf/meta/llama-3.1-8b-instruct-fp8-fast', waitMs: 4500 },
 ];
 
-const cors = (origin: string | null): Record<string, string> => ({
+const cors = (origin: string | null, admin = false): Record<string, string> => ({
   'Access-Control-Allow-Origin': origin && ORIGINS.has(origin) ? origin : 'https://memelime.com',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'content-type',
+  'Access-Control-Allow-Methods': admin ? 'PUT, OPTIONS' : 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': admin ? 'authorization, content-type' : 'content-type',
   'Access-Control-Max-Age': '86400',
   Vary: 'Origin',
 });
@@ -59,11 +61,16 @@ const within = <T>(promise: Promise<T>, ms: number): Promise<T> =>
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = req.headers.get('origin');
-    const headers = cors(origin);
+    const { pathname } = new URL(req.url);
+    const headers = cors(origin, pathname === '/admin/upload');
     const reply = (status: number, body: Record<string, unknown>) =>
       new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-    const { pathname } = new URL(req.url);
+    if (pathname === '/admin/upload') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+      if (!origin || !ORIGINS.has(origin)) return reply(403, { error: 'Only MemeLime can ask.' });
+      return handleUpload(req, env, reply);
+    }
     if (pathname !== '/ai/captions' && pathname !== '/crash') return reply(404, { error: 'Not found.' });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (req.method !== 'POST') return reply(405, { error: 'Use POST.' });

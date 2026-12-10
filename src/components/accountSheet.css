@@ -257,6 +257,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Add templates: an admin's way into the templates admin (components/admin), above Sign Out. */
+.acc-btn--admin {
+  margin-top: 18px;
+  gap: 8px;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+}
+
+.acc-btn--admin + .acc-btn--signout { margin-top: 10px; }
+
 .acc-btn--signout {
   margin-top: 18px;
   background: var(--ios-fill);

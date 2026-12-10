@@ -1,4 +1,5 @@
-# MemeLime's AI Worker (src/index.ts): AI meme captions at https://api.memelime.com/ai/captions.
+# MemeLime's AI Worker (src/index.ts): AI meme captions at https://api.memelime.com/ai/captions,
+# crash reports, and admins' template uploads (src/admin.ts).
 # Deploy from this folder: npx wrangler deploy
 name = "memelime-ai"
 main = "src/index.ts"
@@ -29,6 +30,17 @@ class_name = "DailyCounter"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DailyCounter"]
+
+# The catalog's media bucket (cdn.memelime.com), for admins' uploads (src/admin.ts, PUT /admin/upload).
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "memelime-media"
+
+# The database, asked whether an upload's sign-in is an admin's. The publishable key is public (the
+# app carries it too); the person's own access token decides.
+[vars]
+SUPABASE_URL = "https://ekelqujwmvovzzjcaqjs.supabase.co"
+SUPABASE_KEY = "sb_publishable_pSaPQ4cyoRHoH6O0eZiliw_24jbjJhF"
 
 # Keeps the logs (crash reports among them) for a few days in the Cloudflare dashboard.
 [observability]

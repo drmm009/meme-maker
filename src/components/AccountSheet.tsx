@@ -14,7 +14,7 @@
 // on the device stay). A sign-in problem shows as a red line.
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { CloudAlert, CloudCheck, Heart, Mail } from 'lucide-react';
+import { CloudAlert, CloudCheck, Heart, Mail, UploadCloud } from 'lucide-react';
 import useSecretTaps from './useSecretTaps';
 import ModalPortal from './ModalPortal';
 import LimeMark from './brand/LimeMark';
@@ -32,6 +32,7 @@ import {
 import { useStudioSync } from '../services/backend/studioSync';
 import { useTurnstile } from '../services/backend/turnstile';
 import WindowClose from './pages/WindowClose';
+import { adminAccess } from './admin/adminApi';
 import './pages/iosLook.css';
 import './accountSheet.css';
 
@@ -71,6 +72,8 @@ interface AccountSheetProps {
   onOpenCredits?: () => void;
   // Meet the maker: `found` when opened by the slice's secret taps.
   onOpenMaker?: (found: boolean) => void;
+  // The templates admin (components/admin), offered to an admin's account only.
+  onOpenAdmin?: () => void;
   // A message to show as the sheet opens, such as a sign-in that came back from Google with a problem.
   notice?: string;
 }
@@ -87,8 +90,19 @@ type Step = 'choose' | 'email' | 'code';
 const CODE_LENGTH = 6;
 const RESEND_AFTER_S = 60;
 
-export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, notice }: AccountSheetProps) {
+export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, onOpenAdmin, notice }: AccountSheetProps) {
   const profile = useLocalProfile();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const signedInAs = profile?.account ? profile.email : '';
+  useEffect(() => {
+    if (!signedInAs || !onOpenAdmin) {
+      setIsAdmin(false);
+      return undefined;
+    }
+    let live = true;
+    adminAccess().then((a) => { if (live) setIsAdmin(a === 'admin'); }).catch(() => {});
+    return () => { live = false; };
+  }, [signedInAs, onOpenAdmin]);
   const sync = useStudioSync();
   const secret = useSecretTaps(onOpenMaker ? () => onOpenMaker(true) : NO_MAKER);
   const googleOn = googleSignInAvailable();
@@ -305,6 +319,12 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, noti
                 </div>
               ) : (
                 <>
+                  {isAdmin && onOpenAdmin && (
+                    <button type="button" className="acc-btn acc-btn--admin" onClick={onOpenAdmin}>
+                      <UploadCloud size={18} aria-hidden="true" />
+                      Add templates
+                    </button>
+                  )}
                   <button type="button" className="acc-btn acc-btn--signout" onClick={leave} disabled={busy !== null}>
                     {busy === 'signout' ? 'Signing out…' : 'Sign Out'}
                   </button>

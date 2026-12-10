@@ -21,6 +21,9 @@ const MemeIdeas = lazy(() => import('./components/MemeIdeas'));
 const AiCaptionModal = lazy(() => import('./components/AiCaptionModal'));
 const ExploreView = lazy(() => import('./components/ExploreView'));
 const GifMaker = lazy(() => import('./components/gif-maker/GifMaker'));
+// The templates admin (memelime.com/#admin, or Account > Add templates), for admins only.
+const AdminPage = lazy(() => import('./components/admin/AdminPage'));
+const ADMIN_LINK = '#admin';
 import { MEME_TEMPLATES } from './data/templates';
 import { makerOfLink, makerTemplate, linkOfTemplate } from './components/editor/makers';
 import { INITIAL_NOTIFICATIONS, withReadMarks } from './data/notifications';
@@ -50,7 +53,7 @@ function App() {
     return maker ? makerTemplate(maker, MEME_TEMPLATES) : null;
   });
   // The GIF maker's link (#/gif) opens on it too.
-  const [currentView, setCurrentView] = useState(linkedTemplate ? 'editor' : window.location.hash === GIF_MAKER_LINK ? 'gif' : 'templates'); // 'templates' | 'custom-builder' | 'editor' | 'video-editor' | 'gallery' | 'gif'
+  const [currentView, setCurrentView] = useState(linkedTemplate ? 'editor' : window.location.hash === GIF_MAKER_LINK ? 'gif' : window.location.hash === ADMIN_LINK ? 'admin' : 'templates'); // 'templates' | 'custom-builder' | 'editor' | 'video-editor' | 'gallery' | 'gif'
   const [builderMode, setBuilderMode] = useState('image');
   // Which section Choose Canvas Layout opens on ('image' or 'video'); the Creator sheet picks it.
   const [canvasKind, setCanvasKind] = useState('image');
@@ -177,7 +180,7 @@ function App() {
   // Each view is a history entry, so Back returns to the one before. A focused maker's entry carries
   // its link (#/stickers…, editor/makers.ts), which opens it again when reloaded or shared.
   useEffect(() => {
-    const url = window.location.pathname + window.location.search + (currentView === 'editor' ? linkOfTemplate(selectedTemplate) : currentView === 'gif' ? GIF_MAKER_LINK : '');
+    const url = window.location.pathname + window.location.search + (currentView === 'editor' ? linkOfTemplate(selectedTemplate) : currentView === 'gif' ? GIF_MAKER_LINK : currentView === 'admin' ? ADMIN_LINK : '');
     if (window.history.state?.view !== currentView) {
       window.history.pushState({ view: currentView }, '', url);
     } else if (window.location.pathname + window.location.search + window.location.hash !== url) {
@@ -328,7 +331,7 @@ function App() {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
 
-    const isEditorView = currentView === 'editor' || currentView === 'video-editor' || currentView === 'gif';
+    const isEditorView = currentView === 'editor' || currentView === 'video-editor' || currentView === 'gif' || currentView === 'admin';
     if (isEditorView) {
       document.body.classList.add('editor-view-locked');
       document.documentElement.classList.add('editor-view-locked');
@@ -421,6 +424,10 @@ function App() {
       const hash = window.location.hash;
       if (hash === GIF_MAKER_LINK) {
         setCurrentView('gif');
+        return;
+      }
+      if (hash === ADMIN_LINK) {
+        setCurrentView('admin');
         return;
       }
       const maker = makerOfLink(hash);
@@ -670,7 +677,7 @@ function App() {
       <div className="app-static-bg" aria-hidden="true" />
 
       {/* Top Navbar Header - HIDDEN ON EDITOR & BUILDER VIEWS FOR BIGGER CANVAS */}
-      {currentView !== 'editor' && currentView !== 'video-editor' && currentView !== 'gif' && (
+      {currentView !== 'editor' && currentView !== 'video-editor' && currentView !== 'gif' && currentView !== 'admin' && (
         <header className={`app-header glass-card ${['explore', 'social', 'gallery', 'custom-builder'].includes(currentView) ? 'app-header--hide-mobile' : ''}`}>
           <div className="header-container flex-between">
             <div className="app-brand flex-gap" onClick={() => setCurrentView('templates')}>
@@ -792,6 +799,14 @@ function App() {
             </motion.div>
           )}
 
+          {currentView === 'admin' && (
+            <motion.div key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <Suspense fallback={<EditorLoader label="Loading…" />}>
+                <AdminPage onBack={() => setCurrentView('templates')} onSignIn={() => setAccountModalOpen(true)} />
+              </Suspense>
+            </motion.div>
+          )}
+
           {currentView === 'gif' && (
             <motion.div key="gif" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               <Suspense fallback={<EditorLoader label="Loading GIF maker…" />}>
@@ -909,7 +924,7 @@ function App() {
       </main>
 
       {/* Floating Island Capsule Dock - Hidden during editing for maximum canvas space */}
-      {currentView !== 'editor' && currentView !== 'video-editor' && currentView !== 'gif' && (
+      {currentView !== 'editor' && currentView !== 'video-editor' && currentView !== 'gif' && currentView !== 'admin' && (
         <nav className="floating-island-dock">
           <button
             className={`dock-nav-item ${currentView === 'templates' ? 'active' : ''}`}
@@ -975,6 +990,7 @@ function App() {
             onClose={() => { setAccountModalOpen(false); setAccountNotice(''); }}
             onOpenCredits={() => { setAccountModalOpen(false); setCreditsOpen(true); }}
             onOpenMaker={(found) => { setAccountModalOpen(false); setMaker({ found }); }}
+            onOpenAdmin={() => { setAccountModalOpen(false); setCurrentView('admin'); }}
           />
         </Suspense>
       )}
