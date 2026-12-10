@@ -21,11 +21,12 @@ const savedDraft = (page: Page) => page.evaluate(() => new Promise<{ name: strin
   };
 }));
 
-// Home's first trending meme, opened in the image editor (its first-run tour skipped, as a new
-// visitor would).
+// Home's first trending meme, opened in the image editor from its preview sheet (its first-run tour
+// skipped, as a new visitor would).
 async function openTrendingMeme(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: /^Number 1:/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit this meme', exact: true }).click();
   const tour = page.getByRole('dialog', { name: 'Editor tour' });
   await page.getByRole('button', { name: 'Canvas', exact: true }).or(tour).first().waitFor();
   if (await tour.isVisible()) await tour.getByRole('button', { name: 'Skip', exact: true }).click();
