@@ -20,7 +20,7 @@ const categoryRow = (list, category) => list
   .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
   .slice(0, 10);
 
-export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
+export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
@@ -174,6 +174,12 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
     else if (onOpenAiGenerator) onOpenAiGenerator(prompt);
   };
 
+  // A template card's tap: the preview sheet when the app has one (App), else straight to the editor.
+  const pickTemplate = (template) => {
+    if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
+    else if (onSelectTemplate) onSelectTemplate(template);
+  };
+
   const handleShelfSeeAll = (tagId, sortOption = 'trending') => {
     if (onNavigateExplore) {
       onNavigateExplore(tagId);
@@ -285,7 +291,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             ranked
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleShelfSeeAll('trending')}
           />
 
@@ -299,7 +305,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             templates={socialShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleShelfSeeAll('social')}
           />
 
@@ -310,7 +316,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             templates={formatsShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleShelfSeeAll('formats')}
           />
 
@@ -321,7 +327,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             templates={workShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleShelfSeeAll('work')}
           />
 
@@ -332,7 +338,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             templates={relationshipShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleShelfSeeAll('relatable')}
           />
 
@@ -343,14 +349,14 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
             templates={reactionsShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleShelfSeeAll('reaction')}
           />
         </div>
       ) : (
         /* VIEW MODE 2: RESPONSIVE MASONRY GRID VIEW (Search, Category Filters, "See All") */
         <TemplateGrid
-          onSelectTemplate={onSelectTemplate}
+          onSelectTemplate={pickTemplate}
           selectedTag={selectedTag}
           favorites={favorites}
           visibleCount={visibleCount}
