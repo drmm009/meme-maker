@@ -6,9 +6,16 @@
 // token>), and the Worker asks the database whether that account is one (public.is_admin(), with the
 // project's public key and that token; supabase/migrations/20261210150000_admins.sql). The template's
 // row is then added by the admin page itself, under the same rule.
+//
+// DELETE /admin/template?id=<template id>, from the admin page's Delete: deletes the template's row
+// with the admin's own sign-in (the database lets only admins; 20261210170000_admins_delete.sql), then
+// its picture or clip, thumbnail and preview from the bucket, each unless another template still uses it.
 
 export interface AdminEnv {
-  MEDIA: { put: (key: string, body: ReadableStream | ArrayBuffer | null, options?: Record<string, unknown>) => Promise<unknown> };
+  MEDIA: {
+    put: (key: string, body: ReadableStream | ArrayBuffer | null, options?: Record<string, unknown>) => Promise<unknown>;
+    delete: (keys: string | string[]) => Promise<void>;
+  };
   SUPABASE_URL: string;
   SUPABASE_KEY: string;
 }
@@ -67,4 +74,64 @@ export async function handleUpload(req: Request, env: AdminEnv, reply: (status: 
   await env.MEDIA.put(target.path, req.body, { httpMetadata: { contentType: target.type, cacheControl: 'public, max-age=86400' } });
   console.log('admin-upload', target.path, length);
   return reply(200, { path: target.path });
+}
+
+const TEMPLATE_ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
+const STORED = /^[a-z0-9][a-z0-9/._-]*$/;
+
+type Reply = (status: number, body: Record<string, unknown>) => Response;
+interface TemplateFiles { media_path: string | null; thumb_path: string | null; preview_path: string | null }
+
+// The database's REST API, as the person whose token it is.
+function asPerson(env: AdminEnv, token: string, path: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: env.SUPABASE_KEY, Authorization: `Bearer ${token}`, ...(init.headers as Record<string, string>) },
+  });
+}
+
+const filesOf = (rows: TemplateFiles[]): string[] =>
+  rows.flatMap((r) => [r.media_path, r.thumb_path, r.preview_path]).filter((p): p is string => !!p && STORED.test(p));
+
+export async function handleDelete(req: Request, env: AdminEnv, reply: Reply): Promise<Response> {
+  if (req.method !== 'DELETE') return reply(405, { error: 'Use DELETE.' });
+  const id = new URL(req.url).searchParams.get('id') || '';
+  if (!TEMPLATE_ID.test(id)) return reply(400, { error: 'Not a template.' });
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!(await isAdmin(env, token))) return reply(403, { error: 'Only an admin can delete templates.' });
+
+  // The row goes first, returning its files; the database lets only an admin.
+  const res = await asPerson(env, token, `templates?id=eq.${id}&select=media_path,thumb_path,preview_path`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=representation' },
+  });
+  if (!res.ok) {
+    console.error('admin-delete', id, res.status, await res.text().catch(() => ''));
+    return reply(502, { error: "The database didn't delete it. Try again." });
+  }
+  const deleted = (await res.json()) as TemplateFiles[];
+  if (!deleted.length) return reply(404, { error: 'That template is already gone.' });
+
+  // Then its files, but not one another template still uses.
+  let files = [...new Set(filesOf(deleted))];
+  if (files.length) {
+    const list = files.map((f) => `"${f}"`).join(',');
+    const used = await asPerson(env, token, `templates?select=media_path,thumb_path,preview_path&or=(media_path.in.(${list}),thumb_path.in.(${list}),preview_path.in.(${list}))`);
+    if (!used.ok) {
+      console.error('admin-delete', id, 'files kept: could not check', used.status);
+      return reply(200, { id, filesDeleted: 0 });
+    }
+    const keep = new Set(filesOf((await used.json()) as TemplateFiles[]));
+    files = files.filter((f) => !keep.has(f));
+  }
+  if (files.length) {
+    try {
+      await env.MEDIA.delete(files);
+    } catch (err) {
+      console.error('admin-delete', id, 'files kept', (err as Error)?.message || err);
+      return reply(200, { id, filesDeleted: 0 });
+    }
+  }
+  console.log('admin-delete', id, files.join(' '));
+  return reply(200, { id, filesDeleted: files.length });
 }

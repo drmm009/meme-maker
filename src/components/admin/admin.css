@@ -191,3 +191,33 @@
 .adm-status { flex: none; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; background: rgb(var(--lt-ink, 255 255 255) / 0.08); color: var(--adm-muted); }
 .adm-status--published { background: rgb(47 211 155 / 0.16); color: #4fe0a8; }
 .adm-status--taken-down { background: rgb(255 90 90 / 0.16); color: #ff8a8a; }
+
+/* Delete: a quiet bin on each row; tapped, the row opens a red-tinted box under it that asks again. */
+.adm-row { flex-wrap: wrap; }
+.adm-delete { color: #ff8a8a; }
+.adm-row.is-confirming .adm-delete { background: rgb(255 90 90 / 0.16); }
+.adm-confirm {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgb(255 90 90 / 0.35);
+  background: rgb(255 90 90 / 0.08);
+}
+.adm-confirm-text { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+.adm-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.adm-btn-quiet,
+.adm-btn-danger {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.adm-btn-quiet { background: rgb(var(--lt-ink, 255 255 255) / 0.08); color: inherit; }
+.adm-btn-danger { background: #e5484d; color: #fff; }
+.adm-btn-quiet:disabled,
+.adm-btn-danger:disabled { opacity: 0.55; cursor: progress; }

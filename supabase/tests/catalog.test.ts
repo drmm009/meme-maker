@@ -156,8 +156,10 @@ describe('templates', () => {
     await actAs(db, 'anon');
     await expect(insertTemplate(template('sneaky', { status: 'published' }))).rejects.toThrow(/permission denied/);
     await expect(db.query(`update public.templates set name = 'x' where id = 'cat-wave'`)).rejects.toThrow(/permission denied/);
-    await actAs(db, 'authenticated', ALICE);
     await expect(db.query(`delete from public.templates where id = 'cat-wave'`)).rejects.toThrow(/permission denied/);
+    // Signed in but no admin: nothing is deleted.
+    await actAs(db, 'authenticated', ALICE);
+    expect((await db.query(`delete from public.templates where id = 'cat-wave'`)).affectedRows).toBe(0);
   });
 
   it('cannot be added or changed by a signed-in person who is not an admin', async () => {
@@ -166,10 +168,11 @@ describe('templates', () => {
     await expect(insertTemplate(template('bob-adds', { status: 'published' }))).rejects.toThrow(/row-level security/);
     const changed = await db.query(`update public.templates set name = 'x' where id = 'cat-wave'`);
     expect(changed.affectedRows).toBe(0);
+    expect((await db.query(`delete from public.templates where id = 'cat-wave'`)).affectedRows).toBe(0);
     expect(await ids(`select id from public.templates where id = 'cat-draft'`)).toEqual([]);
   });
 
-  it('can be added, changed, hidden and seen whatever their status by an admin, never deleted', async () => {
+  it('can be added, changed, hidden and seen whatever their status by an admin', async () => {
     await actAs(db, 'postgres');
     await db.query('insert into public.admins (user_id) values ($1)', [ALICE]);
     await actAs(db, 'authenticated', ALICE);
@@ -178,10 +181,21 @@ describe('templates', () => {
     await db.query(`update public.templates set name = 'Renamed', status = 'retired' where id = 'alice-adds'`);
     expect(await rows(`select name, status from public.templates where id = 'alice-adds'`)).toEqual([{ name: 'Renamed', status: 'retired' }]);
     expect(await ids(`select id from public.templates where id = 'cat-draft'`)).toEqual(['cat-draft']);
-    await expect(db.query(`delete from public.templates where id = 'alice-adds'`)).rejects.toThrow(/permission denied/);
     // Hidden from everyone else.
     await actAs(db, 'anon');
     expect(await ids(`select id from public.templates where id = 'alice-adds'`)).toEqual([]);
+  });
+
+  it('can be deleted for good by an admin, its stats with it', async () => {
+    await actAs(db, 'postgres');
+    await insertTemplate(template('to-delete', { status: 'published' }));
+    await db.query(`select public.record_template_event('to-delete', 'open')`);
+    await actAs(db, 'authenticated', ALICE);
+    const gone = await db.query(`delete from public.templates where id = 'to-delete'`);
+    expect(gone.affectedRows).toBe(1);
+    await actAs(db, 'postgres');
+    expect(await ids(`select id from public.templates where id = 'to-delete'`)).toEqual([]);
+    expect(await rows(`select * from public.template_stats where template_id = 'to-delete'`)).toEqual([]);
   });
 
   it('keeps the list of admins from the app', async () => {

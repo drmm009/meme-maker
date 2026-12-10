@@ -1,7 +1,8 @@
 // The admin page's calls (AdminPage.tsx), all made as the signed-in person with their own access
 // token: whether they're an admin (public.is_admin()), the catalog's templates whatever their status,
 // adding and changing one (the database lets only admins: supabase/migrations/20261210150000_admins.sql),
-// and uploading its files to our storage through the Worker (cloudflare/ai-worker, PUT /admin/upload).
+// uploading its files to our storage through the Worker (cloudflare/ai-worker, PUT /admin/upload), and
+// deleting one with its files, also through the Worker (DELETE /admin/template).
 import { accountSession } from '../../services/backend/auth';
 import { AI_URL } from '../../services/backend/aiCaptions';
 import { SUPABASE_KEY, SUPABASE_URL, backendConfigured } from '../../services/backend/config';
@@ -80,6 +81,22 @@ export async function changeTemplate(id: string, patch: Partial<Pick<AdminTempla
     headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify(patch),
   });
+}
+
+// Deletes a template for good, with its picture or clip and thumbnail (the Worker keeps a file another
+// template still uses).
+export async function deleteTemplate(id: string): Promise<void> {
+  const t = await token();
+  let res: Response;
+  try {
+    res = await fetch(`${AI_URL}/admin/template?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+  } catch {
+    throw new Error("Couldn't delete it: check your connection.");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error || `Couldn't delete it (${res.status}).`);
+  }
 }
 
 // Sends one file to our storage at `path` (uploads/<id>/media.mp4…), telling `onProgress` how far

@@ -1,15 +1,15 @@
 // The admin page (memelime.com/#admin, or Account > Add templates): adds a picture or meme clip to
-// the catalog from a phone, and hides or shows templates already there. Only an admin's account
+// the catalog from a phone, and hides, shows or deletes templates already there (Delete asks first). Only an admin's account
 // gets past the door (public.is_admin(); supabase/migrations/20261210150000_admins.sql); everyone
 // else sees why not. A new template's files go to our storage through the Worker, then its row is
 // added, published; the app shows it the next time it's opened.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { ChevronLeft, Clapperboard, Eye, EyeOff, ImagePlus, Lock, RefreshCw, Search, UploadCloud } from 'lucide-react';
+import { ChevronLeft, Clapperboard, Eye, EyeOff, ImagePlus, Lock, RefreshCw, Search, Trash2, UploadCloud } from 'lucide-react';
 import { mediaUrl } from '../../services/backend/config';
 import { useLocalProfile } from '../../utils/localProfile';
 import { ADMIN_CATEGORIES, PLACEMENTS, categoryLabel, fileKind, nameFromFile, newTemplateId, placementOf, templateRow } from './adminPlan';
-import { addTemplate, adminAccess, changeTemplate, listTemplates, uploadFile } from './adminApi';
+import { addTemplate, adminAccess, changeTemplate, deleteTemplate, listTemplates, uploadFile } from './adminApi';
 import type { AdminAccess, AdminTemplate } from './adminApi';
 import { prepareMedia } from './prepareMedia';
 import type { PreparedMedia } from './prepareMedia';
@@ -199,6 +199,8 @@ function TemplateList({ refresh }: { refresh: number }) {
   const [list, setList] = useState<AdminTemplate[] | null>(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  // The template whose Delete was tapped, waiting for "Delete for good" or Cancel.
+  const [confirmId, setConfirmId] = useState('');
 
   const load = useCallback(async (q: string) => {
     try {
@@ -228,6 +230,19 @@ function TemplateList({ refresh }: { refresh: number }) {
     }
   };
 
+  const remove = async (t: AdminTemplate) => {
+    setBusyId(t.id);
+    try {
+      await deleteTemplate(t.id);
+      setList((cur) => cur && cur.filter((x) => x.id !== t.id));
+      setConfirmId('');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const title = useMemo(() => (query.trim() ? 'Results' : 'Newest templates'), [query]);
 
   return (
@@ -248,7 +263,7 @@ function TemplateList({ refresh }: { refresh: number }) {
       ) : (
         <ul className="adm-list">
           {list.map((t) => (
-            <li key={t.id} className={`adm-row ${t.status !== 'published' ? 'is-off' : ''}`}>
+            <li key={t.id} className={`adm-row ${t.status !== 'published' ? 'is-off' : ''} ${confirmId === t.id ? 'is-confirming' : ''}`}>
               <span className="adm-thumb">
                 <img src={mediaUrl(t.thumb_path)} alt="" loading="lazy" />
                 {t.kind === 'video' && <Clapperboard size={12} className="adm-thumb-mark" aria-hidden="true" />}
@@ -264,6 +279,22 @@ function TemplateList({ refresh }: { refresh: number }) {
                 <button type="button" className="adm-icon-btn" onClick={() => toggle(t)} disabled={busyId === t.id} aria-label={t.status === 'published' ? `Hide ${t.name}` : `Show ${t.name}`}>
                   {t.status === 'published' ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
+              )}
+              <button type="button" className="adm-icon-btn adm-delete" onClick={() => setConfirmId(t.id)} disabled={busyId === t.id} aria-label={`Delete ${t.name}`}>
+                <Trash2 size={16} />
+              </button>
+              {confirmId === t.id && (
+                <div className="adm-confirm" role="group" aria-label={`Delete ${t.name}?`}>
+                  <p className="adm-confirm-text">
+                    Delete “{t.name}” for good? Its {t.kind === 'video' ? 'clip' : 'picture'} goes too, and this can't be undone. To take it out for now, use Hide.
+                  </p>
+                  <div className="adm-confirm-actions">
+                    <button type="button" className="adm-btn-quiet" onClick={() => setConfirmId('')} disabled={busyId === t.id}>Cancel</button>
+                    <button type="button" className="adm-btn-danger" onClick={() => remove(t)} disabled={busyId === t.id}>
+                      {busyId === t.id ? 'Deleting…' : 'Delete for good'}
+                    </button>
+                  </div>
+                </div>
               )}
             </li>
           ))}

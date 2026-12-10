@@ -11,9 +11,10 @@
 //
 // POST /crash with { message, stack, where } writes the app's crash report (src/utils/crashReport.ts)
 // to this Worker's log: Cloudflare dashboard, Workers, memelime-ai, Logs, search "app-crash".
-// PUT /admin/upload stores a picture or clip for the catalog, for admins only (src/admin.ts).
+// PUT /admin/upload stores a picture or clip for the catalog, and DELETE /admin/template deletes a
+// template and its files, for admins only (src/admin.ts).
 // Deploy: npx wrangler deploy (from this folder).
-import { type AdminEnv, handleUpload } from './admin';
+import { type AdminEnv, handleDelete, handleUpload } from './admin';
 import { ORIGINS, answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
 import { readCrash, readSmallJson, visitorKey } from './limits';
 
@@ -49,7 +50,7 @@ const MODELS: { id: string; waitMs: number }[] = [
 
 const cors = (origin: string | null, admin = false): Record<string, string> => ({
   'Access-Control-Allow-Origin': origin && ORIGINS.has(origin) ? origin : 'https://memelime.com',
-  'Access-Control-Allow-Methods': admin ? 'PUT, OPTIONS' : 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': admin ? 'PUT, DELETE, OPTIONS' : 'POST, OPTIONS',
   'Access-Control-Allow-Headers': admin ? 'authorization, content-type' : 'content-type',
   'Access-Control-Max-Age': '86400',
   Vary: 'Origin',
@@ -62,14 +63,15 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = req.headers.get('origin');
     const { pathname } = new URL(req.url);
-    const headers = cors(origin, pathname === '/admin/upload');
+    const admin = pathname === '/admin/upload' || pathname === '/admin/template';
+    const headers = cors(origin, admin);
     const reply = (status: number, body: Record<string, unknown>) =>
       new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-    if (pathname === '/admin/upload') {
+    if (admin) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
       if (!origin || !ORIGINS.has(origin)) return reply(403, { error: 'Only MemeLime can ask.' });
-      return handleUpload(req, env, reply);
+      return pathname === '/admin/upload' ? handleUpload(req, env, reply) : handleDelete(req, env, reply);
     }
     if (pathname !== '/ai/captions' && pathname !== '/crash') return reply(404, { error: 'Not found.' });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });

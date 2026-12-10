@@ -21,6 +21,7 @@ async function load(access: AdminAccess) {
     listTemplates: vi.fn(async () => LIST),
     addTemplate: vi.fn(async (_row: Record<string, unknown>) => {}),
     changeTemplate: vi.fn(async () => {}),
+    deleteTemplate: vi.fn(async (_id: string) => {}),
     uploadFile: vi.fn(async (_path: string, _file: Blob, onProgress?: (d: number) => void) => { onProgress?.(1); }),
   };
   const prepared = {
@@ -61,6 +62,32 @@ describe('AdminPage', () => {
     expect(await screen.findByRole('button', { name: 'Show Apun Hi Bhagwan Hai' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show Trollface' }));
     await waitFor(() => expect(api.changeTemplate).toHaveBeenCalledWith('pic-b-cd34', { status: 'published' }));
+  });
+
+  it('deletes a template only after asking, and takes it off the list', async () => {
+    const { AdminPage, api } = await load('admin');
+    render(<AdminPage onBack={() => {}} onSignIn={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Trollface' }));
+    expect(api.deleteTemplate).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Delete Trollface?' }).textContent).toMatch(/Its picture goes too/);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: 'Delete Trollface?' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Apun Hi Bhagwan Hai' }));
+    expect(screen.getByRole('group', { name: 'Delete Apun Hi Bhagwan Hai?' }).textContent).toMatch(/Its clip goes too/);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }));
+    await waitFor(() => expect(api.deleteTemplate).toHaveBeenCalledWith('clip-a-ab12'));
+    await waitFor(() => expect(screen.queryByText('Apun Hi Bhagwan Hai')).toBeNull());
+    expect(screen.getByText('Trollface')).toBeTruthy();
+  });
+
+  it('keeps a template on the list and says why when deleting fails', async () => {
+    const { AdminPage, api } = await load('admin');
+    api.deleteTemplate.mockRejectedValueOnce(new Error('Only an admin can delete templates.'));
+    render(<AdminPage onBack={() => {}} onSignIn={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Trollface' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Only an admin can delete templates.');
+    expect(screen.getByText('Trollface')).toBeTruthy();
   });
 
   it('adds a clip: thumbnail and video to storage, then its row, published', async () => {
