@@ -50,7 +50,7 @@ jobs:
             -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
           echo "Database answered."
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.4.0
 
