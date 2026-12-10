@@ -5,7 +5,8 @@
 // Models: Llama 3.3 70B (the funniest, on-format captions in a side-by-side test), given 6 seconds;
 // if it's slower or fails, Llama 3.1 8B (half a second). Limits: 20 requests a minute per visitor
 // (the LIMITER binding) and Workers AI's free 10,000 neurons a day (a few hundred requests with the
-// 70B), of which one visitor gets 60 requests a day (the DAILY counters). Past any of them, it answers
+// 70B), of which one visitor gets 60 requests a day and the whole site AI_SITE_PER_DAY (the DAILY
+// counters; the site's cap is what bounds the cost on a paid plan). Past any of them, it answers
 // 429 or 503 and the app falls back to its built-in caption library. Only the app's own pages may ask.
 // What people ask isn't stored; the day's count per visitor wipes itself after a day.
 //
@@ -22,23 +23,46 @@ import { readCrash, readSmallJson, visitorKey } from './limits';
 export { DailyCounter } from './limits';
 
 const PER_DAY = 60;
+// Everyone together, a day, unless wrangler.toml's AI_SITE_PER_DAY says otherwise.
+const SITE_PER_DAY = 1000;
+// The site's counter's name (a visitor's is an IP address, so it can't be this).
+const SITE = '*';
 const MAX_BODY = 8192;
 
 interface Env extends AdminEnv {
+  AI_SITE_PER_DAY?: string;
   AI: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
   LIMITER: { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
   DAILY: { idFromName: (name: string) => unknown; get: (id: unknown) => { fetch: (url: string) => Promise<Response> } };
 }
 
-// A counter that can't answer lets the request through: the minute's limit still holds.
+// Today's caption requests by `who` (a visitor, or SITE for everyone together), this one counted.
+async function countToday(env: Env, who: string): Promise<number> {
+  const name = `${new Date().toISOString().slice(0, 10)} ${who}`;
+  const res = await env.DAILY.get(env.DAILY.idFromName(name)).fetch('https://counter/');
+  return Number(await res.text());
+}
+
+// A visitor's counter that can't answer lets the request through: the minute's limit still holds.
 async function pastToday(env: Env, visitor: string): Promise<boolean> {
   try {
-    const name = `${new Date().toISOString().slice(0, 10)} ${visitor}`;
-    const res = await env.DAILY.get(env.DAILY.idFromName(name)).fetch('https://counter/');
-    return Number(await res.text()) > PER_DAY;
+    return (await countToday(env, visitor)) > PER_DAY;
   } catch (err) {
     console.error('ai-captions', 'daily counter', (err as Error)?.message || err);
     return false;
+  }
+}
+
+// The whole site's day: however many visitors (or addresses) ask, the AI answers at most this many
+// requests, so its cost has a ceiling (Workers AI bills past the free allowance on a paid plan). A
+// counter that can't answer refuses: the app then uses its built-in captions.
+async function sitePastToday(env: Env): Promise<boolean> {
+  const cap = Number(env.AI_SITE_PER_DAY) || SITE_PER_DAY;
+  try {
+    return (await countToday(env, SITE)) > cap;
+  } catch (err) {
+    console.error('ai-captions', 'site counter', (err as Error)?.message || err);
+    return true;
   }
 }
 
@@ -93,6 +117,7 @@ export default {
     }
 
     if (await pastToday(env, visitor)) return reply(429, { error: 'That is all for today. Try again tomorrow.' });
+    if (await sitePastToday(env)) return reply(503, { error: 'AI captions are resting. Try again later.' });
 
     const ask = readAsk(body);
     const messages = buildMessages(ask);

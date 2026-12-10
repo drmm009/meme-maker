@@ -41,6 +41,9 @@ bucket_name = "memelime-media"
 [vars]
 SUPABASE_URL = "https://ekelqujwmvovzzjcaqjs.supabase.co"
 SUPABASE_KEY = "sb_publishable_pSaPQ4cyoRHoH6O0eZiliw_24jbjJhF"
+# Caption requests the AI answers a day for everyone together (src/index.ts): past it the app uses its
+# built-in captions. A ceiling on the cost, since the Origin check stops only other websites, not scripts.
+AI_SITE_PER_DAY = "1000"
 
 # Keeps the logs (crash reports among them) for a few days in the Cloudflare dashboard.
 [observability]

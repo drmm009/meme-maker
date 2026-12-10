@@ -421,3 +421,62 @@ describe('studio backup', () => {
     expect(await rows('select * from public.studio_items where user_id = $1', [DAVE])).toEqual([]);
   });
 });
+
+describe('studio_put (cloud backup writes, checked under a lock)', () => {
+  const ERIN = '00000000-0000-4000-8000-00000000000e';
+  const LIMIT = 1000;
+  const keyOf = (id: string, t: number) => `studio/${ERIN}/${id}/${t}.memestudio`;
+  const at = (t: number) => new Date(t).toISOString();
+  type PutResult = { ok: boolean; reason?: string; used?: number; updated_at?: string; kept_key?: string | null; replaced_key?: string | null };
+  const put = async (id: string, t: number, size: number): Promise<PutResult> =>
+    (
+      await rows<{ r: PutResult }>(
+        `select public.studio_put($1, $2, 'meme', 'name', $3::timestamptz, $4, $5, $6) as r`,
+        [ERIN, id, at(t), size, keyOf(id, t), LIMIT]
+      )
+    )[0].r;
+
+  beforeAll(async () => {
+    await actAs(db, 'postgres');
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [ERIN, 'erin@example.com']);
+  });
+
+  it('writes a save that fits and refuses one that does not', async () => {
+    await actAs(db, 'service_role');
+    expect(await put('a', 1000, 600)).toEqual({ ok: true, used: 600, replaced_key: null });
+    // Another save would take Erin to 1100: refused, and nothing is written.
+    expect(await put('b', 1000, 500)).toEqual({ ok: false, reason: 'full', used: 600, kept_key: null });
+    expect(await ids('select id from public.studio_items where user_id = $1', [ERIN])).toEqual(['a']);
+    expect(await put('b', 1000, 400)).toEqual({ ok: true, used: 1000, replaced_key: null });
+  });
+
+  it('counts a replaced save once, and names its old file to delete', async () => {
+    await actAs(db, 'service_role');
+    // A new version of 'a' (600 -> 550) fits though Erin is at the limit.
+    expect(await put('a', 2000, 550)).toEqual({ ok: true, used: 950, replaced_key: keyOf('a', 1000) });
+    // Growing it past the limit is refused, and the file the backup points to is kept.
+    expect(await put('a', 3000, 700)).toEqual({ ok: false, reason: 'full', used: 950, kept_key: keyOf('a', 2000) });
+    expect(Number((await rows<{ n: string }>('select public.studio_bytes($1) as n', [ERIN]))[0].n)).toBe(950);
+  });
+
+  it('refuses a save older than the one backed up', async () => {
+    await actAs(db, 'service_role');
+    const r = await put('a', 1500, 10);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe('stale');
+    expect(new Date(r.updated_at as string).getTime()).toBe(2000);
+  });
+
+  it('brings back a deleted save, its old size no longer counted', async () => {
+    await actAs(db, 'service_role');
+    await db.query(`update public.studio_items set deleted = true, bytes = 0, object_key = null where user_id = $1 and id = 'b'`, [ERIN]);
+    expect(await put('b', 4000, 450)).toEqual({ ok: true, used: 1000, replaced_key: null });
+  });
+
+  it('is for the server only', async () => {
+    for (const [role, id] of [['anon', ''], ['authenticated', ERIN]] as const) {
+      await actAs(db, role, id);
+      await expect(put('c', 5000, 1)).rejects.toThrow(/permission denied/);
+    }
+  });
+});

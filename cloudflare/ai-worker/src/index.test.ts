@@ -60,11 +60,23 @@ describe('the AI Worker', () => {
     expect((await ask('/ai/captions', { count: 1 }, { ip: '5.6.7.8' })).status).toBe(200);
   });
 
-  it('still answers when the counter is down', async () => {
+  it('caps the whole site\'s day, however many visitors ask', async () => {
+    const { ask, env, run } = setup();
+    env.AI_SITE_PER_DAY = '3';
+    for (let i = 1; i <= 3; i++) expect((await ask('/ai/captions', { count: 1 }, { ip: `10.0.0.${i}` })).status).toBe(200);
+    expect((await ask('/ai/captions', { count: 1 }, { ip: '10.0.0.4' })).status).toBe(503);
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it('still answers when a visitor\'s counter is down, but not when the site\'s is', async () => {
     const { ask, env } = setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    env.DAILY.get = () => ({ fetch: async () => { throw new Error('down'); } });
+    const get = env.DAILY.get;
+    const down = { fetch: async (): Promise<Response> => { throw new Error('down'); } };
+    env.DAILY.get = (id) => (String(id).endsWith(' *') ? get(id) : down);
     expect((await ask('/ai/captions', { count: 1 })).status).toBe(200);
+    env.DAILY.get = (id) => (String(id).endsWith(' *') ? down : get(id));
+    expect((await ask('/ai/captions', { count: 1 })).status).toBe(503);
   });
 
   it('logs a crash report, with no AI behind it', async () => {

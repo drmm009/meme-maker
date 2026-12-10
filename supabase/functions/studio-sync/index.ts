@@ -74,24 +74,31 @@ Deno.serve(async (req) => {
         return reply(413, { error: size > STUDIO_ITEM_MAX_BYTES ? 'too-big' : 'full', used: nowUsed, limit: STUDIO_LIMIT_BYTES });
       }
 
+      // The checks above turn most refusals away before the upload. Saves sent at the same time can
+      // all pass them, so the row is written by studio_put, which checks again under a lock for this
+      // person and refuses what no longer fits (migration 20261210190000_studio_put).
       const key = objectKey(userId, put.id, put.updatedAt);
       await putObject(bucket, key, body);
-      const { error } = await admin.from('studio_items').upsert({
-        user_id: userId,
-        id: put.id,
-        kind: put.kind,
-        name: put.name,
-        updated_at: put.updatedAt,
-        bytes: size,
-        object_key: key,
-        deleted: false,
+      const { data: saved, error } = await admin.rpc('studio_put', {
+        target: userId,
+        item_id: put.id,
+        item_kind: put.kind,
+        item_name: put.name,
+        item_updated: put.updatedAt,
+        size,
+        key,
+        limit_bytes: STUDIO_LIMIT_BYTES,
       });
-      if (error) {
-        await deleteObject(bucket, key).catch(() => {});
-        throw error;
+      const result = saved as { ok: boolean; reason?: string; used?: number; updated_at?: string; kept_key?: string | null; replaced_key?: string | null } | null;
+      if (error || !result?.ok) {
+        // The file just stored goes again, unless the backup still points to it (the same version).
+        if (key !== result?.kept_key) await deleteObject(bucket, key).catch(() => {});
+        if (error || !result) throw error || new Error('studio_put answered nothing');
+        if (result.reason === 'stale') return reply(409, { error: 'stale', updatedAt: result.updated_at });
+        return reply(413, { error: 'full', used: Number(result.used) || 0, limit: STUDIO_LIMIT_BYTES });
       }
-      if (before?.object_key && before.object_key !== key) await deleteObject(bucket, before.object_key).catch(() => {});
-      return reply(200, { ok: true, used: await used(), limit: STUDIO_LIMIT_BYTES });
+      if (result.replaced_key) await deleteObject(bucket, result.replaced_key).catch(() => {});
+      return reply(200, { ok: true, used: Number(result.used) || 0, limit: STUDIO_LIMIT_BYTES });
     }
 
     if (action === 'delete') {
