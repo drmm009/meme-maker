@@ -2,8 +2,8 @@
 // header's account button. In the pages' iOS look, frosted, from the bottom on a phone and centred on
 // a wide screen (a desktop's has a close button); Escape, a tap outside or dragging the grabber down closes it.
 // Signed out: the app's mark, "Sign in to MemeLime", Continue with Google (a real MemeLime account,
-// services/backend/auth; "Soon" where there's no backend or in the Android app), Apple greyed out with
-// a Soon tag, and Continue with email: an email field and Send Code, then the 6-digit code from the
+// services/backend/auth; "Soon" where there's no backend or in the Android app), and Continue with
+// email: an email field and Send Code, then the 6-digit code from the
 // email (it signs in as soon as six digits are in; Send a new code after a minute, Use a different
 // email). Sending a code waits for Cloudflare Turnstile's bot check (services/backend/turnstile),
 // invisible unless a visitor looks automated. Then a line that saves stay on this device for now, then "Made with ♥" (Meet
@@ -55,14 +55,6 @@ function GoogleMark() {
       <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
       <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
       <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
-
-function AppleMark() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
     </svg>
   );
 }
@@ -436,11 +428,6 @@ export default function AccountSheet({ onClose, onOpenCredits, onOpenMaker, onOp
                   <GoogleMark />
                   {busy === 'google' ? 'Opening Google…' : 'Continue with Google'}
                   {!googleOn && <span className="acc-soon">Soon</span>}
-                </button>
-                <button type="button" className="acc-btn acc-btn--provider" disabled aria-describedby="acc-soon">
-                  <AppleMark />
-                  Continue with Apple
-                  <span className="acc-soon">Soon</span>
                 </button>
                 <button
                   type="button"

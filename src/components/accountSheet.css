@@ -1,5 +1,5 @@
 /* The sign-in sheet (AccountSheet.tsx), in the pages' iOS look (pages/iosLook.css): frosted glass from
-   the bottom (centred on a wide screen), no border. The app's mark and a large title; Google, Apple and
+   the bottom (centred on a wide screen), no border. The app's mark and a large title; Google and
    email as white buttons (greyed out with a Soon tag until they work), an amber line that saves stay on
    this device, and the foot. Signed in: the user's initial in an orange circle, their name and email,
    Sign Out in red and a quiet Delete account, which asks again in a red-tinted box. Problems show as a
@@ -115,7 +115,7 @@
   margin-top: 22px;
 }
 
-/* Google and Apple: white buttons (black on light), greyed out until they work. */
+/* Google and email: white buttons (black on light), greyed out until they work. */
 .acc-btn--provider {
   justify-content: flex-start;
   gap: 12px;

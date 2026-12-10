@@ -121,16 +121,14 @@ describe('AccountSheet', () => {
     expect(screen.getByLabelText('Email')).toBeTruthy();
   });
 
-  it('signs in with Google; Apple is coming soon, and there is no password form', () => {
+  it('signs in with Google or by email, with no Apple and no password form', () => {
     render(<AccountSheet onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Sign in to MemeLime' })).toBeTruthy();
     expect(screen.getByText('For now, your saves stay on this device.')).toBeTruthy();
     const google = screen.getByRole('button', { name: /Continue with Google/ }) as HTMLButtonElement;
     expect(google.disabled).toBe(false);
     expect(google.textContent).not.toContain('Soon');
-    const apple = screen.getByRole('button', { name: /Continue with Apple/ }) as HTMLButtonElement;
-    expect(apple.disabled).toBe(true);
-    expect(apple.textContent).toContain('Soon');
+    expect(screen.queryByRole('button', { name: /Apple/ })).toBeNull();
     expect((screen.getByRole('button', { name: /Continue with email/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByLabelText('Password')).toBeNull();
 
