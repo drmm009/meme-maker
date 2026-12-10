@@ -240,54 +240,6 @@ export const MEME_TEMPLATES = [
     "trendingScore": 100
   },
   {
-    "id": "drake-approving",
-    "name": "Drake Approving",
-    "category": "comparison",
-    "tag": "free",
-    "imageUrl": "./images/creator-drake.jpg",
-    "fallbackUrl": "https://i.imgflip.com/30b1gx.jpg",
-    "defaultCaptions": [
-      {
-        "text": "MAKING THE MEME INSTEAD",
-        "x": 0.5,
-        "y": 0.82,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      }
-    ],
-    "width": 800,
-    "height": 500,
-    "trendingScore": 138
-  },
-  {
-    "id": "181913649",
-    "name": "Drake Hotline Bling",
-    "category": "comparison",
-    "tag": "free",
-    "imageUrl": "./images/drake-smile.jpg",
-    "fallbackUrl": "https://i.imgflip.com/30b1gx.jpg",
-    "defaultCaptions": [
-      {
-        "text": "WHEN THE DESIGN IS SPOT ON",
-        "x": 0.5,
-        "y": 0.82,
-        "width": 0.8,
-        "height": 0.2,
-        "fontSize": 45,
-        "color": "#ffffff",
-        "stroke": "#000000",
-        "align": "center"
-      }
-    ],
-    "width": 800,
-    "height": 530,
-    "trendingScore": 96
-  },
-  {
     "id": "87743020",
     "name": "Two Buttons",
     "category": "comparison",

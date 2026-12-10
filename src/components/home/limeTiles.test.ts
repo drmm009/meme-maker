@@ -3,13 +3,13 @@ import { LIME_TURN_SECONDS, limePicks, MOSAIC, mosaicTiles, RIND_INNER } from '.
 import { R_FLESH, R_RIND } from '../brand/limeGeometry';
 
 describe('limePicks', () => {
-  it("takes the lime's 28 templates from the app's catalog, each shown by a square inside its picture", () => {
+  it("takes the lime's 26 templates from the app's catalog, each shown by a square inside its picture", () => {
     const picks = limePicks();
-    expect(picks).toHaveLength(28);
-    expect(new Set(picks.map((p) => p.template.id)).size).toBe(28);
+    expect(picks).toHaveLength(26);
+    expect(new Set(picks.map((p) => p.template.id)).size).toBe(26);
     picks.forEach(({ template, crop, pixels }, i) => {
       // The app's own take turns with imgflip's, so each wedge still shows faces offline.
-      expect(template.imageUrl).toMatch(i % 2 && i < 26 ? /^https:\/\/i\.imgflip\.com\// : /^\.\/images\//);
+      expect(template.imageUrl).toMatch(i % 2 ? /^https:\/\/i\.imgflip\.com\// : /^\.\/images\//);
       expect(crop.x - crop.size / 2).toBeGreaterThanOrEqual(0);
       expect(crop.y - crop.size / 2).toBeGreaterThanOrEqual(0);
       expect(crop.x + crop.size / 2).toBeLessThanOrEqual(pixels[0]);

@@ -50,8 +50,6 @@ const PICKS: Pick[] = [
   { id: '101470', pixels: [500, 436], crop: { x: 265, y: 170, size: 270 } }, // Ancient Aliens
   { id: 'akshay-lekin-ye-sala', pixels: [1024, 576], crop: { x: 470, y: 210, size: 420 } },
   { id: '84341851', pixels: [700, 325], crop: { x: 350, y: 170, size: 310 } }, // Evil Kermit
-  { id: 'drake-approving', pixels: [600, 400], crop: { x: 340, y: 150, size: 300 } },
-  { id: '181913649', pixels: [600, 400], crop: { x: 366, y: 150, size: 280 } }, // Drake Hotline Bling
 ];
 
 /** The lime's templates, from the catalog; a pick whose template is missing is left out. */

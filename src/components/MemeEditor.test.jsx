@@ -310,7 +310,7 @@ describe('MemeEditor', () => {
     // Templates adds the template's picture as a photo layer.
     fireEvent.click(tool('Templates'));
     const templates = sheet('Templates');
-    fireEvent.click(within(templates).getAllByRole('button', { name: /drake/i })[0]);
+    fireEvent.click(within(templates).getAllByRole('button', { name: /distracted boyfriend/i })[0]);
     expect(canvas.props.imageLayers).toHaveLength(1);
     expect(screen.queryByRole('dialog', { name: 'Templates' })).toBeNull();
   }, 60000);
@@ -1221,7 +1221,7 @@ describe('MemeEditor', () => {
     renderEditor();
     openSection('Photos, videos, stickers and emoji');
     fireEvent.click(within(strip('Media tools')).getByText('Templates'));
-    fireEvent.click(within(sheet('Templates')).getAllByRole('button', { name: /drake/i })[0]);
+    fireEvent.click(within(sheet('Templates')).getAllByRole('button', { name: /distracted boyfriend/i })[0]);
     act(() => canvas.props.onSelectLayer(canvas.props.imageLayers[0].id));
     fireEvent.click(within(layerToolbar()).getByText('More'));
     const more = sheet('Photo');
@@ -1252,7 +1252,7 @@ describe('MemeEditor', () => {
     renderEditor();
     openSection('Photos, videos, stickers and emoji');
     fireEvent.click(within(strip('Media tools')).getByText('Templates'));
-    fireEvent.click(within(sheet('Templates')).getAllByRole('button', { name: /drake/i })[0]);
+    fireEvent.click(within(sheet('Templates')).getAllByRole('button', { name: /distracted boyfriend/i })[0]);
     act(() => canvas.props.onSelectLayer(canvas.props.imageLayers[0].id));
 
     // Verify toolbar pill buttons for image layer

@@ -46,7 +46,7 @@ export const FILED: Record<MemeCategory, string[]> = {
     'Barney Stinson Win', 'Frustrated Boromir', 'Hoodie on Stage', 'Bronze Medal', 'Gymnast with Her Medal',
   ],
   comparison: [
-    'Drake Hotline Bling', 'Drake Approving', 'Drake Blank', 'Two Buttons', 'Distracted Boyfriend',
+    'Drake Hotline Bling', 'Drake Blank', 'Two Buttons', 'Distracted Boyfriend',
     'Left Exit 12 Off Ramp', 'Buff Doge vs. Cheems', 'Expanding Brain', 'Bell Curve', 'They\'re The Same Picture',
     'Panik Kalm Panik', 'No - Yes', 'Two Paths', 'Trade Offer', 'VS / Comparison (Split Screen)', 'Spider Man Triple',
     'spiderman pointing at spiderman', 'Epic Handshake', 'Tuxedo Winnie The Pooh', 'Gus Fring we are not the same',
