@@ -54,6 +54,8 @@ interface Template {
 
 interface ExploreViewProps {
   onSelectTemplate?: (template: Template) => void;
+  // A card's tap shows the template's preview sheet (App) when given, with the page's templates.
+  onPreviewTemplate?: (template: Template, templates: Template[]) => void;
   initialCategory?: string;
 }
 
@@ -100,12 +102,16 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   popular: Star,
 };
 
-export default function ExploreView({ onSelectTemplate, initialCategory = 'all' }: ExploreViewProps) {
+export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initialCategory = 'all' }: ExploreViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState('trending');
   const favorites = useFavorites();
   const [templatesList, setTemplatesList] = useState<Template[]>(() => [...MEME_TEMPLATES]);
+  const pickTemplate = (template: Template) => {
+    if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
+    else onSelectTemplate?.(template);
+  };
 
   const handleSelectCategory = (catId: string, shouldScrollTop = false) => {
     setSelectedCategory(catId);
@@ -249,7 +255,7 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
             ranked={shelf.id === 'trending'}
             favorites={favorites}
             onToggleFavorite={toggleFavorite}
-            onSelectTemplate={onSelectTemplate}
+            onSelectTemplate={pickTemplate}
             onSeeAll={() => handleSelectCategory(shelf.id, true)}
           />
         ))
@@ -278,7 +284,7 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
                 template={template}
                 isFavorite={favorites.includes(template.id)}
                 onToggleFavorite={toggleFavorite}
-                onSelectTemplate={onSelectTemplate}
+                onSelectTemplate={pickTemplate}
               />
             ))}
           </div>

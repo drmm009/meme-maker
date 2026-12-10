@@ -91,6 +91,16 @@ describe('ExploreView', () => {
     localStorage.removeItem('meme_favorite_templates');
   });
 
+  it("shows a card's template in the preview sheet, with the page's templates, when the app has one", () => {
+    const onSelectTemplate = vi.fn();
+    const onPreviewTemplate = vi.fn();
+    render(<ExploreView onSelectTemplate={onSelectTemplate} onPreviewTemplate={onPreviewTemplate} initialCategory="social" />);
+    fireEvent.click(screen.getByRole('button', { name: /^(?!Add).*X Post Card/ }));
+    expect(onPreviewTemplate).toHaveBeenCalledWith(expect.objectContaining({ id: 'social-tweet-card' }), expect.any(Array));
+    expect(onPreviewTemplate.mock.calls[0][1].length).toBeGreaterThan(1);
+    expect(onSelectTemplate).not.toHaveBeenCalled();
+  });
+
   it('sorts from the Sort menu, ticking the picked order', () => {
     render(<ExploreView onSelectTemplate={() => {}} initialCategory="social" />);
     fireEvent.click(screen.getByRole('button', { name: 'Sort templates' }));

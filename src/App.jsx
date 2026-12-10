@@ -5,6 +5,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 // Code-split heavy views and editors so the initial bundle stays lean.
 const CustomLayoutBuilder = lazy(() => import('./components/CustomLayoutBuilder'));
 import CreatorSheet from './components/CreatorSheet';
+import TemplatePreviewSheet from './components/TemplatePreviewSheet';
 import useSecretTaps from './components/useSecretTaps';
 import PageLoader from './components/pages/PageLoader';
 import BrandLogo from './components/brand/BrandLogo';
@@ -58,6 +59,9 @@ function App() {
   // Which section Choose Canvas Layout opens on ('image' or 'video'); the Creator sheet picks it.
   const [canvasKind, setCanvasKind] = useState('image');
   const [creatorSheetOpen, setCreatorSheetOpen] = useState(false);
+  // The template picked on Home or Explore, shown in its preview sheet before the editor opens, with
+  // the page's templates (for the sheet's similar row).
+  const [preview, setPreview] = useState(null);
   const [exploreCategory, setExploreCategory] = useState('all'); // 'image' | 'video'
   const [selectedTemplate, setSelectedTemplate] = useState(linkedTemplate || MEME_TEMPLATES[0]);
 
@@ -157,6 +161,10 @@ function App() {
     }
 
     const handlePopState = (event) => {
+      if (preview) {
+        setPreview(null);
+        return;
+      }
       if (notificationsModalOpen) {
         setNotificationsModalOpen(false);
         return;
@@ -175,7 +183,7 @@ function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [accountModalOpen, notificationsModalOpen, aiGeneratorModalOpen]);
+  }, [accountModalOpen, notificationsModalOpen, aiGeneratorModalOpen, preview]);
 
   // Each view is a history entry, so Back returns to the one before. A focused maker's entry carries
   // its link (#/stickers…, editor/makers.ts), which opens it again when reloaded or shared.
@@ -187,6 +195,14 @@ function App() {
       window.history.replaceState(window.history.state, '', url);
     }
   }, [currentView, selectedTemplate]);
+
+  // The preview sheet is a history entry of its own, so Back closes it rather than leaving the page.
+  const previewOpen = Boolean(preview);
+  useEffect(() => {
+    if (previewOpen && window.history.state?.modal !== 'preview') {
+      window.history.pushState({ modal: 'preview', view: currentView }, '', window.location.pathname + window.location.search);
+    }
+  }, [previewOpen, currentView]);
 
   useEffect(() => {
     if (accountModalOpen && window.history.state?.modal !== 'account') {
@@ -411,6 +427,23 @@ function App() {
       setHasOpenedEditor(true);
       setCurrentView('editor');
     }
+  };
+
+  // A template card's tap on Home or Explore: its preview sheet.
+  const handlePreviewTemplate = (template, templates = []) => setPreview({ template, templates });
+
+  // The preview sheet closed from itself: its history entry goes too.
+  const closePreview = () => {
+    setPreview(null);
+    if (window.history.state?.modal === 'preview') window.history.back();
+  };
+
+  // The preview sheet's Edit or a maker: the editor, the sheet's history entry becoming the page's
+  // again, so Back from the editor returns to the page.
+  const openFromPreview = (template) => {
+    setPreview(null);
+    if (window.history.state?.modal === 'preview') window.history.replaceState({ view: currentView }, '', window.location.pathname + window.location.search);
+    handleSelectTemplate(template);
   };
 
   // A maker's link typed into the address bar while the app is open (#/stickers, #/gif…) opens
@@ -754,6 +787,7 @@ function App() {
             >
               <TemplateDiscovery
                 onSelectTemplate={handleSelectTemplate}
+                onPreviewTemplate={handlePreviewTemplate}
                 onCreateCustom={handleCreateCustom}
                 onOpenAiGenerator={handleOpenAiGenerator}
                 onNavigateExplore={(cat) => {
@@ -778,6 +812,7 @@ function App() {
                 <ExploreView
                   initialCategory={exploreCategory}
                   onSelectTemplate={handleSelectTemplate}
+                  onPreviewTemplate={handlePreviewTemplate}
                 />
               </Suspense>
             </motion.div>
@@ -1023,6 +1058,13 @@ function App() {
       )}
 
       {/* The dock's Creator: Video meme or Image meme, then Choose Canvas Layout on that kind's section */}
+      <TemplatePreviewSheet
+        template={preview?.template || null}
+        templates={preview?.templates}
+        onClose={closePreview}
+        onOpen={openFromPreview}
+        onPreview={(template) => setPreview((p) => ({ template, templates: p?.templates || [] }))}
+      />
       <CreatorSheet open={creatorSheetOpen} onClose={() => setCreatorSheetOpen(false)} onPick={openCanvas} onMaker={openMaker} />
 
       {/* Standalone AI Prompt Generator Modal */}
