@@ -7,7 +7,6 @@ export const MEME_IDEAS = [
     id: 'post-1',
     title: 'Writing unit tests at 3 AM',
     imageUrl: './images/drake-smile.jpg',
-    templateId: '181913649',
     topic: 'work',
     tags: ['coding', 'sleep', 'developer'],
     captions: [
