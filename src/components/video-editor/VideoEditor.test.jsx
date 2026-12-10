@@ -36,7 +36,7 @@ vi.mock('../../utils/personSegmenter', async (importOriginal) => ({
   loadPersonSegmenter: vi.fn(() => Promise.resolve()),
   personSegmenterReady: () => false,
 }));
-vi.mock('../../services/memeService', () => ({ fetchOpenSourceMemes: () => Promise.resolve([]) }));
+vi.mock('../../services/memeService', () => ({ fetchOpenSourceMemes: () => Promise.resolve([]), fetchVideoClips: () => Promise.resolve([]) }));
 
 const store = () => useEditorStore.getState();
 const clips = (container) => [...container.querySelectorAll('.vt-clip')];

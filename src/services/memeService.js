@@ -38,9 +38,21 @@ export async function fetchOpenSourceMemes() {
     if (r.status === 'rejected') console.warn('A meme template source is offline; using the others:', r.reason);
   }
   const online = [imgflip, memegen].flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  const ours = catalog.status === 'fulfilled' ? catalog.value : [];
+  // The catalog's video clips are the Clips library's (fetchVideoClips), not picture templates.
+  const ours = catalog.status === 'fulfilled' ? catalog.value.filter((t) => t.type !== 'video') : [];
   const merged = mergeTemplates(overlayCatalog(LOCAL_TEMPLATES, ours), online);
   // Keep trying next time while nothing online came through.
   if (online.length) cachedTemplates = merged;
   return merged;
+}
+
+/**
+ * The meme video clips: the catalog's clips (services/backend/catalog), best first. Empty with no
+ * backend, or none reachable and no copy on this device.
+ */
+export async function fetchVideoClips() {
+  const catalog = await fetchCatalog().catch(() => []);
+  return catalog
+    .filter((t) => t.type === 'video' && t.videoUrl)
+    .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0));
 }

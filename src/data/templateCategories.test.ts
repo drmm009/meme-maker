@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FILED, MEME_CATEGORIES, categoryForName, nameKey } from './templateCategories';
 import { templateKey } from '../utils/memeTemplateSources';
-import { MEME_TEMPLATES, VIDEO_MEME_TEMPLATES } from './templates';
+import { MEME_TEMPLATES } from './templates';
 import { EXPLORE_CATEGORIES } from './exploreCategories';
 
 // Our own content keeps the category it carries.
@@ -26,6 +26,5 @@ describe('template categories', () => {
       expect(listed.has(t.category), `${t.name}: ${t.category}`).toBe(true);
       if (!OWN.includes(t.category)) expect(t.category, t.name).toBe(categoryForName(t.name));
     }
-    for (const t of VIDEO_MEME_TEMPLATES as { name: string; category: string }[]) expect(listed.has(t.category) || t.category === 'trending', t.name).toBe(true);
   });
 });

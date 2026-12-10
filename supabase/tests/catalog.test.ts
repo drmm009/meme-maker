@@ -39,7 +39,7 @@ beforeAll(async () => {
   await db.query('insert into auth.users (id, email) values ($1, $2), ($3, $4)', [ALICE, 'alice@example.com', BOB, 'bob@example.com']);
   await insertTemplate(template('cat-wave', { status: 'published' }));
   await insertTemplate(template('cat-draft'));
-  await insertTemplate(template('clip-laugh', { kind: 'video', category_id: 'funny', media_path: 'clips/laugh.mp4', duration_ms: 2400, status: 'published' }));
+  await insertTemplate(template('laugh-clip', { kind: 'video', category_id: 'funny', media_path: 'clips/laugh.mp4', duration_ms: 2400, status: 'published' }));
   // Starting Postgres in WebAssembly and running every migration can take a while when the whole
   // suite runs at once.
 }, 60000);
@@ -58,13 +58,13 @@ describe('categories', () => {
 describe('templates', () => {
   // The seeded meme formats (format-*), animal photos (animal-*) and classics (classic-*) are published
   // too; these tests' own templates are the rest.
-  const OWN = `select id from public.templates where id not like 'format-%' and id not like 'animal-%' and id not like 'classic-%' order by id`;
+  const OWN = `select id from public.templates where id not like 'format-%' and id not like 'animal-%' and id not like 'classic-%' and id not like 'clip-%' order by id`;
 
   it('shows only published templates to the app', async () => {
     await actAs(db, 'anon');
-    expect(await ids(OWN)).toEqual(['cat-wave', 'clip-laugh']);
+    expect(await ids(OWN)).toEqual(['cat-wave', 'laugh-clip']);
     await actAs(db, 'authenticated', ALICE);
-    expect(await ids(OWN)).toEqual(['cat-wave', 'clip-laugh']);
+    expect(await ids(OWN)).toEqual(['cat-wave', 'laugh-clip']);
   });
 
   it('has MemeLime\'s 27 meme formats published, pictures on our own storage', async () => {
@@ -101,7 +101,7 @@ describe('templates', () => {
     const classics = await rows<{ media_path: string; thumb_path: string; source: string; default_captions: unknown[] }>(
       `select media_path, thumb_path, source, default_captions from public.templates where id like 'classic-%'`
     );
-    expect(classics).toHaveLength(175);
+    expect(classics).toHaveLength(178);
     for (const c of classics) {
       expect(c.source).toBe('third-party');
       expect(c.media_path).toMatch(/^images\/classics\/[a-z0-9-]+\.webp$/);
@@ -122,12 +122,34 @@ describe('templates', () => {
     expect(by['classic-success-kid']).toBe('classic');
   });
 
+  it('has the meme video clips published, marked third-party, clips and thumbnails on our own storage', async () => {
+    await actAs(db, 'anon');
+    const clips = await rows<{ id: string; kind: string; category_id: string; media_path: string; thumb_path: string; source: string; duration_ms: number; width: number; height: number; editorial_score: number }>(
+      `select id, kind, category_id, media_path, thumb_path, source, duration_ms, width, height, editorial_score from public.templates where id like 'clip-%'`
+    );
+    expect(clips).toHaveLength(153);
+    for (const c of clips) {
+      expect(c.kind).toBe('video');
+      expect(c.source).toBe('third-party');
+      expect(c.media_path).toMatch(/^videos\/clips\/[a-z0-9-]+\.mp4$/);
+      expect(c.thumb_path).toMatch(/^videos\/clips\/thumbs\/[a-z0-9-]+\.webp$/);
+      expect(c.duration_ms).toBeGreaterThan(0);
+      expect(c.width * c.height).toBeGreaterThan(0);
+      expect(c.editorial_score).toBeLessThan(140);
+    }
+    const by = Object.fromEntries(clips.map((c) => [c.id, c.category_id]));
+    expect(new Set(clips.map((c) => c.category_id))).toEqual(new Set(['desi', 'reaction', 'animals']));
+    expect(by['clip-apun-hi-bhagwan-hai']).toBe('desi');
+    expect(by['clip-emotional-damage']).toBe('reaction');
+    expect(by['clip-dog-riding-a-buffalo']).toBe('animals');
+  });
+
   it('ranks the best-known classics above the rest, and none into Trending (140 and up)', async () => {
     await actAs(db, 'anon');
     const scores = await rows<{ editorial_score: number; n: number }>(
       `select editorial_score, count(*)::int as n from public.templates where id like 'classic-%' group by 1 order by 1`
     );
-    expect(scores).toEqual([{ editorial_score: 91, n: 140 }, { editorial_score: 120, n: 35 }]);
+    expect(scores).toEqual([{ editorial_score: 91, n: 143 }, { editorial_score: 120, n: 35 }]);
   });
 
   it('cannot be changed from the app', async () => {

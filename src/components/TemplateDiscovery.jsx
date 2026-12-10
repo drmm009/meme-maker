@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
-import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
-import { fetchOpenSourceMemes } from '../services/memeService';
+import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
 import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
 import HeroBento from './home/HeroBento';
 import TemplateShelf from './pages/TemplateShelf';
@@ -61,13 +60,13 @@ export default function TemplateDiscovery({ onSelectTemplate, onCreateCustom, on
   };
 
     // Template List with dynamic fetch
-  const [templatesList, setTemplatesList] = useState(() => [...MEME_TEMPLATES, ...VIDEO_MEME_TEMPLATES]);
+  const [templatesList, setTemplatesList] = useState(() => [...MEME_TEMPLATES]);
 
   useEffect(() => {
     let isCancelled = false;
-    fetchOpenSourceMemes().then((online) => {
+    Promise.all([fetchOpenSourceMemes(), fetchVideoClips()]).then(([online, clips]) => {
       if (!isCancelled && Array.isArray(online) && online.length > 0) {
-        setTemplatesList([...online, ...VIDEO_MEME_TEMPLATES]);
+        setTemplatesList([...online, ...clips]);
       }
     });
     return () => {

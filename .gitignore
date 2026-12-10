@@ -55,3 +55,6 @@ playwright-report/
 .impeccable/mocks/
 .impeccable/review/
 .wrangler/
+
+# Template files to upload (the catalog serves them from cdn.memelime.com)
+latest_templates/

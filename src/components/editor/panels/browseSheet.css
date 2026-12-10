@@ -718,3 +718,11 @@
 
 /* The categories' own colours are picked for dark; deepened so they show on white. */
 :root[data-theme='light'] :is(.ie-shelf-icon, .ie-browse-chip:not(.is-on)) > svg { filter: brightness(0.78) saturate(1.3); }
+
+/* Clips (ClipsSheet) while the catalog's clips load. */
+.vt-clips-loading {
+  margin: 48px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ui-text-muted, rgb(255 255 255 / 0.6));
+}

@@ -43,6 +43,13 @@ afterEach(() => {
 async function load() {
   vi.resetModules();
   vi.doMock('./renderGif', () => ({ makeGif, CAPTION_FONT: 'Impact' }));
+  // The catalog's clips, as the Clips sheet gets them.
+  vi.doMock('../../services/memeService', () => ({
+    fetchOpenSourceMemes: () => Promise.resolve([]),
+    fetchVideoClips: () => Promise.resolve([{
+      id: 'clip-a', name: 'A Clip', category: 'desi', videoUrl: 'https://cdn.example/a.mp4', thumbnailUrl: 'https://cdn.example/a.webp', durationMs: 3000, width: 1280, height: 720,
+    }]),
+  }));
   return (await import('./GifMaker')).default;
 }
 
@@ -73,7 +80,7 @@ describe('GifMaker', () => {
       render(<GifMaker onBack={() => {}} />);
       fireEvent.click(within(screen.getByRole('group', { name: 'Add a video' })).getByRole('button', { name: 'Clips' }));
       const sheet = screen.getByRole('dialog', { name: 'Pick a clip' });
-      fireEvent.click(within(sheet).getAllByRole('button').find((b) => b.classList.contains('ie-card'))!);
+      fireEvent.click((await within(sheet).findAllByRole('button', { name: 'A Clip' }))[0]);
       expect(await screen.findByRole('slider', { name: 'Clip start' })).toBeTruthy();
       expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\.mp4$/));
       expect(screen.queryByRole('dialog', { name: 'Pick a clip' })).toBeNull();

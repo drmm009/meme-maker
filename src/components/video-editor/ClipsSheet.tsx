@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clapperboard, LayoutGrid, Play, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import BrowseSheet, { BrowseEmpty, ResultsHead, Shelf } from '../editor/panels/BrowseSheet';
-import { VIDEO_MEME_TEMPLATES } from '../../data/videoTemplates';
+import { fetchVideoClips } from '../../services/memeService';
+import { EXPLORE_CATEGORIES } from '../../data/exploreCategories';
 
 export interface VideoClip {
   id: string;
@@ -15,17 +16,29 @@ export interface VideoClip {
   height?: number;
 }
 
-const CLIPS = VIDEO_MEME_TEMPLATES as VideoClip[];
-const CATEGORIES = [...new Set(CLIPS.map((c) => c.category))].map((id) => ({ id, label: id, items: CLIPS.filter((c) => c.category === id) }));
 const SHELF_SIZE = 10;
+const LABELS = new Map<string, string>(EXPLORE_CATEGORIES.map((c: { id: string; label: string }) => [c.id, c.label]));
+const labelOf = (id: string) => LABELS.get(id) || id.replace(/(^|-)(\w)/g, (_m, dash: string, ch: string) => (dash ? ' ' : '') + ch.toUpperCase());
 
-// How long a card waits on the meme site before trying the next picture: the site sometimes neither
-// serves nor refuses (a request just hangs), which left cards shimmering for good.
+// The clips, from the catalog (services/memeService: fetchVideoClips); null while they load.
+function useVideoClips(given?: VideoClip[]): VideoClip[] | null {
+  const [clips, setClips] = useState<VideoClip[] | null>(given ?? null);
+  useEffect(() => {
+    if (given) return undefined;
+    let live = true;
+    fetchVideoClips().then((list) => { if (live) setClips(list as unknown as VideoClip[]); });
+    return () => { live = false; };
+  }, [given]);
+  return given ?? clips;
+}
+
+// How long a card waits for its picture before trying the next: a request that neither loads nor
+// fails would otherwise leave the card shimmering for good.
 const THUMB_WAIT_MS = 5000;
 const FRAME_WAIT_MS = 8000;
 
-// A clip's picture: its thumbnail, or, when that can't be had (the meme site no longer serves many
-// of them), a frame from half a second into the clip itself, loaded only once the card is near view;
+// A clip's picture: its thumbnail, or, when that can't be had, a frame from half a second into the
+// clip itself, loaded only once the card is near view;
 // with neither, a quiet card with a film mark rather than an endless shimmer.
 function ClipThumb({ clip }: { clip: VideoClip }) {
   const [stage, setStage] = useState<'thumb' | 'frame' | 'none'>('thumb');
@@ -91,24 +104,34 @@ function ClipCard({ clip, onPick }: { clip: VideoClip; onPick: (c: VideoClip) =>
   );
 }
 
-// Media > Clips: meme video clips laid out like the image editor's Templates, a shelf per category
-// (Trending first) with See all; a category or a search shows a grid. A pick adds the clip. A page
+// Media > Clips: the catalog's meme video clips laid out like the image editor's Templates, a shelf
+// per category (the one with the most clips first) with See all; a category or a search shows a grid. A pick adds the clip. A page
 // that shows it in its own look (the GIF maker: `gm-clips` in gifMaker.css) gives a class, a title
 // and an icon for the header.
-export default function ClipsSheet({ onPick, onClose, className, title = 'Clips', Icon }: {
+export default function ClipsSheet({ onPick, onClose, className, title = 'Clips', Icon, clips: given }: {
   onPick: (c: VideoClip) => void;
   onClose: () => void;
   className?: string;
   title?: string;
   Icon?: LucideIcon;
+  /** The clips to show instead of the catalog's (tests). */
+  clips?: VideoClip[];
 }) {
+  const loaded = useVideoClips(given);
+  const CLIPS = useMemo(() => loaded ?? [], [loaded]);
+  const CATEGORIES = useMemo(() => {
+    const ids = [...new Set(CLIPS.map((c) => c.category))];
+    return ids
+      .map((id) => ({ id, label: labelOf(id), items: CLIPS.filter((c) => c.category === id) }))
+      .sort((a, b) => b.items.length - a.items.length);
+  }, [CLIPS]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const q = query.trim().toLowerCase();
   const browsing = !q && category === 'all';
   const list = useMemo(
-    () => (browsing ? [] : q ? CLIPS.filter((c) => c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)) : CATEGORIES.find((c) => c.id === category)?.items ?? []),
-    [browsing, q, category],
+    () => (browsing ? [] : q ? CLIPS.filter((c) => c.name.toLowerCase().includes(q) || labelOf(c.category).toLowerCase().includes(q)) : CATEGORIES.find((c) => c.id === category)?.items ?? []),
+    [browsing, q, category, CLIPS, CATEGORIES],
   );
 
   const pick = (c: VideoClip) => {
@@ -136,7 +159,7 @@ export default function ClipsSheet({ onPick, onClose, className, title = 'Clips'
       ))}
 
       {!browsing && (
-        <ResultsHead backLabel="All clips" summary={q ? `${list.length} for “${query.trim()}”` : `${category} · ${list.length}`} onBack={() => choose('all')} />
+        <ResultsHead backLabel="All clips" summary={q ? `${list.length} for “${query.trim()}”` : `${labelOf(category)} · ${list.length}`} onBack={() => choose('all')} />
       )}
 
       {list.length > 0 && (
@@ -145,6 +168,12 @@ export default function ClipsSheet({ onPick, onClose, className, title = 'Clips'
             {list.map((c) => <div key={c.id} className="ie-grid-card"><ClipCard clip={c} onPick={pick} /></div>)}
           </div>
         </section>
+      )}
+
+      {browsing && !CLIPS.length && (
+        loaded === null
+          ? <p className="vt-clips-loading" role="status">Loading clips…</p>
+          : <BrowseEmpty Icon={Clapperboard} title="No clips right now" text="The clip library couldn't be reached. Check your connection and try again." />
       )}
 
       {!browsing && !list.length && (

@@ -23,8 +23,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { MEME_TEMPLATES } from '../data/templates';
-import { VIDEO_MEME_TEMPLATES } from '../data/videoTemplates';
-import { fetchOpenSourceMemes } from '../services/memeService';
+import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
 import { toggleFavorite, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import { EXPLORE_CATEGORIES } from '../data/exploreCategories';
@@ -106,7 +105,7 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState('trending');
   const favorites = useFavorites();
-  const [templatesList, setTemplatesList] = useState<Template[]>(() => [...MEME_TEMPLATES, ...VIDEO_MEME_TEMPLATES]);
+  const [templatesList, setTemplatesList] = useState<Template[]>(() => [...MEME_TEMPLATES]);
 
   const handleSelectCategory = (catId: string, shouldScrollTop = false) => {
     setSelectedCategory(catId);
@@ -124,10 +123,11 @@ export default function ExploreView({ onSelectTemplate, initialCategory = 'all' 
 
   useEffect(() => {
     let isCancelled = false;
-    fetchOpenSourceMemes().then((online: Template[]) => {
+    Promise.all([fetchOpenSourceMemes(), fetchVideoClips()]).then(([online, clips]: [Template[], Template[]]) => {
       if (!isCancelled && online && online.length > 0) {
-        // As Home: the whole list again, so the database's version of a template replaces the built-in one.
-        setTemplatesList([...online, ...VIDEO_MEME_TEMPLATES]);
+        // As Home: the whole list again, so the database's version of a template replaces the built-in
+        // one; the database's video clips after the pictures.
+        setTemplatesList([...online, ...clips]);
       }
     });
     return () => {
