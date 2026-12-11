@@ -27,7 +27,8 @@
   right: 0;
   -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
   backdrop-filter: blur(20px) saturate(190%) !important;
-  background: rgba(18, 21, 31, 0.88) !important;
+  /* Solid, so Safari paints its status bar in the same colour (see --top-edge-header). */
+  background: var(--top-edge-header) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-top: none !important;
   border-left: none !important;
@@ -2400,4 +2401,38 @@ button.btn-primary:hover {
 /* The editors have their own pinch (the canvas, the timeline): a pinch beside it doesn't zoom the page. */
 .persistent-builder-view.active-view {
   touch-action: pan-x pan-y;
+}
+
+/* --- Safari's status bar ------------------------------------
+   Safari paints its status bar (and the strip by its toolbar) in the colour of a solid fixed bar along
+   the top edge, else in the page's own background colour (--bg-dark); a gradient, like the glow, it
+   ignores. So the header is solid, in the colour it shows over the glow (--top-edge-header, theme.css),
+   over the older glass rules above. On a phone page that hides the header (Explore, Ideas, My Studio,
+   Canvas Layout), .top-edge stands in: a thin strip along the top in the glow's top colour
+   (--top-edge-bare). App.jsx copies the strip's colour into <meta name="theme-color">, which older
+   iPhones and Chrome on Android use instead. */
+.app-root .app-header.glass-card {
+  background: var(--top-edge-header) !important;
+}
+
+.top-edge {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 199;
+  height: 3px;
+  background-color: var(--top-edge-header);
+}
+
+.top-edge--editor {
+  background-color: var(--bg-dark);
+}
+
+@media (width<=900px) {
+  .top-edge--bare {
+    display: block;
+    background-color: var(--top-edge-bare);
+  }
 }
