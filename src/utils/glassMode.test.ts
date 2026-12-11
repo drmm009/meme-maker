@@ -1,29 +1,34 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { wantsSolidSurfaces, applyGlassMode, GLASS_KEY } from './glassMode';
+import { glassLevel, applyGlassMode, GLASS_KEY } from './glassMode';
 
-describe('wantsSolidSurfaces', () => {
+describe('glassLevel', () => {
   it('keeps glass on a capable device, or one that does not say', () => {
-    expect(wantsSolidSurfaces({ deviceMemory: 8 })).toBe(false);
-    expect(wantsSolidSurfaces({})).toBe(false);
+    expect(glassLevel({ deviceMemory: 8 })).toBe('full');
+    expect(glassLevel({})).toBe('full');
   });
 
-  it('goes solid at 4 GB or less, or when the system asks for less transparency', () => {
-    expect(wantsSolidSurfaces({ deviceMemory: 4 })).toBe(true);
-    expect(wantsSolidSurfaces({ deviceMemory: 2 })).toBe(true);
-    expect(wantsSolidSurfaces({ deviceMemory: 8, reducedTransparency: true })).toBe(true);
+  it('keeps it only on the bars at 4 GB, and nowhere at 2 GB or less', () => {
+    expect(glassLevel({ deviceMemory: 4 })).toBe('bars');
+    expect(glassLevel({ deviceMemory: 2 })).toBe('none');
+  });
+
+  it('goes solid when the system asks for less transparency', () => {
+    expect(glassLevel({ deviceMemory: 8, reducedTransparency: true })).toBe('none');
+    expect(glassLevel({ deviceMemory: 4, reducedTransparency: true })).toBe('none');
   });
 
   it('lets the saved setting win', () => {
-    expect(wantsSolidSurfaces({ deviceMemory: 2, override: 'on' })).toBe(false);
-    expect(wantsSolidSurfaces({ deviceMemory: 8, override: 'off' })).toBe(true);
+    expect(glassLevel({ deviceMemory: 2, override: 'on' })).toBe('full');
+    expect(glassLevel({ deviceMemory: 8, override: 'bars' })).toBe('bars');
+    expect(glassLevel({ deviceMemory: 8, override: 'off' })).toBe('none');
   });
 });
 
 describe('applyGlassMode', () => {
   afterEach(() => {
     localStorage.clear();
-    document.documentElement.classList.remove('no-glass');
+    document.documentElement.classList.remove('no-glass', 'glass-bars');
     vi.unstubAllGlobals();
   });
 
@@ -31,6 +36,13 @@ describe('applyGlassMode', () => {
     localStorage.setItem(GLASS_KEY, 'off');
     applyGlassMode();
     expect(document.documentElement.classList.contains('no-glass')).toBe(true);
+    expect(document.documentElement.classList.contains('glass-bars')).toBe(false);
+  });
+
+  it('marks it glass-bars too when only the bars keep theirs', () => {
+    localStorage.setItem(GLASS_KEY, 'bars');
+    applyGlassMode();
+    expect(document.documentElement.className).toBe('no-glass glass-bars');
   });
 
   it('leaves <html> alone on a capable device', () => {

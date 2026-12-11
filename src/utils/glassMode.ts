@@ -2,9 +2,13 @@
 // it moves. A low-end phone pays for that in scrolling and battery, so on one the app swaps glass for
 // solid surfaces: `html.no-glass`, styled in src/styles/noGlass.css.
 //
-// It goes solid when the user asked their system for less transparency, or the device reports 4 GB of
-// memory or less (Chrome and Android's WebView report it; Safari doesn't, and iPhones keep the glass).
-// localStorage `meme_glass_mode` set to 'on' or 'off' overrides both, for testing.
+// How much glass a device gets:
+//   full  all of it;
+//   bars  only the top panel and the floating bar (`html.no-glass.glass-bars`): the device reports
+//         4 GB of memory, which phones with 4 to 6 GB do;
+//   none  it reports 2 GB or less, or the user asked their system for less transparency.
+// Chrome and Android's WebView report their memory; Safari doesn't, and iPhones keep the glass.
+// localStorage `meme_glass_mode` set to 'on', 'bars' or 'off' overrides it, for testing.
 
 export const GLASS_KEY = 'meme_glass_mode';
 
@@ -14,11 +18,14 @@ export interface GlassSignals {
   deviceMemory?: number;
 }
 
-export function wantsSolidSurfaces({ override, reducedTransparency, deviceMemory }: GlassSignals): boolean {
-  if (override === 'on') return false;
-  if (override === 'off') return true;
-  if (reducedTransparency) return true;
-  return typeof deviceMemory === 'number' && deviceMemory > 0 && deviceMemory <= 4;
+export type GlassLevel = 'full' | 'bars' | 'none';
+
+export function glassLevel({ override, reducedTransparency, deviceMemory }: GlassSignals): GlassLevel {
+  if (override === 'on') return 'full';
+  if (override === 'bars') return 'bars';
+  if (override === 'off' || reducedTransparency) return 'none';
+  if (!deviceMemory || deviceMemory > 4) return 'full';
+  return deviceMemory > 2 ? 'bars' : 'none';
 }
 
 function readOverride(): string | null {
@@ -29,17 +36,18 @@ function readOverride(): string | null {
   }
 }
 
-// Sets `no-glass` on <html> now, and again if the system's transparency setting changes.
+// Sets `no-glass` (and `glass-bars`) on <html> now, and again if the system's transparency setting changes.
 export function applyGlassMode(): void {
   if (typeof window === 'undefined') return;
   const query = window.matchMedia?.('(prefers-reduced-transparency: reduce)');
   const apply = () => {
-    const solid = wantsSolidSurfaces({
+    const level = glassLevel({
       override: readOverride(),
       reducedTransparency: query?.matches,
       deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     });
-    document.documentElement.classList.toggle('no-glass', solid);
+    document.documentElement.classList.toggle('no-glass', level !== 'full');
+    document.documentElement.classList.toggle('glass-bars', level === 'bars');
   };
   apply();
   query?.addEventListener?.('change', apply);
