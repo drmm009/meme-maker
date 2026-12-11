@@ -88,6 +88,31 @@ function App() {
     }
   }, [theme]);
 
+  // What is at the top of the screen, for Safari's status bar (App.css's .top-edge): the header, the
+  // glow on a phone page that hides it, or an editor's own top bar.
+  const HEADERLESS_ON_PHONE = ['explore', 'social', 'gallery', 'custom-builder'];
+  const topEdge = ['editor', 'video-editor', 'gif', 'admin'].includes(currentView)
+    ? 'editor'
+    : HEADERLESS_ON_PHONE.includes(currentView) ? 'bare' : 'header';
+  const topEdgeRef = useRef(null);
+
+  // <meta name="theme-color"> follows the strip's colour (older iPhones and Chrome on Android tint their
+  // bars with it), on each page and theme, and when the window crosses the phone width.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const edge = topEdgeRef.current;
+    if (!meta || !edge) return undefined;
+    const sync = () => {
+      const strip = getComputedStyle(edge);
+      // A hidden strip (the header is showing) still carries the header's colour.
+      meta.setAttribute('content', strip.backgroundColor);
+    };
+    sync();
+    const wide = window.matchMedia?.('(width <= 900px)');
+    wide?.addEventListener?.('change', sync);
+    return () => wide?.removeEventListener?.('change', sync);
+  }, [theme, topEdge]);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
@@ -708,10 +733,11 @@ function App() {
     >
       {/* Hardware-accelerated static fixed background for seamless mobile & desktop rendering */}
       <div className="app-static-bg" aria-hidden="true" />
+      <div ref={topEdgeRef} className={`top-edge top-edge--${topEdge}`} aria-hidden="true" />
 
       {/* Top Navbar Header - HIDDEN ON EDITOR & BUILDER VIEWS FOR BIGGER CANVAS */}
       {currentView !== 'editor' && currentView !== 'video-editor' && currentView !== 'gif' && currentView !== 'admin' && (
-        <header className={`app-header glass-card ${['explore', 'social', 'gallery', 'custom-builder'].includes(currentView) ? 'app-header--hide-mobile' : ''}`}>
+        <header className={`app-header glass-card ${HEADERLESS_ON_PHONE.includes(currentView) ? 'app-header--hide-mobile' : ''}`}>
           <div className="header-container flex-between">
             <div className="app-brand flex-gap" onClick={() => setCurrentView('templates')}>
               <BrandLogo
@@ -774,7 +800,7 @@ function App() {
       <main
         className={`main-content-container ${
           currentView === 'editor' || currentView === 'video-editor' ? 'editor-view-mode' : ''
-        } ${['explore', 'social', 'gallery', 'custom-builder'].includes(currentView) ? 'main-content--no-header-mobile' : ''}`}
+        } ${HEADERLESS_ON_PHONE.includes(currentView) ? 'main-content--no-header-mobile' : ''}`}
       >
         <AnimatePresence mode="wait">
           {currentView === 'templates' && (
