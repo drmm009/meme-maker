@@ -1701,7 +1701,8 @@ describe('MemeEditor', () => {
     await screen.findByRole('navigation', { name: 'AI meme tools' });
     expect(canvas.props.template).toMatchObject({ name: pickedName, aiPrompt: 'my cat judging me', aiGo: false });
     expect(canvas.props.template.aiIdeas).toHaveLength(4);
-    expect(captionTexts()).toEqual([canvas.props.template.aiIdeas[0]]);
+    // A caption of two lines is two captions on the meme.
+    expect(captionTexts().join(' ')).toBe(canvas.props.template.aiIdeas[0].replaceAll('\n', ' '));
   }, 30000);
 
   it('the AI Meme maker opens on its page (the meme on its stage, the question with the idea and idea chips, the vibes); sending makes the meme, whose caption card steps through the AI captions', async () => {
