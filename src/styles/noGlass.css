@@ -1,12 +1,12 @@
 /* Solid surfaces instead of frosted glass, on a low-end phone or when the system asks for less
-   transparency (`html.no-glass`, set by src/utils/glassMode.ts). With `glass-bars` too, the top panel
-   and the floating bar keep their glass.
+   transparency (`html.no-glass`, set by src/utils/glassMode.ts). With `some-glass` too, the top panel,
+   the floating bar, and the template preview's and a save's sheets keep their glass.
 
    In a cascade layer, an !important declaration beats every unlayered one, whatever its selector, so
    this one rule turns off all the app's blurs, the many !important ones included. */
 @layer no-glass {
-  html.no-glass :not(.app-header, .floating-island-dock),
-  html.no-glass:not(.glass-bars) :is(.app-header, .floating-island-dock),
+  html.no-glass :not(.app-header, .floating-island-dock, .tp-sheet, .mg-sheet),
+  html.no-glass:not(.some-glass) :is(.app-header, .floating-island-dock, .tp-sheet, .mg-sheet),
   html.no-glass *::before,
   html.no-glass *::after {
     -webkit-backdrop-filter: none !important;
@@ -14,18 +14,17 @@
   }
 
   /* The two bars, without their blur: opaque, or the page shows sharp through their labels. */
-  html.no-glass:not(.glass-bars) :is(.app-header, .floating-island-dock) {
+  html.no-glass:not(.some-glass) :is(.app-header, .floating-island-dock) {
     background: #12151f !important;
   }
 
-  html.no-glass:not(.glass-bars) [data-theme='light'] :is(.app-header, .floating-island-dock) {
+  html.no-glass:not(.some-glass) [data-theme='light'] :is(.app-header, .floating-island-dock) {
     background: #fff !important;
   }
 
   /* Sheets that were see-through glass go fully opaque, so nothing behind shows through their text. */
   html.no-glass :is(
     .sf-profile,
-    .mg-sheet,
     .mg-confirm-group,
     .mg-confirm-cancel,
     .acc-sheet,
@@ -35,6 +34,10 @@
     .sb-sheet,
     .clb-sheet
   ) {
+    background: var(--ios-surface, #1c1c1e) !important;
+  }
+
+  html.no-glass:not(.some-glass) :is(.tp-sheet, .mg-sheet) {
     background: var(--ios-surface, #1c1c1e) !important;
   }
 

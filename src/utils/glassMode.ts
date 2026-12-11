@@ -4,11 +4,12 @@
 //
 // How much glass a device gets:
 //   full  all of it;
-//   bars  only the top panel and the floating bar (`html.no-glass.glass-bars`): the device reports
-//         4 GB of memory, which phones with 4 to 6 GB do;
+//   some  only the top panel, the floating bar and the two sheets a meme opens in (the template
+//         preview's and a save's) (`html.no-glass.some-glass`): the device reports 4 GB of memory,
+//         which phones with 4 to 6 GB do;
 //   none  it reports 2 GB or less, or the user asked their system for less transparency.
 // Chrome and Android's WebView report their memory; Safari doesn't, and iPhones keep the glass.
-// localStorage `meme_glass_mode` set to 'on', 'bars' or 'off' overrides it, for testing.
+// localStorage `meme_glass_mode` set to 'on', 'some' or 'off' overrides it, for testing.
 
 export const GLASS_KEY = 'meme_glass_mode';
 
@@ -18,14 +19,14 @@ export interface GlassSignals {
   deviceMemory?: number;
 }
 
-export type GlassLevel = 'full' | 'bars' | 'none';
+export type GlassLevel = 'full' | 'some' | 'none';
 
 export function glassLevel({ override, reducedTransparency, deviceMemory }: GlassSignals): GlassLevel {
   if (override === 'on') return 'full';
-  if (override === 'bars') return 'bars';
+  if (override === 'some') return 'some';
   if (override === 'off' || reducedTransparency) return 'none';
   if (!deviceMemory || deviceMemory > 4) return 'full';
-  return deviceMemory > 2 ? 'bars' : 'none';
+  return deviceMemory > 2 ? 'some' : 'none';
 }
 
 function readOverride(): string | null {
@@ -36,7 +37,7 @@ function readOverride(): string | null {
   }
 }
 
-// Sets `no-glass` (and `glass-bars`) on <html> now, and again if the system's transparency setting changes.
+// Sets `no-glass` (and `some-glass`) on <html> now, and again if the system's transparency setting changes.
 export function applyGlassMode(): void {
   if (typeof window === 'undefined') return;
   const query = window.matchMedia?.('(prefers-reduced-transparency: reduce)');
@@ -47,7 +48,7 @@ export function applyGlassMode(): void {
       deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     });
     document.documentElement.classList.toggle('no-glass', level !== 'full');
-    document.documentElement.classList.toggle('glass-bars', level === 'bars');
+    document.documentElement.classList.toggle('some-glass', level === 'some');
   };
   apply();
   query?.addEventListener?.('change', apply);

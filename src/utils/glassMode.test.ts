@@ -8,8 +8,8 @@ describe('glassLevel', () => {
     expect(glassLevel({})).toBe('full');
   });
 
-  it('keeps it only on the bars at 4 GB, and nowhere at 2 GB or less', () => {
-    expect(glassLevel({ deviceMemory: 4 })).toBe('bars');
+  it('keeps it only on a few surfaces at 4 GB, and nowhere at 2 GB or less', () => {
+    expect(glassLevel({ deviceMemory: 4 })).toBe('some');
     expect(glassLevel({ deviceMemory: 2 })).toBe('none');
   });
 
@@ -20,7 +20,7 @@ describe('glassLevel', () => {
 
   it('lets the saved setting win', () => {
     expect(glassLevel({ deviceMemory: 2, override: 'on' })).toBe('full');
-    expect(glassLevel({ deviceMemory: 8, override: 'bars' })).toBe('bars');
+    expect(glassLevel({ deviceMemory: 8, override: 'some' })).toBe('some');
     expect(glassLevel({ deviceMemory: 8, override: 'off' })).toBe('none');
   });
 });
@@ -28,7 +28,7 @@ describe('glassLevel', () => {
 describe('applyGlassMode', () => {
   afterEach(() => {
     localStorage.clear();
-    document.documentElement.classList.remove('no-glass', 'glass-bars');
+    document.documentElement.classList.remove('no-glass', 'some-glass');
     vi.unstubAllGlobals();
   });
 
@@ -36,13 +36,13 @@ describe('applyGlassMode', () => {
     localStorage.setItem(GLASS_KEY, 'off');
     applyGlassMode();
     expect(document.documentElement.classList.contains('no-glass')).toBe(true);
-    expect(document.documentElement.classList.contains('glass-bars')).toBe(false);
+    expect(document.documentElement.classList.contains('some-glass')).toBe(false);
   });
 
-  it('marks it glass-bars too when only the bars keep theirs', () => {
-    localStorage.setItem(GLASS_KEY, 'bars');
+  it('marks it some-glass too when only a few surfaces keep theirs', () => {
+    localStorage.setItem(GLASS_KEY, 'some');
     applyGlassMode();
-    expect(document.documentElement.className).toBe('no-glass glass-bars');
+    expect(document.documentElement.className).toBe('no-glass some-glass');
   });
 
   it('leaves <html> alone on a capable device', () => {
