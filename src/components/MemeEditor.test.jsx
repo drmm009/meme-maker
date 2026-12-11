@@ -1668,13 +1668,11 @@ describe('MemeEditor', () => {
     expect(card().waMessages[0].text).toBe('hi');
   }, 30000);
 
-  it('the AI Meme maker opens with no meme: the stage asks for one, and Generate waits until there is one', () => {
+  it('the AI Meme maker opens with no meme: the stage asks for one, and a pick there waits for Generate', () => {
     renderEditor(aiBlankTemplate('mondays'));
     const page = () => screen.getByRole('region', { name: 'Make an AI meme' });
     expect(within(page()).getByText('Pick a meme to caption')).toBeTruthy();
     expect(screen.getByText('Pick a meme', { selector: '.ui-topbar-subtitle' })).toBeTruthy();
-    expect(within(page()).getByRole('button', { name: 'Generate captions' }).disabled).toBe(true);
-    expect(within(within(page()).getByRole('group', { name: 'Ideas' })).getAllByRole('button').every((b) => b.disabled)).toBe(true);
     // Templates on the stage picks one; then Generate is ready.
     fireEvent.click(within(page()).getByRole('button', { name: 'Meme: none' }));
     const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'));
@@ -1682,6 +1680,28 @@ describe('MemeEditor', () => {
     expect(within(page()).queryByText('Pick a meme to caption')).toBeNull();
     expect(within(page()).getByRole('button', { name: 'Generate captions' }).disabled).toBe(false);
     expect(within(page()).getByLabelText("What's it about?").value).toBe('mondays');
+    expect(within(page()).queryByText(/Writing captions on/)).toBeNull();
+  }, 30000);
+
+  it('Generate with no meme yet opens Templates, then writes the captions for the meme picked', async () => {
+    renderEditor(aiBlankTemplate());
+    const page = () => screen.getByRole('region', { name: 'Make an AI meme' });
+    const generate = () => fireEvent.click(within(page()).getByRole('button', { name: 'Generate captions' }));
+    fireEvent.change(within(page()).getByLabelText("What's it about?"), { target: { value: 'my cat judging me' } });
+    // Closed without a pick, nothing is written, not even for a meme picked later.
+    generate();
+    fireEvent.click(within(sheet('Pick a meme')).getByRole('button', { name: 'Close Pick a meme' }));
+    expect(within(page()).getByText('Pick a meme to caption')).toBeTruthy();
+    expect(within(page()).getByLabelText("What's it about?").value).toBe('my cat judging me');
+
+    generate();
+    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'));
+    const pickedName = card.getAttribute('aria-label');
+    fireEvent.click(card);
+    await screen.findByRole('navigation', { name: 'AI meme tools' });
+    expect(canvas.props.template).toMatchObject({ name: pickedName, aiPrompt: 'my cat judging me', aiGo: false });
+    expect(canvas.props.template.aiIdeas).toHaveLength(4);
+    expect(captionTexts()).toEqual([canvas.props.template.aiIdeas[0]]);
   }, 30000);
 
   it('the AI Meme maker opens on its page (the meme on its stage, the question with the idea and idea chips, the vibes); sending makes the meme, whose caption card steps through the AI captions', async () => {

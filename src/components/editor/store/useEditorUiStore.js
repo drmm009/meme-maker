@@ -86,6 +86,7 @@ export function buildInitialUi(template) {
     stickerStyle: 'classic', // the Stickers maker's style for the next cut-out (STICKER_STYLES)
     aiIdea: String(template?.aiPrompt || ''), // the AI Meme page's idea and vibe (AI_MEME_CATEGORIES), kept from its template
     aiVibe: String(template?.aiCategory || 'all'),
+    aiGo: Boolean(template?.aiGo), // Generate was pressed with no meme yet: write the captions as soon as one is picked
     // A sticker exports see-through (stickerMaker.ts); only the full editor's choices are remembered.
     exportPrefs: mode === 'sticker' ? stickerExportPrefs(loadExportPrefs()) : loadExportPrefs(), // { format: 'png' | 'jpeg' | 'webp', quality: 0.5..1, width: 'full' | 720 | 480 }
     libraryTab: 'history', // 'history' | 'saved' | 'shortcuts'

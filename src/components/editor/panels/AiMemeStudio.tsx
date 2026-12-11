@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { ChevronLeft, ImagePlus, LayoutTemplate, Palette, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
-import { useEditorUiStore } from '../store/useEditorUiStore';
+import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import TemplatesSheet from './TemplatesSheet';
 import { AI_MEME_CATEGORIES, AI_MEME_IDEAS, generateMemeCaptions } from '../../../data/aiMemeCaptions';
@@ -33,10 +33,12 @@ function useAsk() {
 }
 
 // The AI Meme maker's Templates: the Templates browser, whose pick becomes the page's meme, in
-// Sticker Studio's Templates look (`sst-templates`) in the AI maker's violet (`aip-templates`).
+// Sticker Studio's Templates look (`sst-templates`) in the AI maker's violet (`aip-templates`). Opened
+// by Generate (`aiGo`), the captions are written as soon as one is picked.
 export function AiMemeGallerySheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const { idea, vibe } = useAsk();
-  return <TemplatesSheet actions={actions} onClose={onClose} title="Pick a meme" className="sst-templates aip-templates" onPick={(t) => actions.handleChangeMeme(aiMemeTemplate({ ...t }, idea, vibe))} />;
+  const go = useEditorUiStore((s: { aiGo: boolean }) => s.aiGo);
+  return <TemplatesSheet actions={actions} onClose={onClose} title="Pick a meme" className="sst-templates aip-templates" onPick={(t) => actions.handleChangeMeme(aiMemeTemplate({ ...t }, idea, vibe, go))} />;
 }
 
 // The AI Meme maker's page, until its meme is made (EditorPanels shows it in the canvas's place), in
@@ -44,7 +46,8 @@ export function AiMemeGallerySheet({ actions, onClose }: { actions: EditorAction
 // Creator sheet): a round Back button and the title centred with a bare violet wand; the meme on a
 // rounded stage (Change opens Templates, a round button uploads your own photo, its name on a
 // frosted pill; while captions are written a violet light sweeps across). It opens with no meme
-// (aiBlankTemplate): the stage asks for one, Templates or Upload, and Generate waits; then one card with the
+// (aiBlankTemplate): the stage asks for one, Templates or Upload, and Generate opens Templates, then
+// writes the captions for the pick; then one card with the
 // question, the idea to type and ideas to start from as chips (a tap sends one); the vibes as
 // emoji tiles in their own card; and Generate captions, the wide violet button over a short note.
 // Sending asks for four captions (from the built-in library until a backend writes them), then puts
@@ -53,6 +56,7 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
   const template: Template | null = useMemeEditorStore((s: { activeTemplate: Template | null }) => s.activeTemplate);
   const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
   const { idea, vibe, setIdea, setVibe } = useAsk();
+  const uiStore = useEditorUiStoreApi() as { getState: () => { aiGo: boolean; setAiGo: (v: boolean) => void } };
   // What was sent, while the captions are being written.
   const [sent, setSent] = useState<string | null>(null);
   const busy = sent !== null;
@@ -73,14 +77,28 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
   const openTemplates = () => openSheet('aiGallery');
 
   const send = async (prompt = idea, category = vibe) => {
-    if (busy || !template || !hasMeme) return;
+    if (busy || !template) return;
     setIdea(prompt);
     setVibe(category);
+    if (!hasMeme) {
+      uiStore.getState().setAiGo(true);
+      openTemplates();
+      return;
+    }
     setSent(prompt.trim() || 'Surprise me');
     const ideas: string[] = await generateMemeCaptions({ prompt, templateName: template.name, category, count: IDEAS, boxes: aiCaptionBoxes(template) }).catch(() => []);
     setSent(null);
     if (ideas.length) actions.handleChangeMeme(aiCaptionedTemplate(template, ideas[0], { prompt, category, ideas }));
   };
+  // Back from the Templates that Generate opened: a meme was picked, so write its captions; closed
+  // without one, it's as before.
+  useEffect(() => {
+    if (!uiStore.getState().aiGo) return;
+    uiStore.getState().setAiGo(false);
+    if (hasMeme) void send();
+    // Only as the page opens, with what it opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Enter sends, as in a chat; Shift+Enter starts a new line.
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -169,7 +187,7 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
             />
             <div className="aip-ideas" role="group" aria-label="Ideas">
               {(AI_MEME_IDEAS as Idea[]).slice(0, IDEA_CHIPS).map((s) => (
-                <button key={s.text} type="button" className="aip-idea" disabled={busy || !hasMeme} onClick={() => void send(s.text, s.category)}>
+                <button key={s.text} type="button" className="aip-idea" disabled={busy} onClick={() => void send(s.text, s.category)}>
                   <span aria-hidden="true">{s.icon}</span>{s.text}
                 </button>
               ))}
@@ -203,11 +221,11 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
       </div>
 
       <div className="aip-actions">
-        <button type="button" className="aip-go" aria-label="Generate captions" disabled={busy || !hasMeme} onClick={() => void send()}>
+        <button type="button" className="aip-go" aria-label="Generate captions" disabled={busy} onClick={() => void send()}>
           <Sparkles size={18} aria-hidden="true" />
           <span>{busy ? 'Writing captions…' : 'Generate captions'}</span>
         </button>
-        <p className="aip-note">{busy ? 'This takes a moment' : hasMeme ? 'Four captions to pick from' : 'Pick a meme to start'}</p>
+        <p className="aip-note">{busy ? 'This takes a moment' : hasMeme ? 'Four captions to pick from' : 'You pick the meme next'}</p>
       </div>
     </section>
   );

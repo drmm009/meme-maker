@@ -19,12 +19,14 @@ export interface AiAsk {
   ideas: string[];
 }
 
-// The AI Meme maker on a template, its page starting from `prompt` (Home's idea box) and `category`.
-export const aiMemeTemplate = <T extends AiTemplate>(template: T, prompt = '', category = 'all') => ({
+// The AI Meme maker on a template, its page starting from `prompt` (Home's idea box) and `category`;
+// with `go`, it writes the captions straight away (Generate was pressed before this meme was picked).
+export const aiMemeTemplate = <T extends AiTemplate>(template: T, prompt = '', category = 'all', go = false) => ({
   ...template,
   editorMode: 'ai' as const,
   aiPrompt: prompt,
   aiCategory: category,
+  aiGo: go,
 });
 
 // The AI Meme maker before a meme is picked: a clear square to stand in for the canvas
@@ -200,6 +202,7 @@ export const aiCaptionedTemplate = <T extends AiTemplate>(template: T, text: str
   ...template,
   editorMode: 'ai' as const,
   aiPicked: true,
+  aiGo: false,
   ...(ask && { aiPrompt: ask.prompt, aiCategory: ask.category, aiIdeas: ask.ideas }),
   defaultCaptions: aiCaptionLayers(template, text),
 });
