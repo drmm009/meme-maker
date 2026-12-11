@@ -33,11 +33,13 @@ export function readPut(q: URLSearchParams): StudioPut | string {
 
 export const validId = (id: unknown): id is string => typeof id === 'string' && ID.test(id);
 
-// Where a person's save lives in the bucket. Each version gets its own file, so a device downloading
-// never gets half of an old one and half of a new one; the old file is deleted after the new row.
-export function objectKey(userId: string, id: string, updatedAt: string): string {
-  if (!UUID.test(userId) || !ID.test(id)) throw new Error('Bad key.');
-  return `studio/${userId}/${id}/${Date.parse(updatedAt)}.memestudio`;
+// Where a person's save lives in the bucket. Each upload gets its own file (`upload`, a new random
+// UUID), so a device downloading never gets half of an old one and half of a new one, and sending the
+// same version again never touches the file the backup points to; the old file is deleted after the
+// new row.
+export function objectKey(userId: string, id: string, updatedAt: string, upload: string): string {
+  if (!UUID.test(userId) || !ID.test(id) || !UUID.test(upload)) throw new Error('Bad key.');
+  return `studio/${userId}/${id}/${Date.parse(updatedAt)}-${upload}.memestudio`;
 }
 
 export const userPrefix = (userId: string): string => {
@@ -54,6 +56,51 @@ export function fits(usedBytes: number, replacedBytes: number, size: number): bo
 // in which case it is not stored: the newest wins.
 export const isStale = (incoming: string, existing: string | null | undefined): boolean =>
   Boolean(existing) && Date.parse(incoming) < Date.parse(existing as string);
+
+// What the database's studio_put answers (migration 20261210190000_studio_put).
+export interface StudioPutAnswer {
+  ok: boolean;
+  reason?: 'stale' | 'full';
+  used?: number;
+  updated_at?: string;
+  replaced_key?: string | null;
+}
+
+// Whether a database error means nothing was written: one Postgres itself answered with (a five
+// character SQLSTATE), other than a connection lost (08…) or shut down (57P…) part-way. Anything else,
+// such as a reply that never arrived, may have come after the row was written.
+export const wroteNothing = (error: { code?: string }): boolean =>
+  /^[0-9A-Z]{5}$/.test(error.code || '') && !/^(08|57P)/.test(error.code || '');
+
+// Stores one upload: its file at `key`, then its row, then deletes the file nothing points to any
+// more (the one it replaced, or the new one if the row was refused). When it can't tell whether the
+// row was written, the file stays: a file left over is better than a backup without its file.
+export async function storeSave(
+  key: string,
+  steps: {
+    upload: () => Promise<void>;
+    record: () => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
+    remove: (key: string) => Promise<void>;
+  },
+): Promise<StudioPutAnswer> {
+  const remove = (k: string) => steps.remove(k).catch(() => {});
+  try {
+    await steps.upload();
+  } catch (err) {
+    await remove(key);
+    throw err;
+  }
+  const { data, error } = await steps.record();
+  if (error) {
+    if (wroteNothing(error)) await remove(key);
+    throw error;
+  }
+  const answer = data as StudioPutAnswer | null;
+  if (!answer) throw new Error('studio_put answered nothing');
+  if (!answer.ok) await remove(key);
+  else if (answer.replaced_key && answer.replaced_key !== key) await remove(answer.replaced_key);
+  return answer;
+}
 
 // When a deletion counts as made: now, but always after the version it deletes (a device's clock may
 // be ahead of the server's), so every device holding that version deletes it.

@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Cloud backup's rules (supabase/functions/_shared/studio.ts), as the Edge Functions apply them.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   STUDIO_ITEM_MAX_BYTES,
   STUDIO_LIMIT_BYTES,
@@ -12,10 +12,13 @@ import {
   objectKey,
   parseList,
   readPut,
+  storeSave,
   userPrefix,
+  wroteNothing,
 } from '../functions/_shared/studio';
 
 const USER = '0f8e7c1a-1234-4abc-8def-0123456789ab';
+const UPLOAD = '5b1d2c3e-1234-4abc-8def-0123456789ab';
 
 describe('readPut', () => {
   it('takes an upload\'s id, kind, name and time from the query', () => {
@@ -34,13 +37,14 @@ describe('readPut', () => {
 
 describe('objectKey', () => {
   it('puts each version of a save in the person\'s own folder', () => {
-    expect(objectKey(USER, 'meme-1', '2026-12-01T10:00:00.000Z')).toBe(`studio/${USER}/meme-1/1796119200000.memestudio`);
+    expect(objectKey(USER, 'meme-1', '2026-12-01T10:00:00.000Z', UPLOAD)).toBe(`studio/${USER}/meme-1/1796119200000-${UPLOAD}.memestudio`);
     expect(userPrefix(USER)).toBe(`studio/${USER}/`);
   });
 
   it('refuses anything that could reach another folder', () => {
-    expect(() => objectKey('not-a-user', 'meme-1', '2026-12-01')).toThrow();
-    expect(() => objectKey(USER, '../other', '2026-12-01')).toThrow();
+    expect(() => objectKey('not-a-user', 'meme-1', '2026-12-01', UPLOAD)).toThrow();
+    expect(() => objectKey(USER, '../other', '2026-12-01', UPLOAD)).toThrow();
+    expect(() => objectKey(USER, 'meme-1', '2026-12-01', '../x')).toThrow();
     expect(() => userPrefix('')).toThrow();
   });
 });
@@ -59,6 +63,55 @@ describe('isStale', () => {
     expect(isStale('2026-12-01T10:00:00Z', '2026-12-01T11:00:00Z')).toBe(true);
     expect(isStale('2026-12-01T11:00:00Z', '2026-12-01T10:00:00Z')).toBe(false);
     expect(isStale('2026-12-01T11:00:00Z', null)).toBe(false);
+  });
+});
+
+describe('storeSave', () => {
+  // A bucket holding the backup's file (`old`), and a database that answers `answer`.
+  async function run(answer: { data?: unknown; error?: { code?: string; message: string } }, upload = async () => {}) {
+    const files = new Set(['old']);
+    const result = await storeSave('new', {
+      upload: async () => {
+        await upload();
+        files.add('new');
+      },
+      record: async () => ({ data: answer.data ?? null, error: answer.error ?? null }),
+      remove: async (k) => void files.delete(k),
+    }).catch((err: { message: string }) => err.message);
+    return { result, files: [...files] };
+  }
+
+  it('keeps the new file and deletes the one it replaced', async () => {
+    const { result, files } = await run({ data: { ok: true, used: 5, replaced_key: 'old' } });
+    expect(result).toMatchObject({ ok: true, used: 5 });
+    expect(files).toEqual(['new']);
+    expect((await run({ data: { ok: true, used: 5, replaced_key: null } })).files).toEqual(['old', 'new']);
+  });
+
+  it('deletes only the new file when the save is refused or fails', async () => {
+    expect((await run({ data: { ok: false, reason: 'full', used: 9 } })).files).toEqual(['old']);
+    expect((await run({ data: { ok: false, reason: 'stale' } })).files).toEqual(['old']);
+    expect(await run({ error: { code: '22P05', message: 'bad text' } })).toEqual({ result: 'bad text', files: ['old'] });
+    expect(await run({}, async () => { throw new Error('R2 put 500'); })).toEqual({ result: 'R2 put 500', files: ['old'] });
+  });
+
+  it('keeps both files when it cannot tell whether the row was written', async () => {
+    for (const error of [{ message: 'fetch failed' }, { code: '', message: 'fetch failed' }, { code: 'PGRST001', message: 'lost' }, { code: '08006', message: 'lost' }]) {
+      expect((await run({ error })).files).toEqual(['old', 'new']);
+    }
+    expect((await run({ data: null })).files).toEqual(['old', 'new']);
+  });
+
+  it('is not undone by a file that would not delete', async () => {
+    const remove = vi.fn(async () => { throw new Error('R2 delete 500'); });
+    const answer = { ok: true, used: 1, replaced_key: 'old' };
+    await expect(storeSave('new', { upload: async () => {}, record: async () => ({ data: answer, error: null }), remove })).resolves.toEqual(answer);
+    expect(remove).toHaveBeenCalledWith('old');
+  });
+
+  it('knows which database errors wrote nothing', () => {
+    expect(['23514', '42501', '57014', '22P05'].every((code) => wroteNothing({ code }))).toBe(true);
+    expect([undefined, '', 'PGRST002', '08006', '57P01'].some((code) => wroteNothing({ code }))).toBe(false);
   });
 });
 

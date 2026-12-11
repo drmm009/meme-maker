@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+  # Actions > CI > Run workflow, on main: the checks, then everything is deployed (see `deploy`).
+  workflow_dispatch:
 
 jobs:
   lint:
@@ -65,13 +67,14 @@ jobs:
       - run: python -m py_compile face_swap_server.py
 
   # A push to main that passed every check above goes live, so the site can be changed from a phone
-  # (a pull request merged on GitHub) without this computer. In this order, each only if the push
-  # changed it, and nothing after a step that failed:
+  # (a pull request merged on GitHub) without this computer. In this order, each only if it changed
+  # since the last deploy that worked, and nothing after a step that failed:
   #   1. the database's new migrations (supabase/migrations), then the Edge Functions
   #      (supabase/functions), so the site and functions never run ahead of the database;
   #   2. the AI Worker (cloudflare/ai-worker);
   #   3. the site, every time: built with the production values, pushed to the gh-pages branch
   #      (what `npm run deploy` does), which GitHub Pages publishes at memelime.com.
+  # Run workflow (on main) deploys all of it, changed or not.
   #
   # Settings > Secrets and variables > Actions:
   #   Variables  SUPABASE_PUBLISHABLE_KEY, TURNSTILE_SITE_KEY (public keys, as in .env.local), and
@@ -81,7 +84,7 @@ jobs:
   #              CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template), for step 2.
   # A step whose secret is missing fails with a message, and nothing after it runs.
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [lint, test, build, e2e, python-syntax]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -97,25 +100,33 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: What this push changed
+      # Compared with the last deploy that worked, not with the push before: the site is published
+      # last, so the commit named on gh-pages ("Deploy 1a2b3c4") is one whose every step worked. What a
+      # failed or cancelled deploy left out is still in the list here, and goes out with this one.
+      - name: What changed since the last deploy
         id: changed
-        env:
-          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          # A new branch or a forced push has no usable "before": then everything is deployed.
-          if git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            files="$(git diff --name-only "$BEFORE" "$GITHUB_SHA")"
+          live="$(git log -1 --format=%s origin/gh-pages 2>/dev/null | sed -nE 's/^Deploy ([0-9a-f]{7,40})$/\1/p' || true)"
+          if [ -n "$live" ] && ! git merge-base --is-ancestor "$live" "$GITHUB_SHA" 2>/dev/null \
+            && git merge-base --is-ancestor "$GITHUB_SHA" "$live" 2>/dev/null; then
+            echo "::error::A newer version ($live) is already live, so this older one isn't deployed."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && [ -n "$live" ] && git merge-base --is-ancestor "$live" "$GITHUB_SHA" 2>/dev/null; then
+            # Every file a commit since then touched, so a change that was undone again counts too.
+            files="$(git log --first-parent --diff-merges=first-parent --no-renames --format= --name-only "$live..$GITHUB_SHA" | sort -u)"
           else
+            # Asked for (Run workflow), or no way to tell what's live (a site published by hand).
             files="$(printf '%s\n' supabase/migrations/ supabase/functions/ cloudflare/ai-worker/)"
           fi
-          has() { if printf '%s\n' "$files" | grep -q "^$1"; then echo true; else echo false; fi; }
+          has() { if grep -q "^$1" <<< "$files"; then echo true; else echo false; fi; }
           {
             echo "migrations=$(has supabase/migrations/)"
             echo "functions=$(has supabase/functions/)"
             echo "worker=$(has cloudflare/ai-worker/)"
           } >> "$GITHUB_OUTPUT"
-          printf 'Changed:\n%s\n' "$files"
+          printf 'Live now: %s\nChanged since:\n%s\n' "${live:-unknown}" "$files"
 
       - uses: supabase/setup-cli@v3
         if: steps.changed.outputs.migrations == 'true' || steps.changed.outputs.functions == 'true'

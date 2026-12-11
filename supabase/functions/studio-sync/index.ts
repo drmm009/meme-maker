@@ -3,7 +3,7 @@
 //
 //   ?action=put&id=&kind=&name=&updatedAt=   body: the save (a one-save .memestudio pack)
 //       Checks its size (25 MB a save) and the person's 200 MB, stores it in the private bucket at
-//       studio/<user>/<id>/<time>.memestudio, records it in studio_items, then deletes the file it
+//       studio/<user>/<id>/<time>-<upload>.memestudio, records it in studio_items, then deletes the file it
 //       replaced. A save older than the one already backed up is refused (409): the newest wins.
 //   ?action=delete   body: { "id": "…" }
 //       Marks the save deleted (other devices then delete it too) and deletes its file.
@@ -15,7 +15,7 @@
 // Replies are JSON; every reply that changes the backup includes { used, limit }.
 // Deploy: npx supabase functions deploy studio-sync --use-api
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { STUDIO_ITEM_MAX_BYTES, STUDIO_LIMIT_BYTES, corsHeaders, deletionTime, fits, isStale, objectKey, readPut, validId } from '../_shared/studio.ts';
+import { STUDIO_ITEM_MAX_BYTES, STUDIO_LIMIT_BYTES, corsHeaders, deletionTime, fits, isStale, objectKey, readPut, storeSave, validId } from '../_shared/studio.ts';
 import { deleteObject, putObject, signedGet, studioBucket } from '../_shared/r2.ts';
 
 Deno.serve(async (req) => {
@@ -77,27 +77,26 @@ Deno.serve(async (req) => {
       // The checks above turn most refusals away before the upload. Saves sent at the same time can
       // all pass them, so the row is written by studio_put, which checks again under a lock for this
       // person and refuses what no longer fits (migration 20261210190000_studio_put).
-      const key = objectKey(userId, put.id, put.updatedAt);
-      await putObject(bucket, key, body);
-      const { data: saved, error } = await admin.rpc('studio_put', {
-        target: userId,
-        item_id: put.id,
-        item_kind: put.kind,
-        item_name: put.name,
-        item_updated: put.updatedAt,
-        size,
-        key,
-        limit_bytes: STUDIO_LIMIT_BYTES,
+      const key = objectKey(userId, put.id, put.updatedAt, crypto.randomUUID());
+      const result = await storeSave(key, {
+        upload: () => putObject(bucket, key, body),
+        record: () =>
+          admin.rpc('studio_put', {
+            target: userId,
+            item_id: put.id,
+            item_kind: put.kind,
+            item_name: put.name,
+            item_updated: put.updatedAt,
+            size,
+            key,
+            limit_bytes: STUDIO_LIMIT_BYTES,
+          }),
+        remove: (k) => deleteObject(bucket, k),
       });
-      const result = saved as { ok: boolean; reason?: string; used?: number; updated_at?: string; kept_key?: string | null; replaced_key?: string | null } | null;
-      if (error || !result?.ok) {
-        // The file just stored goes again, unless the backup still points to it (the same version).
-        if (key !== result?.kept_key) await deleteObject(bucket, key).catch(() => {});
-        if (error || !result) throw error || new Error('studio_put answered nothing');
+      if (!result.ok) {
         if (result.reason === 'stale') return reply(409, { error: 'stale', updatedAt: result.updated_at });
         return reply(413, { error: 'full', used: Number(result.used) || 0, limit: STUDIO_LIMIT_BYTES });
       }
-      if (result.replaced_key) await deleteObject(bucket, result.replaced_key).catch(() => {});
       return reply(200, { ok: true, used: Number(result.used) || 0, limit: STUDIO_LIMIT_BYTES });
     }
 
