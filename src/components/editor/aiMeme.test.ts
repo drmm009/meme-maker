@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, fillWithAiCaption, isUnwrittenCaption, opensOnPrompt } from './aiMeme';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionAbout, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, fillWithAiCaption, isUnwrittenCaption, opensOnPrompt } from './aiMeme';
 
 const drake = { id: 'drake', name: 'Drake', imageUrl: 'drake.jpg', defaultCaptions: [{ id: 'c1', text: 'old' }] };
 
@@ -55,6 +55,53 @@ describe('aiMeme', () => {
     expect(aiCaptionBoxes({ defaultCaptions: [{ text: 'TOP TEXT' }, { text: 'BOTTOM TEXT' }] })).toEqual(['', '']);
     expect(aiCaptionBoxes(drake)).toEqual([]);
     expect(aiCaptionBoxes(null)).toEqual([]);
+  });
+
+  it("a template's guide says what its joke is and where each line goes", () => {
+    const guide = {
+      about: 'A man weighs two things.',
+      boxes: [
+        { for: 'the first thing', x: 0.25, y: 0.25, w: 0.4, h: 0.4, ink: 'dark' },
+        { for: 'the second thing', x: 0.75, y: 0.5, w: 0.2, h: 0.06, ink: 'light', rotate: 8 },
+      ],
+    };
+    const meme = { id: 'classic-x', width: 500, height: 500, aiGuide: guide, defaultCaptions: [{ text: 'TOP TEXT' }, { text: 'BOTTOM TEXT' }] };
+    expect(aiCaptionAbout(meme)).toBe('A man weighs two things.');
+    expect(aiCaptionBoxes(meme)).toEqual(['the first thing', 'the second thing']);
+    const [a, b] = aiCaptionLayers(meme, 'Going to the gym\nBiryani', 7);
+    expect(a).toMatchObject({ text: 'Going to the gym', x: 0.25, y: 0.25, width: 0.4, hasCustomWidth: true, color: '#000000', autoFit: true });
+    expect(b).toMatchObject({ text: 'Biryani', x: 0.75, y: 0.5, width: 0.2, rotation: 8, autoFit: true, maxLines: 1 });
+    expect(b).not.toHaveProperty('color');
+    expect(a).not.toHaveProperty('for');
+    // As big as its place allows (the canvas is 1080 px here) and no bigger.
+    expect(a.fontSize as number).toBeGreaterThan(50);
+    expect(a.fontSize as number * 1.2 * (a.maxLines as number)).toBeLessThanOrEqual(0.4 * 1080);
+    expect(b.fontSize as number * 1.2).toBeLessThanOrEqual(0.06 * 1080 + 1);
+    // More words, smaller type in more lines.
+    const [long] = aiCaptionLayers(meme, 'Going to the gym every morning at five with no excuses at all this year\nBiryani', 7);
+    expect(long.fontSize as number).toBeLessThan(a.fontSize as number);
+    expect(long.maxLines as number).toBeGreaterThan(a.maxLines as number);
+    // A caption of one line goes in the first place when that's roomy, else across the top.
+    expect(aiCaptionLayers(meme, 'Just one line', 7)).toMatchObject([{ x: 0.25, y: 0.25, color: '#000000' }]);
+    expect(aiCaptionLayers({ ...meme, aiGuide: { ...guide, boxes: [guide.boxes[1], guide.boxes[0]] } }, 'Just one line', 7)).toMatchObject([{ x: 0.5, y: 0.12 }]);
+    // A meme with one place puts the whole caption there.
+    const one = { ...meme, aiGuide: { about: '', boxes: [guide.boxes[0]] } };
+    expect(aiCaptionBoxes(one)).toEqual(['the first thing']);
+    expect(aiCaptionLayers(one, 'Setup\nPunchline', 7)).toMatchObject([{ text: 'Setup Punchline', x: 0.25 }]);
+    // A format's places are its captions' own fields.
+    const own = { ...meme, aiGuide: { about: '', boxes: [{ for: 'title', x: 0.5, y: 0.1, width: 0.9, fontSize: 58, fontFamily: 'Montserrat' }, { for: 'row', x: 0.5, y: 0.5, fontSize: 40 }] } };
+    expect(aiCaptionLayers(own, 'A\nB', 7)).toMatchObject([{ text: 'A', y: 0.1, fontSize: 58, fontFamily: 'Montserrat' }, { text: 'B', y: 0.5, fontSize: 40 }]);
+    // A guide that makes no sense is as good as none.
+    for (const aiGuide of [null, 'x', { boxes: [] }, { about: 'x', boxes: [null, { for: 'x' }] }]) {
+      expect(aiCaptionBoxes({ ...meme, aiGuide })).toEqual(['', '']);
+      expect(aiCaptionAbout({ ...meme, aiGuide })).toBe('');
+    }
+  });
+
+  it('keeps its places for other captions once one is on the meme', () => {
+    const meme = { id: 'x', width: 500, height: 500, aiGuide: { about: 'x', boxes: [{ for: 'it', x: 0.3, y: 0.3, w: 0.4, h: 0.4, ink: 'dark' }] } };
+    const made = aiCaptionedTemplate(meme, 'First');
+    expect(aiCaptionLayers(made, 'Second', 7)).toMatchObject([{ text: 'Second', x: 0.3, y: 0.3 }]);
   });
 
   it('a one-line caption stays one caption across the top', () => {

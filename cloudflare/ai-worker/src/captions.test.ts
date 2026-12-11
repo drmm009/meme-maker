@@ -10,6 +10,7 @@ describe('readAsk', () => {
       prompt: 'Exams tomorrow',
       templateName: 'Drake',
       vibe: 'students',
+      about: '',
       count: 4,
       boxes: [],
     });
@@ -17,9 +18,9 @@ describe('readAsk', () => {
     expect(odd.prompt).toHaveLength(200);
     expect(odd.vibe).toBe('all');
     expect(odd.count).toBe(6);
-    expect(readAsk(null)).toEqual({ prompt: '', templateName: '', vibe: 'all', count: 4, boxes: [] });
+    expect(readAsk(null)).toEqual({ prompt: '', templateName: '', vibe: 'all', count: 4, boxes: [], about: '' });
     // Text boxes: 2 to 9, each short single-line text; one alone, or too many, say nothing.
-    expect(readAsk({ boxes: ['A\ntier', '', 'x'.repeat(99)] }).boxes).toEqual(['A tier', '', 'x'.repeat(60)]);
+    expect(readAsk({ boxes: ['A\ntier', '', 'x'.repeat(199)] }).boxes).toEqual(['A tier', '', 'x'.repeat(120)]);
     expect(readAsk({ boxes: ['one'] }).boxes).toEqual([]);
     expect(readAsk({ boxes: Array(10).fill('a') }).boxes).toEqual([]);
   });
@@ -55,6 +56,34 @@ describe('the template', () => {
     const [, plain] = buildMessages(readAsk({ templateName: 'Some cat' }));
     expect(plain.content).not.toContain('text boxes');
     expect(templateNote("Gru's Plan")?.boxes).toHaveLength(4);
+  });
+});
+
+describe("a template's own guide", () => {
+  const guide = { templateName: 'Two Buttons', about: 'A man reads a note and is furious.', boxes: ['what the note says'] };
+
+  it('is told to the model instead of our note for its name, box by box', () => {
+    const [, user] = buildMessages(readAsk({ ...guide, boxes: ['what is on the note', 'what he does next'] }));
+    expect(user.content).toContain('About this meme: A man reads a note and is furious.');
+    expect(user.content).not.toContain('sweating');
+    expect(user.content).toContain('1. what is on the note\n2. what he does next');
+    expect(user.content).not.toContain('like "what is on the note"');
+  });
+
+  it('can have one box, for one line', () => {
+    const ask = readAsk(guide);
+    expect(linesFor(ask)).toBe(1);
+    expect(buildMessages(ask)[1].content).toContain('a single line, with no "\\n", for this box: what the note says');
+    expect(parseCaptions('["Your homework\\nis due today"]', 4, 1)).toEqual(['Your homework is due today']);
+    expect(parseCaptions('[["Your homework", "is due today"]]', 4, 1)).toEqual(['Your homework is due today']);
+    // One box with nothing said about the meme is as good as none.
+    expect(readAsk({ boxes: ['x'] }).boxes).toEqual([]);
+    expect(linesFor(readAsk({}))).toBe(2);
+  });
+
+  it('is kept short', () => {
+    const ask = readAsk({ about: 'a'.repeat(999), boxes: ['b'.repeat(999)] });
+    expect([ask.about.length, ask.boxes[0].length]).toEqual([320, 120]);
   });
 });
 

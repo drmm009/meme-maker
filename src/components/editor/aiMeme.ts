@@ -1,3 +1,4 @@
+import { getCanvasSize } from '../canvas/layout/canvasLayout';
 import { clearSquare } from './stickerMaker';
 // The AI Meme maker (editor mode 'ai'): it opens on its page (panels/AiMemeStudio.tsx) in the
 // canvas's place, where a meme, an idea and a vibe make four AI captions; Generate puts the first on
@@ -124,11 +125,56 @@ const MAX_BOXES = 9;
 // The placeholder text of a template's blank boxes, which says nothing about what goes there.
 const PLACEHOLDER = /^(?:top text|bottom text|text \d+|add text)$/i;
 
+// What the template itself says about its joke (`aiGuide`, in a catalog template's options in the
+// database): what the meme is about and, one per line of a caption, what each place is for and where
+// it is. A place is a rectangle of the picture (its centre and size as fractions of it, and whether
+// its words are dark or light) or a caption's own fields (one that has a fontSize).
+interface GuideBox { for: string; x: number; y: number; w?: number; h?: number; ink?: string; rotate?: number; [key: string]: unknown }
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+function guideOf(template: AiTemplate): { about: string; boxes: GuideBox[] } | null {
+  const guide = template.aiGuide as { about?: unknown; boxes?: unknown } | null | undefined;
+  if (!guide || typeof guide !== 'object' || !Array.isArray(guide.boxes)) return null;
+  const boxes = (guide.boxes as (GuideBox | null)[]).filter((b): b is GuideBox =>
+    Boolean(b) && typeof b?.for === 'string' && isNum(b.x) && isNum(b.y) && (isNum(b.fontSize) || (isNum(b.w) && isNum(b.h))));
+  if (!boxes.length || boxes.length > MAX_BOXES) return null;
+  return { about: typeof guide.about === 'string' ? guide.about : '', boxes };
+}
+
+// How wide a letter is on average, and the tallest a line gets, as a share of the picture's width.
+const LETTER = 0.52;
+const TALLEST = 0.085;
+
+// The caption that fits `text` into a guide's place: as large as fills its rectangle, in as many
+// lines as that takes (autoFit shrinks it from there if the words run wider than this reckons).
+function guideSpot(box: GuideBox, text: string, template: AiTemplate): Spot {
+  const { for: _for, w, h, ink, rotate, ...rest } = box;
+  if (!isNum(w) || !isNum(h)) return rest;
+  const { canvasW, canvasH } = getCanvasSize('original', { width: Number(template.width) || undefined, height: Number(template.height) || undefined }, { w: 0, h: 0 });
+  const boxW = w * canvasW;
+  const boxH = h * canvasH;
+  const longest = Math.max(1, ...text.split(/\s+/).map((word) => word.length));
+  let best = { size: 0, lines: 1 };
+  for (let lines = 1; lines <= 6; lines++) {
+    // A line rarely fills: words don't break, so each holds a little less than its share.
+    const perLine = Math.max(longest, (text.length / lines) * (lines > 1 ? 1.2 : 1), 1);
+    const size = Math.min(boxH / (lines * 1.2), boxW / (perLine * LETTER), canvasW * TALLEST);
+    if (size > best.size) best = { size, lines };
+  }
+  return {
+    x: box.x, y: box.y, width: w, hasCustomWidth: true, fontSize: Math.max(14, Math.round(best.size)),
+    ...(ink === 'dark' ? ON_WHITE : { autoFit: true }), maxLines: best.lines, ...(rotate ? { rotation: rotate } : {}),
+  };
+}
+
 const slotsOf = (template: AiTemplate) => (template.defaultCaptions || []) as Record<string, unknown>[];
 
-// The places an AI caption's lines take on this meme: its known panels, else its own text boxes
-// (2 to 9 of them; MemeLime's formats and Imgflip's templates have them), else none.
-function placesFor(template: AiTemplate): Spot[] {
+// The places an AI caption's lines take on this meme: its guide's, its known panels, else its own
+// text boxes (2 to 9 of them, as Imgflip's templates have), else none. `lines` is what goes in them.
+function placesFor(template: AiTemplate, lines: string[] = []): Spot[] {
+  const guide = guideOf(template);
+  if (guide) return guide.boxes.map((box, i) => guideSpot(box, lines[i] || '', template));
   // The picture shown, not a fallback: one single-photo Drake falls back to the two-panel one.
   const picture = String(template.imageUrl || template.rawImageUrl || '');
   const panels = PANELS.find((p) => p.picture.test(picture));
@@ -138,10 +184,13 @@ function placesFor(template: AiTemplate): Spot[] {
   return slots.map(({ id: _id, text: _text, ...rest }) => ({ x: 0.5, y: 0.5, ...rest }) as Spot);
 }
 
-// The meme's text boxes for the AI (`boxes` in its request): one per place, each its sample text
-// (a format's, like a tier list's rows) or '' where the box is blank; none for a meme of one box.
+// The meme's text boxes for the AI (`boxes` in its request): what each of its guide's places is for;
+// without a guide, one per place, each its sample text or '' where the box is blank; none for a meme
+// of one box.
 export function aiCaptionBoxes(template: AiTemplate | null | undefined): string[] {
   if (!template) return [];
+  const guide = guideOf(template);
+  if (guide) return guide.boxes.map((box) => box.for);
   const places = placesFor(template);
   if (places.length < 2) return [];
   const slots = slotsOf(template);
@@ -151,15 +200,30 @@ export function aiCaptionBoxes(template: AiTemplate | null | undefined): string[
   });
 }
 
+// What the meme's joke is, for the AI (`about` in its request); '' without a guide, when `boxes` is
+// sample text rather than what each box is for.
+export const aiCaptionAbout = (template: AiTemplate | null | undefined): string => (template && guideOf(template)?.about) || '';
+
+// A guide's place big enough for a whole caption, not just a name (a share of the picture).
+const ROOMY = 0.1;
+
 // The caption layers an AI caption makes on a meme: a one-line caption across the top; a caption
 // of more lines one line per place (extra lines join the last), else its first line at the top
-// and the rest at the bottom. Each line is its own caption (ids `cap-ai-<stamp>-<n>`, in order).
+// and the rest at the bottom. A guide's only place takes the whole caption, and its first, if it's
+// roomy, a one-line one. Each line is its own caption (ids `cap-ai-<stamp>-<n>`, in order).
 export function aiCaptionLayers(template: AiTemplate | null | undefined, text: string, stamp = Date.now()): (Spot & { id: string; text: string })[] {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const guide = template && guideOf(template);
+  const first = guide?.boxes[0];
+  if (template && first && (guide.boxes.length === 1 || (lines.length < 2 && (first.w ?? 0) * (first.h ?? 0) >= ROOMY))) {
+    const whole = lines.join(' ') || text;
+    return [{ ...guideSpot(first, whole, template), id: `${AI_CAPTION_PREFIX}${stamp}`, text: whole }];
+  }
   if (lines.length < 2 || !template) return [{ id: `${AI_CAPTION_PREFIX}${stamp}`, text: lines.join(' ') || text, x: 0.5, y: 0.12, fontSize: 46 }];
-  const found = placesFor(template);
-  const places = found.length >= 2 ? found : [{ x: 0.5, y: 0.12, fontSize: 46 }, { x: 0.5, y: 0.88, fontSize: 46 }];
-  const parts = lines.length > places.length ? [...lines.slice(0, places.length - 1), lines.slice(places.length - 1).join(' ')] : lines;
+  const count = placesFor(template).length;
+  const most = count >= 2 ? count : 2;
+  const parts = lines.length > most ? [...lines.slice(0, most - 1), lines.slice(most - 1).join(' ')] : lines;
+  const places = count >= 2 ? placesFor(template, parts) : [{ x: 0.5, y: 0.12, fontSize: 46 }, { x: 0.5, y: 0.88, fontSize: 46 }];
   return parts.map((line, i) => ({ ...places[i], id: `${AI_CAPTION_PREFIX}${stamp}-${i}`, text: line }));
 }
 

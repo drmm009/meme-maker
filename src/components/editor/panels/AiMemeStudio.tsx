@@ -5,7 +5,7 @@ import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import TemplatesSheet from './TemplatesSheet';
 import { AI_MEME_CATEGORIES, AI_MEME_IDEAS, generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { aiCaptionBoxes, aiCaptionedTemplate, aiMemeTemplate, hasAiMeme } from '../aiMeme';
+import { aiCaptionAbout, aiCaptionBoxes, aiCaptionedTemplate, aiMemeTemplate, hasAiMeme } from '../aiMeme';
 import { pictureSize, readFile } from '../faceSwap';
 import type { EditorActions } from './selection';
 import './faceSwap.css';
@@ -86,7 +86,7 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
       return;
     }
     setSent(prompt.trim() || 'Surprise me');
-    const ideas: string[] = await generateMemeCaptions({ prompt, templateName: template.name, category, count: IDEAS, boxes: aiCaptionBoxes(template) }).catch(() => []);
+    const ideas: string[] = await generateMemeCaptions({ prompt, templateName: template.name, category, count: IDEAS, boxes: aiCaptionBoxes(template), about: aiCaptionAbout(template) }).catch(() => []);
     setSent(null);
     if (ideas.length) actions.handleChangeMeme(aiCaptionedTemplate(template, ideas[0], { prompt, category, ideas }));
   };

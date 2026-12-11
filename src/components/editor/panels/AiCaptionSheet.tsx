@@ -5,7 +5,7 @@ import { ArrowUp, ChevronLeft, ChevronRight, RefreshCw, Sparkles, X } from 'luci
 import { Sheet } from '../../ui';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { AI_CAPTION_PREFIX, aiCaptionBoxes, aiCaptionText, fillWithAiCaption } from '../aiMeme';
+import { AI_CAPTION_PREFIX, aiCaptionAbout, aiCaptionBoxes, aiCaptionText, fillWithAiCaption } from '../aiMeme';
 import type { EditorActions } from './selection';
 import './aiMemeStudio.css';
 import './aiCaptionSheet.css';
@@ -78,7 +78,7 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
     setBusy(true);
     setAsking(false);
     const t = store.getState().activeTemplate;
-    const fresh: string[] = await generateMemeCaptions({ prompt: idea.trim(), templateName: t?.name || '', category: vibe, count: COUNT, boxes: aiCaptionBoxes(t) }).catch(() => []);
+    const fresh: string[] = await generateMemeCaptions({ prompt: idea.trim(), templateName: t?.name || '', category: vibe, count: COUNT, boxes: aiCaptionBoxes(t), about: aiCaptionAbout(t) }).catch(() => []);
     if (id !== asked.current) return;
     setBusy(false);
     if (!fresh.length) {

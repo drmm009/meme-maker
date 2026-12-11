@@ -16,6 +16,8 @@ export interface CaptionAsk {
   count?: number;
   // The meme's text boxes (aiCaptionBoxes in editor/aiMeme.ts): one line of each caption per box.
   boxes?: string[];
+  // What the meme's joke is, if its template says (aiCaptionAbout): `boxes` is then what each is for.
+  about?: string;
 }
 
 export async function fetchAiCaptions(ask: CaptionAsk): Promise<string[]> {
@@ -32,6 +34,7 @@ export async function fetchAiCaptions(ask: CaptionAsk): Promise<string[]> {
         category: ask.category || 'all',
         count: ask.count || 4,
         ...(ask.boxes?.length && { boxes: ask.boxes }),
+        ...(ask.about && { about: ask.about }),
       }),
       signal: controller.signal,
     });

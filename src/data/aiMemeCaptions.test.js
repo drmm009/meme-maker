@@ -18,7 +18,7 @@ describe('generateMemeCaptions', () => {
     ai.fetchAiCaptions.mockResolvedValue(['One', 'Two', 'Three', 'Four', 'Five']);
     const captions = await generateMemeCaptions({ prompt: 'mondays', templateName: 'Drake', category: 'work', count: 4 });
     expect(captions).toEqual(['One', 'Two', 'Three', 'Four']);
-    expect(ai.fetchAiCaptions).toHaveBeenCalledWith({ prompt: 'mondays', templateName: 'Drake', category: 'work', count: 4, boxes: [] });
+    expect(ai.fetchAiCaptions).toHaveBeenCalledWith({ prompt: 'mondays', templateName: 'Drake', category: 'work', count: 4, boxes: [], about: '' });
   });
 
   it('falls back to the built-in library when the AI gives nothing, and tops up when it gives too few', async () => {

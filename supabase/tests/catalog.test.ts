@@ -96,6 +96,30 @@ describe('templates', () => {
     }
   });
 
+  it('has a guide for the AI Meme maker on every format and classic, its places inside the picture', async () => {
+    await actAs(db, 'anon');
+    type Box = { for: string; x: number; y: number; w?: number; h?: number; ink?: string; fontSize?: number };
+    const guides = await rows<{ id: string; guide: { about: string; boxes: Box[] } | null; background: string | null }>(
+      `select id, options->'aiGuide' as guide, options->>'canvasBgColor' as background from public.templates where id like 'format-%' or id like 'classic-%'`
+    );
+    expect(guides.filter((g) => !g.guide).map((g) => g.id)).toEqual([]);
+    // The template's other options stay.
+    expect(guides.filter((g) => g.background).length).toBeGreaterThan(0);
+    for (const { id, guide } of guides) {
+      // Within what the Worker takes (cloudflare/ai-worker/src/captions.ts).
+      expect(guide!.about.length, id).toBeLessThanOrEqual(320);
+      expect(guide!.boxes.length, id).toBeGreaterThanOrEqual(1);
+      expect(guide!.boxes.length, id).toBeLessThanOrEqual(9);
+      for (const b of guide!.boxes) {
+        expect(b.for.length > 0 && b.for.length <= 120, id).toBe(true);
+        expect(b.x > 0 && b.x < 1 && b.y > 0 && b.y < 1, id).toBe(true);
+        if (b.fontSize) continue;
+        expect(['dark', 'light'], id).toContain(b.ink);
+        for (const [at, size] of [[b.x, b.w!], [b.y, b.h!]]) expect(size > 0 && at - size / 2 > -0.001 && at + size / 2 < 1.001, id).toBe(true);
+      }
+    }
+  });
+
   it('has the classic meme templates published, marked third-party, pictures on our own storage', async () => {
     await actAs(db, 'anon');
     const classics = await rows<{ media_path: string; thumb_path: string; source: string; default_captions: unknown[] }>(

@@ -18,9 +18,11 @@ export const MAX_COUNT = 6;
 const MAX_IDEA = 200;
 const MAX_NAME = 100;
 const MAX_LINE = 90;
-// A meme's text boxes the app may say it has (each one's sample text, or '' for a blank box).
+// A meme's text boxes the app may say it has (each one's sample text, or '' for a blank box; with
+// `about`, what each is for).
 export const MAX_BOXES = 9;
-const MAX_BOX = 60;
+const MAX_BOX = 120;
+const MAX_ABOUT = 320;
 
 export interface Ask {
   prompt: string;
@@ -28,6 +30,8 @@ export interface Ask {
   vibe: string;
   count: number;
   boxes: string[];
+  // What the meme's joke is, in the app's own words; '' to go by our note for its name.
+  about: string;
 }
 
 const text = (v: unknown, max: number) =>
@@ -46,25 +50,31 @@ export function readAsk(body: unknown): Ask {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const category = typeof b.category === 'string' && b.category in VIBES ? b.category : 'all';
   const count = Math.min(MAX_COUNT, Math.max(1, Math.round(Number(b.count) || 4)));
-  const boxes = Array.isArray(b.boxes) && b.boxes.length >= 2 && b.boxes.length <= MAX_BOXES ? b.boxes.map((x) => text(x, MAX_BOX)) : [];
-  return { prompt: text(b.prompt, MAX_IDEA), templateName: text(b.templateName, MAX_NAME), vibe: category, count, boxes };
+  const about = text(b.about, MAX_ABOUT);
+  // One box is only worth saying when the app says what it's for.
+  const boxes = Array.isArray(b.boxes) && b.boxes.length >= (about ? 1 : 2) && b.boxes.length <= MAX_BOXES ? b.boxes.map((x) => text(x, MAX_BOX)) : [];
+  return { prompt: text(b.prompt, MAX_IDEA), templateName: text(b.templateName, MAX_NAME), vibe: category, count, boxes, about };
 }
 
 // How many lines each caption has: one per text box the meme has, or up to two (a setup and punchline).
-export const linesFor = (ask: Ask) => Math.max(2, ask.boxes.length);
+export const linesFor = (ask: Ask) => ask.boxes.length || 2;
 
-// What the model is told about the template: its joke, if it's one we describe, and its text boxes
-// in order, each with what it's for (from our note, or the template's sample text).
+// What the model is told about the template: its joke, if the app or we describe it, and its text
+// boxes in order, each with what it's for (from the app or our note, or the template's sample text).
 function aboutTemplate(ask: Ask): string[] {
-  const n = templateNote(ask.templateName);
+  const n = ask.about ? { about: ask.about, boxes: ask.boxes } : templateNote(ask.templateName);
   const out = n ? [`About this meme: ${n.about}`] : [];
   const count = ask.boxes.length;
-  if (count < 2) return out;
+  if (count === 1) {
+    out.push(`It has one text box. Every caption must be a single line, with no "\\n", for this box: ${ask.boxes[0]}`);
+    return out;
+  }
+  if (!count) return out;
   const roles = n?.boxes?.length === count ? n.boxes : ask.boxes.map((sample, i) => (sample ? `like "${sample}"` : `text ${i + 1}`));
   out.push(
     `It has ${count} text boxes. Every caption must be exactly ${count} lines separated by "\\n", one line for each box in this order:`,
     ...roles.map((role, i) => `${i + 1}. ${role}`),
-    'Keep each line short; together the lines make one joke.',
+    'A box for a person or a thing gets just a short label of 1 to 5 words, not a sentence. Where a box says exactly "...", write those words. Keep every other line short too; together the lines make one joke.',
   );
   return out;
 }
@@ -121,6 +131,8 @@ const tidy = (s: string, lines: number) =>
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
+    // A one-line caption the model broke in two is joined up again.
+    .reduce<string[]>((all, line) => (lines === 1 && all.length ? [`${all[0]} ${line}`] : [...all, line]), [])
     .slice(0, lines)
     .map((line) => line.slice(0, MAX_LINE))
     .join('\n');
@@ -150,7 +162,7 @@ export function parseCaptions(answer: string, count: number, lines = 2): string[
   const out: string[] = [];
   for (const raw of list) {
     // A pair of lines (a setup and punchline, or Drake's no and yes) is one two-line caption.
-    const item = Array.isArray(raw) && raw.every((x) => typeof x === 'string') ? raw.slice(0, lines).join('\n') : raw;
+    const item = Array.isArray(raw) && raw.every((x) => typeof x === 'string') ? raw.slice(0, Math.max(2, lines)).join('\n') : raw;
     if (typeof item !== 'string') continue;
     const caption = tidy(item, lines);
     const key = caption.toLowerCase();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { generateMemeCaptions } from '../../../data/aiMemeCaptions';
-import { AI_CAPTION_PREFIX, AI_NEW_CAPTION, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
+import { AI_CAPTION_PREFIX, AI_NEW_CAPTION, aiCaptionAbout, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
 import type { EditorActions } from './selection';
 
 interface Caption { id: string; text: string; fontFamily?: string; color?: string; zIndex?: number; [key: string]: unknown }
@@ -83,7 +83,7 @@ export function useAiCaptions(actions: EditorActions) {
     }
     setBusy(true);
     const fresh: string[] = await generateMemeCaptions({
-      prompt: template?.aiPrompt, templateName: template?.name, category: template?.aiCategory || 'all', count: 4, boxes: aiCaptionBoxes(template),
+      prompt: template?.aiPrompt, templateName: template?.name, category: template?.aiCategory || 'all', count: 4, boxes: aiCaptionBoxes(template), about: aiCaptionAbout(template),
     }).catch(() => []);
     setBusy(false);
     if (fresh.length) {
