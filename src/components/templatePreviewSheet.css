@@ -77,6 +77,9 @@
 
 .tp-picture {
   display: grid;
+  /* One cell, the stage's own size: left to grow, it takes a square or tall picture's height, and the
+     stage then cuts the picture's bottom off. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   margin-top: 4px;
   overflow: hidden;
@@ -213,6 +216,8 @@
   overflow-x: auto;
   list-style: none;
   scroll-snap-type: x proximity;
+  /* Cards stop at the row's padding; without it the first one sits cut off at the sheet's edge. */
+  scroll-padding: 0 16px;
   scrollbar-width: none;
 }
 
