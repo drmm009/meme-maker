@@ -44,6 +44,15 @@ describe('turnstileHostOk', () => {
 });
 
 describe('reportEmail', () => {
+  it('keeps each detail on one line, and the reason as it was written', () => {
+    const r = readReport({ ...good, templateName: 'Cat\r\nBcc: x@evil.example\u2028\u0000 meme', claimant: 'A\nB', reason: 'First line\nSecond line' });
+    if (typeof r === 'string') throw new Error(r);
+    expect(reportEmail(r, 7).subject).toBe('Takedown request #7: Cat Bcc: x@evil.example meme');
+    expect(r.claimant).toBe('A B');
+    expect(r.reason).toBe('First line\nSecond line');
+    expect(readReport({ ...good, contact: 'a@example.com\nBcc: b@example.com' })).toMatch(/email address/);
+  });
+
   it('says what was reported, by whom, and how to answer', () => {
     const r = readReport(good);
     if (typeof r === 'string') throw new Error(r);

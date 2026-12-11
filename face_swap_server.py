@@ -5,8 +5,6 @@ import time
 import uuid
 import tempfile
 import threading
-import socket
-import ipaddress
 import urllib.request
 import urllib.parse
 import numpy as np
@@ -17,6 +15,7 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from net_guard import public_network_only
 from typing import Optional, List
 import insightface
 from insightface.app import FaceAnalysis
@@ -134,23 +133,15 @@ def decode_image(data_str: str) -> np.ndarray:
         parsed = urllib.parse.urlparse(data_str)
         if not parsed.hostname:
             raise ValueError("Invalid image URL")
-        # Block local/internal hosts to avoid SSRF (metadata endpoints, localhost, private RFC1918 subnets)
-        host = parsed.hostname.lower()
-        if host in ("localhost", "0.0.0.0") or host.endswith(".local"):
-            raise ValueError("Local image URLs are not allowed")
-        try:
-            ip_info = socket.getaddrinfo(host, None)
-            for addr in ip_info:
-                ip_str = addr[4][0]
-                ip_obj = ipaddress.ip_address(ip_str)
-                if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved:
-                    raise ValueError("Access to private/internal network addresses is forbidden")
-        except (socket.gaierror, ValueError) as err:
-            raise ValueError(f"Invalid or forbidden remote host: {str(err)}")
         req = urllib.request.Request(data_str, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_S) as response:
-            raw = _read_limited(response)
-            arr = np.asarray(bytearray(raw), dtype=np.uint8)
+        # Not a way into this computer's network (localhost, the router, cloud metadata): every
+        # connection is checked, so a redirect can't get there either.
+        try:
+            with public_network_only(), urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_S) as response:
+                raw = _read_limited(response)
+        except OSError as err:
+            raise ValueError(f"Invalid or forbidden remote host: {err}")
+        arr = np.asarray(bytearray(raw), dtype=np.uint8)
         img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
         return img
 

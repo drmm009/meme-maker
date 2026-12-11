@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite'
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { withCsp } from './vite.csp.ts'
 
 // https://vite.dev/config/
 // The Face Swap samples are for development only (src/utils/features.ts): published builds leave them out.
@@ -11,13 +12,26 @@ const withoutDevFiles = {
   closeBundle: () => rmSync('dist/faces', { recursive: true, force: true })
 }
 
+// Every page's Content-Security-Policy (vite.csp.ts). On writeBundle: after the pages are written,
+// before the service worker lists them by their contents (VitePWA, on closeBundle).
+const contentSecurityPolicy = {
+  name: 'content-security-policy',
+  apply: 'build',
+  async writeBundle() {
+    for (const page of ['index.html', 'privacy/index.html', 'terms/index.html', 'report/index.html']) {
+      writeFileSync(`dist/${page}`, await withCsp(readFileSync(`dist/${page}`, 'utf8')))
+    }
+  }
+}
+
 export default defineConfig({
   base: './',
   // The speech worker imports transformers.js at runtime, which needs an ES module worker.
   worker: { format: 'es' },
   test: {
-    // e2e/ is Playwright's (npm run e2e), in a real browser.
-    exclude: ['node_modules/**', 'dist/**', 'android/**', '_old/**', 'e2e/**'],
+    // e2e/ is Playwright's (npm run e2e), in a real browser; .claude/ holds Claude Code's worktrees,
+    // whole copies of the project with their own node_modules.
+    exclude: ['node_modules/**', 'dist/**', 'android/**', '_old/**', 'e2e/**', '.claude/**'],
     testTimeout: 30000,
     isolate: false
   },
@@ -39,6 +53,7 @@ export default defineConfig({
   plugins: [
     react(),
     withoutDevFiles,
+    contentSecurityPolicy,
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {

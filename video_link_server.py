@@ -12,10 +12,10 @@ the PATH lets it join separate picture and sound streams (YouTube's better quali
 YouTube needs a JavaScript runtime (Node or Deno on the PATH). Sites change often: when links stop
 loading, update yt-dlp with the pip line above.
 """
-import ipaddress
 import os
 import shutil
 import socket
+import sys
 import tempfile
 import urllib.parse
 
@@ -25,6 +25,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
+
+from net_guard import REFUSED, is_public, public_network_only
 
 MAX_BYTES = 200 * 1024 * 1024
 MAX_SECONDS = 10 * 60
@@ -54,7 +56,11 @@ def fail(status: int, code: str, message: str):
 
 
 def check_url(url: str):
-    """Only public http(s) addresses: the helper isn't a way into this computer's network."""
+    """Only public http(s) addresses: the helper isn't a way into this computer's network.
+
+    This answers a plain local link at once; public_network_only (in fetch_video) is what also stops
+    a public link that redirects to a local one.
+    """
     parts = urllib.parse.urlparse(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         fail(422, "unsupported", "That isn't a web link.")
@@ -62,13 +68,13 @@ def check_url(url: str):
         infos = socket.getaddrinfo(parts.hostname, None)
     except socket.gaierror:
         fail(422, "unsupported", "That site couldn't be found.")
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
-            fail(422, "unsupported", "That link points inside your own network.")
+    if not all(is_public(info[4][0]) for info in infos):
+        fail(422, "unsupported", "That link points inside your own network.")
 
 
 def ytdlp():
+    # Without curl_cffi, if it's installed: it connects outside Python, where public_network_only can't see.
+    sys.modules.setdefault("curl_cffi", None)
     try:
         import yt_dlp  # noqa: PLC0415 (loaded when needed, so status works without it)
         return yt_dlp
@@ -124,6 +130,8 @@ def fetch_video(link: LinkIn):
         "retries": 2,
         "extractor_retries": 1,
         "fragment_retries": 2,
+        # yt-dlp's own downloader, not FFmpeg or another program: public_network_only checks this one.
+        "external_downloader": {"default": "native"},
     }
     # YouTube's player needs JavaScript run: Deno (yt-dlp's default) or else Node.
     runtimes = {name: {} for name in ("deno", "node") if shutil.which(name)}
@@ -131,10 +139,12 @@ def fetch_video(link: LinkIn):
         opts["js_runtimes"] = runtimes
     try:
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
+            with public_network_only(), yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
         except yt_dlp.utils.DownloadError as e:
             text = str(e).lower()
+            if REFUSED.lower() in text:
+                fail(422, "unsupported", "That link points inside your own network.")
             if any(w in text for w in ("private", "login", "log in", "sign in", "cookies", "age-restricted", "confirm your age")):
                 fail(403, "private", "This post is private or needs a login, so it can't be loaded.")
             if "unsupported url" in text or "no video" in text or "there is no video" in text:

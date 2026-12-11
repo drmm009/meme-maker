@@ -12,6 +12,10 @@ export interface Report {
 }
 
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+// One line of text: line breaks and other control characters become spaces, so what someone types can't
+// add lines of its own to the email (a subject with a line break can be refused, or read as headers).
+const line = (v: unknown, max: number): string =>
+  (typeof v === 'string' ? v.replace(/[\p{Cc}\s]+/gu, ' ').trim().slice(0, max) : '');
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const REF = /^[A-Za-z0-9:_./-]{1,200}$/;
 
@@ -20,9 +24,9 @@ export function readReport(body: unknown): Report | string {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const report: Report = {
     templateRef: REF.test(text(b.templateRef, 200)) ? text(b.templateRef, 200) : null,
-    templateName: text(b.templateName, 200),
-    claimant: text(b.claimant, 200),
-    contact: text(b.contact, 200),
+    templateName: line(b.templateName, 200),
+    claimant: line(b.claimant, 200),
+    contact: line(b.contact, 200),
     reason: text(b.reason, 4000),
     rightsHolder: b.rightsHolder === true,
     token: text(b.token, 2048),

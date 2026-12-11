@@ -19,5 +19,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "supabase/tests"]
+  "include": ["src", "supabase/tests", "vite.csp.ts", "vite.csp.test.ts"]
 }
