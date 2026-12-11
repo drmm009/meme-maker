@@ -35,11 +35,10 @@ describe('TemplatePreviewSheet', () => {
     expect(onOpen).toHaveBeenCalledWith(drake);
   });
 
-  it('opens a photo meme in the AI and Face swap makers', () => {
+  it('opens a photo meme in the Face swap maker', () => {
     const { onOpen } = renderSheet();
     const makers = screen.getByRole('group', { name: 'Or start with' });
-    fireEvent.click(within(makers).getByRole('button', { name: 'AI captions' }));
-    expect(onOpen).toHaveBeenLastCalledWith(expect.objectContaining({ id: drake.id, editorMode: 'ai', imageUrl: drake.imageUrl }));
+    expect(within(makers).getAllByRole('button')).toHaveLength(1);
     fireEvent.click(within(makers).getByRole('button', { name: 'Face swap' }));
     expect(onOpen).toHaveBeenLastCalledWith({ ...drake, editorMode: 'faceswap' });
   });

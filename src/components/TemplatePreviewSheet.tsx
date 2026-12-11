@@ -1,16 +1,14 @@
 // The step between picking a template (on Home, Explore and their shelves) and the editor: a sheet
 // with the template's picture at full size (a video's clip playing, muted), its name, category and
-// source, a star for My Favorites, then Edit this meme and the makers that suit it (AI captions on a
-// photo; Face swap too where this build has it), and a row of similar templates from its category,
-// where a tap shows that one instead. In the pages' iOS look (pages/iosLook.css,
+// source, a star for My Favorites, then Edit this meme (and Face swap on a photo, where this build has
+// it), and a row of similar templates from its category, where a tap shows that one instead. In the pages' iOS look (pages/iosLook.css,
 // templatePreviewSheet.css): from the bottom on a phone, centred on a wide screen; the close button,
 // Escape, a tap outside or dragging the grabber down closes it (App closes it on Back too).
 import { useEffect, useMemo, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Pencil, ScanFace, Star, Wand2, X } from 'lucide-react';
+import { Pencil, ScanFace, Star, X } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import TemplateThumb from './TemplateThumb';
-import { aiMemeTemplate } from './editor/aiMeme';
 import { categoryName, isPhotoTemplate, isVideo, pictureOf, similarTemplates, sourceName } from './templatePreview';
 import type { PreviewTemplate } from './templatePreview';
 import { FACE_SWAP } from '../utils/features';
@@ -141,18 +139,12 @@ export default function TemplatePreviewSheet({ template, templates = [], onClose
             {video ? 'Edit this video' : 'Edit this meme'}
           </button>
 
-          {photo && (
+          {photo && FACE_SWAP && (
             <div className="tp-makers" role="group" aria-label="Or start with">
-              <button type="button" className="tp-maker" onClick={() => onOpen(aiMemeTemplate(template) as PreviewTemplate)}>
-                <Wand2 strokeWidth={2.2} aria-hidden="true" />
-                AI captions
+              <button type="button" className="tp-maker" onClick={() => onOpen({ ...template, editorMode: 'faceswap' })}>
+                <ScanFace strokeWidth={2.2} aria-hidden="true" />
+                Face swap
               </button>
-              {FACE_SWAP && (
-                <button type="button" className="tp-maker" onClick={() => onOpen({ ...template, editorMode: 'faceswap' })}>
-                  <ScanFace strokeWidth={2.2} aria-hidden="true" />
-                  Face swap
-                </button>
-              )}
             </div>
           )}
 
