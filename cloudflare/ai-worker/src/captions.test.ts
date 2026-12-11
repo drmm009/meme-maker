@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The AI Worker's caption rules: cleaning the app's request, the model's instructions, reading its answer.
 import { describe, expect, it } from 'vitest';
-import { answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
+import { answerText, buildMessages, dropSpeakers, linesFor, parseCaptions, readAsk } from './captions';
 import { templateNote } from './templates';
 
 describe('readAsk', () => {
@@ -84,6 +84,32 @@ describe("a template's own guide", () => {
   it('is kept short', () => {
     const ask = readAsk({ about: 'a'.repeat(999), boxes: ['b'.repeat(999)] });
     expect([ask.about.length, ask.boxes[0].length]).toEqual([320, 120]);
+  });
+});
+
+describe('dropSpeakers', () => {
+  const chopper = readAsk({
+    about: 'A father and son shout at each other.',
+    boxes: ["the father's first complaint", "the son's angry answer"],
+  });
+
+  it("takes off the names of who is speaking, as the meme's picture shows them", () => {
+    expect(dropSpeakers('Father: Too cold\nSon: Turn it up', chopper)).toBe('Too cold\nTurn it up');
+    // Wherever the model put the name, and "the" or not.
+    expect(dropSpeakers('Too cold\nThe father: Not cold', chopper)).toBe('Too cold\nNot cold');
+    const rock = readAsk({ about: 'The Rock asks his passenger something.', boxes: ["The Rock's question", "the passenger's answer"] });
+    expect(dropSpeakers('The Rock: Where to?\nPassenger: Noida', rock)).toBe('Where to?\nNoida');
+    expect(buildMessages(chopper)[1].content).toContain('Never start a line with the name of who is speaking');
+  });
+
+  it('keeps other colons', () => {
+    expect(dropSpeakers('Plan: sleep early\nSon, set it to 24: now', chopper)).toBe('Plan: sleep early\nSon, set it to 24: now');
+    expect(dropSpeakers('"Father: no"\nSon:', chopper)).toBe('"Father: no"\nSon:');
+    // A box that asks for one, and a meme the app says nothing about.
+    const receipt = readAsk({ about: 'A receipt with a total.', boxes: ['"TOTAL:" and the total'] });
+    expect(dropSpeakers('TOTAL: 1 fake smile', receipt)).toBe('TOTAL: 1 fake smile');
+    expect(dropSpeakers('Mom: dal again', readAsk({ templateName: 'Mom' }))).toBe('Mom: dal again');
+    expect(buildMessages(readAsk({ templateName: 'Mom' }))[1].content).not.toContain('Never start a line');
   });
 });
 

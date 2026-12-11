@@ -16,7 +16,7 @@
 // template and its files, for admins only (src/admin.ts).
 // Deploy: npx wrangler deploy (from this folder).
 import { type AdminEnv, handleDelete, handleUpload } from './admin';
-import { ORIGINS, answerText, buildMessages, linesFor, parseCaptions, readAsk } from './captions';
+import { ORIGINS, answerText, buildMessages, dropSpeakers, linesFor, parseCaptions, readAsk } from './captions';
 import { readCrash, readSmallJson, visitorKey } from './limits';
 
 // The runtime finds the counter's class here (wrangler.toml).
@@ -126,7 +126,7 @@ export default {
         // Room for a line per text box in every caption.
         const lines = linesFor(ask);
         const out = await within(env.AI.run(model.id, { messages, max_tokens: 200 + 50 * lines * ask.count, temperature: 0.9 }), model.waitMs);
-        const captions = parseCaptions(answerText(out), ask.count, lines);
+        const captions = parseCaptions(answerText(out), ask.count, lines).map((c) => dropSpeakers(c, ask));
         if (captions.length) return reply(200, { captions });
         console.error('ai-captions', model.id, 'no captions in the answer');
       } catch (err) {

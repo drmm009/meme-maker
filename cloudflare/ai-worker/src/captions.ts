@@ -65,6 +65,7 @@ function aboutTemplate(ask: Ask): string[] {
   const n = ask.about ? { about: ask.about, boxes: ask.boxes } : templateNote(ask.templateName);
   const out = n ? [`About this meme: ${n.about}`] : [];
   const count = ask.boxes.length;
+  if (ask.about) out.push('Never start a line with the name of who is speaking or pictured, like "Father:" or "The Rock:", unless the box asks for it: the picture already shows who it is. Write only the words themselves.');
   if (count === 1) {
     out.push(`It has one text box. Every caption must be a single line, with no "\\n", for this box: ${ask.boxes[0]}`);
     return out;
@@ -173,6 +174,25 @@ export function parseCaptions(answer: string, count: number, lines = 2): string[
   // For a meme of three or more boxes, captions that fill every box come first.
   const fit = (c: string) => (lines > 2 && c.split('\n').length !== lines ? 1 : 0);
   return out.sort((a, b) => fit(a) - fit(b)).slice(0, count);
+}
+
+// Letters and digits only, in lower case, one space apart: for finding a name in what a box is for.
+const words = (s: string) => ` ${s.toLowerCase().replace(/['’]s\b/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+// A caption without the speakers' names the model writes in front of lines anyway ("Father: Too
+// cold"), as the picture shows who they are: a name the app's words for the meme use. A box that asks
+// for a colon ("TOTAL:", "Nobody:") keeps its line as it is, and so does a meme the app says nothing about.
+export function dropSpeakers(caption: string, ask: Ask): string {
+  if (!ask.about) return caption;
+  const known = words([ask.about, ...ask.boxes].join(' . '));
+  return caption
+    .split('\n')
+    .map((line, i) => {
+      const m = line.match(/^([^:"“]{2,30}):\s+(\S.*)$/);
+      if (!m || ask.boxes[i]?.includes(':')) return line;
+      return known.includes(words(m[1])) ? m[2] : line;
+    })
+    .join('\n');
 }
 
 // The browser origins the Worker answers: MemeLime, the Android app and local development.
