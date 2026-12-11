@@ -318,7 +318,7 @@
 
 .ios-btn--filled {
   background: var(--ios-accent);
-  color: #fff;
+  color: var(--on-orange, #fff);
 }
 
 .ios-btn--gray {

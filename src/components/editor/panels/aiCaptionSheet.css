@@ -6,7 +6,7 @@
   --aic-fill-2: rgb(var(--lt-ink, 255 255 255) / 0.1);
   --aic-rule: rgb(var(--lt-ink, 255 255 255) / 0.07);
   --aic-accent: var(--ui-accent);
-  --aic-on-accent: #fff;
+  --aic-on-accent: var(--ui-on-accent, #fff);
 }
 .ie-ai-caption-sheet .ui-sheet-body {
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));

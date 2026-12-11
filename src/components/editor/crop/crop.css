@@ -6,7 +6,7 @@
 
 .ie-crop {
   --crop-accent: var(--ui-accent, #ff5a36);
-  --crop-ink: #ffffff;
+  --crop-ink: var(--ui-on-accent, #fff);
   --crop-card: rgb(var(--lt-ink, 255 255 255) / 0.07);
   position: fixed;
   inset: 0;

@@ -167,7 +167,7 @@
 
 .tp-edit {
   background: var(--ios-accent);
-  color: #fff;
+  color: var(--on-orange, #fff);
   font-size: var(--fs-base);
 }
 

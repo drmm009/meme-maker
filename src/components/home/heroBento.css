@@ -413,11 +413,15 @@
 
   .hb-start-btn {
     background: #d8401c;
-    color: #fff;
+    color: var(--on-orange, #fff);
   }
 
   .hb-start-btn:hover {
     background: #c53815;
+  }
+
+  [data-theme='dark'] .hb-start-btn:hover {
+    background: #e8542f;
   }
 
   .hb-start-arrow {

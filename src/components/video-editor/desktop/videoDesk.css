@@ -219,7 +219,8 @@
 .vt-desk .vt-link-clear { height: 30px; width: 30px; }
 .vt-desk :is(.vt-link-hint, .vt-link-progress, .vt-link-error) { padding: 0; }
 .vt-desk .vt-link-btn { height: 36px; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
-.vt-desk .vt-link-btn.is-primary { color: var(--lt-text, #fff); }
+.vt-desk .vt-link-btn.is-primary { color: var(--lt-text, var(--ui-on-accent, #fff)); }
+.vt-editor.vt-desk .ui-sheet--section .vt-link-btn.is-primary { color: var(--lt-text, #fff); } /* grey there */
 .vt-desk .vt-link-btn:disabled { opacity: 0.55; }
 .vt-desk .vt-link-fine { margin: 0; color: var(--de-muted); font-size: var(--ui-fs-caption, 12px); text-align: left; }
 .vt-desk .vt-capstyle-frame { min-width: 0; height: 44px; border-radius: 6px; }

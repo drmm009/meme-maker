@@ -32,8 +32,8 @@
 .meme-editor-container .ui-sheet .ui-field:focus { box-shadow: inset 0 0 0 2px rgba(255, 90, 54, 0.7); }
 
 /* Picked: a lighter grey in a switch of tabs; orange elsewhere (the kit's own). */
-.meme-editor-container .ui-sheet .ui-seg-btn.is-on { background: var(--sheet-picked, var(--lt-picked, #3a3a3c)); }
-.meme-editor-container .ui-sheet .ui-chip.is-on:not([class*='accent']) { background: var(--ui-accent); color: #fff; }
+.meme-editor-container .ui-sheet .ui-seg-btn.is-on { background: var(--sheet-picked, var(--lt-picked, #3a3a3c)); color: var(--lt-text, #ffffff); }
+.meme-editor-container .ui-sheet .ui-chip.is-on:not([class*='accent']) { background: var(--ui-accent); color: var(--ui-on-accent, #fff); }
 
 /* Hover on black stays near black. */
 @media (hover: hover) {

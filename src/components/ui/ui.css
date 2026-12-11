@@ -68,7 +68,7 @@
   border: none;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
   font-size: var(--ui-fs-body, 15px);
   font-weight: 600;
   cursor: pointer;
@@ -247,14 +247,14 @@
   background: rgb(var(--lt-ink, 255 255 255) / 0.08);
   color: var(--lt-text, #ffffff);
 }
-/* The open section: a solid orange capsule with a white icon and label. */
+/* The open section: a solid orange capsule, its icon and label black (white in the light theme). */
 .ui-dock-item.is-on {
   background: var(--ui-accent, #ff5a36);
-  color: #ffffff;
+  color: var(--ui-on-accent, #fff);
 }
 .ui-dock-item.is-on svg,
 .ui-dock-item.is-on span {
-  color: #ffffff;
+  color: inherit;
 }
 /* A maker's action buttons (DockItem variant): icon beside the label, the primary filled with the
    accent, the secondary a quiet outline. Disabled while it has nothing to act on. */
@@ -270,7 +270,7 @@
 }
 .ui-dock-item--primary {
   background: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
   box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--ui-accent, #ff5a36) 55%, transparent);
 }
 .ui-dock-item--primary:hover:not(:disabled) { background: var(--ui-accent-hover); }
@@ -290,6 +290,7 @@
 }
 .ui-dock-item--primary svg,
 .ui-dock-item--secondary svg { flex-shrink: 0; }
+[data-theme='dark'] .ui-dock-item--primary:not(:disabled) :is(svg, span) { color: inherit; }
 
 /* ── Tool strip (above the dock) ─────────────────────────── */
 .ui-strip {
@@ -803,6 +804,6 @@
 .ui-tile:disabled { opacity: 0.45; cursor: default; }
 .ui-tile-icon { display: grid; place-items: center; color: var(--ui-text); }
 .ui-tile-sub { color: var(--ui-muted); font-size: var(--ui-fs-caption, 11px); }
-.ui-tile.is-on { border-color: var(--ui-accent); background: var(--ui-accent); color: #fff; }
-.ui-tile.is-on .ui-tile-icon, .ui-tile.is-on .ui-tile-sub { color: #fff; }
+.ui-tile.is-on { border-color: var(--ui-accent); background: var(--ui-accent); color: var(--ui-on-accent, #fff); }
+.ui-tile.is-on .ui-tile-icon, .ui-tile.is-on .ui-tile-sub { color: inherit; }
 .ui-tile input[type='file'] { display: none; }

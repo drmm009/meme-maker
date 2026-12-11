@@ -1128,8 +1128,9 @@
   }
 
   .mg-sheet-tile:active { transform: none; }
-  .mg-sheet-tile--primary { order: -1; background: #d8401c; color: #fff; }
+  .mg-sheet-tile--primary { order: -1; background: #d8401c; color: var(--on-orange, #fff); }
   .mg-sheet-tile--primary:hover { background: #c53815; }
+  [data-theme='dark'] .mg-sheet-tile--primary:hover { background: #e8542f; }
 
   .mg-sheet-tile .mg-sr {
     position: static;

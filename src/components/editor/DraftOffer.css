@@ -73,7 +73,7 @@
   border: none;
   border-radius: 999px;
   background: var(--ui-accent, #ff5a36);
-  color: #ffffff;
+  color: var(--ui-on-accent, #fff);
   font: inherit;
   font-size: var(--fs-sm);
   font-weight: 700;

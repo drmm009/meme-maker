@@ -225,7 +225,7 @@
 
 .studio-pill-btn.primary {
   background: linear-gradient(135deg, #ff5e36 0%, #ff3b30 100%);
-  color: #ffffff;
+  color: var(--on-orange, #fff);
   box-shadow: 0 4px 14px rgba(255, 94, 54, 0.4);
 }
 

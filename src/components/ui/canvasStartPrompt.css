@@ -54,7 +54,7 @@
   height: 60px;
   border-radius: 50%;
   background: var(--ui-accent, #ff5a36);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
   box-shadow: 0 0 0 6px rgba(255, 90, 54, 0.16), 0 8px 20px -6px rgba(255, 90, 54, 0.55);
   transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
 }

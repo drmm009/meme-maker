@@ -502,7 +502,7 @@ body.modal-open {
   height: 46px;
   border-radius: 14px;
   background: linear-gradient(135deg, #ff5e36, #ec4899);
-  color: #ffffff;
+  color: var(--on-orange, #fff);
   border: 1.5px solid rgba(255, 255, 255, 0.35);
   box-shadow: 0 8px 24px rgba(255, 94, 54, 0.55);
   display: flex;
@@ -2236,7 +2236,7 @@ body {
 .btn-primary,
 button.btn-primary {
   background: var(--primary-gradient) !important;
-  color: #ffffff !important;
+  color: var(--on-orange, #fff) !important;
   box-shadow: 0 4px 14px var(--primary-glow) !important;
 }
 

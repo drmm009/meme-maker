@@ -621,7 +621,7 @@
   --ui-accent-text: var(--lt-violet-strong, #c4b5fd);
   --ui-accent-tint: var(--lt-violet-tint, #2a2142);
   --ui-accent-edge: var(--lt-violet, #9575f5);
-  --ui-on-accent: var(--lt-on-violet, #1b1036);
+  --ui-on-accent: #ffffff;
 }
 .meme-editor--desk-sticker,
 .meme-editor--desk-sticker .ui-theme {
@@ -631,7 +631,7 @@
   --ui-accent-text: var(--lt-green-strong, #5fe3b6);
   --ui-accent-tint: var(--lt-green-tint, #12352a);
   --ui-accent-edge: var(--lt-green, #1fb482);
-  --ui-on-accent: var(--lt-on-green, #062419);
+  --ui-on-accent: #ffffff;
 }
 .meme-editor--desk-sticker .canvas-interactive-wrapper { background: repeating-conic-gradient(var(--lt-check, #2a2c31) 0% 25%, var(--lt-check-2, #222428) 0% 50%) 50% 50% / 24px 24px !important; }
 .meme-editor--desk .ie-ai-caption { display: grid; gap: 12px; min-height: 0; padding: 12px; border-radius: 10px; background: var(--de-control); }

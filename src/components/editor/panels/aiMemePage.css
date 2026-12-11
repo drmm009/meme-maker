@@ -490,6 +490,7 @@
   --ui-accent-hover: var(--lt-violet-strong, #b9a2fc);
   --ui-accent-soft: rgba(167, 139, 250, 0.16);
   --ui-accent-text: var(--lt-violet-strong, #c4b5fd);
+  --ui-on-accent: #ffffff;
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(167, 139, 250, 0.18) 0%, rgba(13, 14, 18, 0) 70%),
     var(--lt-surface, #111216);

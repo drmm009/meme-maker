@@ -79,7 +79,7 @@
 .ie-saved-edit:hover {
   background: var(--ui-accent, #ff5a36);
   border-color: var(--ui-accent, #ff5a36);
-  color: #ffffff;
+  color: var(--ui-on-accent, #fff);
 }
 .ie-saved-rename { padding: 6px 10px; font-size: var(--ui-fs-footnote, 13px); }
 .ie-saved-clash { margin-top: 10px; padding: 10px 12px; border-radius: var(--ui-radius-md); background: rgb(var(--lt-ink, 255 255 255) / 0.05); border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1); }

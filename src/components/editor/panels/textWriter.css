@@ -200,7 +200,7 @@
 
 .tw-tool[aria-pressed='true'] {
   background: #ff5a36;
-  color: #fff;
+  color: var(--on-orange, #fff);
 }
 
 .tw-ico-aa {
@@ -240,6 +240,10 @@
   -webkit-text-stroke-color: #fff;
 }
 
+.tw-tool[aria-pressed='true'] .tw-ico-outline {
+  -webkit-text-stroke-color: var(--on-orange, #fff);
+}
+
 .tw-done {
   display: grid;
   flex: none;
@@ -250,7 +254,7 @@
   border: 0;
   border-radius: 50%;
   background: #ff5a36;
-  color: #fff;
+  color: var(--on-orange, #fff);
   cursor: pointer;
   box-shadow: 0 6px 18px -6px rgba(255, 90, 54, 0.7);
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);

@@ -196,7 +196,7 @@
   border: none;
   border-radius: 50%;
   background: var(--ui-accent, #ff5e36);
-  color: var(--ui-text);
+  color: var(--lt-text, var(--ui-on-accent, #fff));
   cursor: pointer;
 }
 
@@ -255,7 +255,7 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / calc(0.25 * var(--lt-shade, 1)));
 }
 .ie-browse-chip--standalone.is-on svg {
-  color: var(--lt-text, #ffffff);
+  color: var(--lt-text, var(--ui-on-accent, #fff));
 }
 
 /* A few kinds (Stickers: Stickers / Animated / GIFs): a segmented track sharing the width. */
@@ -284,10 +284,10 @@
 }
 .ie-browse-chips--fill .ie-browse-chip.is-on {
   background: var(--ui-accent, #ff5e36);
-  color: #ffffff;
+  color: var(--ui-on-accent, #fff);
   box-shadow: 0 2px 6px rgb(0 0 0 / calc(0.25 * var(--lt-shade, 1)));
 }
-.ie-browse-chips--fill .ie-browse-chip.is-on svg { color: #ffffff; }
+.ie-browse-chips--fill .ie-browse-chip.is-on svg { color: inherit; }
 .ie-browse-chip {
   display: inline-flex;
   align-items: center;
@@ -332,9 +332,9 @@
 }
 .ie-browse-chip.is-on {
   background: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
 }
-.ie-browse-chip.is-on .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.28); color: #fff; }
+.ie-browse-chip.is-on .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.28); color: inherit; }
 
 /* The scrolling part. */
 .ie-browse-scroll {

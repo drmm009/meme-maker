@@ -1,6 +1,11 @@
 @import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Syne:wght@700;800&family=Space+Mono:wght@700&display=swap";
 
 :root {
+  /* Text and icons on an orange button: black in the dark theme, white in the light one. On --ui-accent
+     use --ui-on-accent, which the violet, green and lime makers set with their own accent. */
+  --on-orange: #000000;
+  --ui-on-accent: var(--on-orange);
+
   /* One type scale for the whole app, six sizes (iOS-like): tiny labels, secondary text, body and
      buttons, card titles, section headings, page titles. Every font-size uses one of these; a guard
      test (src/styles/typeScale.test.ts) keeps it so. A page title may grow fluidly up to a step with
@@ -66,6 +71,7 @@
 }
 
 :root[data-theme='light'] {
+  --on-orange: #ffffff;
   --bg-dark: #f8fafc;
   --bg-surface-1: rgba(255, 255, 255, 0.85);
   --bg-surface-2: rgba(255, 255, 255, 0.92);

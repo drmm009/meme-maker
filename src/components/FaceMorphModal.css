@@ -170,7 +170,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: background 0.15s ease;
 }
-.fmm-compare.is-on { background: var(--ui-accent, #ff5a36); }
+.fmm-compare.is-on { background: var(--ui-accent, #ff5a36); color: var(--ui-on-accent, #fff); }
 .fmm-zoom {
   right: 10px;
   bottom: 10px;
@@ -286,7 +286,7 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 .fmm-seg button:hover:not(.is-on) { color: #f4f4f6; }
-.fmm-seg button.is-on { background: var(--ui-accent, #ff5a36); color: #fff; }
+.fmm-seg button.is-on { background: var(--ui-accent, #ff5a36); color: var(--ui-on-accent, #fff); }
 
 /* ── Footer ── */
 .fmm-foot { display: flex; gap: 10px; }
@@ -313,7 +313,7 @@
 .fmm-btn--accent {
   flex: 1;
   background: var(--ui-accent, #ff5a36);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
   font-weight: 700;
 }
 .fmm-btn--accent:hover:not(:disabled) { background: #ff6e4a; }

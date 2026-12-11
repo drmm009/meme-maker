@@ -7,7 +7,7 @@
   padding: 0 18px;
   border-radius: 999px;
   background: var(--ui-accent, #ff5a36);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
   font-weight: 700;
 }
 

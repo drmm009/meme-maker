@@ -60,7 +60,7 @@
     border-radius: 10px;
     /* Darker than the app's orange, so white on it reads (4.5:1). */
     background: #d8401c;
-    color: #fff;
+    color: var(--on-orange, #fff);
     font: inherit;
     font-size: var(--fs-base);
     font-weight: 700;
@@ -69,6 +69,8 @@
   }
   .site-create:hover { background: #c53815; }
   .site-create:active { background: #ad3011; }
+  /* Black text on it there, so it brightens instead. */
+  [data-theme='dark'] .site-create:is(:hover, :active) { background: #e8542f; }
 
   .app-header .header-icon-circle.header-icon-circle {
     width: 38px !important;

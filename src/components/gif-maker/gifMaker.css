@@ -369,6 +369,7 @@
   --ui-accent: var(--lt-lime, #c4f04d);
   --ui-accent-soft: rgba(196, 240, 77, 0.14);
   --ui-accent-edge: rgba(196, 240, 77, 0.6);
+  --ui-on-accent: #ffffff;
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(176, 222, 60, 0.14) 0%, rgba(13, 14, 18, 0) 70%),
     var(--lt-surface, #111216) !important;

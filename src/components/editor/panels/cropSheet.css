@@ -185,7 +185,7 @@
 }
 .ie-crop-sheet .vt-crop-shape.is-on {
   background: var(--ui-accent, #ff5a36);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
   box-shadow: 0 4px 14px -4px rgba(255, 90, 54, 0.65);
 }
 .ie-crop-sheet .vt-crop-shape:active:not(:disabled) {

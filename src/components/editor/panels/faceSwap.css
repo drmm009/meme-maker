@@ -346,7 +346,7 @@
   flex-grow: 2;
   background: var(--ui-accent);
   box-shadow: 0 6px 18px -6px rgba(255, 90, 54, 0.55);
-  color: #fff;
+  color: var(--ui-on-accent, #fff);
 }
 .ie-swap-btn--primary:hover:not(:disabled) { background: var(--ui-accent-hover); }
 .ie-swap-btn:active:not(:disabled) { transform: scale(0.98); }

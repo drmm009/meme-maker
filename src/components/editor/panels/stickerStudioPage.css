@@ -667,6 +667,7 @@
   --ui-accent-text: var(--lt-green-strong, #4fe0ae);
   --ui-accent-tint: var(--lt-green-tint, #1b3a2f);
   --ui-accent-edge: var(--lt-green, #29b886);
+  --ui-on-accent: #ffffff;
 }
 
 /* The board as wide as the room allows (8px from the sides, at most 420px on a wide screen), centred. The room keeps 84px free at the bottom: a
