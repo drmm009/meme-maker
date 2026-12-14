@@ -43,6 +43,21 @@ export function mergeFavorites(local: string[], remote: string[], agreed: string
   return { local: [...next], add, remove, agreed: agreedNext };
 }
 
+// The agreement to keep when the list here changed while a sync ran (so the merged list wasn't
+// written here). The account already has this round's changes, so the agreement must say so, or the
+// next round reads a star the account just took from here as one starred elsewhere and brings back a
+// star unstarred meanwhile. Kept: the stars the list here had when the sync began that the account
+// now has, and those unstarred elsewhere not yet taken off this list (so the next round still does).
+export function agreedAfterRace(before: string[], remote: string[], merge: FavoritesMerge, agreed: string[] | null): string[] {
+  const account = new Set(remote);
+  merge.add.forEach((id) => account.add(id));
+  merge.remove.forEach((id) => account.delete(id));
+  const theirs = new Set(remote);
+  const kept = new Set(before.filter((id) => syncableId(id) && account.has(id)));
+  for (const id of agreed ?? []) if (!theirs.has(id)) kept.add(id);
+  return [...kept];
+}
+
 function loadAgreed(user: string): string[] | null {
   try {
     const raw = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
@@ -128,12 +143,14 @@ async function syncOnce() {
     if (!session) return;
     const before = readFavorites();
     const remote = await remoteList(session.token);
-    const merge = mergeFavorites(before, remote, loadAgreed(session.userId));
+    const agreed = loadAgreed(session.userId);
+    const merge = mergeFavorites(before, remote, agreed);
     await addRemote(session.token, merge.add);
     await removeRemote(session.token, merge.remove);
     if (readFavorites().join('\n') !== before.join('\n')) {
-      // Starred or unstarred while this sync ran: leave the list and the agreement as they are and
-      // go again (merging from the last agreement is safe: the account already has this round's changes).
+      // Starred or unstarred while this sync ran: leave the list here as it is, record what the
+      // account now has (agreedAfterRace), and go again.
+      saveAgreed(session.userId, agreedAfterRace(before, remote, merge, agreed));
       again = true;
       return;
     }

@@ -15,7 +15,7 @@
 // Replies are JSON; every reply that changes the backup includes { used, limit }.
 // Deploy: npx supabase functions deploy studio-sync --use-api
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { STUDIO_ITEM_MAX_BYTES, STUDIO_LIMIT_BYTES, corsHeaders, deletionTime, fits, isStale, objectKey, readPut, storeSave, validId } from '../_shared/studio.ts';
+import { STUDIO_ITEM_MAX_BYTES, STUDIO_LIMIT_BYTES, corsHeaders, fits, isStale, objectKey, readPut, storeSave, validId } from '../_shared/studio.ts';
 import { deleteObject, putObject, signedGet, studioBucket } from '../_shared/r2.ts';
 
 Deno.serve(async (req) => {
@@ -103,16 +103,12 @@ Deno.serve(async (req) => {
     if (action === 'delete') {
       const { id } = (await req.json().catch(() => ({}))) as { id?: unknown };
       if (!validId(id)) return reply(400, { error: 'Bad id.' });
-      const before = await current(id);
-      if (before && !before.deleted) {
-        const { error } = await admin
-          .from('studio_items')
-          .update({ deleted: true, bytes: 0, object_key: null, updated_at: deletionTime(before.updated_at) })
-          .eq('user_id', userId)
-          .eq('id', id);
-        if (error) throw error;
-        if (before.object_key) await deleteObject(bucket, before.object_key).catch(() => {});
-      }
+      // Marked deleted under studio_put's lock, from the row as it is then, so an upload of a newer
+      // version at the same moment can't leave its file behind (migration 20261214120000_studio_delete).
+      const { data, error } = await admin.rpc('studio_delete', { target: userId, item_id: id });
+      if (error) throw error;
+      const removed = (data as { removed_key?: string | null } | null)?.removed_key;
+      if (removed) await deleteObject(bucket, removed).catch(() => {});
       return reply(200, { ok: true, used: await used(), limit: STUDIO_LIMIT_BYTES });
     }
 

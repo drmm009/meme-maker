@@ -36,8 +36,12 @@ export default defineConfig({
     isolate: false
   },
   server: {
+    // On the local network too, so a phone on the same Wi-Fi can open it by this computer's address.
     host: true,
-    allowedHosts: true,
+    // Only these names (Vite always allows localhost and IP addresses): any name at all would let a
+    // website the developer visits point its own name at this server (DNS rebinding) and read it, and
+    // reach the helpers behind /api. A tunnel's name goes in DEV_ALLOWED_HOSTS (comma-separated).
+    allowedHosts: ['.local', ...(process.env.DEV_ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean)],
     proxy: {
       '/api/face-swap': {
         target: 'http://127.0.0.1:5174',

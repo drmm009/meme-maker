@@ -40,6 +40,12 @@ describe('loadVideoLink', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a file name with a stray % as it is', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => video(10)));
+    const file = await loadVideoLink(parseVideoLink('https://cdn.example.com/clips/100%.mp4')!);
+    expect(file.name).toBe('100%.mp4');
+  });
+
   it('sends a file its site blocks to the helper', async () => {
     const fetch = vi.fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
