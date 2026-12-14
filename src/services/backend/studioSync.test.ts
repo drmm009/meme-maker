@@ -224,6 +224,51 @@ describe('syncing two devices', () => {
     expect(sync.getSyncStatus()).toMatchObject({ phase: 'full', tooBig: 1 });
   });
 
+  it('keeps a delete made while a sync is uploading, and sends it', async () => {
+    devices.phone.memes.set('m1', meme('m1', '2026-12-01T10:00:00.000Z'));
+    devices.phone.memes.set('m2', meme('m2', '2026-12-01T10:00:00.000Z'));
+    await on('phone', () => sync.syncStudio());
+    // An edit to upload; while it uploads, m2 is deleted on the phone (as App does).
+    devices.phone.memes.set('m1', meme('m1', '2026-12-01T11:00:00.000Z'));
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (new URL(String(input)).searchParams.get('action') === 'put') {
+        sync.noteStudioDeleted('m2');
+        devices.phone.memes.delete('m2');
+        vi.mocked(fetch).mockImplementation(backend);
+      }
+      return backend(input, init);
+    });
+    await on('phone', async () => {
+      await sync.syncStudio();
+      // The sync App asks for after the delete.
+      await sync.syncStudio();
+    });
+    expect(rows.get('m2')?.deleted).toBe(true);
+    expect(JSON.parse(devices.phone.storage as string).deletes).toEqual([]);
+  });
+
+  it('passes over a save it can\'t read, and syncs the rest', async () => {
+    const { packBackup } = await import('../../model/studioBackup');
+    rows.set('bad', { id: 'bad', kind: 'meme', name: 'Bad', updated_at: '2026-12-01T10:00:00.000Z', deleted: false, changed_at: tick(), bytes: 5, file: new Blob(['not a backup']) });
+    const good = meme('good', '2026-12-01T10:00:00.000Z');
+    rows.set('good', { id: 'good', kind: 'meme', name: 'Good', updated_at: good.updatedAt, deleted: false, changed_at: tick(), bytes: 5, file: packBackup({ createdAt: '', gallery: [good], videos: [], media: [] }) });
+    devices.laptop.memes.set('mine', meme('mine', '2026-12-01T10:00:00.000Z'));
+    await on('laptop', () => sync.syncStudio());
+    expect(ids('laptop')).toEqual(['good', 'mine']);
+    expect(rows.has('mine')).toBe(true);
+    expect(sync.getSyncStatus().phase).toBe('synced');
+  });
+
+  it('saves nothing more once signed out during a sync', async () => {
+    devices.phone.memes.set('a', meme('a', '2026-12-01T10:00:00.000Z'));
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (new URL(String(input)).searchParams.get('action') === 'put') sync.resetStudioSync();
+      return backend(input, init);
+    });
+    await on('phone', () => sync.syncStudio());
+    expect(devices.phone.storage).toBeNull();
+  });
+
   it('says it is paused when the backend can\'t be reached, and forgets the account on sign-out', async () => {
     devices.phone.memes.set('a', meme('a', '2026-12-01T10:00:00.000Z'));
     vi.mocked(fetch).mockRejectedValueOnce(new TypeError('offline'));

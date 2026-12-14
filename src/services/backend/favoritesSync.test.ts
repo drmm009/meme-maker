@@ -124,6 +124,35 @@ describe('syncing two devices', () => {
     expect(starsOn('phone')).toEqual(['distracted', 'old-laptop-star']);
   });
 
+  it('keeps a star unstarred while its sync was adding it, unstarred everywhere', async () => {
+    await on('phone', async () => {
+      favorites.toggleFavorite('drake');
+      // Unstarred while the star is being added to the account.
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (init?.method === 'POST') {
+          favorites.toggleFavorite('drake');
+          vi.mocked(fetch).mockImplementation(backend);
+        }
+        return backend(input, init);
+      });
+      await sync.syncFavorites();
+    });
+    expect(table.has('drake')).toBe(false);
+    expect(starsOn('phone')).toEqual([]);
+  });
+
+  it('after a sync overtaken by a change here, still takes in stars and unstars made elsewhere', () => {
+    // Here: a, b (agreed), the account dropped b and gained c; this round added d from here.
+    const merge = sync.mergeFavorites(['a', 'b', 'd'], ['a', 'c'], ['a', 'b']);
+    const agreed = sync.agreedAfterRace(['a', 'b', 'd'], ['a', 'c'], merge, ['a', 'b']);
+    // a and d are in both; b stays agreed so the next round takes it off here; c isn't, so it comes here.
+    expect(agreed.sort()).toEqual(['a', 'b', 'd']);
+    const next = sync.mergeFavorites(['a', 'b', 'd', 'e'], ['a', 'c', 'd'], agreed);
+    expect(next.local.sort()).toEqual(['a', 'c', 'd', 'e']);
+    expect(next.add).toEqual(['e']);
+    expect(next.remove).toEqual([]);
+  });
+
   it('forgets the account on sign-out, keeping the stars here', async () => {
     favorites.writeFavorites(['a']);
     await sync.syncFavorites();

@@ -4,7 +4,7 @@ Browser-first meme studio: templates, custom multi-panel builder, canvas-2D imag
 
 ## Run
 - `npm install`
-- `npm run dev` (Vite, default `http://localhost:5173`)
+- `npm run dev` (Vite, default `http://localhost:5173`; also on the local network by IP address or a `.local` name. Any other name, such as a tunnel's, must be listed in `DEV_ALLOWED_HOSTS=name1,name2`, which guards against DNS rebinding)
 - `npm run build` / `npm run preview`
 - `npm run lint` (oxlint)
 - Deploy: `npm run deploy` (`gh-pages -d dist`) to GitHub Pages at https://memelime.com (`public/CNAME`); memelime.app redirects there

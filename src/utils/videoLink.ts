@@ -182,7 +182,14 @@ const fileName = (link: VideoLink, title: string | null) => {
   if (title) return title.slice(0, 80);
   if (link.kind === 'file') {
     const last = new URL(link.url).pathname.split('/').pop();
-    if (last) return decodeURIComponent(last);
+    if (last) {
+      // A name with a stray % (…/100%.mp4) isn't valid percent-encoding: kept as it is.
+      try {
+        return decodeURIComponent(last);
+      } catch {
+        return last;
+      }
+    }
   }
   return link.site ? `${link.site} video` : 'Video from link';
 };

@@ -272,6 +272,30 @@ describe('template stats', () => {
     expect(stats).toEqual({ opens: 2, exports: 1, saves: 0 });
   });
 
+  it('counts a visitor once a day per template and event, keeping no address', async () => {
+    const from = (address: string) =>
+      db.query(`select set_config('request.headers', $1, false)`, [JSON.stringify({ 'cf-connecting-ip': address })]);
+    const opens = async () => {
+      await actAs(db, 'postgres');
+      return (await rows<{ opens: number }>(`select opens from public.template_stats where template_id = 'cat-wave' and day = current_date`))[0].opens;
+    };
+    const start = await opens();
+    await actAs(db, 'anon');
+    await from('203.0.113.7');
+    for (let i = 0; i < 5; i++) await db.query(`select public.record_template_event('cat-wave', 'open')`);
+    expect(await opens()).toBe(start + 1);
+    await actAs(db, 'anon');
+    await from('198.51.100.2');
+    await db.query(`select public.record_template_event('cat-wave', 'open')`);
+    expect(await opens()).toBe(start + 2);
+    // Only salted hashes are kept, and nobody outside the function reads them.
+    expect(JSON.stringify(await rows('select * from public.template_events_seen'))).not.toContain('203.0.113.7');
+    await actAs(db, 'anon');
+    await expect(db.query('select * from public.template_events_seen')).rejects.toThrow(/permission denied/);
+    await expect(db.query('select * from public.template_event_salts')).rejects.toThrow(/permission denied/);
+    await db.query(`select set_config('request.headers', '', false)`);
+  });
+
   it('ignores drafts and unknown templates, and refuses unknown events', async () => {
     await actAs(db, 'anon');
     await db.query(`select public.record_template_event('cat-draft', 'open')`);
@@ -501,6 +525,41 @@ describe('studio_put (cloud backup writes, checked under a lock)', () => {
     for (const [role, id] of [['anon', ''], ['authenticated', ERIN]] as const) {
       await actAs(db, role, id);
       await expect(put('c', 5000, 1)).rejects.toThrow(/permission denied/);
+    }
+  });
+  type DeleteResult = { deleted: boolean; removed_key?: string | null };
+  const del = async (id: string): Promise<DeleteResult> =>
+    (await rows<{ r: DeleteResult }>(`select public.studio_delete($1, $2) as r`, [ERIN, id]))[0].r;
+  const row = async (id: string) =>
+    (await rows<{ deleted: boolean; bytes: number; object_key: string | null; updated_at: string }>(
+      'select deleted, bytes, object_key, updated_at from public.studio_items where user_id = $1 and id = $2',
+      [ERIN, id]
+    ))[0];
+
+  it('deletes a save as it is now, naming its file, dated after the version it deletes', async () => {
+    await actAs(db, 'service_role');
+    // A device deletes 'a' just after another backed up a newer version: the newer file is the one
+    // named, so it doesn't stay in the bucket with no row, and Erin's backup no longer counts it.
+    expect((await put('a', 7000, 550)).ok).toBe(true);
+    expect(await del('a')).toEqual({ deleted: true, removed_key: keyOf('a', 7000) });
+    const r = await row('a');
+    expect(r).toMatchObject({ deleted: true, bytes: 0, object_key: null });
+    expect(new Date(r.updated_at).getTime()).toBeGreaterThan(7000);
+    expect(Number((await rows<{ n: string }>('select public.studio_bytes($1) as n', [ERIN]))[0].n)).toBe(450);
+    // That version sent again afterwards is refused: the deletion is newer.
+    expect((await put('a', 7000, 550)).reason).toBe('stale');
+  });
+
+  it('does nothing for a save already deleted, or none', async () => {
+    await actAs(db, 'service_role');
+    expect(await del('a')).toEqual({ deleted: false });
+    expect(await del('nothing-here')).toEqual({ deleted: false });
+  });
+
+  it('deletes only for the server', async () => {
+    for (const [role, id] of [['anon', ''], ['authenticated', ERIN]] as const) {
+      await actAs(db, role, id);
+      await expect(del('a')).rejects.toThrow(/permission denied/);
     }
   });
 });
