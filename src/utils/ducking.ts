@@ -14,7 +14,7 @@ type Clip = { type: string; startMs: number; endMs: number; url?: string; hidden
 // overlap (so the music stays down across short gaps).
 export const voiceSpans = (items: Clip[]): Span[] => {
   const spans: Span[] = [];
-  for (const c of speechClips(items) as Clip[]) {
+  for (const c of speechClips(items)) {
     const last = spans[spans.length - 1];
     if (last && c.startMs - last.end < 2 * DUCK_RAMP_MS) last.end = Math.max(last.end, c.endMs);
     else spans.push({ start: c.startMs, end: c.endMs });

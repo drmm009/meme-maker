@@ -1,7 +1,7 @@
 // MemeLime's own meme formats: joke structures (tier list, alignment chart, iceberg…) drawn for the
 // app as SVG (public/images/formats/), with editable starting captions placed on the drawing. Nothing
 // here is third-party artwork, so every format is ours to host and share (source 'own'). They join
-// the curated templates (templates.js) under the 'formats' category: Explore's Meme Formats chip and
+// the curated templates (templates.ts) under the 'formats' category: Explore's Meme Formats chip and
 // shelf, and Home's Meme Formats row.
 //
 // Captions are placed as the editor's are: x and y are the caption's centre as fractions of the

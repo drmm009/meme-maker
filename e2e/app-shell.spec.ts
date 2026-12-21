@@ -81,7 +81,7 @@ test("a maker's link opens that maker, and its Back goes Home", async ({ page })
   // Opened afresh on the GIF maker's link.
   await page.goto('about:blank');
   await page.goto('/#/gif');
-  await expect(page.getByText(/GIF maker/i).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'GIF Studio' })).toBeVisible();
   await expect(dock(page)).toBeHidden();
   await expect(page).toHaveURL(/#\/gif$/);
 });

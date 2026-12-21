@@ -5,7 +5,9 @@ import { GRAPHIC_STICKERS } from '../../../data/memeStickers';
 // image editor's docked sheets and the video editor's pop-up pickers.
 
 export interface EmojiItem { id: string; name?: string; emoji: string; category: string }
+// A sticker in the picker (data/memeStickers, and the packs' stickers).
 export interface GraphicSticker { id: string; name: string; url: string; category: string }
+
 export interface PickerTemplate {
   id: string;
   name?: string;
@@ -34,7 +36,7 @@ export function filterEmojis(query: string, category: string): EmojiItem[] {
 
 export function filterStickers(query: string, category: string): GraphicSticker[] {
   const q = query.trim().toLowerCase();
-  return (GRAPHIC_STICKERS as unknown as GraphicSticker[]).filter((s) => (q ? has(s.name, q) || has(s.category, q) || has(s.id, q) : s.category === category));
+  return GRAPHIC_STICKERS.filter((s) => (q ? has(s.name, q) || has(s.category, q) || has(s.id, q) : s.category === category));
 }
 
 // Pictures only (no video templates), most popular first.

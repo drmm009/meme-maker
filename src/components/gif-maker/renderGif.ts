@@ -52,18 +52,10 @@ async function pngBytes(canvas: HTMLCanvasElement): Promise<Uint8Array> {
 
 export interface GifJob { file: Blob; trim: Trim; speed: number; loop: Loop; w: number; h: number; caption: Caption }
 
-interface FF {
-  writeFile(path: string, data: Uint8Array): Promise<unknown>;
-  readFile(path: string): Promise<Uint8Array | string>;
-  deleteFile(path: string): Promise<unknown>;
-  on(event: 'progress', cb: (e: { progress: number }) => void): void;
-  off(event: 'progress', cb: (e: { progress: number }) => void): void;
-}
-
 // The GIF, made: `onProgress` hears 0 to 1 as FFmpeg works.
 export async function makeGif(job: GifJob, onProgress?: (p: number) => void): Promise<Blob> {
   const { loadFFmpeg, runFFmpeg } = await import('../../utils/ffmpegExport');
-  const ff = (await loadFFmpeg()) as unknown as FF;
+  const ff = await loadFFmpeg();
   const written: string[] = [];
   const write = async (path: string, data: Uint8Array) => {
     await ff.writeFile(path, data);

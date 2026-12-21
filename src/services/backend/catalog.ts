@@ -1,5 +1,5 @@
 // MemeLime's template catalog from the database (supabase/migrations: templates), in the shape the
-// app's built-in templates have (src/data/templates.js), so Home, Explore and the editor treat them
+// app's built-in templates have (src/data/templates.ts), so Home, Explore and the editor treat them
 // alike. A catalog template with the id of a built-in one replaces it where it stands; the rest come
 // after the built-in ones. With no backend, or none reachable, the catalog is empty and the app uses
 // its built-in list; the last catalog fetched is kept on the device for the next start.

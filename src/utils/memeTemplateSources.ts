@@ -1,4 +1,4 @@
-// Online meme templates on top of the curated ones (src/data/templates.js): Imgflip's top 100
+// Online meme templates on top of the curated ones (src/data/templates.ts): Imgflip's top 100
 // (api.imgflip.com/get_memes) and memegen.link's ~200 blank templates (api.memegen.link/templates,
 // open source, CORS-enabled). Both are mapped to the template shape the editors use; the same meme
 // from two places is kept once (the curated one first, then Imgflip, then memegen), also where the

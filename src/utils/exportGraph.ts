@@ -1,5 +1,5 @@
 // Builds the FFmpeg command for a video export. Pure: it never touches FFmpeg or the network.
-// ffmpegExport.js fetches each clip, writes it into FFmpeg's file system under the name this
+// ffmpegExport.ts fetches each clip, writes it into FFmpeg's file system under the name this
 // builder hands out, then adds it here; finish() returns the full argument list.
 //
 // The picture is composited bottom to top: the background colour is [0:v], and every overlay

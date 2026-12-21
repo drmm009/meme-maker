@@ -1,4 +1,4 @@
-// Ideas: ready-made memes to remix (data/memeIdeas.js, our own captions on the app's pictures), in the
+// Ideas: ready-made memes to remix (data/memeIdeas.ts, our own captions on the app's pictures), in the
 // pages' iOS look (pages/iosLook.css, MemeIdeas.css). A large title with a small topic switch at the top
 // right (All, Work, Desi, Life), a search field, then the memes: each a square picture card with Like
 // (or double-tap the picture; remembered on this device only) and Remix (opens it in the editor,

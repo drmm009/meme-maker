@@ -47,9 +47,7 @@ export default function CaptionsPanel() {
     try {
       const { generateCaptions } = await import('../../utils/autoCaptions');
       const st = useEditorStore.getState();
-      // autoCaptions.js reports its progress as a Job (its default argument types it as taking none).
-      const listen = generateCaptions as unknown as (items: unknown, onProgress: (p: Job) => void) => ReturnType<typeof generateCaptions>;
-      const { captions } = await listen(st.items, (p) => { if (runRef.current === run) setJob(p); });
+      const { captions } = await generateCaptions(st.items, (p) => { if (runRef.current === run) setJob(p); });
       if (runRef.current !== run) return;
       if (!captions.length) { setMessage('No speech heard. Captions work with English speech.'); return; }
       useEditorStore.getState().setAutoCaptions(captionItems(captions, styleId, useEditorStore.getState().canvasDimensions));
