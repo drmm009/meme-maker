@@ -10,5 +10,3 @@ export const TEXT_TOOL_LABELS: Record<TextTool, string> = {
   outline: 'Outline and shadow',
   effects: 'Effects',
 };
-
-export const isTextTool = (v: unknown): v is TextTool => typeof v === 'string' && v in TEXT_TOOL_LABELS;

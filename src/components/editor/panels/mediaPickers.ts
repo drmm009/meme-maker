@@ -22,21 +22,7 @@ export interface PickerTemplate {
 // The hand-picked meme emoji, in their list order (the Emoji sheet's Popular shelf).
 export const POPULAR_EMOJIS = STICKERS as EmojiItem[];
 
-// The Templates sheet's categories: Explore's (data/exploreCategories.js), each template in the one
-// it's filed under (data/templateCategories.ts).
-export const TEMPLATE_TAGS = [
-  { id: 'all', label: 'All' },
-  { id: 'social', label: 'Social Cards' },
-  { id: 'formats', label: 'Meme Formats' },
-  { id: 'reaction', label: 'Reactions' },
-  { id: 'comparison', label: 'Comparison & VS' },
-  { id: 'work', label: 'Work & Office' },
-  { id: 'relatable', label: 'Relationships' },
-  { id: 'animals', label: 'Animals' },
-  { id: 'desi', label: 'Bollywood' },
-  { id: 'classic', label: 'Classics' },
-  { id: 'favorites', label: 'Favorites' },
-];
+export { TEMPLATE_TAGS } from '../../../data/templateTags';
 
 const has = (text: string | undefined, q: string) => Boolean(text && text.toLowerCase().includes(q));
 

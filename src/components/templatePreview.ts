@@ -1,6 +1,6 @@
 // What the template preview sheet (TemplatePreviewSheet.tsx) says about a template: its category and
 // source, whether the makers can work on it, and the similar templates shown under it.
-import { TEMPLATE_TAGS } from './editor/panels/mediaPickers';
+import { TEMPLATE_TAGS } from '../data/templateTags';
 
 export interface PreviewTemplate {
   id: string | number;

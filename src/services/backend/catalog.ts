@@ -123,9 +123,3 @@ export function recordTemplateEvent(templateId: unknown, event: TemplateEvent): 
   if (typeof templateId !== 'string' || !ids.has(templateId)) return;
   rpc('record_template_event', { template_id: templateId, event }).catch(() => {});
 }
-
-// For tests: forget what was fetched.
-export function resetCatalog(): void {
-  loaded = null;
-  ids = new Set();
-}

@@ -10,6 +10,15 @@ import { applyPhotoEffects, hasPhotoEffects } from '../draw/photoEffects';
 import { paintWatermark } from './paintWatermark';
 import { paintOverlays } from './paintOverlays';
 
+// The address each base picture was asked for. An <img>'s own `src` reads back absolute
+// ('./images/a.jpg' as 'http://…/images/a.jpg'), so comparing a template's address with it never
+// matched, and every redraw loaded and decoded the picture again before drawing.
+const askedFor = new WeakMap();
+// The base picture still loading for each editor (by its baseImgRef), so redraws meanwhile don't
+// start another load of it, and a picture replaced while it loaded isn't drawn once it arrives.
+const loading = new WeakMap();
+const isBaseFor = (img, src) => Boolean(img) && (askedFor.get(img) ?? img.src) === src;
+
 // Draws the whole meme onto the editor canvas (and attaches the face-morph helpers
 // the editor calls on the canvas element). Called by CanvasEditor whenever its inputs change.
 export function renderScene(scene) {
@@ -256,24 +265,35 @@ export function renderScene(scene) {
     });
   };
 
-  if (baseImgRef.current && baseImgRef.current.src === imgSrc) {
+  if (isBaseFor(baseImgRef.current, imgSrc)) {
     renderCanvas(baseImgRef.current);
   } else if (imgSrc) {
-      const baseImg = new Image();
-      if (imgSrc && !imgSrc.startsWith('blob:') && !imgSrc.startsWith('data:')) baseImg.crossOrigin = 'anonymous';
-      baseImg.onload = () => {
-        if (baseImg.width && baseImg.height && (naturalSize.w !== baseImg.width || naturalSize.h !== baseImg.height)) {
-          setNaturalSize({ w: baseImg.width, h: baseImg.height });
-        }
-        baseImgRef.current = baseImg;
-        setFailedSrc?.(null);
-        renderCanvas(baseImg);
-      };
-      baseImg.onerror = () => {
-        setFailedSrc?.(imgSrc);
-        renderCanvas(null);
-      };
-      baseImg.src = imgSrc;
+    // Already on its way: its load draws the editor's scene as it is by then.
+    if (loading.get(baseImgRef)?.src === imgSrc) return;
+    const baseImg = new Image();
+    if (!imgSrc.startsWith('blob:') && !imgSrc.startsWith('data:')) baseImg.crossOrigin = 'anonymous';
+    loading.set(baseImgRef, { src: imgSrc, img: baseImg });
+    const current = () => loading.get(baseImgRef)?.img === baseImg;
+    baseImg.onload = () => {
+      if (!current()) return;
+      loading.delete(baseImgRef);
+      askedFor.set(baseImg, imgSrc);
+      if (baseImg.width && baseImg.height && (naturalSize.w !== baseImg.width || naturalSize.h !== baseImg.height)) {
+        setNaturalSize({ w: baseImg.width, h: baseImg.height });
+      }
+      baseImgRef.current = baseImg;
+      setFailedSrc?.(null);
+      const now = latest?.();
+      if (now && now !== scene) renderScene(now);
+      else renderCanvas(baseImg);
+    };
+    baseImg.onerror = () => {
+      if (!current()) return;
+      loading.delete(baseImgRef);
+      setFailedSrc?.(imgSrc);
+      renderCanvas(null);
+    };
+    baseImg.src = imgSrc;
   } else {
     renderCanvas(null);
   }

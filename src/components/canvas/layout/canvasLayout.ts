@@ -3,37 +3,7 @@ import { wrapText } from '../draw/text';
 import { applyCaptionFont, fittedFontSize, spacedText } from '../draw/captionFont';
 import { getWhatsAppCardHeight } from '../draw/socialCards/whatsapp';
 
-// The canvas's internal resolution is capped at this on its longer side. Font sizes stay
-// consistent relative to the canvas across aspect ratios, and huge originals stay cheap.
-export const CANVAS_MAX_DIM = 1080;
-
-const ASPECT_SIZES: Record<string, [number, number]> = {
-  '16:9': [1920, 1080],
-  '9:16': [1080, 1920],
-  '4:5': [1080, 1350],
-};
-
-// Image-area size in canvas pixels for an aspect ratio ('original' follows the template or loaded image).
-export function getCanvasSize(
-  aspectRatio: string,
-  template: { width?: number; height?: number } | null | undefined,
-  naturalSize: { w: number; h: number }
-): { canvasW: number; canvasH: number } {
-  let rawW = 1080;
-  let rawH = 1080;
-  if (ASPECT_SIZES[aspectRatio]) {
-    [rawW, rawH] = ASPECT_SIZES[aspectRatio];
-  } else if (aspectRatio === 'original') {
-    rawW = template?.width || naturalSize.w || 1080;
-    rawH = template?.height || naturalSize.h || 1080;
-  }
-  const maxDim = Math.max(rawW, rawH);
-  if (maxDim <= 0) return { canvasW: 1080, canvasH: 1080 };
-  return {
-    canvasW: Math.round((rawW / maxDim) * CANVAS_MAX_DIM),
-    canvasH: Math.round((rawH / maxDim) * CANVAS_MAX_DIM),
-  };
-}
+export { CANVAS_MAX_DIM, getCanvasSize } from './canvasSize';
 
 // The image area never gets less of a framed canvas than this, the bands shrinking together instead.
 const MIN_IMAGE_SHARE = 0.4;
