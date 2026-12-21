@@ -12,7 +12,10 @@
 //     wider network (an IPv4 /24 or IPv6 /48), and all of them together at most ANON_SHARE of the
 //     site's day. So however many addresses one person has, they can't use up the day for people
 //     who are signed in.
-// Past any of them, it answers 429 or 503 and the app falls back to its built-in caption library.
+// Someone not signed in also passes a bot check first (botcheck.ts: a Cloudflare Turnstile token,
+// then an hour's pass for their address), once TURNSTILE_SECRET is set; without it, nobody is checked.
+// Past any of them, it answers 429 or 503 (403 for the bot check) and the app falls back to its
+// built-in caption library.
 // Only the app's own pages may ask. What people ask isn't stored; each day's counts wipe themselves
 // after a day, and an account is only looked up to count it.
 //
@@ -22,6 +25,7 @@
 // template and its files, for admins only (src/admin.ts).
 // Deploy: npx wrangler deploy (from this folder).
 import { type AdminEnv, handleDelete, handleUpload } from './admin';
+import { makePass, passValid, verifyTurnstile } from './botcheck';
 import { ORIGINS, answerText, buildMessages, dropSpeakers, linesFor, parseCaptions, readAsk } from './captions';
 import { networkKey, readCrash, readSmallJson, visitorKey } from './limits';
 
@@ -43,6 +47,8 @@ const MAX_BODY = 8192;
 
 interface Env extends AdminEnv {
   AI_SITE_PER_DAY?: string;
+  // The Turnstile widget's secret (npx wrangler secret put TURNSTILE_SECRET); unset, no bot check.
+  TURNSTILE_SECRET?: string;
   AI: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
   LIMITER: { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
   DAILY: { idFromName: (name: string) => unknown; get: (id: unknown) => { fetch: (url: string) => Promise<Response> } };
@@ -88,9 +94,20 @@ async function accountOf(env: Env, req: Request): Promise<string | null> {
   }
 }
 
+// The bot check for someone not signed in (botcheck.ts): null when they haven't passed it; '' when
+// their pass holds (or Cloudflare didn't answer about their token, and the day's limits still hold);
+// otherwise their token passed, and this is a new pass for the app to send next time.
+async function botCheck(secret: string, body: unknown, ip: string | null, visitor: string): Promise<string | null> {
+  const b = (body && typeof body === 'object' ? body : {}) as { pass?: unknown; turnstile?: unknown };
+  if (await passValid(secret, b.pass, visitor)) return '';
+  const token = typeof b.turnstile === 'string' ? b.turnstile : '';
+  const verdict = await verifyTurnstile(secret, token, ip);
+  if (verdict === 'pass') return makePass(secret, visitor);
+  return verdict === 'unknown' && token ? '' : null;
+}
+
 // Why the day's limits refuse this request (429: theirs; 503: the shared ones), or null to answer it.
-async function refusedToday(env: Env, req: Request, ip: string | null): Promise<429 | 503 | null> {
-  const account = await accountOf(env, req);
+async function refusedToday(env: Env, account: string | null, ip: string | null): Promise<429 | 503 | null> {
   if (account) {
     if (await pastToday(env, `account ${account}`, PER_DAY)) return 429;
   } else {
@@ -152,7 +169,16 @@ export default {
       return new Response(null, { status: 204, headers });
     }
 
-    const refused = await refusedToday(env, req, req.headers.get('cf-connecting-ip'));
+    const ip = req.headers.get('cf-connecting-ip');
+    const account = await accountOf(env, req);
+    let pass = '';
+    if (!account && env.TURNSTILE_SECRET) {
+      const checked = await botCheck(env.TURNSTILE_SECRET, body, ip, visitor);
+      if (checked === null) return reply(403, { error: 'Bot check needed.', check: true });
+      pass = checked;
+    }
+
+    const refused = await refusedToday(env, account, ip);
     if (refused === 429) return reply(429, { error: 'That is all for today. Try again tomorrow.' });
     if (refused === 503) return reply(503, { error: 'AI captions are resting. Try again later.' });
 
@@ -164,7 +190,7 @@ export default {
         const lines = linesFor(ask);
         const out = await within(env.AI.run(model.id, { messages, max_tokens: 200 + 50 * lines * ask.count, temperature: 0.9 }), model.waitMs);
         const captions = parseCaptions(answerText(out), ask.count, lines).map((c) => dropSpeakers(c, ask));
-        if (captions.length) return reply(200, { captions });
+        if (captions.length) return reply(200, pass ? { captions, pass } : { captions });
         console.error('ai-captions', model.id, 'no captions in the answer');
       } catch (err) {
         console.error('ai-captions', model.id, (err as Error)?.message || err);
