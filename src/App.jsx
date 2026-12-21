@@ -24,7 +24,7 @@ import { useTopEdge } from './app/useTopEdge';
 import { useNotifications } from './app/useNotifications';
 import { useAccountSheet } from './app/useAccountSheet';
 import { useStudio } from './app/useStudio';
-import { useAppHistory, useSheetEntry } from './app/useAppHistory';
+import { closeSheetEntry, leaveSheetEntry, useAppHistory, useSheetEntry } from './app/useAppHistory';
 import { usePageLocks } from './app/usePageLocks';
 import { useEditorSessions } from './app/useEditorSessions';
 import SiteHeader from './app/SiteHeader';
@@ -120,8 +120,29 @@ function App() {
       { open: account.open, close: () => account.setOpen(false) },
     ],
   });
+  // Each sheet is a history entry of its own while it is open (Back closes it).
   useSheetEntry(Boolean(preview), 'preview', currentView);
+  useSheetEntry(notificationsModalOpen, 'notifications', currentView);
+  useSheetEntry(aiGeneratorModalOpen, 'ai', currentView);
   useSheetEntry(account.open, 'account', currentView);
+
+  const closeNotifications = () => {
+    setNotificationsModalOpen(false);
+    closeSheetEntry('notifications');
+  };
+  const closeAi = () => {
+    setAiGeneratorModalOpen(false);
+    closeSheetEntry('ai');
+  };
+  const closeAccount = () => {
+    account.close();
+    closeSheetEntry('account');
+  };
+  // The sign-in sheet's links to other things (credits, the maker, the admin) take its place.
+  const leaveAccount = () => {
+    account.setOpen(false);
+    leaveSheetEntry('account');
+  };
 
   // A template card's tap on Home or Explore: its preview sheet.
   const handlePreviewTemplate = (template, templates = []) => setPreview({ template, templates });
@@ -129,14 +150,14 @@ function App() {
   // The preview sheet closed from itself: its history entry goes too.
   const closePreview = () => {
     setPreview(null);
-    if (window.history.state?.modal === 'preview') window.history.back();
+    closeSheetEntry('preview');
   };
 
   // The preview sheet's Edit or a maker: the editor, the sheet's history entry becoming the page's
   // again, so Back from the editor returns to the page.
   const openFromPreview = (template) => {
     setPreview(null);
-    if (window.history.state?.modal === 'preview') window.history.replaceState({ view: currentView }, '', window.location.pathname + window.location.search);
+    leaveSheetEntry('preview');
     handleSelectTemplate(template);
   };
 
@@ -187,12 +208,14 @@ function App() {
   // AI captions' pick: the current template (or the first) with that caption at the top.
   const handleApplyAiGeneratedMeme = (captionText) => {
     setAiGeneratorModalOpen(false);
+    leaveSheetEntry('ai');
     openEditor({ ...(selectedTemplate || MEME_TEMPLATES[0]), defaultCaptions: [caption(captionText, 0.15, 38)] }, 'editor');
   };
 
   const handleNotificationAction = (item) => {
     tips.markRead(item.id);
     setNotificationsModalOpen(false);
+    leaveSheetEntry('notifications');
     const action = item.action?.type;
     if (action === 'template') {
       handleSelectTemplate(MEME_TEMPLATES.find((t) => String(t.id) === String(item.action.templateId)) || MEME_TEMPLATES[0]);
@@ -425,10 +448,10 @@ function App() {
         <Suspense fallback={null}>
           <AccountSheet
             notice={account.notice}
-            onClose={account.close}
-            onOpenCredits={() => { account.setOpen(false); setCreditsOpen(true); }}
-            onOpenMaker={(found) => { account.setOpen(false); setMaker({ found }); }}
-            onOpenAdmin={() => { account.setOpen(false); setCurrentView('admin'); }}
+            onClose={closeAccount}
+            onOpenCredits={() => { leaveAccount(); setCreditsOpen(true); }}
+            onOpenMaker={(found) => { leaveAccount(); setMaker({ found }); }}
+            onOpenAdmin={() => { leaveAccount(); setCurrentView('admin'); }}
           />
         </Suspense>
       )}
@@ -451,7 +474,7 @@ function App() {
         <Suspense fallback={null}>
           <NotificationsModal
             isOpen={true}
-            onClose={() => setNotificationsModalOpen(false)}
+            onClose={closeNotifications}
             notifications={tips.notifications}
             onMarkAllRead={tips.markAllRead}
             onNotificationAction={handleNotificationAction}
@@ -474,7 +497,7 @@ function App() {
         <Suspense fallback={null}>
           <AiCaptionModal
             isOpen={true}
-            onClose={() => setAiGeneratorModalOpen(false)}
+            onClose={closeAi}
             onApplyCaption={handleApplyAiGeneratedMeme}
             templateName={selectedTemplate?.name || 'Popular Meme'}
           />
