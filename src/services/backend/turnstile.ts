@@ -3,7 +3,8 @@
 // nobody can script the form to send codes to other people. The widget is invisible for almost
 // everyone ("Managed" mode, shown only when a visitor looks automated). Its site key is public
 // (VITE_TURNSTILE_SITE_KEY); without one, sign-in sends no token, as before. Cloudflare's script
-// loads only when the email step opens.
+// loads only when the email step opens. The same widget checks AI captions asked by someone not
+// signed in (turnstileToken, for services/backend/aiCaptions.ts).
 import { useEffect, useRef, useState } from 'react';
 
 const env = import.meta.env as Record<string, string | undefined>;
@@ -15,6 +16,11 @@ interface TurnstileApi {
   reset: (id: string) => void;
   remove: (id: string) => void;
 }
+
+// How long a one-off check may take: a few seconds while invisible, and a minute once Cloudflare
+// shows the box to tick.
+const QUIET_MS = 10000;
+const TICK_MS = 60000;
 
 declare global {
   interface Window {
@@ -99,4 +105,59 @@ export function useTurnstile(active: boolean): Captcha {
   };
 
   return { ref, token, needed, failed, reset };
+}
+
+// One token for `action`, from a widget made just for it in a box floating at the foot of the screen,
+// empty unless Cloudflare wants the visitor to tick it. '' when there's no bot check set up, or it
+// can't load, fails or takes too long.
+export async function turnstileToken(action: string): Promise<string> {
+  if (!captchaOn()) return '';
+  let api: TurnstileApi;
+  try {
+    // Cloudflare's script may never answer (a blocker, a stalled network): don't wait forever.
+    api = await new Promise<TurnstileApi>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Turnstile took too long')), QUIET_MS);
+      loadTurnstile().then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+  } catch {
+    return '';
+  }
+  const box = document.createElement('div');
+  box.className = 'turnstile-float';
+  document.body.appendChild(box);
+  return new Promise<string>((resolve) => {
+    let id: string | null = null;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = (token: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        if (id) api.remove(id);
+      } catch {
+        // Already gone.
+      }
+      box.remove();
+      resolve(token);
+    };
+    const giveUpIn = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => done(''), ms);
+    };
+    giveUpIn(QUIET_MS);
+    try {
+      id = api.render(box, {
+        sitekey: TURNSTILE_SITE_KEY,
+        action,
+        appearance: 'interaction-only',
+        callback: (t: string) => done(t),
+        'error-callback': () => done(''),
+        'expired-callback': () => done(''),
+        'before-interactive-callback': () => giveUpIn(TICK_MS),
+      });
+    } catch {
+      done('');
+    }
+  });
 }

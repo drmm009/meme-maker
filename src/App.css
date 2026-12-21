@@ -2436,3 +2436,13 @@ button.btn-primary:hover {
     background-color: var(--top-edge-bare);
   }
 }
+
+/* The bot check for AI captions (services/backend/turnstile.ts, turnstileToken): empty unless
+   Cloudflare wants the visitor to tick a box, then above any sheet at the foot of the screen. */
+.turnstile-float {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 100000;
+}

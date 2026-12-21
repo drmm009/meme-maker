@@ -45,6 +45,10 @@ SUPABASE_KEY = "sb_publishable_pSaPQ4cyoRHoH6O0eZiliw_24jbjJhF"
 # built-in captions. A ceiling on the cost, since the Origin check stops only other websites, not scripts.
 AI_SITE_PER_DAY = "1000"
 
+# The bot check for AI captions asked by someone not signed in (src/botcheck.ts) needs the app's
+# Turnstile widget's secret key, kept as a secret, not here: npx wrangler secret put TURNSTILE_SECRET
+# (or the dashboard: Workers, memelime-ai, Settings, Variables and Secrets). Without it, no bot check.
+
 # Keeps the logs (crash reports among them) for a few days in the Cloudflare dashboard.
 [observability]
 enabled = true
