@@ -33,9 +33,9 @@ import { keepSaves } from './utils/keepSaves';
 import { galleryRecord } from './model/galleryRecord';
 import { deleteSavedVideo, getSavedVideoFile, listSavedVideos } from './utils/videoDraftStore';
 import { FolderHeart, User, Sun, Moon, Bell, Plus, Lightbulb, Compass, Home } from 'lucide-react';
-// The slim motion build: `m` components with only the DOM animation features loaded (the full
-// `motion` used by pages that load later still works inside LazyMotion).
-import { LazyMotion, domAnimation, m as motion, AnimatePresence } from 'framer-motion';
+// The slim motion build: `m` components, their DOM animation features loaded after Home shows
+// (motionFeatures.ts; the full `motion` used by pages that load later still works inside LazyMotion).
+import { LazyMotion, m as motion, AnimatePresence } from 'framer-motion';
 import { GIF_MAKER_LINK } from './components/gif-maker/gifPlan';
 import { recordTemplateEvent } from './services/backend/catalog';
 import { startAuth } from './services/backend/auth';
@@ -45,6 +45,8 @@ import { onFavoritesEdited } from './utils/favorites';
 import { useLocalProfile } from './utils/localProfile';
 import './App.css';
 import SiteNav from './components/SiteNav';
+
+const loadMotionFeatures = () => import('./motionFeatures').then((m) => m.default);
 
 function App() {
   // Opened on a maker's link (#/stickers…, a shared link or a home-screen shortcut): start in that
@@ -726,7 +728,7 @@ function App() {
   };
 
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={loadMotionFeatures}>
     <div
       className={`app-root theme-${theme}`}
       data-theme={theme}
@@ -802,7 +804,9 @@ function App() {
           currentView === 'editor' || currentView === 'video-editor' ? 'editor-view-mode' : ''
         } ${HEADERLESS_ON_PHONE.includes(currentView) ? 'main-content--no-header-mobile' : ''}`}
       >
-        <AnimatePresence mode="wait">
+        {/* The first view shows as it is, without fading in: it doesn't wait for the motion features
+            (loadMotionFeatures) or keep the page hidden while it fades. Later views fade in. */}
+        <AnimatePresence mode="wait" initial={false}>
           {currentView === 'templates' && (
             <motion.div
               key="templates"
