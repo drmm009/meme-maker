@@ -3,6 +3,7 @@ import { createStore, useStore } from 'zustand';
 import { temporal } from 'zundo';
 import { isSocialCardCaption } from '../memeEditorUtils';
 import { panelRects } from '../../canvas/layout/panels';
+import { cloneSnapshot } from './cloneSnapshot';
 
 // Document state for one MemeEditor session: what the meme *is*.
 // UI state (open menus, modals, tabs) stays in components.
@@ -52,18 +53,6 @@ export const DEFAULT_IMAGE_FILTERS = {
   blur: 0,
   filterString: 'none',
   filterScope: 'all'
-};
-
-export const cloneSnapshot = (v) => {
-  if (v === undefined) return v;
-  if (typeof structuredClone === 'function') {
-    try {
-      return structuredClone(v);
-    } catch {
-      // fall through to JSON
-    }
-  }
-  return JSON.parse(JSON.stringify(v));
 };
 
 const pickHistoryFields = (state) => Object.fromEntries(HISTORY_FIELDS.map((key) => [key, state[key]]));
