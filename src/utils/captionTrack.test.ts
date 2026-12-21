@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { captionFrames, concatList, splitCaptionTrack } from './captionTrack';
+import { captionFrames, concatList, splitCaptionTrack, type CaptionFrame } from './captionTrack';
+import type { TextClip } from '../model/videoProject';
 
-const cap = (id, startMs, endMs, extra = {}) => ({ id, type: 'text', autoCaption: true, text: 'HI', startMs, endMs, ...extra });
+const cap = (id: string, startMs: number, endMs: number, extra: Partial<TextClip> = {}): TextClip => ({ id, type: 'text', autoCaption: true, text: 'HI', startMs, endMs, ...extra });
 
 describe('captionTrack', () => {
   it('puts non-overlapping auto captions on the track and leaves the rest', () => {
-    const items = [cap('b', 1000, 2000), cap('a', 0, 1000), cap('c', 1500, 2500), cap('s', 3000, 4000, { animation: 'shake' }), { id: 't', type: 'text', startMs: 0, endMs: 9000 }];
+    const items = [cap('b', 1000, 2000), cap('a', 0, 1000), cap('c', 1500, 2500), cap('s', 3000, 4000, { animation: 'shake' }), { id: 't', type: 'text', startMs: 0, endMs: 9000 } as TextClip];
     const { track, rest } = splitCaptionTrack(items);
     expect(track.map((i) => i.id)).toEqual(['a', 'b']);
     expect(rest.map((i) => i.id).sort()).toEqual(['c', 's', 't']);
@@ -20,7 +21,8 @@ describe('captionTrack', () => {
   });
 
   it('writes a concat list with blanks in the gaps', () => {
-    const frames = [{ fromMs: 500, toMs: 1500 }, { fromMs: 1500, toMs: 2000 }];
+    // concatList reads only each frame's times.
+    const frames = [{ fromMs: 500, toMs: 1500 }, { fromMs: 1500, toMs: 2000 }] as CaptionFrame[];
     expect(concatList(frames, ['c0.png', 'c1.png'], 'blank.png', 3000)).toBe([
       'ffconcat version 1.0',
       'file blank.png', 'duration 0.500',

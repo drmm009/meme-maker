@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { textAnimFrame, animationSteps, shakeExpressions, shakeOffset, typeCharMs, REST_FRAME, POP_MS } from './textAnimation';
+import { textAnimFrame, animationSteps, shakeExpressions, shakeOffset, typeCharMs, REST_FRAME, POP_MS, type AnimatedText } from './textAnimation';
 
-const text = (extra) => ({ type: 'text', text: 'HELLO', fontSize: 50, startMs: 1000, endMs: 4000, ...extra });
+const text = (extra: Partial<AnimatedText>): AnimatedText => ({ text: 'HELLO', fontSize: 50, startMs: 1000, endMs: 4000, ...extra });
 
 describe('textAnimFrame', () => {
   it('rests when there is no animation', () => {
@@ -70,7 +70,7 @@ describe('shakeExpressions', () => {
   it('matches shakeOffset at the same moment', () => {
     const item = text({ animation: 'shake' });
     const { x, y } = shakeExpressions(item, 1, 2);
-    const at = (expr, t) => Function('t', 'PI', 'sin', `return ${expr}`)(t, Math.PI, Math.sin);
+    const at = (expr: string, t: number) => Function('t', 'PI', 'sin', `return ${expr}`)(t, Math.PI, Math.sin);
     const o = shakeOffset(item, 230);
     expect(at(x, 1.23)).toBeCloseTo(o.dx * 2, 1);
     expect(at(y, 1.23)).toBeCloseTo(o.dy * 2, 1);

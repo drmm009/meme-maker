@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { resolveFilter, filterCss, filterChain, applyFilterToPixel, colorMatrix } from './clipFilters';
+import { resolveFilter as resolveAny, filterCss, filterChain, applyFilterToPixel, colorMatrix, type FilterValues } from './clipFilters';
+import type { ClipFilter } from '../model/videoProject';
+
+// A filter that changes something resolves to values (null only for "no change").
+const resolveFilter = (filter: ClipFilter | null) => resolveAny(filter) as FilterValues;
 
 describe('clipFilters', () => {
   it('resolves presets and sliders, and treats "no change" as none', () => {
-    expect(resolveFilter(null)).toBe(null);
-    expect(resolveFilter({ preset: null, brightness: 0, contrast: 0, saturation: 0 })).toBe(null);
+    expect(resolveAny(null)).toBe(null);
+    expect(resolveAny({ preset: null, brightness: 0, contrast: 0, saturation: 0 })).toBe(null);
     expect(resolveFilter({ preset: 'bw' })).toMatchObject({ saturate: 0, contrast: 1.1, brightness: 1 });
     expect(resolveFilter({ preset: 'vivid', saturation: 50 }).saturate).toBeCloseTo(2.4);
     expect(resolveFilter({ brightness: -100, contrast: 100 })).toMatchObject({ brightness: 0.5, contrast: 1.5 });
@@ -31,19 +35,19 @@ describe('clipFilters', () => {
   });
 
   // Runs a filterChain the way FFmpeg would: each mixer with clamping, then the curve.
-  const runChain = (chain, px) => {
-    const clamp = (x) => Math.min(255, Math.max(0, x));
+  const runChain = (chain: string, px: number[]) => {
+    const clamp = (x: number) => Math.min(255, Math.max(0, x));
     let out = px;
     for (const [, body] of chain.matchAll(/colorchannelmixer=([^,]+)/g)) {
-      const m = Object.fromEntries(body.split(':').map((kv) => kv.split('=')).map(([k, x]) => [k, Number(x)]));
+      const m = Object.fromEntries(body.split(':').map((kv) => kv.split('=')).map(([k, x]) => [k, Number(x)])) as Record<string, number>;
       out = [
         clamp(m.rr * out[0] + m.rg * out[1] + m.rb * out[2]),
         clamp(m.gr * out[0] + m.gg * out[1] + m.gb * out[2]),
         clamp(m.br * out[0] + m.bg * out[1] + m.bb * out[2]),
       ];
     }
-    const curve = chain.match(/r='(.*?)'/)[1];
-    const run = (val) => Function('val', 'clip', 'min', `return ${curve}`)(val, (x, a, b) => Math.min(b, Math.max(a, x)), Math.min);
+    const curve = chain.match(/r='(.*?)'/)![1];
+    const run = (val: number) => Function('val', 'clip', 'min', `return ${curve}`)(val, (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), Math.min);
     return out.map(run);
   };
 

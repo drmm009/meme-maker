@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { clipGain, fadeFilter } from './audioFades';
+import { clipGain, fadeFilter, type Fadeable } from './audioFades';
 
-const clip = (extra) => ({ startMs: 1000, endMs: 3000, ...extra });
+const clip = (extra: Partial<Fadeable>): Fadeable => ({ startMs: 1000, endMs: 3000, ...extra });
 
 describe('clipGain', () => {
   it('is the volume when there are no fades', () => {

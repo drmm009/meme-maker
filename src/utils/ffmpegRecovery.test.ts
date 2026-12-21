@@ -2,20 +2,24 @@
 // A crashed or stuck FFmpeg never hangs a job: the command fails with FFmpegCrashedError, that
 // FFmpeg is thrown away, and the next job (or the export's one retry) gets a fresh one.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { Clip } from '../model/videoProject';
 
-const ff = vi.hoisted(() => ({ created: 0, terminated: 0, behaviour: [], execs: [] }));
+type Listener = (event: { type: string; message: string }) => void;
+const ff = vi.hoisted(() => ({ created: 0, terminated: 0, behaviour: [] as string[], execs: [] as string[][] }));
 
 vi.mock('@ffmpeg/ffmpeg', () => ({
   FFmpeg: class {
-    constructor() { ff.created++; this.listeners = []; this.pending = []; }
+    listeners: Listener[] = [];
+    pending: ((error: Error) => void)[] = [];
+    constructor() { ff.created++; }
     async load() {}
-    on(_, fn) { this.listeners.push(fn); }
-    off(_, fn) { this.listeners = this.listeners.filter((l) => l !== fn); }
+    on(_: string, fn: Listener) { this.listeners.push(fn); }
+    off(_: string, fn: Listener) { this.listeners = this.listeners.filter((l) => l !== fn); }
     async writeFile() {}
     // Each command takes the next behaviour: 'ok', 'ok-aborted' (prints "Aborted()" as it exits,
     // as the real core does), 'abort' (the engine dies and the command never returns) or 'hang'
     // (silent, never returns).
-    exec(args) {
+    exec(args: string[]) {
       ff.execs.push(args);
       const how = ff.behaviour.shift() || 'ok';
       if (how === 'ok') return Promise.resolve(0);
@@ -23,7 +27,7 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
         this.listeners.forEach((l) => l({ type: 'stderr', message: 'Aborted()' }));
         return Promise.resolve(0);
       }
-      return new Promise((resolve, reject) => {
+      return new Promise((_resolve, reject) => {
         this.pending.push(reject);
         if (how === 'abort') this.listeners.forEach((l) => l({ type: 'stderr', message: 'Aborted()' }));
       });
@@ -37,7 +41,7 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
     }
   }
 }));
-vi.mock('@ffmpeg/util', () => ({ fetchFile: async () => new Uint8Array([1, 2]), toBlobURL: async (u) => u }));
+vi.mock('@ffmpeg/util', () => ({ fetchFile: async () => new Uint8Array([1, 2]), toBlobURL: async (u: string) => u }));
 vi.mock('./gridHelper', () => ({ generateGridImage: () => null }));
 vi.mock('./webCodecsExport', () => ({ canEncodeMp4: async () => false }));
 
@@ -96,7 +100,7 @@ describe('runFFmpeg', () => {
 
 describe('export after a crash', () => {
   const text = { id: 't', type: 'text', text: 'HI', startMs: 0, endMs: 1000 };
-  const run = () => exportVideoFFmpeg([text], 1000, 16 / 9, { width: 800, height: 450 }, null, () => {}, { download: false });
+  const run = () => exportVideoFFmpeg([text as Clip], 1000, 16 / 9, { width: 800, height: 450 }, null, () => {}, { download: false });
 
   it('tries once more on a fresh FFmpeg', async () => {
     const created = ff.created;

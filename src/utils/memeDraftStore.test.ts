@@ -33,7 +33,7 @@ describe('meme drafts', () => {
   it('gives stored pictures fresh URLs on restore, and drops missing ones', () => {
     const blob = new Blob(['x']);
     const draft = { document: { activeTemplate: { url: 'blob:http://x.test/old' }, imageLayers: [{ url: 'blob:null/gone' }], captions: [{ text: 'blob: is text' }] }, media: { 'blob:http://x.test/old': blob } };
-    const doc = restoreDocument(draft, (b) => (b === blob ? 'blob:new' : 'blob:?'));
+    const doc = restoreDocument(draft, (b) => (b === blob ? 'blob:new' : 'blob:?')) as { activeTemplate: { url: string }; imageLayers: { url: string | null }[]; captions: { text: string }[] };
     expect(doc.activeTemplate.url).toBe('blob:new');
     expect(doc.imageLayers[0].url).toBeNull();
     expect(doc.captions[0].text).toBe('blob: is text');

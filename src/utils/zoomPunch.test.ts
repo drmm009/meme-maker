@@ -24,11 +24,12 @@ describe('zoomPunch', () => {
     const filter = punchFilter([1000], 640, 360);
     expect(filter.startsWith(",scale=w='640*(1+")).toBe(true);
     expect(filter.endsWith(':eval=frame,crop=640:360')).toBe(true);
-    const zExpr = filter.match(/w='640\*(.*?)':h=/)[1];
-    const evalAt = (t) => Function('t', 'between', 'pow', `return ${zExpr.replace(/if\(/g, 'iff(')}`)
-      .call(null, t, (x, a, b) => (x >= a && x <= b ? 1 : 0), Math.pow);
-    globalThis.iff = (c, a, b) => (c ? a : b);
+    const zExpr = filter.match(/w='640\*(.*?)':h=/)![1];
+    const evalAt = (t: number) => Function('t', 'between', 'pow', `return ${zExpr.replace(/if\(/g, 'iff(')}`)
+      .call(null, t, (x: number, a: number, b: number) => (x >= a && x <= b ? 1 : 0), Math.pow);
+    const scope = globalThis as typeof globalThis & { iff?: (c: unknown, a: number, b: number) => number };
+    scope.iff = (c, a, b) => (c ? a : b);
     for (const ms of [1000, 1040, 1080, 1240, 1400]) expect(evalAt(ms / 1000)).toBeCloseTo(punchZoom([1000], ms), 3);
-    delete globalThis.iff;
+    delete scope.iff;
   });
 });

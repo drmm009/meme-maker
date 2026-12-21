@@ -2,18 +2,22 @@
 // Which export path runs: frame by frame with WebCodecs (sound mixed by FFmpeg, or no FFmpeg at
 // all when silent), or the whole render in FFmpeg as the fallback and for GIFs.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Clip } from '../model/videoProject';
+import type { ExportOptions } from './ffmpegExport';
+import type { EncodeOptions } from './webCodecsExport';
 
-const ff = vi.hoisted(() => ({ created: 0, execs: [], writes: [] }));
-const frames = vi.hoisted(() => ({ supported: true, fail: null, calls: 0 }));
+const ff = vi.hoisted(() => ({ created: 0, execs: [] as string[][], writes: [] as string[] }));
+const frames = vi.hoisted(() => ({ supported: true, fail: null as string | null, calls: 0 }));
 
 vi.mock('@ffmpeg/ffmpeg', () => ({
   FFmpeg: class {
-    constructor() { ff.created++; this.loaded = false; }
+    loaded = false;
+    constructor() { ff.created++; }
     async load() { this.loaded = true; }
     on() {}
     off() {}
-    async writeFile(name) { ff.writes.push(name); }
-    async exec(args) {
+    async writeFile(name: string) { ff.writes.push(name); }
+    async exec(args: string[]) {
       ff.execs.push(args);
       // Sources have sound (the audio probe succeeds).
       return 0;
@@ -23,13 +27,13 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
     terminate() {}
   }
 }));
-vi.mock('@ffmpeg/util', () => ({ fetchFile: async () => new Uint8Array([1, 2]), toBlobURL: async (u) => u }));
+vi.mock('@ffmpeg/util', () => ({ fetchFile: async () => new Uint8Array([1, 2]), toBlobURL: async (u: string) => u }));
 vi.mock('./gridHelper', () => ({ generateGridImage: () => null }));
 vi.mock('./webCodecsExport', async () => {
   const { ExportCancelledError } = await import('./exportProgress');
   return {
     canEncodeMp4: async () => frames.supported,
-    encodeProjectVideo: async ({ onLoaded, onFrame, isCancelled }) => {
+    encodeProjectVideo: async ({ onLoaded, onFrame, isCancelled }: Required<Pick<EncodeOptions, 'onLoaded' | 'onFrame' | 'isCancelled'>>) => {
       frames.calls++;
       onLoaded();
       if (frames.fail === 'cancel') {
@@ -60,7 +64,8 @@ beforeEach(() => {
 });
 
 const text = { id: 't', type: 'text', text: 'HI', startMs: 0, endMs: 1000 };
-const run = (items, options = {}) => exportVideoFFmpeg(items, 1000, 16 / 9, { width: 800, height: 450 }, null, () => {}, { download: false, ...options });
+// The clips here are written loosely, with only what each case needs.
+const run = (items: object[], options: ExportOptions = {}) => exportVideoFFmpeg(items as Clip[], 1000, 16 / 9, { width: 800, height: 450 }, null, () => {}, { download: false, ...options });
 
 describe('export paths', () => {
   it('draws background removal frame by frame only: no GIF, no FFmpeg fallback', async () => {

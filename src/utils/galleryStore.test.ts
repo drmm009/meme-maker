@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toMetadata, dataURLToBlob, blobToDataURL, repairStickerThumbnails, opaqueBounds } from './galleryStore';
 import { templateNumericId } from './templateOrder';
+import type { GalleryRecord } from '../model/galleryRecord';
 
 // 1x1 transparent PNG
 const TINY_PNG =
@@ -16,7 +17,7 @@ describe('galleryStore.toMetadata', () => {
       imageBlob: new Blob(['x'], { type: 'image/png' }),
       captions: [{ text: 'hi' }],
     };
-    const meta = toMetadata(record);
+    const meta = toMetadata(record as unknown as GalleryRecord);
     expect(meta.id).toBe('meme-1');
     expect(meta.imageUrl).toBe('data:image/jpeg;base64,AAA');
     expect(meta).not.toHaveProperty('imageBlob');
@@ -60,7 +61,7 @@ describe('templateNumericId', () => {
 
 describe('galleryStore.repairStickerThumbnails', () => {
   it('leaves memes, and stickers whose full image is a JPEG, alone', async () => {
-    const base = { id: 'x', name: 'X', createdAt: '', captions: [], stickers: [], imageLayers: [], rawImageUrl: null };
+    const base = { id: 'x', name: 'X', createdAt: '', updatedAt: '', captions: [], stickers: [], imageLayers: [], rawImageUrl: null };
     const fixed = await repairStickerThumbnails([
       { ...base, id: 'meme', kind: 'meme', thumbnailUrl: 'data:image/jpeg;base64,AAA', imageBlob: dataURLToBlob(TINY_PNG) },
       { ...base, id: 'jpeg', kind: 'sticker', thumbnailUrl: 'data:image/jpeg;base64,AAA', imageBlob: new Blob(['x'], { type: 'image/jpeg' }) },
@@ -71,7 +72,7 @@ describe('galleryStore.repairStickerThumbnails', () => {
 
 describe('galleryStore.opaqueBounds', () => {
   // A 4x3 picture, see-through but for two pixels: (1,1) and (2,2).
-  const pixels = (on) => {
+  const pixels = (on: [number, number][]) => {
     const data = new Uint8ClampedArray(4 * 3 * 4);
     for (const [x, y] of on) data[(y * 4 + x) * 4 + 3] = 255;
     return data;

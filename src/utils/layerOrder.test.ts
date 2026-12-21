@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { drawOrder, moveLayer } from './layerOrder';
+import { drawOrder, moveLayer, type Layered } from './layerOrder';
 
-const clip = (id, type, startMs = 0, endMs = 3000, extra = {}) => ({ id, type, startMs, endMs, ...extra });
+const clip = (id: string, type: Layered['type'], startMs = 0, endMs = 3000, extra: Partial<Layered> = {}): Layered => ({ id, type, startMs, endMs, ...extra });
 
 describe('layerOrder', () => {
   it('draws video, photos, stickers, then text, each in the order added; audio is left out', () => {

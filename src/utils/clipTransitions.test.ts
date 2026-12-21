@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { previousClip, transitionFrame, transitionFilters } from './clipTransitions';
+import { previousClip, transitionFrame, transitionFilters, type SequenceCandidate } from './clipTransitions';
+import type { TransitionType } from '../model/videoProject';
 
-const a = { id: 'a', type: 'video', startMs: 0, endMs: 2000 };
-const b = (type) => ({ id: 'b', type: 'video', startMs: 2000, endMs: 4000, transitionIn: type && { type, durationMs: 500 } });
+const a: SequenceCandidate = { id: 'a', type: 'video', startMs: 0, endMs: 2000 };
+const b = (type: TransitionType | null): SequenceCandidate => ({ id: 'b', type: 'video', startMs: 2000, endMs: 4000, transitionIn: type && { type, durationMs: 500 } });
 
 describe('clipTransitions', () => {
   it('finds the clip a cut joins, ignoring overlays and gaps', () => {
-    const items = [a, b('fade'), { id: 't', type: 'text', startMs: 0, endMs: 2000 }];
-    expect(previousClip(items, items[1]).id).toBe('a');
+    const items: SequenceCandidate[] = [a, b('fade'), { id: 't', type: 'text', startMs: 0, endMs: 2000 }];
+    expect(previousClip(items, items[1])?.id).toBe('a');
     expect(previousClip([a, { ...b('fade'), startMs: 2100 }], { ...b('fade'), startMs: 2100 })).toBe(null);
     expect(previousClip(items, items[2])).toBe(null);
   });
@@ -46,15 +47,15 @@ describe('clipTransitions', () => {
     expect(outgoing.chain).toContain('fade=t=out:st=1.750:d=0.250:alpha=1');
     const slide = transitionFilters([a, b('slide')], b('slide'), 640, 360, 1.6);
     // Evaluate the dx expression at a few times and compare with the preview (scaled by 1.6).
-    const evalExpr = (expr, t) => {
-      const mem = [];
+    const evalExpr = (expr: string, t: number) => {
+      const mem: number[] = [];
       const js = expr.replace(/st\(0,/g, 'st0(').replace(/ld\(0\)/g, 'ld0()');
       return Function('t', 'clip', 'st0', 'ld0', `return ${js}`)(
-        t, (x, lo, hi) => Math.min(hi, Math.max(lo, x)), (v) => { mem[0] = v; return v; }, () => mem[0],
+        t, (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x)), (v: number) => { mem[0] = v; return v; }, () => mem[0],
       );
     };
     for (const ms of [2000, 2100, 2250, 2400]) {
-      expect(evalExpr(slide.dx, ms / 1000)).toBeCloseTo(transitionFrame([a, b('slide')], b('slide'), ms).dx * 1.6, 1);
+      expect(evalExpr(slide.dx!, ms / 1000)).toBeCloseTo(transitionFrame([a, b('slide')], b('slide'), ms).dx * 1.6, 1);
     }
   });
 });
