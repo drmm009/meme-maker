@@ -2,7 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { withCsp } from './vite.csp.ts'
+import { withCsp, withFrameGuard } from './vite.csp.ts'
 
 // https://vite.dev/config/
 // The Face Swap samples are for development only (src/utils/features.ts): published builds leave them out.
@@ -12,14 +12,15 @@ const withoutDevFiles = {
   closeBundle: () => rmSync('dist/faces', { recursive: true, force: true })
 }
 
-// Every page's Content-Security-Policy (vite.csp.ts). On writeBundle: after the pages are written,
+// Every page's frame guard and Content-Security-Policy (vite.csp.ts); builds only, so the dev server's
+// pages can still be shown framed (tools' previews). On writeBundle: after the pages are written,
 // before the service worker lists them by their contents (VitePWA, on closeBundle).
 const contentSecurityPolicy = {
   name: 'content-security-policy',
   apply: 'build',
   async writeBundle() {
     for (const page of ['index.html', 'privacy/index.html', 'terms/index.html', 'report/index.html']) {
-      writeFileSync(`dist/${page}`, await withCsp(readFileSync(`dist/${page}`, 'utf8')))
+      writeFileSync(`dist/${page}`, await withCsp(withFrameGuard(readFileSync(`dist/${page}`, 'utf8'))))
     }
   }
 }
