@@ -1,15 +1,30 @@
 // Who may ask, how much, and how often: the Worker's guards that aren't about captions.
 
+// An IPv6 address's 8 groups, or null for IPv4 (an IPv4 address written as IPv6, ::ffff:a.b.c.d, is IPv4).
+function ipv6Groups(ip: string): string[] | null {
+  if (!ip.includes(':') || ip.includes('.')) return null;
+  const [head, tail] = ip.toLowerCase().split('::');
+  const first = head ? head.split(':') : [];
+  const last = tail ? tail.split(':') : [];
+  return tail === undefined ? first : [...first, ...Array(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+}
+
+const ipv4 = (ip: string): string => ip.replace(/^::ffff:/i, '');
+
 // A visitor, for the limits: an IPv4 address, or the first half of an IPv6 one (a home or phone gets
 // the whole other half, so it could pick a new full address for every request).
 export function visitorKey(ip: string | null): string {
   if (!ip) return 'unknown';
-  if (!ip.includes(':') || ip.includes('.')) return ip;
-  const [head, tail] = ip.split('::');
-  const first = head ? head.split(':') : [];
-  const last = tail ? tail.split(':') : [];
-  const groups = tail === undefined ? first : [...first, ...Array(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
-  return groups.slice(0, 4).join(':');
+  const groups = ipv6Groups(ip);
+  return groups ? groups.slice(0, 4).join(':') : ipv4(ip);
+}
+
+// The wider network a visitor is in: an IPv4 /24, or an IPv6 /48. Anyone can get a /48 (65,536
+// visitors' worth) from a free tunnel service, and a /24 is often one provider's or one office's.
+export function networkKey(ip: string | null): string {
+  if (!ip) return 'unknown';
+  const groups = ipv6Groups(ip);
+  return groups ? `${groups.slice(0, 3).join(':')}::/48` : `${ipv4(ip).split('.').slice(0, 3).join('.')}.0/24`;
 }
 
 // A request's JSON, or null when it's longer than `max` bytes ('big') or isn't JSON. Reads no further
