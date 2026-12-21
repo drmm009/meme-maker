@@ -1,4 +1,4 @@
-import { getCanvasSize } from '../canvas/layout/canvasLayout';
+import { getCanvasSize } from '../canvas/layout/canvasSize';
 import { clearSquare } from './stickerMaker';
 // The AI Meme maker (editor mode 'ai'): it opens on its page (panels/AiMemeStudio.tsx) in the
 // canvas's place, where a meme, an idea and a vibe make four AI captions; Generate puts the first on

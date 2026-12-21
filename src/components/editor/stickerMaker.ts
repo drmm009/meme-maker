@@ -1,7 +1,7 @@
 // The Stickers maker (editor mode 'sticker'): a see-through square to build one sticker on, a
 // photo added to it cut out in a sticker style (a die-cut outline, by default white), exported as a transparent PNG or WebP.
 import type { ExportPrefs } from './export/exportImage';
-import { CANVAS_MAX_DIM } from '../canvas/layout/canvasLayout';
+import { CANVAS_MAX_DIM } from '../canvas/layout/canvasSize';
 import { PHOTO_FILTERS } from '../../data/photoFilters';
 
 // The template's square (WhatsApp's sticker size); the editor draws it at 1080px.

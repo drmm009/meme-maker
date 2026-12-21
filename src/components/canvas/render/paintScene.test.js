@@ -274,4 +274,64 @@ describe('renderScene', () => {
     expect(handleShapes()).toBe(perPass * 2); // and they're back on screen afterwards
   });
 
+  describe('loading the picture', () => {
+    // An <img> stand-in that reads its src back absolute, as browsers do.
+    let made;
+    class FakeImage {
+      constructor() { made.push(this); this.width = 400; this.height = 300; }
+      set src(v) { this.asked = v; }
+      get src() { return new URL(this.asked, 'http://localhost/app/').href; }
+    }
+    const withFakeImage = (test) => () => {
+      made = [];
+      vi.stubGlobal('Image', FakeImage);
+      try { test(); } finally { vi.unstubAllGlobals(); }
+    };
+
+    it('loads a picture once, however often the scene redraws meanwhile, then draws at once', withFakeImage(() => {
+      const { canvas, scene } = makeScene({ baseImgRef: { current: null }, imgSrc: './images/a.jpg' });
+      renderScene(scene);
+      renderScene({ ...scene, captions: [] });
+      expect(made).toHaveLength(1);
+      expect(callsNamed(canvas.ctx, 'drawImage')).toHaveLength(0);
+
+      made[0].onload();
+      expect(scene.baseImgRef.current).toBe(made[0]);
+      const drawn = callsNamed(canvas.ctx, 'drawImage').length;
+      expect(drawn).toBe(1);
+      // A relative address matches its loaded picture: no second load, drawn straight away.
+      renderScene({ ...scene, captions: [] });
+      expect(made).toHaveLength(1);
+      expect(callsNamed(canvas.ctx, 'drawImage')).toHaveLength(drawn + 1);
+    }));
+
+    it('draws the newest scene once the picture arrives', withFakeImage(() => {
+      const { canvas, scene } = makeScene({ baseImgRef: { current: null }, imgSrc: './images/a.jpg' });
+      const newest = { ...scene, captions: [{ id: 'c2', text: 'NEWEST', x: 0.5, y: 0.5, fontSize: 40 }] };
+      renderScene({ ...scene, latest: () => newest });
+      made[0].onload();
+      expect(textsDrawn(canvas.ctx).map((t) => t.text)).toEqual(['NEWEST']);
+    }));
+
+    it('ignores a picture that was replaced while it loaded', withFakeImage(() => {
+      const { scene } = makeScene({ baseImgRef: { current: null }, imgSrc: './images/a.jpg' });
+      renderScene(scene);
+      renderScene({ ...scene, imgSrc: './images/b.jpg' });
+      expect(made).toHaveLength(2);
+      made[0].onload();
+      expect(scene.baseImgRef.current).toBe(null);
+      made[1].onload();
+      expect(scene.baseImgRef.current).toBe(made[1]);
+    }));
+
+    it('tries again after a failed load', withFakeImage(() => {
+      const setFailedSrc = vi.fn();
+      const { scene } = makeScene({ baseImgRef: { current: null }, imgSrc: './images/a.jpg', setFailedSrc });
+      renderScene(scene);
+      made[0].onerror();
+      expect(setFailedSrc).toHaveBeenCalledWith('./images/a.jpg');
+      renderScene(scene);
+      expect(made).toHaveLength(2);
+    }));
+  });
 });
