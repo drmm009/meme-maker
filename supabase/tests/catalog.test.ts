@@ -296,6 +296,74 @@ describe('template stats', () => {
     await db.query(`select set_config('request.headers', '', false)`);
   });
 
+  it('counts an IPv6 /64 as one visitor, and an IPv4 address written as IPv6 as that address', async () => {
+    const from = (address: string) =>
+      db.query(`select set_config('request.headers', $1, false)`, [JSON.stringify({ 'cf-connecting-ip': address })]);
+    const saves = async () => {
+      await actAs(db, 'postgres');
+      return (await rows<{ saves: number }>(`select saves from public.template_stats where template_id = 'laugh-clip' and day = current_date`))[0]?.saves ?? 0;
+    };
+    const start = await saves();
+    await actAs(db, 'anon');
+    for (const address of ['2001:db8:1:2::1', '2001:db8:1:2::abcd', '2001:db8:1:2:ffff:ffff:ffff:ffff']) {
+      await from(address);
+      await db.query(`select public.record_template_event('laugh-clip', 'save')`);
+    }
+    expect(await saves()).toBe(start + 1);
+    await actAs(db, 'anon');
+    await from('192.0.2.44');
+    await db.query(`select public.record_template_event('laugh-clip', 'save')`);
+    await from('::ffff:192.0.2.44');
+    await db.query(`select public.record_template_event('laugh-clip', 'save')`);
+    expect(await saves()).toBe(start + 2);
+    await actAs(db, 'anon');
+    await db.query(`select set_config('request.headers', '', false)`);
+  });
+
+  it('counts one wider network (IPv6 /48, IPv4 /24) at most 50 times a day per template and event', async () => {
+    const from = (address: string) =>
+      db.query(`select set_config('request.headers', $1, false)`, [JSON.stringify({ 'cf-connecting-ip': address })]);
+    const exports = async () => {
+      await actAs(db, 'postgres');
+      return (await rows<{ exports: number }>(`select exports from public.template_stats where template_id = 'laugh-clip' and day = current_date`))[0]?.exports ?? 0;
+    };
+    const start = await exports();
+    await actAs(db, 'anon');
+    // 80 different /64s in one /48: 50 count.
+    for (let i = 0; i < 80; i++) {
+      await from(`2001:db8:77:${i.toString(16)}::1`);
+      await db.query(`select public.record_template_event('laugh-clip', 'export')`);
+    }
+    expect(await exports()).toBe(start + 50);
+    // Other events, templates and networks still count.
+    await actAs(db, 'anon');
+    await db.query(`select public.record_template_event('laugh-clip', 'open')`);
+    await from('2001:db8:78::1');
+    await db.query(`select public.record_template_event('laugh-clip', 'export')`);
+    expect(await exports()).toBe(start + 51);
+    // 60 IPv4 addresses in one /24: 50 count.
+    await actAs(db, 'anon');
+    for (let i = 1; i <= 60; i++) {
+      await from(`198.51.100.${i}`);
+      await db.query(`select public.record_template_event('laugh-clip', 'export')`);
+    }
+    expect(await exports()).toBe(start + 101);
+    await actAs(db, 'postgres');
+    const [{ seen }] = await rows<{ seen: number }>(`select count(*)::int as seen from public.template_events_seen where template_id = 'laugh-clip' and event = 'export'`);
+    expect(seen).toBe(101);
+    await actAs(db, 'anon');
+    await db.query(`select set_config('request.headers', '', false)`);
+  });
+
+  it('keeps text that is not an address as the visitor, and the network helper from the app', async () => {
+    await actAs(db, 'postgres');
+    expect((await rows<{ n: string }>(`select public.address_network('not-an-ip', 24, 48) as n`))[0].n).toBe('not-an-ip');
+    expect((await rows<{ n: string }>(`select public.address_network('2001:db8:1:2:3:4:5:6', 32, 64) as n`))[0].n).toBe('2001:db8:1:2::');
+    expect((await rows<{ n: string }>(`select public.address_network('::ffff:203.0.113.9', 24, 48) as n`))[0].n).toBe('203.0.113.0');
+    await actAs(db, 'anon');
+    await expect(db.query(`select public.address_network('192.0.2.1', 24, 48)`)).rejects.toThrow(/permission denied/);
+  });
+
   it('ignores drafts and unknown templates, and refuses unknown events', async () => {
     await actAs(db, 'anon');
     await db.query(`select public.record_template_event('cat-draft', 'open')`);
