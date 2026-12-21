@@ -3,10 +3,13 @@
 // 'recent-<savedAt>'), projects (videos
 // saved to My Studio, by id), media (uploaded files by key, shared by the draft and projects).
 // Uploaded files only exist as blob: URLs, which die with the page, so their Blobs are stored too.
-import { VIDEO_PROJECT_VERSION, migrateVideoProject } from '../model/videoProject';
 import type { Clip, VideoProject } from '../model/videoProject';
 import { keepsPrevious, staleDrafts } from './draftHistory';
 import type { DraftSession } from './draftHistory';
+
+// The project format and its upgrades, loaded when a project is saved or read: they bring the video
+// editor's sounds and filters, and Home (which lists, opens and deletes saved videos) needs neither.
+const projectModel = () => import('../model/videoProject');
 
 const DB_NAME = 'meme-creator-video';
 const DB_VERSION = 2;
@@ -170,6 +173,7 @@ async function writeVideoDraft(state: Partial<VideoProject> & Record<string, unk
       if (stale.length) await run(DRAFTS, 'readwrite', (s) => { stale.forEach((id) => s.delete(id)); return s.count(); });
     }
   }
+  const { VIDEO_PROJECT_VERSION } = await projectModel();
   const draft: VideoDraft = { id: DRAFT_ID, version: VIDEO_PROJECT_VERSION, savedAt: Date.now(), project, mediaKeys: urls };
   await run(DRAFTS, 'readwrite', (s) => s.put(draft));
   await dropUnusedMedia();
@@ -211,6 +215,7 @@ export const promoteRecentVideoDraft = (id: string): Promise<unknown> => seriall
 // files; null when there is none, it's empty, or it can't be read.
 export async function loadVideoDraft(id: string = DRAFT_ID): Promise<{ draft: VideoDraft; media: Record<string, Blob | undefined> } | null> {
   const saved = await run<VideoDraft>(DRAFTS, 'readonly', (s) => s.get(id));
+  const { VIDEO_PROJECT_VERSION, migrateVideoProject } = await projectModel();
   const project = saved ? migrateVideoProject(saved.project, saved.version ?? 0) : null;
   if (!saved || !project?.items.length) return null;
   const media: Record<string, Blob | undefined> = {};
@@ -274,6 +279,7 @@ async function writeVideoToStudio(
   const mediaKeys = await storeMedia(project);
   const videoId = id || `video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const before = id ? await run<SavedVideo>(PROJECTS, 'readonly', (s) => s.get(videoId)) : undefined;
+  const { VIDEO_PROJECT_VERSION } = await projectModel();
   const record: SavedVideo = {
     id: videoId,
     version: VIDEO_PROJECT_VERSION,
@@ -298,6 +304,7 @@ export async function listSavedVideos(): Promise<SavedVideoMeta[]> {
 // A saved video's project (upgraded to the current version) with its files, ready for restoreProject.
 export async function loadSavedVideo(id: string): Promise<{ video: SavedVideo; media: Record<string, Blob | undefined> } | null> {
   const saved = await run<SavedVideo>(PROJECTS, 'readonly', (s) => s.get(id));
+  const { VIDEO_PROJECT_VERSION, migrateVideoProject } = await projectModel();
   const project = saved ? migrateVideoProject(saved.project, saved.version ?? 0) : null;
   if (!saved || !project) return null;
   const media: Record<string, Blob | undefined> = {};

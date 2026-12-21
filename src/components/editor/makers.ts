@@ -3,8 +3,7 @@
 // home-screen shortcuts (vite.config.js).
 import { FACE_SWAP } from '../../utils/features';
 import type { EditorMode } from './editorModes';
-import { makeStickerTemplate } from './stickerMaker';
-import { aiBlankTemplate } from './aiMeme';
+import { aiBlankTemplate, makeStickerTemplate } from './makerStarts';
 
 export type Maker = Exclude<EditorMode, 'full'>;
 

@@ -1,17 +1,12 @@
 import { getCanvasSize } from '../canvas/layout/canvasSize';
-import { clearSquare } from './stickerMaker';
+import { aiMemeTemplate } from './makerStarts';
+import type { AiTemplate } from './makerStarts';
 // The AI Meme maker (editor mode 'ai'): it opens on its page (panels/AiMemeStudio.tsx) in the
 // canvas's place, where a meme, an idea and a vibe make four AI captions; Generate puts the first on
 // the meme and opens the editing page, whose strip (panels/AiStrip.tsx) switches between them and
 // styles the caption.
 
-interface AiTemplate {
-  id?: string | number;
-  defaultCaptions?: unknown[];
-  aiPrompt?: unknown;
-  aiCategory?: unknown;
-  [key: string]: unknown;
-}
+export { aiMemeTemplate, aiBlankTemplate } from './makerStarts';
 
 // What the captions were asked for: the idea, the vibe (AI_MEME_CATEGORIES) and the four captions.
 export interface AiAsk {
@@ -19,33 +14,6 @@ export interface AiAsk {
   category: string;
   ideas: string[];
 }
-
-// The AI Meme maker on a template, its page starting from `prompt` (Home's idea box) and `category`;
-// with `go`, it writes the captions straight away (Generate was pressed before this meme was picked).
-export const aiMemeTemplate = <T extends AiTemplate>(template: T, prompt = '', category = 'all', go = false) => ({
-  ...template,
-  editorMode: 'ai' as const,
-  aiPrompt: prompt,
-  aiCategory: category,
-  aiGo: go,
-});
-
-// The AI Meme maker before a meme is picked: a clear square to stand in for the canvas
-// (`aiBlank`), the page showing Pick a meme until one is chosen from Templates or uploaded.
-export const aiBlankTemplate = (prompt = '', category = 'all') => {
-  const url = clearSquare(512);
-  return aiMemeTemplate({
-    id: `ai-blank-${Date.now()}`,
-    name: '',
-    imageUrl: url,
-    rawImageUrl: url,
-    width: 512,
-    height: 512,
-    category: 'custom',
-    defaultCaptions: [],
-    aiBlank: true,
-  }, prompt, category);
-};
 
 // Whether the AI Meme maker has a meme to write on yet.
 export const hasAiMeme = (template: { imageUrl?: unknown; aiBlank?: unknown } | null | undefined) =>
