@@ -28,8 +28,18 @@ const contentSecurityPolicy = {
 // (modal_face_swap.py) when .env.local has that one's address and token. Without a VITE_ prefix they
 // stay in the dev server, out of the app.
 const { FACE_SWAP_URL, FACE_SWAP_KEY, FACE_SWAP_SECRET } = loadEnv('development', process.cwd(), 'FACE_SWAP_')
+// The token goes only with requests from this computer: the dev server is on the local network too
+// (server.host), and a phone or anyone else on the Wi-Fi mustn't swap on our Modal account.
+const fromThisComputer = (req) => /^(::1$|127\.|::ffff:127\.)/.test(req.socket?.remoteAddress || '')
 const faceSwapServer = FACE_SWAP_URL
-  ? { target: FACE_SWAP_URL, headers: { 'Modal-Key': FACE_SWAP_KEY || '', 'Modal-Secret': FACE_SWAP_SECRET || '' } }
+  ? {
+      target: FACE_SWAP_URL,
+      configure: (proxy) => proxy.on('proxyReq', (proxyReq, req) => {
+        if (!fromThisComputer(req)) return
+        proxyReq.setHeader('Modal-Key', FACE_SWAP_KEY || '')
+        proxyReq.setHeader('Modal-Secret', FACE_SWAP_SECRET || '')
+      })
+    }
   : { target: 'http://127.0.0.1:5174' }
 
 export default defineConfig({
@@ -43,11 +53,13 @@ export default defineConfig({
     testTimeout: 30000,
     isolate: false
   },
-  // This computer only: the proxies below reach the local helpers and add the Modal token, so the
-  // server isn't offered to the network, and Vite's Host check stays on (a page elsewhere can't reach
-  // it by pointing its own name at 127.0.0.1). To try it on a phone on the same Wi-Fi, for a while:
-  // npm run dev -- --host (addresses like 192.168.x.x pass the Host check).
   server: {
+    // On the local network too, so a phone on the same Wi-Fi can open it by this computer's address.
+    host: true,
+    // Only these names (Vite always allows localhost and IP addresses): any name at all would let a
+    // website the developer visits point its own name at this server (DNS rebinding) and read it, and
+    // reach the helpers behind /api. A tunnel's name goes in DEV_ALLOWED_HOSTS (comma-separated).
+    allowedHosts: ['.local', ...(process.env.DEV_ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean)],
     proxy: {
       '/api/face-swap': {
         ...faceSwapServer,

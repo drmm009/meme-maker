@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from net_guard import REFUSED, allowed_hosts, is_public, public_network_only
+from net_guard import REFUSED, REFUSED_PROGRAM, allowed_hosts, is_public, public_network_only
 
 MAX_BYTES = 200 * 1024 * 1024
 MAX_SECONDS = 10 * 60
@@ -95,6 +95,30 @@ def status():
     return {"ok": True, "ytdlp": version, "ffmpeg": bool(shutil.which("ffmpeg"))}
 
 
+class TooBig(Exception):
+    """The download passed MAX_BYTES while it ran."""
+
+
+def size_guard(limit=None):
+    """A yt-dlp progress hook that stops the download once its files together pass `limit`.
+
+    yt-dlp's max_filesize skips a download only when its size is known before it starts; a stream sent
+    without a length, or one in fragments, would otherwise be written in full first.
+    """
+    limit = MAX_BYTES if limit is None else limit
+    sizes = {}
+
+    def hook(d):
+        if d.get("status") not in ("downloading", "finished"):
+            return
+        name = d.get("filename") or d.get("tmpfilename") or ""
+        sizes[name] = d.get("downloaded_bytes") or d.get("total_bytes") or 0
+        if sum(sizes.values()) > limit:
+            raise TooBig()
+
+    return hook
+
+
 def too_long(info, *, incomplete=False):
     if info.get("is_live"):
         return "LIVE"
@@ -126,6 +150,8 @@ def fetch_video(link: LinkIn):
         "no_warnings": True,
         "noprogress": True,
         "max_filesize": MAX_BYTES,
+        # And while it downloads, when the size wasn't known up front.
+        "progress_hooks": [size_guard()],
         "match_filter": too_long,
         "merge_output_format": "mp4",
         "socket_timeout": 15,
@@ -134,6 +160,8 @@ def fetch_video(link: LinkIn):
         "extractor_retries": 1,
         "fragment_retries": 2,
         # yt-dlp's own downloader, not FFmpeg or another program: public_network_only checks this one.
+        # (yt-dlp still hands some streams to FFmpeg or rtmpdump; public_network_only refuses to start
+        # a program with a link, so those fail instead of reaching past the check.)
         "external_downloader": {"default": "native"},
     }
     # YouTube's player needs JavaScript run: Deno (yt-dlp's default) or else Node.
@@ -144,8 +172,21 @@ def fetch_video(link: LinkIn):
         try:
             with public_network_only(), yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
+        except TooBig:
+            fail(413, "too-big", "That video is too big (over 200 MB).")
+        except PermissionError as e:
+            # public_network_only's refusal, when yt-dlp lets it through as it is.
+            if REFUSED_PROGRAM in str(e):
+                fail(422, "unsupported", "That video's format can't be loaded here. Try another post.")
+            if REFUSED in str(e):
+                fail(422, "unsupported", "That link points inside your own network.")
+            raise
         except yt_dlp.utils.DownloadError as e:
             text = str(e).lower()
+            if isinstance(getattr(e, "exc_info", (None, None))[1], TooBig) or "toobig" in text:
+                fail(413, "too-big", "That video is too big (over 200 MB).")
+            if REFUSED_PROGRAM.lower() in text:
+                fail(422, "unsupported", "That video's format can't be loaded here. Try another post.")
             if REFUSED.lower() in text:
                 fail(422, "unsupported", "That link points inside your own network.")
             if any(w in text for w in ("private", "login", "log in", "sign in", "cookies", "age-restricted", "confirm your age")):

@@ -44,6 +44,11 @@
 
   /* Dark Obsidian Spectrum (Original Default) */
   --bg-dark: #090a0f;
+  /* The colours at the top of the screen, for Safari to paint its status bar (and toolbar) to match:
+     the header's (solid, as it looks over the glow) and, on a phone page without the header, the
+     glow's own at the very top (App.css's .top-edge, App.jsx's theme-color). */
+  --top-edge-header: #24171b;
+  --top-edge-bare: #75371e;
   /* Home's dark backdrop (the orange glow at the top), also behind the always-dark image editor. */
   --bg-gradient-dark:
     radial-gradient(ellipse 90% 30% at 50% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 60%),
@@ -73,6 +78,8 @@
 :root[data-theme='light'] {
   --on-orange: #ffffff;
   --bg-dark: #f8fafc;
+  --top-edge-header: #ffffff;
+  --top-edge-bare: #fdd2d1;
   --bg-surface-1: rgba(255, 255, 255, 0.85);
   --bg-surface-2: rgba(255, 255, 255, 0.92);
   --bg-surface-3: #ffffff;

@@ -80,8 +80,15 @@ function saveState(state: SyncState) {
   }
 }
 
+// The state of the sync now running, so a delete made meanwhile joins it rather than being written
+// over when it saves; and a count of sign-outs, so a sync that outlives one saves nothing more.
+let activeState: SyncState | null = null;
+let generation = 0;
+
 // On sign-out (and account deletion): forget what the account had. Saves on the device stay.
 export function resetStudioSync() {
+  generation += 1;
+  activeState = null;
   try {
     localStorage.removeItem(STATE_KEY);
   } catch {
@@ -192,18 +199,25 @@ async function changedRows(token: string, since: string | null): Promise<StudioR
   }
 }
 
-async function download(token: string, ids: string[]): Promise<GalleryRecord[]> {
+// Downloads those saves to this device, but not one deleted here meanwhile (`skip`). A save that
+// can't be read (a damaged file, or one made by a newer version of the app) is passed over, so it
+// doesn't stop the rest of the sync; it comes down when it next changes, or the app is updated.
+export async function download(token: string, ids: string[], skip: (id: string) => boolean = () => false): Promise<GalleryRecord[]> {
   const got: GalleryRecord[] = [];
   for (let i = 0; i < ids.length; i += 50) {
     const { links } = (await call(token, 'links', { json: { ids: ids.slice(i, i + 50) } })) as { links?: Record<string, string> };
     for (const [id, url] of Object.entries(links || {})) {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const pack = await readBackup(await res.blob());
-      const record = migrateGalleryRecord(pack.gallery[0]);
-      if (record && record.id === id) {
-        await idbPutMeme(record);
-        got.push(record);
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const pack = await readBackup(await res.blob());
+        const record = migrateGalleryRecord(pack.gallery[0]);
+        if (record && record.id === id && !skip(id)) {
+          await idbPutMeme(record);
+          got.push(record);
+        }
+      } catch (err) {
+        if (import.meta.env?.DEV) console.warn('[studio sync] skipped', id, err);
       }
     }
   }
@@ -232,7 +246,8 @@ export function noteStudioDeleted(id: string) {
     user = '';
   }
   if (!user) return;
-  const state = loadState(user);
+  // During a sync, into its own state, which it saves as it goes (and sends the delete next round).
+  const state = activeState && activeState.user === user ? activeState : loadState(user);
   if (!state.deletes.includes(id)) state.deletes.push(id);
   delete state.known[id];
   saveState(state);
@@ -270,7 +285,14 @@ async function syncOnce(): Promise<boolean> {
   }
   const { token, userId } = session;
   const state = loadState(userId);
-  saveState(state);
+  // Saved only while still signed in as when it started (resetStudioSync counts sign-outs).
+  const gen = generation;
+  const save = () => {
+    if (gen === generation) saveState(state);
+  };
+  activeState = state;
+  const deletedHere = (id: string) => state.deletes.includes(id);
+  save();
   let changed = false;
   setStatus({ phase: 'syncing' });
   try {
@@ -279,7 +301,7 @@ async function syncOnce(): Promise<boolean> {
       setStatus(usage(await call(token, 'delete', { json: { id } })));
       state.deletes = state.deletes.filter((d) => d !== id);
       delete state.known[id];
-      saveState(state);
+      save();
     }
 
     // 2. What changed in the account.
@@ -293,12 +315,12 @@ async function syncOnce(): Promise<boolean> {
       changed = true;
     }
     Object.assign(state.known, plan.agree);
-    for (const record of await download(token, plan.download)) {
+    for (const record of await download(token, plan.download, deletedHere)) {
       state.known[record.id] = record.updatedAt;
       changed = true;
     }
     state.cursor = plan.cursor;
-    saveState(state);
+    save();
 
     // 3. Saves here the account doesn't have yet.
     const local = changed ? await idbGetAllMemes() : localNow;
@@ -320,7 +342,7 @@ async function syncOnce(): Promise<boolean> {
         if (err.status === 409) {
           // A newer version is in the account: take it. If that newer version is a deletion, this
           // older copy stays here only, and isn't offered again until it changes.
-          const newer = await download(token, [id]);
+          const newer = await download(token, [id], deletedHere);
           for (const r of newer) {
             state.known[r.id] = r.updatedAt;
             changed = true;
@@ -336,16 +358,17 @@ async function syncOnce(): Promise<boolean> {
           throw err;
         }
       }
-      saveState(state);
+      save();
     }
-    saveState(state);
+    save();
     if (status.used === null) setStatus(usage(await call(token, 'usage')));
     setStatus({ phase: full ? 'full' : 'synced', tooBig: Object.keys(state.tooBig).length, lastSynced: Date.now() });
   } catch (err) {
     if (import.meta.env?.DEV) console.warn('[studio sync]', err);
-    saveState(state);
+    save();
     setStatus({ phase: 'error' });
   }
+  if (activeState === state) activeState = null;
   if (changed) pulledListeners.forEach((fn) => fn());
   return changed;
 }

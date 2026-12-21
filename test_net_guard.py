@@ -1,5 +1,8 @@
 """python -m unittest test_net_guard (CI runs it)."""
 import http.server
+import os
+import subprocess
+import sys
 import threading
 import unittest
 import urllib.error
@@ -12,13 +15,15 @@ from net_guard import allowed_hosts, is_public, public_network_only
 
 class IsPublic(unittest.TestCase):
     def test_public(self):
-        for ip in ("1.1.1.1", "2606:4700:4700::1111", "::ffff:1.1.1.1", "64:ff9b::101:101"):
+        for ip in ("1.1.1.1", "2606:4700:4700::1111", "::ffff:1.1.1.1", "64:ff9b::101:101", "::101:101", "::ffff:0:101:101"):
             self.assertTrue(is_public(ip), ip)
 
     def test_not_public(self):
         for ip in ("127.0.0.1", "0.0.0.0", "10.0.0.1", "192.168.1.1", "172.16.0.1", "169.254.169.254", "100.64.0.1",
                    "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1%eth0", "fc00::1", "::ffff:127.0.0.1",
-                   "64:ff9b::7f00:1", "2002:7f00:1::", "localhost", ""):
+                   "64:ff9b::7f00:1", "2002:7f00:1::", "localhost", "",
+                   # IPv4-compatible and IPv4-translated forms of 127.0.0.1, 169.254.169.254 and 10.0.0.1.
+                   "::7f00:1", "::ffff:0:7f00:1", "::ffff:0:a9fe:a9fe", "::a00:1"):
             self.assertFalse(is_public(ip), ip)
 
 
@@ -71,6 +76,29 @@ class PublicNetworkOnly(unittest.TestCase):
             t.join()
         self.assertEqual(got, [b"hello"])
         self.assertEqual(self.get("/"), b"hello")
+
+
+class OtherPrograms(unittest.TestCase):
+    """A program makes its own connections, which the guard can't see: none may be given a link."""
+
+    def run_python(self, *args):
+        return subprocess.run([sys.executable, "-c", "pass", *args], check=True)
+
+    def test_refuses_a_program_given_a_link(self):
+        with public_network_only():
+            for link in ("http://192.168.1.1/x.ts", "rtmp://10.0.0.1/live", "HTTPS://example.com/a.m3u8"):
+                with self.assertRaisesRegex(PermissionError, net_guard.REFUSED_PROGRAM):
+                    self.run_python("-i", link)
+            with self.assertRaisesRegex(PermissionError, net_guard.REFUSED_PROGRAM):
+                os.system("echo http://127.0.0.1/")
+
+    def test_starts_one_with_local_files(self):
+        with public_network_only():
+            # As yt-dlp's FFmpeg merge names its files (file:/path).
+            self.run_python("-i", "file:/tmp/video.mp4", "-c", "copy", "out.mp4")
+
+    def test_leaves_programs_alone_outside_the_block(self):
+        self.run_python("http://127.0.0.1/")
 
 
 class AllowedHosts(unittest.TestCase):

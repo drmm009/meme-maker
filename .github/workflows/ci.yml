@@ -65,7 +65,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m py_compile face_swap_server.py video_link_server.py
-      - run: python -m unittest test_net_guard
+      - run: python -m unittest test_net_guard test_video_link_server
 
   # A push to main that passed every check above goes live, so the site can be changed from a phone
   # (a pull request merged on GitHub) without this computer. In this order, each only if it changed
