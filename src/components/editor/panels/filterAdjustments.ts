@@ -8,7 +8,7 @@ export interface FilterPreset {
   values: Record<string, number>;
 }
 
-export const PRESETS = PHOTO_FILTERS as FilterPreset[];
+export const PRESETS: FilterPreset[] = PHOTO_FILTERS;
 
 // `base` is the untouched value. Warmth, sharpen and vignette are canvas/draw/photoEffects.
 export const ADJUSTMENTS = [

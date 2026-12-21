@@ -1,4 +1,4 @@
-// The bell's tips (data/notifications.js), with which were read kept on this device.
+// The bell's tips (data/notifications.ts), with which were read kept on this device.
 import { useCallback, useEffect, useState } from 'react';
 import { INITIAL_NOTIFICATIONS, withReadMarks } from '../data/notifications';
 

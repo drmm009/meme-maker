@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, ImageOff, ImagePlay, KeyRound, WifiOff, Search, Flame } from 'lucide-react';
 import { BrowseEmpty, ResultsHead, Thumb } from './BrowseSheet';
-import { GIPHY_MOODS, GIPHY_PAGE, appendPage, hasMorePages, readRecentGifs, rememberGif, searchGiphy } from '../../../services/giphy';
+import { GIPHY_MOODS, GIPHY_PAGE, appendPage, hasMorePages, readRecentGifs, rememberGif, searchGiphy, type GifResult } from '../../../services/giphy';
 
-export interface GifResult { id: string; title: string; preview: string; url: string }
+export type { GifResult };
 
 // Placeholder cards while the first results load.
 const SKELETONS = Array.from({ length: 6 }, (_, i) => String(i));

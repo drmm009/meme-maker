@@ -1,4 +1,4 @@
-// The Templates sheet's categories: Explore's (data/exploreCategories.js), each template in the one
+// The Templates sheet's categories: Explore's (data/exploreCategories.ts), each template in the one
 // it's filed under (data/templateCategories.ts). Its own module, without the sticker and emoji lists
 // the pickers carry (editor/panels/mediaPickers.ts), so Home's template preview can name a category
 // without loading them.

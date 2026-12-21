@@ -57,16 +57,16 @@ describe("Home's first load", () => {
   });
 
   it.each([
-    ['the sticker library', 'src/data/memeStickers.js'],
-    ['the emoji list', 'src/data/stickers.js'],
+    ['the sticker library', 'src/data/memeStickers.ts'],
+    ['the emoji list', 'src/data/stickers.ts'],
     ['the media pickers', 'src/components/editor/panels/mediaPickers.ts'],
     ['the caption layout', 'src/components/canvas/layout/canvasLayout.ts'],
     ['the WhatsApp card drawing', 'src/components/canvas/draw/socialCards/whatsapp.js'],
     ['the Stickers maker', 'src/components/editor/stickerMaker.ts'],
     ['the AI Meme maker', 'src/components/editor/aiMeme.ts'],
-    ['the photo filters', 'src/data/photoFilters.js'],
+    ['the photo filters', 'src/data/photoFilters.ts'],
     ['the video project format', 'src/model/videoProject.ts'],
-    ['the sound effects', 'src/data/soundEffects.js'],
+    ['the sound effects', 'src/data/soundEffects.ts'],
     ['the video filters', 'src/utils/clipFilters.ts'],
   ])('leaves out %s', (_name, file) => {
     expect(existsSync(resolve(ROOT, file))).toBe(true);
