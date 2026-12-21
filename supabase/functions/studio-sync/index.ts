@@ -15,7 +15,7 @@
 // Replies are JSON; every reply that changes the backup includes { used, limit }.
 // Deploy: npx supabase functions deploy studio-sync --use-api
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { STUDIO_ITEM_MAX_BYTES, STUDIO_LIMIT_BYTES, corsHeaders, fits, isStale, objectKey, readPut, storeSave, validId } from '../_shared/studio.ts';
+import { STUDIO_ITEM_MAX_BYTES, STUDIO_LIMIT_BYTES, corsHeaders, fits, isStale, objectKey, readCapped, readPut, storeSave, validId } from '../_shared/studio.ts';
 import { deleteObject, putObject, signedGet, studioBucket } from '../_shared/r2.ts';
 
 Deno.serve(async (req) => {
@@ -66,7 +66,9 @@ Deno.serve(async (req) => {
       const before = await current(put.id);
       if (isStale(put.updatedAt, before?.updated_at)) return reply(409, { error: 'stale', updatedAt: before?.updated_at });
 
-      const body = await req.arrayBuffer();
+      // Capped as it's read: a request may claim no length (or a false one) and send far more.
+      const body = await readCapped(req.body, STUDIO_ITEM_MAX_BYTES);
+      if (!body) return reply(413, { error: 'too-big', limit: STUDIO_ITEM_MAX_BYTES });
       const size = body.byteLength;
       if (size === 0) return reply(400, { error: 'Empty file.' });
       const nowUsed = await used();

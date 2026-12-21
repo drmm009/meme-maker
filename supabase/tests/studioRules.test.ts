@@ -11,6 +11,7 @@ import {
   keyPath,
   objectKey,
   parseList,
+  readCapped,
   readPut,
   storeSave,
   userPrefix,
@@ -140,5 +141,36 @@ describe('corsHeaders', () => {
   it('answers MemeLime\'s own origins only', () => {
     expect(corsHeaders('http://localhost:5173')['Access-Control-Allow-Origin']).toBe('http://localhost:5173');
     expect(corsHeaders('https://evil.example')['Access-Control-Allow-Origin']).toBe('https://memelime.com');
+  });
+});
+
+describe('readCapped', () => {
+  const stream = (...chunks: number[]) =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        chunks.forEach((n, i) => c.enqueue(new Uint8Array(n).fill(i + 1)));
+        c.close();
+      },
+    });
+
+  it('joins the chunks of an upload within the cap', async () => {
+    const out = await readCapped(stream(3, 2), 5);
+    expect([...new Uint8Array(out as ArrayBuffer)]).toEqual([1, 1, 1, 2, 2]);
+  });
+
+  it('stops reading, and answers null, once an upload passes the cap', async () => {
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        c.enqueue(new Uint8Array(4));
+      },
+    });
+    expect(await readCapped(endless, 10)).toBeNull();
+    expect(pulled).toBeLessThan(10);
+  });
+
+  it('reads no body as empty', async () => {
+    expect((await readCapped(null, 10))?.byteLength).toBe(0);
   });
 });

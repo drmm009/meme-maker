@@ -47,6 +47,32 @@ export const userPrefix = (userId: string): string => {
   return `studio/${userId}/`;
 };
 
+// An upload's bytes, or null when there are more than `max`: reads no further than that, whatever
+// length the request claims (or when it claims none, sent in chunks), so a huge body never fills memory.
+export async function readCapped(body: ReadableStream<Uint8Array> | null, max: number): Promise<ArrayBuffer | null> {
+  if (!body) return new ArrayBuffer(0);
+  const reader = body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.byteLength;
+  }
+  return out.buffer;
+}
+
 // Whether a save of `size` bytes fits: what the person uses now, less the save it replaces.
 export function fits(usedBytes: number, replacedBytes: number, size: number): boolean {
   return size <= STUDIO_ITEM_MAX_BYTES && usedBytes - replacedBytes + size <= STUDIO_LIMIT_BYTES;

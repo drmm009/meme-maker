@@ -14,8 +14,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
-from net_guard import public_network_only
+from net_guard import allowed_hosts, public_network_only
 from typing import Optional, List
 import insightface
 from insightface.app import FaceAnalysis
@@ -36,6 +37,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+# Only requests addressed to this computer (or the names FACE_SWAP_HOSTS adds, as on Modal).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts("FACE_SWAP_HOSTS"))
 
 # Simple in-memory rate limit: 60 requests / 60s per client IP (POST endpoints only)
 _RATE_LIMIT = 60
@@ -373,6 +376,8 @@ MAX_VIDEO_FRAMES = 30 * 20  # 20s at 30fps
 MAX_VIDEO_FPS = 30
 # How alike a face has to be to the picked person to be swapped (cosine of the face embeddings).
 SAME_PERSON = 0.25
+# Off (FACE_SWAP_VIDEO=0) on Modal, which swaps pictures only (modal_face_swap.py).
+VIDEO_ENABLED = os.environ.get("FACE_SWAP_VIDEO", "1") != "0"
 
 _jobs = {}
 _jobs_lock = threading.Lock()
@@ -577,6 +582,8 @@ def _run_video_job(job_id, req_source, video_path, out_path, target_index, refer
 
 @app.post("/api/face-swap/video")
 def start_video_swap(req: VideoSwapRequest, request: Request):
+    if not VIDEO_ENABLED:
+        raise HTTPException(status_code=501, detail="This face swap server only swaps pictures. For videos, run face_swap_server.py on this computer.")
     check_rate_limit(request)
     with _jobs_lock:
         if any(j['status'] == 'running' for j in _jobs.values()):

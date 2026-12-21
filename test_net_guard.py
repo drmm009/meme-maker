@@ -10,7 +10,7 @@ import urllib.request
 from unittest import mock
 
 import net_guard
-from net_guard import is_public, public_network_only
+from net_guard import allowed_hosts, is_public, public_network_only
 
 
 class IsPublic(unittest.TestCase):
@@ -99,6 +99,16 @@ class OtherPrograms(unittest.TestCase):
 
     def test_leaves_programs_alone_outside_the_block(self):
         self.run_python("http://127.0.0.1/")
+
+
+class AllowedHosts(unittest.TestCase):
+    def test_this_computer_only(self):
+        with mock.patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(allowed_hosts("HELPER_HOSTS"), ["127.0.0.1", "localhost"])
+
+    def test_more_names_from_the_environment(self):
+        with mock.patch.dict("os.environ", {"HELPER_HOSTS": " *.modal.run, ,box.local "}):
+            self.assertEqual(allowed_hosts("HELPER_HOSTS"), ["127.0.0.1", "localhost", "*.modal.run", "box.local"])
 
 
 if __name__ == "__main__":
