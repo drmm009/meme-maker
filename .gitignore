@@ -58,3 +58,6 @@ playwright-report/
 
 # Template files to upload (the catalog serves them from cdn.memelime.com)
 latest_templates/
+
+# Claude Code settings for this computer only (its hooks run code: keep them out of the repo)
+.claude/settings.local.json
