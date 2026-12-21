@@ -1,1 +1,0 @@
-import{a as e,i as t,t as n}from"./gestures-D8N07GYP.js";var r={renderer:e,...t,...n};export{r as default};
