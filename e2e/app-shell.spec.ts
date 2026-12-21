@@ -132,3 +132,88 @@ test('a meme saved from the editor is in My Studio, counted on the dock, and kep
   await expect(dock(page).locator('.dock-count-badge')).toHaveText('1');
   await expect(page.getByRole('heading', { name: 'Nothing Saved Yet' })).toBeHidden();
 });
+
+// The page shown now, by the dock's highlighted tab.
+const onPage = (page: Page, tab: string) => expect(activeTab(page)).toHaveText(new RegExp(tab));
+
+test('Back closes the bell, then leaves the page; closing it from itself leaves no extra step', async ({ page }) => {
+  await openHome(page);
+  await go(page, 'Explore');
+  await onPage(page, 'Explore');
+  await go(page, 'Home');
+  const bell = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Close notifications' }) });
+
+  await header(page).getByRole('button', { name: 'Notifications' }).click();
+  await expect(bell).toBeVisible();
+  await page.goBack();
+  await expect(bell).toBeHidden();
+  await onPage(page, 'Home');
+
+  // Closed with its own button: the next Back leaves Home for Explore.
+  await header(page).getByRole('button', { name: 'Notifications' }).click();
+  await bell.getByRole('button', { name: 'Close notifications' }).click();
+  await expect(bell).toBeHidden();
+  await page.goBack();
+  await onPage(page, 'Explore');
+});
+
+test('Back closes AI captions opened from the bell, and stays on the page', async ({ page }) => {
+  await openHome(page);
+  await go(page, 'Explore');
+  await go(page, 'Home');
+  await header(page).getByRole('button', { name: 'Notifications' }).click();
+  await page.getByRole('button', { name: /Try AI captions/ }).click();
+  const ai = page.getByText('AI Captions', { exact: true });
+  await expect(ai).toBeVisible();
+  await page.goBack();
+  await expect(ai).toBeHidden();
+  await onPage(page, 'Home');
+  await page.goBack();
+  await onPage(page, 'Explore');
+});
+
+test('the sign-in sheet closed from itself leaves no extra Back step', async ({ page }) => {
+  await openHome(page);
+  await go(page, 'Explore');
+  await go(page, 'Home');
+  await header(page).getByRole('button', { name: 'Account' }).click();
+  const sheet = page.getByRole('dialog').filter({ hasText: /sign in/i });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await page.goBack();
+  await onPage(page, 'Explore');
+
+  // Its Credits & licences takes its place; once that is closed, Back leaves Home.
+  await go(page, 'Home');
+  await header(page).getByRole('button', { name: 'Account' }).click();
+  await sheet.getByRole('button', { name: 'Credits & licences' }).click();
+  await expect(sheet).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await onPage(page, 'Explore');
+});
+
+test('what a sheet opens takes its Back step: Back returns to the page, then the one before', async ({ page }) => {
+  await openHome(page);
+  await go(page, 'Explore');
+  await go(page, 'Home');
+
+  // The bell's Open studio: the layout builder.
+  await header(page).getByRole('button', { name: 'Notifications' }).click();
+  await page.getByRole('button', { name: /Open studio/ }).click();
+  await expect(page.locator('.persistent-builder-view.active-view')).toContainText('Canvas Layout');
+  await page.goBack();
+  await onPage(page, 'Home');
+  await page.goBack();
+  await onPage(page, 'Explore');
+
+  // The template preview's Edit: the editor.
+  await go(page, 'Home');
+  await openTrendingMeme(page);
+  await page.goBack();
+  await onPage(page, 'Home');
+  await page.goBack();
+  await onPage(page, 'Explore');
+});

@@ -18,13 +18,37 @@ type MakerStart = NonNullable<ReturnType<typeof makerTemplate>>;
 
 const here = () => window.location.pathname + window.location.search;
 
+// Adds an entry, or takes over a sheet's entry that was handed over (leaveSheetEntry).
+function enter(state: { view: View; modal?: string }, url: string) {
+  if (window.history.state?.handOff) window.history.replaceState(state, '', url);
+  else window.history.pushState(state, '', url);
+}
+
 // A sheet's own history entry while it is open, so Back closes it rather than leaving the page.
 export function useSheetEntry(open: boolean, name: string, view: View) {
   useEffect(() => {
-    if (open && window.history.state?.modal !== name) {
-      window.history.pushState({ modal: name, view }, '', here());
-    }
+    if (open && window.history.state?.modal !== name) enter({ modal: name, view }, here());
   }, [open, name, view]);
+}
+
+// A sheet closed from itself (its close button, Escape, a tap outside): its entry goes too, so the
+// next Back leaves the page rather than doing nothing.
+// (Not once it is handed over: AI captions closes itself after its pick has opened the editor.)
+export function closeSheetEntry(name: string) {
+  const state = window.history.state;
+  if (state?.modal === name && !state.handOff) window.history.back();
+}
+
+// A sheet that hands over to a page or another sheet (a tip's action, a caption picked): what it
+// opens takes over its entry, so Back from that returns to the page under the sheet. When nothing
+// takes it (the page was already showing), the entry goes as on closing.
+export function leaveSheetEntry(name: string) {
+  const state = window.history.state;
+  if (state?.modal !== name) return;
+  window.history.replaceState({ ...state, handOff: true }, '', here());
+  setTimeout(() => {
+    if (window.history.state?.handOff && window.history.state.modal === name) window.history.back();
+  }, 0);
 }
 
 export function useAppHistory({ view, setView, template, sheets, openTemplate }: {
@@ -60,8 +84,8 @@ export function useAppHistory({ view, setView, template, sheets, openTemplate }:
   // Each page is an entry, so Back returns to the one before.
   useEffect(() => {
     const url = here() + linkOfView(view, template);
-    if (window.history.state?.view !== view) {
-      window.history.pushState({ view }, '', url);
+    if (window.history.state?.view !== view || window.history.state?.handOff) {
+      enter({ view }, url);
     } else if (here() + window.location.hash !== url) {
       window.history.replaceState(window.history.state, '', url);
     }
