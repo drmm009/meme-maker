@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -24,6 +24,14 @@ const contentSecurityPolicy = {
   }
 }
 
+// Where the dev server sends face swaps: face_swap_server.py on this computer, or its copy on Modal
+// (modal_face_swap.py) when .env.local has that one's address and token. Without a VITE_ prefix they
+// stay in the dev server, out of the app.
+const { FACE_SWAP_URL, FACE_SWAP_KEY, FACE_SWAP_SECRET } = loadEnv('development', process.cwd(), 'FACE_SWAP_')
+const faceSwapServer = FACE_SWAP_URL
+  ? { target: FACE_SWAP_URL, headers: { 'Modal-Key': FACE_SWAP_KEY || '', 'Modal-Secret': FACE_SWAP_SECRET || '' } }
+  : { target: 'http://127.0.0.1:5174' }
+
 export default defineConfig({
   base: './',
   // The speech worker imports transformers.js at runtime, which needs an ES module worker.
@@ -35,12 +43,14 @@ export default defineConfig({
     testTimeout: 30000,
     isolate: false
   },
+  // This computer only: the proxies below reach the local helpers and add the Modal token, so the
+  // server isn't offered to the network, and Vite's Host check stays on (a page elsewhere can't reach
+  // it by pointing its own name at 127.0.0.1). To try it on a phone on the same Wi-Fi, for a while:
+  // npm run dev -- --host (addresses like 192.168.x.x pass the Host check).
   server: {
-    host: true,
-    allowedHosts: true,
     proxy: {
       '/api/face-swap': {
-        target: 'http://127.0.0.1:5174',
+        ...faceSwapServer,
         changeOrigin: true
       },
       // The video link helper (video_link_server.py), for the video editor's Paste link.

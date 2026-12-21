@@ -6,6 +6,7 @@ public_network_only() every connection Python makes on that thread is checked as
 """
 import contextlib
 import ipaddress
+import os
 import sys
 import threading
 
@@ -40,6 +41,16 @@ def _check(event, args):
     host = address[0] if isinstance(address, tuple) else ""
     if not is_public(str(host)):
         raise PermissionError(f"{REFUSED}: {host}")
+
+
+def allowed_hosts(env_name: str) -> list:
+    """The names a helper answers to (its Host header): this computer only, unless `env_name` lists others.
+
+    A page on any site can point a name of its own at 127.0.0.1 (DNS rebinding) and then call the helper
+    as if it were that site, past CORS; its requests still carry that name, so they're refused.
+    """
+    extra = [h.strip() for h in os.environ.get(env_name, "").split(",") if h.strip()]
+    return ["127.0.0.1", "localhost", *extra]
 
 
 @contextlib.contextmanager

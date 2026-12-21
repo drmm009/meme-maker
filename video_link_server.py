@@ -25,8 +25,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from net_guard import REFUSED, is_public, public_network_only
+from net_guard import REFUSED, allowed_hosts, is_public, public_network_only
 
 MAX_BYTES = 200 * 1024 * 1024
 MAX_SECONDS = 10 * 60
@@ -44,6 +45,8 @@ app.add_middleware(
     allow_headers=["Content-Type"],
     expose_headers=["X-Video-Title"],
 )
+# Only requests addressed to this computer (or the names VIDEO_LINK_HOSTS adds).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts("VIDEO_LINK_HOSTS"))
 
 
 class LinkIn(BaseModel):
