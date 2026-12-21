@@ -5,10 +5,16 @@
 // Models: Llama 3.3 70B (the funniest, on-format captions in a side-by-side test), given 6 seconds;
 // if it's slower or fails, Llama 3.1 8B (half a second). Limits: 20 requests a minute per visitor
 // (the LIMITER binding) and Workers AI's free 10,000 neurons a day (a few hundred requests with the
-// 70B), of which one visitor gets 60 requests a day and the whole site AI_SITE_PER_DAY (the DAILY
-// counters; the site's cap is what bounds the cost on a paid plan). Past any of them, it answers
-// 429 or 503 and the app falls back to its built-in caption library. Only the app's own pages may ask.
-// What people ask isn't stored; the day's count per visitor wipes itself after a day.
+// 70B), shared out by the DAILY counters:
+//   - the whole site gets AI_SITE_PER_DAY, which is what bounds the cost on a paid plan;
+//   - someone signed in (the app sends their access token) gets 60 a day for their account;
+//   - someone not signed in gets 60 a day per visitor (an IPv4 address or IPv6 /64), 150 a day per
+//     wider network (an IPv4 /24 or IPv6 /48), and all of them together at most ANON_SHARE of the
+//     site's day. So however many addresses one person has, they can't use up the day for people
+//     who are signed in.
+// Past any of them, it answers 429 or 503 and the app falls back to its built-in caption library.
+// Only the app's own pages may ask. What people ask isn't stored; each day's counts wipe themselves
+// after a day, and an account is only looked up to count it.
 //
 // POST /crash with { message, stack, where } writes the app's crash report (src/utils/crashReport.ts)
 // to this Worker's log: Cloudflare dashboard, Workers, memelime-ai, Logs, search "app-crash".
@@ -17,16 +23,22 @@
 // Deploy: npx wrangler deploy (from this folder).
 import { type AdminEnv, handleDelete, handleUpload } from './admin';
 import { ORIGINS, answerText, buildMessages, dropSpeakers, linesFor, parseCaptions, readAsk } from './captions';
-import { readCrash, readSmallJson, visitorKey } from './limits';
+import { networkKey, readCrash, readSmallJson, visitorKey } from './limits';
 
 // The runtime finds the counter's class here (wrangler.toml).
 export { DailyCounter } from './limits';
 
+// One visitor or one account, a day.
 const PER_DAY = 60;
+// One wider network (networkKey), a day, when not signed in.
+const NETWORK_PER_DAY = 150;
 // Everyone together, a day, unless wrangler.toml's AI_SITE_PER_DAY says otherwise.
 const SITE_PER_DAY = 1000;
-// The site's counter's name (a visitor's is an IP address, so it can't be this).
+// How much of the site's day everyone not signed in may use together; the rest is kept for accounts.
+const ANON_SHARE = 0.6;
+// The counters' names: a visitor's is an IP address, so it can't be one of these.
 const SITE = '*';
+const ANON = 'anon *';
 const MAX_BODY = 8192;
 
 interface Env extends AdminEnv {
@@ -43,27 +55,51 @@ async function countToday(env: Env, who: string): Promise<number> {
   return Number(await res.text());
 }
 
-// A visitor's counter that can't answer lets the request through: the minute's limit still holds.
-async function pastToday(env: Env, visitor: string): Promise<boolean> {
+// Whether `who` has asked more than `cap` times today, this time counted. A visitor's, network's or
+// account's counter that can't answer lets the request through (the minute's limit still holds); a
+// shared one (the site's, or everyone not signed in) refuses, and the app uses its built-in captions.
+async function pastToday(env: Env, who: string, cap: number, shared = false): Promise<boolean> {
   try {
-    return (await countToday(env, visitor)) > PER_DAY;
+    return (await countToday(env, who)) > cap;
   } catch (err) {
-    console.error('ai-captions', 'daily counter', (err as Error)?.message || err);
-    return false;
+    console.error('ai-captions', shared ? 'shared counter' : 'daily counter', (err as Error)?.message || err);
+    return shared;
   }
 }
 
-// The whole site's day: however many visitors (or addresses) ask, the AI answers at most this many
-// requests, so its cost has a ceiling (Workers AI bills past the free allowance on a paid plan). A
-// counter that can't answer refuses: the app then uses its built-in captions.
-async function sitePastToday(env: Env): Promise<boolean> {
-  const cap = Number(env.AI_SITE_PER_DAY) || SITE_PER_DAY;
+const siteCap = (env: Env): number => Number(env.AI_SITE_PER_DAY) || SITE_PER_DAY;
+
+// The signed-in account a request's access token is for, asked of Supabase Auth with the project's
+// public key; null when there's none, or it's not valid (then the request counts as not signed in).
+async function accountOf(env: Env, req: Request): Promise<string | null> {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_KEY) return null;
   try {
-    return (await countToday(env, SITE)) > cap;
+    const res = await within(
+      fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/auth/v1/user`, { headers: { apikey: env.SUPABASE_KEY, Authorization: `Bearer ${token}` } }),
+      3000
+    );
+    if (!res.ok) return null;
+    const id = ((await res.json()) as { id?: unknown }).id;
+    return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
   } catch (err) {
-    console.error('ai-captions', 'site counter', (err as Error)?.message || err);
-    return true;
+    console.error('ai-captions', 'account', (err as Error)?.message || err);
+    return null;
   }
+}
+
+// Why the day's limits refuse this request (429: theirs; 503: the shared ones), or null to answer it.
+async function refusedToday(env: Env, req: Request, ip: string | null): Promise<429 | 503 | null> {
+  const account = await accountOf(env, req);
+  if (account) {
+    if (await pastToday(env, `account ${account}`, PER_DAY)) return 429;
+  } else {
+    if (await pastToday(env, visitorKey(ip), PER_DAY)) return 429;
+    if (await pastToday(env, `network ${networkKey(ip)}`, NETWORK_PER_DAY)) return 429;
+    if (await pastToday(env, ANON, Math.floor(siteCap(env) * ANON_SHARE), true)) return 503;
+  }
+  if (await pastToday(env, SITE, siteCap(env), true)) return 503;
+  return null;
 }
 
 const MODELS: { id: string; waitMs: number }[] = [
@@ -75,7 +111,7 @@ const MODELS: { id: string; waitMs: number }[] = [
 const cors = (origin: string | null, admin = false): Record<string, string> => ({
   'Access-Control-Allow-Origin': origin && ORIGINS.has(origin) ? origin : 'https://memelime.com',
   'Access-Control-Allow-Methods': admin ? 'PUT, DELETE, OPTIONS' : 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': admin ? 'authorization, content-type' : 'content-type',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
   'Access-Control-Max-Age': '86400',
   Vary: 'Origin',
 });
@@ -116,8 +152,9 @@ export default {
       return new Response(null, { status: 204, headers });
     }
 
-    if (await pastToday(env, visitor)) return reply(429, { error: 'That is all for today. Try again tomorrow.' });
-    if (await sitePastToday(env)) return reply(503, { error: 'AI captions are resting. Try again later.' });
+    const refused = await refusedToday(env, req, req.headers.get('cf-connecting-ip'));
+    if (refused === 429) return reply(429, { error: 'That is all for today. Try again tomorrow.' });
+    if (refused === 503) return reply(503, { error: 'AI captions are resting. Try again later.' });
 
     const ask = readAsk(body);
     const messages = buildMessages(ask);
