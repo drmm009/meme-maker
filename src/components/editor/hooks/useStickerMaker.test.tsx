@@ -5,12 +5,14 @@ import { useStickerMaker } from './useStickerMaker';
 import { createMemeEditorStore, MemeEditorStoreContext } from '../store/useMemeEditorStore';
 import { createEditorUiStore, EditorUiStoreContext } from '../store/useEditorUiStore';
 import { STICKER_OUTLINE, STICKER_PHOTO, stickerStyleLook } from '../stickerMaker';
+import type { ReactNode } from 'react';
+import type { EditorMode } from '../editorModes';
 
 const template = { id: 't', name: 'Sticker', url: 'https://example.test/clear.png', defaultCaptions: [] };
 
 // The editor stores in the given mode, a photo layer already there, and the hook running. Its
 // removeBackground cuts out the selected layer (as the real one does) unless told to fail.
-const setup = (mode, { fail = false } = {}) => {
+const setup = (mode: EditorMode, { fail = false } = {}) => {
   const store = createMemeEditorStore({ ...template, imageLayers: [{ id: 'old', url: 'old.png', x: 0.2, y: 0.2 }] });
   const ui = createEditorUiStore({ ...template, editorMode: mode });
   const removeBackground = vi.fn(async () => {
@@ -18,7 +20,7 @@ const setup = (mode, { fail = false } = {}) => {
     const { activeLayerId, imageLayers, setImageLayers } = store.getState();
     setImageLayers(imageLayers.map((l) => (l.id === activeLayerId ? { ...l, url: 'cut.png', originalUrl: l.url } : l)));
   });
-  const wrapper = ({ children }) => (
+  const wrapper = ({ children }: { children: ReactNode }) => (
     <MemeEditorStoreContext.Provider value={store}>
       <EditorUiStoreContext.Provider value={ui}>{children}</EditorUiStoreContext.Provider>
     </MemeEditorStoreContext.Provider>
@@ -33,8 +35,9 @@ const setup = (mode, { fail = false } = {}) => {
     await act(async () => { vi.runAllTimers(); });
   };
   const generate = () => act(async () => { await result.current.generate(); });
-  const layer = (id) => store.getState().imageLayers.find((l) => l.id === id);
-  return { store, ui, removeBackground, addPhoto, generate, setDieCut: (on) => act(() => result.current.setDieCut(on)), layer };
+  // (The layer is there in every test: a missing one fails the test as it should.)
+  const layer = (id: string) => store.getState().imageLayers.find((l) => l.id === id)!;
+  return { store, ui, removeBackground, addPhoto, generate, setDieCut: (on: boolean) => act(() => result.current.setDieCut(on)), layer };
 };
 
 afterEach(() => vi.useRealTimers());

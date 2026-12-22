@@ -96,8 +96,8 @@ export function BackgroundControls({ blur, blurring = false, removed, removing =
 
 // AI > Background, for the selected photo or else the main one.
 export default function BackgroundSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const imageFilters = useMemeEditorStore((s: { imageFilters: Record<string, unknown> }) => s.imageFilters) || {};
-  const templateBgRemoved = useMemeEditorStore((s: { activeTemplate?: { originalUrl?: string } }) => Boolean(s.activeTemplate?.originalUrl));
+  const imageFilters = useMemeEditorStore((s) => s.imageFilters) || {};
+  const templateBgRemoved = useMemeEditorStore((s) => Boolean(s.activeTemplate?.originalUrl));
   const { image } = useSelection();
 
   const isLayout = Boolean(actions.isNativeLayout) && !image;

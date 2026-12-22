@@ -1,6 +1,7 @@
 import { HeaderFooterIcon } from './editorIcons';
 import { Sheet, Section, Row, Slider, Switch, SwatchRow } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import type { MemeCaption } from '../../../model/memeDocument';
 import { isColorDark } from '../../../utils/captionLayout';
 import { bandColor } from '../../canvas/layout/canvasLayout';
 import type { EditorActions } from './selection';
@@ -10,50 +11,21 @@ const BAND_COLORS = [
   '#34c759', '#0a84ff', '#bf5af2', '#ff375f'
 ];
 
-interface CanvasBand {
-  enabled: boolean;
-  bgColor?: string;
-  height?: number;
-  ownColor?: boolean;
-}
-
-interface CaptionItem {
-  id: string;
-  isHeaderCaption?: boolean;
-  isFooterCaption?: boolean;
-  text?: string;
-  color?: string;
-  [key: string]: unknown;
-}
-
-type SetBand = (fn: (prev: CanvasBand) => CanvasBand) => void;
-interface BandStore {
-  canvasHeader: CanvasBand;
-  canvasFooter: CanvasBand;
-  setCanvasHeader: SetBand;
-  setCanvasFooter: SetBand;
-  pushHistory: () => void;
-  pushHistoryDebounced: () => void;
-  canvasBgColor: string;
-  captions: CaptionItem[];
-  setCaptions: (caps: CaptionItem[]) => void;
-}
-
 // The header and footer bands in one sheet (the Header & Footer button on the Canvas, Face Swap and
 // AI Meme strips): the Header and Footer switches in one row, then while either is on one colour and
 // one height for both. A band comes on empty, no text layer with it.
 export default function BandsSheet({ onClose }: { actions?: EditorActions; onClose: () => void }) {
-  const header: CanvasBand = useMemeEditorStore((s: BandStore) => s.canvasHeader);
-  const footer: CanvasBand = useMemeEditorStore((s: BandStore) => s.canvasFooter);
-  const setCanvasHeader: SetBand = useMemeEditorStore((s: BandStore) => s.setCanvasHeader);
-  const setCanvasFooter: SetBand = useMemeEditorStore((s: BandStore) => s.setCanvasFooter);
-  const pushHistory: () => void = useMemeEditorStore((s: BandStore) => s.pushHistory);
-  const pushHistoryDebounced: () => void = useMemeEditorStore((s: BandStore) => s.pushHistoryDebounced);
-  const canvasBgColor: string = useMemeEditorStore((s: BandStore) => s.canvasBgColor);
-  const captions: CaptionItem[] = useMemeEditorStore((s: BandStore) => s.captions);
-  const setCaptions: (caps: CaptionItem[]) => void = useMemeEditorStore((s: BandStore) => s.setCaptions);
+  const header = useMemeEditorStore((s) => s.canvasHeader);
+  const footer = useMemeEditorStore((s) => s.canvasFooter);
+  const setCanvasHeader = useMemeEditorStore((s) => s.setCanvasHeader);
+  const setCanvasFooter = useMemeEditorStore((s) => s.setCanvasFooter);
+  const pushHistory: () => void = useMemeEditorStore((s) => s.pushHistory);
+  const pushHistoryDebounced: () => void = useMemeEditorStore((s) => s.pushHistoryDebounced);
+  const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
+  const captions = useMemeEditorStore((s) => s.captions);
+  const setCaptions = useMemeEditorStore((s) => s.setCaptions);
 
-  const isBandCap = (c: CaptionItem) => Boolean(c.isHeaderCaption || c.isFooterCaption);
+  const isBandCap = (c: MemeCaption) => Boolean(c.isHeaderCaption || c.isFooterCaption);
   const anyOn = Boolean(header.enabled || footer.enabled);
   // The colour and height shown: the header's, or the footer's while only it is on.
   const shown = header.enabled || !footer.enabled ? header : footer;
@@ -77,7 +49,7 @@ export default function BandsSheet({ onClose }: { actions?: EditorActions; onClo
     setCanvasFooter((prev) => ({ ...prev, bgColor: color, ownColor: true }));
     // Plain black or white band text follows the colour so it stays readable; a colour the user chose stays.
     const textColor = isColorDark(color) ? '#ffffff' : '#000000';
-    const plain = (c: CaptionItem) => !c.color || ['#ffffff', '#000000'].includes(String(c.color).toLowerCase());
+    const plain = (c: MemeCaption) => !c.color || ['#ffffff', '#000000'].includes(String(c.color).toLowerCase());
     setCaptions(captions.map((c) => (isBandCap(c) && plain(c) ? { ...c, color: textColor } : c)));
     pushHistory();
   };

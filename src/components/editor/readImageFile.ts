@@ -4,7 +4,7 @@
 import { blobToDataURL } from '../../utils/galleryStore';
 import type { CardImage, ImageSize } from '../../model/memeDocument';
 
-interface FileInputEvent {
+export interface FileInputEvent {
   target: { files?: FileList | null; value: string };
 }
 

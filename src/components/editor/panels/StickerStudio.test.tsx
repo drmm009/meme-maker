@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { createMemeEditorStore, MemeEditorStoreContext } from '../store/useMemeEditorStore';
+import type { EditorTemplate } from '../store/useMemeEditorStore';
+import { as } from '../../canvas/testing/fixtures';
 import { createEditorUiStore, EditorUiStoreContext } from '../store/useEditorUiStore';
 import { makeStickerTemplate } from '../stickerMaker';
 import StickerStudio from './StickerStudio';
@@ -10,12 +12,13 @@ import type { EditorActions } from './selection';
 afterEach(cleanup);
 
 function renderStudio(imageLayers: object[] = [], actions: Partial<EditorActions> = {}) {
-  const template = { ...makeStickerTemplate(), imageLayers };
+  // (The maker's start names its square size as the number 1, which the canvas reads as square.)
+  const template = as<EditorTemplate>({ ...makeStickerTemplate(), imageLayers });
   const doc = createMemeEditorStore(template);
   const ui = createEditorUiStore(template);
   render(
-    <MemeEditorStoreContext.Provider value={doc as never}>
-      <EditorUiStoreContext.Provider value={ui as never}>
+    <MemeEditorStoreContext.Provider value={doc}>
+      <EditorUiStoreContext.Provider value={ui}>
         <StickerStudio actions={{ handleGenerateSticker: vi.fn(), handleFileUploadImageLayer: vi.fn(), ...actions } as unknown as EditorActions} />
       </EditorUiStoreContext.Provider>
     </MemeEditorStoreContext.Provider>,

@@ -1,11 +1,18 @@
 import { createContext, useContext } from 'react';
-import { createStore, useStore } from 'zustand';
+import { createStore, useStore, type StoreApi } from 'zustand';
 import { MEME_TEMPLATES } from '../../../data/templates';
 import { safeGet, safeSet } from '../../../utils/storage';
 import { isSocialCardCaption } from '../memeEditorUtils';
-import { EDITOR_MODES, editorModeOf } from '../editorModes';
-import { stickerExportPrefs } from '../stickerMaker';
-import { drawTabOf } from '../panels/drawTools';
+import { EDITOR_MODES, editorModeOf, type DockTab, type EditorMode } from '../editorModes';
+import { STICKER_STYLES, stickerExportPrefs } from '../stickerMaker';
+import { drawTabOf, type DrawToolId } from '../panels/drawTools';
+import type { ListedTemplate } from '../../../services/memeService';
+import type { ExportPrefs } from '../export/exportImage';
+import type { Watermark } from '../../canvas/render/sceneTypes';
+import type { CensorMode, ShapeKind } from '../../canvas/draw/shapes';
+import type { CustomFont } from '../../../utils/customFonts';
+import type { DeskTool } from '../desktop/toolList';
+import type { EditorTemplate, FieldSetter } from './useMemeEditorStore';
 
 // UI state shared across the editor's panels: which tab, submenu, menu or
 // modal is open, drawing tool settings, the watermark. One store per editor.
@@ -13,9 +20,9 @@ import { drawTabOf } from '../panels/drawTools';
 
 const WATERMARK_KEY = 'meme-maker-watermark';
 const EXPORT_PREFS_KEY = 'meme-maker-export-prefs';
-const DEFAULT_EXPORT_PREFS = { format: 'png', quality: 0.9, width: 'full', transparent: false };
+const DEFAULT_EXPORT_PREFS: ExportPrefs = { format: 'png', quality: 0.9, width: 'full', transparent: false };
 
-const DEFAULT_WATERMARK = {
+const DEFAULT_WATERMARK: Watermark = {
   enabled: false,
   text: '',
   imageUrl: null,
@@ -25,8 +32,8 @@ const DEFAULT_WATERMARK = {
   color: '#ffffff'
 };
 
-function loadWatermark() {
-  const parsed = safeGet(WATERMARK_KEY, null);
+function loadWatermark(): Watermark {
+  const parsed = safeGet<Watermark | null>(WATERMARK_KEY, null);
   if (parsed && typeof parsed === 'object') {
     if (parsed.text === '@username') parsed.text = '';
     return parsed;
@@ -34,12 +41,79 @@ function loadWatermark() {
   return { ...DEFAULT_WATERMARK };
 }
 
-function loadExportPrefs() {
-  const saved = safeGet(EXPORT_PREFS_KEY, null);
+function loadExportPrefs(): ExportPrefs {
+  const saved = safeGet<Partial<ExportPrefs> | null>(EXPORT_PREFS_KEY, null);
   return saved && typeof saved === 'object' ? { ...DEFAULT_EXPORT_PREFS, ...saved } : { ...DEFAULT_EXPORT_PREFS };
 }
 
-export function buildInitialUi(template) {
+export type StickerStyleId = (typeof STICKER_STYLES)[number]['id'];
+
+// The editor's UI state (see buildInitialUi for what each field is).
+export interface EditorUi {
+  mode: EditorMode;
+  activeTab: string;
+  sheet: string | null;
+  dockTab: DockTab | null;
+  sheetFromPill: boolean;
+  writingId: string | null;
+  sheetFocus: string | null;
+  activeSubmenu: string | null;
+  lastUsedSettingButton: string | null;
+  showFontMenu: boolean;
+  showTextEffectsMenu: boolean;
+  showTextBlurMenu: boolean;
+  showTextBgMenu: boolean;
+  showFilterPresets: boolean;
+  showLayerMenu: boolean;
+  showBubbleLayouts: boolean;
+  showFiltersModal: boolean;
+  openSourceTemplates: ListedTemplate[];
+  // A video picked for a new layer, waiting for its trim.
+  pendingVideoLayer: string | null;
+  showPhotoCrop: boolean;
+  cropLayerId: string | null;
+  pasteToast: false | { text?: string; error?: boolean };
+  drawTool: DrawToolId | null;
+  shapeKind: ShapeKind;
+  shapeFill: boolean;
+  censorMode: CensorMode;
+  censorStrength: number;
+  brushColor: string;
+  brushSize: number;
+  watermark: Watermark;
+  customFonts: CustomFont[];
+  stickerDieCut: boolean;
+  stickerStyle: StickerStyleId;
+  aiIdea: string;
+  aiVibe: string;
+  aiGo: boolean;
+  exportPrefs: ExportPrefs;
+  libraryTab: string;
+  canvasTall: boolean;
+  deskTool: DeskTool | null;
+  deskSections: Record<string, boolean>;
+  panelTarget: number | null;
+}
+
+// A setter for each field: setSheet, setDrawTool, ...
+export type EditorUiSetters = { [K in keyof EditorUi as `set${Capitalize<K>}`]: FieldSetter<EditorUi[K]> };
+
+export interface EditorUiActions {
+  toggleSubmenu: (menuName: string) => void;
+  openFullEditor: () => void;
+  updateWatermark: <K extends keyof Watermark>(key: K, value: Watermark[K]) => void;
+  openSheet: (sheet: string, focus?: string | null, fromPill?: boolean) => void;
+  openWriter: (id: string) => void;
+  closeWriter: () => void;
+  closeSheet: () => void;
+  showDockTab: (tab: DockTab | null) => void;
+  pickDrawTool: (tool: EditorUi['drawTool']) => void;
+}
+
+export type EditorUiState = EditorUi & EditorUiSetters & EditorUiActions;
+export type EditorUiStore = StoreApi<EditorUiState>;
+
+export function buildInitialUi(template: EditorTemplate | null | undefined): EditorUi {
   const mode = editorModeOf(template);
   const social = Boolean(
     template && (
@@ -97,24 +171,28 @@ export function buildInitialUi(template) {
   };
 }
 
-const UI_FIELDS = Object.keys(buildInitialUi(null));
+const UI_FIELDS = Object.keys(buildInitialUi(null)) as (keyof EditorUi)[];
 
 // The dock tab each sheet belongs to: its strip shows above the sheet.
 // null: no strip (Export). Sheets not listed (Layers) keep the strip that shows.
-const SHEET_TAB = { text: 'text', media: 'media', draw: 'draw', canvasColor: 'canvas', watermark: 'canvas', bands: 'canvas', memeStyle: 'canvas', aiCaption: 'fx', filters: 'fx', background: 'fx', export: null, library: 'canvas', mediaLink: 'media', templates: 'media', memes: 'swap', card: 'card', cardLook: 'card', faceSwap: 'swap', stickers: 'media', gifs: 'media', emoji: 'media', bubble: 'text', diecut: 'media', crop: 'media' };
+const SHEET_TAB: Record<string, DockTab | null> = { text: 'text', media: 'media', draw: 'draw', canvasColor: 'canvas', watermark: 'canvas', bands: 'canvas', memeStyle: 'canvas', aiCaption: 'fx', filters: 'fx', background: 'fx', export: null, library: 'canvas', mediaLink: 'media', templates: 'media', memes: 'swap', card: 'card', cardLook: 'card', faceSwap: 'swap', stickers: 'media', gifs: 'media', emoji: 'media', bubble: 'text', diecut: 'media', crop: 'media' };
+
+type SetState = StoreApi<EditorUiState>['setState'];
 
 // useState-style setter: accepts a value or an updater function.
-const fieldSetter = (set, key) => (valueOrUpdater) =>
+const fieldSetter = <K extends keyof EditorUi>(set: SetState, key: K): FieldSetter<EditorUi[K]> => (valueOrUpdater) =>
   set((state) => ({
-    [key]: typeof valueOrUpdater === 'function' ? valueOrUpdater(state[key]) : valueOrUpdater
-  }));
+    [key]: typeof valueOrUpdater === 'function'
+      ? (valueOrUpdater as (prev: EditorUi[K]) => EditorUi[K])(state[key])
+      : valueOrUpdater
+  }) as Partial<EditorUiState>);
 
-const setterName = (key) => 'set' + key[0].toUpperCase() + key.slice(1);
+const setterName = (key: string) => 'set' + key[0].toUpperCase() + key.slice(1);
 
-export function createEditorUiStore(template) {
-  const store = createStore((set) => ({
+export function createEditorUiStore(template: EditorTemplate | null | undefined): EditorUiStore {
+  const store = createStore<EditorUiState>()((set) => ({
     ...buildInitialUi(template),
-    ...Object.fromEntries(UI_FIELDS.map((key) => [setterName(key), fieldSetter(set, key)])),
+    ...(Object.fromEntries(UI_FIELDS.map((key) => [setterName(key), fieldSetter(set, key)])) as EditorUiSetters),
 
     toggleSubmenu: (menuName) => set((state) => ({
       activeSubmenu: state.activeSubmenu === menuName ? null : menuName,
@@ -125,7 +203,7 @@ export function createEditorUiStore(template) {
     // A maker's own tab (Sticker, Face Swap) isn't in the full editor's dock: start on its first tab.
     openFullEditor: () => set((state) => ({
       mode: 'full',
-      dockTab: EDITOR_MODES.full.dock.includes(state.dockTab) ? state.dockTab : EDITOR_MODES.full.startTab,
+      dockTab: state.dockTab && EDITOR_MODES.full.dock.includes(state.dockTab) ? state.dockTab : EDITOR_MODES.full.startTab,
     })),
 
     updateWatermark: (key, value) => set((state) => ({ watermark: { ...state.watermark, [key]: value } })),
@@ -174,7 +252,7 @@ export function createEditorUiStore(template) {
     })),
     // Drawing: picking a brush turns drawing on and opens its settings (colour, size, clear);
     // closing them keeps drawing; clicking an active tool while its settings are closed turns it off.
-    pickDrawTool: (tool) => set((state) => {
+    pickDrawTool: (tool) => set((state): Partial<EditorUiState> => {
       if (state.drawTool === tool && state.sheet === 'draw') {
         return { sheet: null, sheetFocus: null };
       }
@@ -194,16 +272,16 @@ export function createEditorUiStore(template) {
   return store;
 }
 
-export const EditorUiStoreContext = createContext(null);
+export const EditorUiStoreContext = createContext<EditorUiStore | null>(null);
 
-export function useEditorUiStore(selector) {
+export function useEditorUiStore<T>(selector: (state: EditorUiState) => T): T {
   const store = useContext(EditorUiStoreContext);
   if (!store) throw new Error('useEditorUiStore must be used inside EditorUiStoreContext');
   return useStore(store, selector);
 }
 
 // The store itself, for reading the UI state at a moment rather than subscribing to it.
-export function useEditorUiStoreApi() {
+export function useEditorUiStoreApi(): EditorUiStore {
   const store = useContext(EditorUiStoreContext);
   if (!store) throw new Error('useEditorUiStoreApi must be used inside EditorUiStoreContext');
   return store;

@@ -2,7 +2,6 @@ import { SegmentedControl } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { EDITOR_MODES } from '../editorModes';
-import type { EditorMode } from '../editorModes';
 import { CANVAS_SIZES } from '../canvasSizes';
 import type { Aspect } from '../canvasSizes';
 
@@ -12,12 +11,13 @@ const ASPECTS = CANVAS_SIZES.map(({ value, label, title }) => ({ value, label, t
 // has it in the top bar instead (SizeMenu), so the meme keeps the room. Gone while a sheet is open,
 // in the Stickers maker, and in the desktop layout (whose top bar always has the size).
 export default function AspectBar() {
-  const aspectRatio: Aspect = useMemeEditorStore((s: { aspectRatio: Aspect }) => s.aspectRatio) || 'original';
-  const setAspectRatio = useMemeEditorStore((s: { setAspectRatio: (v: Aspect) => void }) => s.setAspectRatio);
-  const pushHistoryDebounced = useMemeEditorStore((s: { pushHistoryDebounced: () => void }) => s.pushHistoryDebounced);
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const mode: EditorMode = useEditorUiStore((s: { mode: EditorMode }) => s.mode);
-  const canvasTall: boolean = useEditorUiStore((s: { canvasTall: boolean }) => s.canvasTall);
+  // (A saved meme may name a size this list no longer has; the menu then lights none.)
+  const aspectRatio = (useMemeEditorStore((s) => s.aspectRatio) || 'original') as Aspect;
+  const setAspectRatio = useMemeEditorStore((s) => s.setAspectRatio);
+  const pushHistoryDebounced = useMemeEditorStore((s) => s.pushHistoryDebounced);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const mode = useEditorUiStore((s) => s.mode);
+  const canvasTall = useEditorUiStore((s) => s.canvasTall);
   if (sheet || mode === 'sticker' || (canvasTall && EDITOR_MODES[mode].dock.includes('canvas'))) return null;
   return (
     <div className="ie-aspect-bar">

@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { X, FolderPlus, LayoutTemplate, Pencil, History } from 'lucide-react';
 import { Sheet, Section, SegmentedControl } from '../../ui';
 import { useMemeEditorStoreApi, HISTORY_FIELDS } from '../store/useMemeEditorStore';
+import type { MemeEditorState } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { historyTimeline } from './historyTimeline';
 import { freeName } from './freeName';
@@ -10,19 +11,13 @@ import type { EditorActions } from '../panels/selection';
 import type { MemeProjectSummary } from '../../../utils/memeDraftStore';
 import './library.css';
 
-type DocState = Record<string, unknown>;
-interface EditorApi {
-  getState(): DocState & { undo: () => void; redo: () => void };
-  subscribe(fn: () => void): () => void;
-  temporal: { getState(): { pastStates: DocState[]; futureStates: DocState[] }; subscribe(fn: () => void): () => void };
-}
-
-const pick = (state: DocState) => Object.fromEntries((HISTORY_FIELDS as string[]).map((k) => [k, state[k]]));
+// The undoable fields of the document now, as each undo step keeps them.
+const pick = (state: MemeEditorState) => Object.fromEntries(HISTORY_FIELDS.map((k) => [k, state[k]]));
 const when = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 // Every undo step, newest first: tap one to go back (or forward) to it.
 function HistoryList() {
-  const api = useMemeEditorStoreApi() as unknown as EditorApi;
+  const api = useMemeEditorStoreApi();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const a = api.temporal.subscribe(refresh);
@@ -195,8 +190,8 @@ function ShortcutsList() {
 // History, saved memes and keyboard shortcuts, from Canvas > History or '?': go back to any step,
 // save/open memes, or browse shortcuts.
 export default function LibrarySheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const tab = useEditorUiStore((s: { libraryTab: 'history' | 'saved' | 'shortcuts' }) => s.libraryTab || 'history');
-  const setTab = useEditorUiStore((s: { setLibraryTab: (t: 'history' | 'saved' | 'shortcuts') => void }) => s.setLibraryTab);
+  const tab = useEditorUiStore((s) => s.libraryTab || 'history');
+  const setTab = useEditorUiStore((s) => s.setLibraryTab);
   return (
     <Sheet Icon={History} title="History & saved" onClose={onClose}>
       <SegmentedControl

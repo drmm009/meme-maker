@@ -36,11 +36,11 @@ function ShapeGlyph({ aspect }: { aspect: number | null }) {
 
 export default function CropSheet({ onClose }: { onClose: () => void }) {
   const { id, image } = useSelection();
-  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s: { imageLayers: MemeImageLayer[] }) => s.imageLayers || []);
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const pushHistory = useMemeEditorStore((s: { pushHistory: () => void }) => s.pushHistory);
-  const activeTemplate = useMemeEditorStore((s: { activeTemplate: { aspectRatio?: string; width?: number; height?: number } | null }) => s.activeTemplate);
-  const aspectRatio = useMemeEditorStore((s: { aspectRatio?: string }) => s.aspectRatio) || 'original';
+  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s) => s.imageLayers || []);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const pushHistory = useMemeEditorStore((s) => s.pushHistory);
+  const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
+  const aspectRatio = useMemeEditorStore((s) => s.aspectRatio) || 'original';
 
   const currentLayer = id ? imageLayers.find((l) => l.id === id) : null;
   const target = currentLayer || image;

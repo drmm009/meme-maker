@@ -45,10 +45,10 @@ import SocialCardSheet from './SocialCardSheet';
 import CropSheet from './CropSheet';
 import StickerCropSheet from './StickerCropSheet';
 import LayerToolbar from './LayerToolbar';
-import { DRAW_TOOLS, isDrawingOn } from './drawTools';
+import { DRAW_TOOLS, isDrawingOn, type DrawToolId } from './drawTools';
 import { useSmoothHeight } from './useSmoothHeight';
 import { EDITOR_MODES } from '../editorModes';
-import type { EditorMode } from '../editorModes';
+import type { DockTab } from '../editorModes';
 import './panels.css';
 // After every sheet's own styles: the sheets in the video editor's grey, black and orange.
 import './sheetLook.css';
@@ -95,29 +95,30 @@ const OVER_SHEETS = new Set<string>(['export']);
 // selected (and not drawing), its tools pill (LayerToolbar) takes the strip's place above the dock,
 // and above the sheets it opens, and no dock tab is lit.
 export default function EditorPanels({ actions, onBack }: { actions: EditorActions; onBack?: () => void }) {
-  const sheet: keyof typeof SHEETS | null = useEditorUiStore((s: { sheet: keyof typeof SHEETS | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const openFullEditor = useEditorUiStore((s: { openFullEditor: () => void }) => s.openFullEditor);
-  const dockTab: string | null = useEditorUiStore((s: { dockTab: string | null }) => s.dockTab);
-  const drawTool: string | null = useEditorUiStore((s: { drawTool: string | null }) => s.drawTool);
-  const sheetFromPill: boolean = useEditorUiStore((s: { sheetFromPill: boolean }) => s.sheetFromPill);
-  const showDockTab = useEditorUiStore((s: { showDockTab: (tab: string) => void }) => s.showDockTab);
-  const pickDrawTool = useEditorUiStore((s: { pickDrawTool: (tool: string) => void }) => s.pickDrawTool);
-  const mode: EditorMode = useEditorUiStore((s: { mode: EditorMode }) => s.mode);
+  // (Any sheet id can be opened; one with no sheet here shows nothing.)
+  const sheet = useEditorUiStore((s) => s.sheet) as keyof typeof SHEETS | null;
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const openFullEditor = useEditorUiStore((s) => s.openFullEditor);
+  const dockTab = useEditorUiStore((s) => s.dockTab);
+  const drawTool = useEditorUiStore((s) => s.drawTool);
+  const sheetFromPill = useEditorUiStore((s) => s.sheetFromPill);
+  const showDockTab = useEditorUiStore((s) => s.showDockTab);
+  const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
+  const mode = useEditorUiStore((s) => s.mode);
   const busy = Boolean(actions.isRemovingBg);
-  const photos: { originalUrl?: string | null }[] = useMemeEditorStore((s: { imageLayers: { originalUrl?: string | null }[] }) => s.imageLayers);
+  const photos = useMemeEditorStore((s) => s.imageLayers);
   const generated = photos.length > 0 && photos.every((l) => Boolean(l.originalUrl));
   // The Stickers maker shows its page (StickerStudio) until the sticker is made, unless its Gallery
   // is open over it; then its dock is Move to editor and Export.
   const stickerPage = mode === 'sticker' && (!generated || busy);
   // The AI Meme maker shows its page (AiMemeStudio) until Generate makes the meme, unless its Gallery
   // is open over it; then its dock is New, Move to editor and Export.
-  const activeTemplate = useMemeEditorStore((s: { activeTemplate: { editorMode?: string; aiPicked?: boolean } | null }) => s.activeTemplate);
+  const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
   const aiPage = mode === 'ai' && opensOnPrompt(activeTemplate);
   // The Face Swap maker's dock: Swap face (its page); once a swap is the meme, Swap again, Move to editor
   // and Export.
-  const swapped = useMemeEditorStore((s: { activeTemplate: { faceSwap?: unknown } | null }) => Boolean(s.activeTemplate?.faceSwap));
+  const swapped = useMemeEditorStore((s) => Boolean(s.activeTemplate?.faceSwap));
   const swapDock: Partial<DockItem> = swapped
     ? { label: 'Swap again', title: 'Change the face or the picture', variant: 'secondary' }
     : { label: 'Swap face', title: 'Pick your face and a picture', variant: 'primary' };
@@ -127,8 +128,8 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   const modeDock = mode === 'faceswap' && !swapped ? EDITOR_MODES[mode].dock.slice(0, 1) : EDITOR_MODES[mode].dock;
   const dock = modeDock.map((id) => DOCK.find((d) => d.id === id)).filter((d): d is DockItem => Boolean(d))
     .map((d) => (d.id === 'swap' && mode === 'faceswap' ? { ...d, ...swapDock } : d));
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
-  const faceMorph = useMemeEditorStore((s: { templateFaceMorph: { morphProgress?: number } | null }) => s.templateFaceMorph);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
+  const faceMorph = useMemeEditorStore((s) => s.templateFaceMorph);
   const { kind } = useSelection();
   // One element in every branch below, so its height can glide between them.
   const panelRef = useRef<HTMLDivElement>(null);
@@ -167,7 +168,7 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   }
 
   const strip = dockTab === 'draw'
-    ? <ToolStrip ariaLabel="Draw tools" layout="stacked" items={DRAW_TOOLS} active={sheet === 'draw' ? drawTool : null} live={sheet === 'draw' ? null : drawTool} onSelect={pickDrawTool} />
+    ? <ToolStrip ariaLabel="Draw tools" layout="stacked" items={DRAW_TOOLS} active={sheet === 'draw' ? drawTool : null} live={sheet === 'draw' ? null : drawTool} onSelect={(id) => pickDrawTool(id as DrawToolId)} />
     : dockTab === 'media' ? <MediaStrip actions={actions} />
     : dockTab === 'text' ? <TextStrip actions={actions} />
     : dockTab === 'fx' ? <AiFiltersStrip actions={actions} />
@@ -215,7 +216,7 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
         // Every tab deselects the layer and shows its strip; a strip always shows, so tapping the lit
         // tab again keeps it (and stops drawing). With a layer selected no tab is lit.
         setActiveLayerId(null);
-        showDockTab(id);
+        showDockTab(id as DockTab);
       }}
     />
   );

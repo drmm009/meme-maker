@@ -2,9 +2,35 @@ import { useState, useRef } from 'react';
 // The face engine (and its mesh libraries) loads on the first face swap.
 const loadFaceGraft = () => import('../../../utils/faceGraftEngine');
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import type { RefObject } from 'react';
+import type { FaceMorphState } from '../store/useMemeEditorStore';
+import type { EditorCanvas } from '../../canvas/render/sceneTypes';
+import type { FaceLandmark } from '../../../utils/faceLandmarkerService';
+import type { Triangle } from '../../../utils/faceMorphEngine';
+
+// A layer whose picture can be swapped (an older one may keep it as `src`).
+type SwapLayer = { id: string; url?: string; src?: string };
+const pictureOf = (l: SwapLayer | null | undefined) => l?.url || l?.src;
+
+// What the face morph sheet hands back: the swapped face, and how it was made.
+export interface FaceMorphResult {
+  url?: string;
+  originalFaceUrl?: string;
+  faceName?: string;
+  flipX?: boolean;
+  brightness?: number;
+  contrast?: number;
+  warmth?: number;
+  morphProgress?: number;
+  landmarksA?: FaceLandmark[] | null;
+  landmarksB?: FaceLandmark[] | null;
+  triangles?: Triangle[] | null;
+  isNeuralSwap?: boolean;
+  neuralSwappedFullImage?: string | null;
+}
 
 // Face swap / morph: on an image layer or sticker, or on the template's face.
-export function useFaceMorph({ canvasRef }) {
+export function useFaceMorph({ canvasRef }: { canvasRef: RefObject<EditorCanvas | null> }) {
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
   const setImageLayers = useMemeEditorStore((s) => s.setImageLayers);
   const stickers = useMemeEditorStore((s) => s.stickers);
@@ -21,29 +47,29 @@ export function useFaceMorph({ canvasRef }) {
   const activeSticker = stickers.find((s) => s.id === activeLayerId);
 
   const [showFaceMorphModal, setShowFaceMorphModal] = useState(false);
-  const [morphTargetLayerId, setMorphTargetLayerId] = useState(null);
-  const [morphTargetUrl, setMorphTargetUrl] = useState(null);
+  const [morphTargetLayerId, setMorphTargetLayerId] = useState<string | null>(null);
+  const [morphTargetUrl, setMorphTargetUrl] = useState<string | null>(null);
   const [isPinpointingFace, setIsPinpointingFace] = useState(false);
   const [faceTarget, setFaceTarget] = useState({ x: 0.5, y: 0.38, radius: 0.14 });
-  const [sampledFaceLighting, setSampledFaceLighting] = useState(null);
-  const [extractedMemeFace, setExtractedMemeFace] = useState(null);
+  const [sampledFaceLighting, setSampledFaceLighting] = useState<unknown>(null);
+  const [extractedMemeFace, setExtractedMemeFace] = useState<{ canvas: HTMLCanvasElement; dataUrl: string } | null>(null);
   const [isHoldingCanvasCompare, setIsHoldingCanvasCompare] = useState(false);
-  const originalTemplateImgRef = useRef(null);
+  const originalTemplateImgRef = useRef<string | null | undefined>(null);
 
-  const handleStartMorphFace = (explicitTarget = null) => {
+  const handleStartMorphFace = (explicitTarget: unknown = null) => {
     // 1. Identify if a target layer was explicitly passed, or if activeImageLayer / activeSticker is selected
     // Note: React onClick passes a SyntheticEvent (which has nativeEvent/dispatchConfig), so ignore SyntheticEvents!
-    let targetLayer = null;
+    let targetLayer: SwapLayer | null = null;
     if (explicitTarget && typeof explicitTarget === 'object' && ('url' in explicitTarget || 'src' in explicitTarget) && !('nativeEvent' in explicitTarget)) {
-      targetLayer = explicitTarget;
-    } else if (activeImageLayer && (activeImageLayer.url || activeImageLayer.src)) {
-      targetLayer = activeImageLayer;
-    } else if (activeSticker && (activeSticker.url || activeSticker.src)) {
-      targetLayer = activeSticker;
+      targetLayer = explicitTarget as SwapLayer;
+    } else if (pictureOf(activeImageLayer)) {
+      targetLayer = activeImageLayer!;
+    } else if (pictureOf(activeSticker)) {
+      targetLayer = activeSticker!;
     }
 
     if (targetLayer) {
-      const url = targetLayer.url || targetLayer.src;
+      const url = pictureOf(targetLayer);
       if (url) {
         setMorphTargetLayerId(targetLayer.id);
         setMorphTargetUrl(url);
@@ -101,14 +127,14 @@ export function useFaceMorph({ canvasRef }) {
     triangles,
     isNeuralSwap,
     neuralSwappedFullImage
-  }) => {
+  }: FaceMorphResult) => {
     setShowFaceMorphModal(false);
 
     // CASE 1: Swapping an image layer or graphic sticker on top of canvas
     if (morphTargetLayerId) {
       const swappedResultUrl = neuralSwappedFullImage || url;
       if (swappedResultUrl) {
-        let origUrl = null;
+        let origUrl: string | null | undefined = null;
         let nextImgLayers = imageLayers;
         let nextStickers = stickers;
         const isImg = imageLayers.some(l => l.id === morphTargetLayerId);
@@ -140,7 +166,7 @@ export function useFaceMorph({ canvasRef }) {
           setStickers(nextStickers);
         }
 
-        const morphState = {
+        const morphState: FaceMorphState = {
           isLayerSwap: true,
           layerId: morphTargetLayerId,
           cleanOriginalUrl: origUrl,
@@ -173,7 +199,7 @@ export function useFaceMorph({ canvasRef }) {
         originalUrl: prev?.originalUrl || cleanOriginalUrl
       }));
 
-      const morphState = {
+      const morphState: FaceMorphState = {
         faceTarget: { ...faceTarget },
         photoUrl: originalFaceUrl || url,
         originalFaceUrl: originalFaceUrl || url,
@@ -218,7 +244,7 @@ export function useFaceMorph({ canvasRef }) {
         originalUrl: prev?.originalUrl || cleanOriginalUrl
       }));
 
-      const morphState = {
+      const morphState: FaceMorphState = {
         faceTarget: { ...faceTarget },
         photoUrl: url || originalFaceUrl,
         originalFaceUrl: originalFaceUrl || url,
@@ -240,7 +266,7 @@ export function useFaceMorph({ canvasRef }) {
     }
   };
 
-  const handleUpdateTemplateMorphProgress = async (newVal) => {
+  const handleUpdateTemplateMorphProgress = async (newVal: number) => {
     if (!templateFaceMorph) return;
     const progress = Math.max(0, Math.min(1, newVal));
     setTemplateFaceMorph(prev => ({ ...prev, morphProgress: progress }));

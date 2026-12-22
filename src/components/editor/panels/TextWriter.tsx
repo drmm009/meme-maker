@@ -173,13 +173,13 @@ function CurvedWords({ text, style, shades, curve, px }: { text: string; style: 
 
 // The image editor's writer: the caption the UI store's writingId names.
 export default function TextWriter({ actions }: { actions: EditorActions }) {
-  const writingId: string | null = useEditorUiStore((s: { writingId: string | null }) => s.writingId);
-  const closeWriter = useEditorUiStore((s: { closeWriter: () => void }) => s.closeWriter);
-  const caption = useMemeEditorStore((s: { captions: TextCaption[] }) => s.captions.find((c) => c.id === writingId)) || null;
-  const updateCaptionText = useMemeEditorStore((s: { updateCaptionText: (id: string, v: string | Record<string, unknown>) => void }) => s.updateCaptionText);
-  const pushHistory = useMemeEditorStore((s: { pushHistory: () => void }) => s.pushHistory);
-  const customFonts: CustomFont[] = useEditorUiStore((s: { customFonts: CustomFont[] }) => s.customFonts);
-  const setCustomFonts = useEditorUiStore((s: { setCustomFonts: (fonts: CustomFont[]) => void }) => s.setCustomFonts);
+  const writingId = useEditorUiStore((s) => s.writingId);
+  const closeWriter = useEditorUiStore((s) => s.closeWriter);
+  const caption = useMemeEditorStore((s) => s.captions.find((c) => c.id === writingId)) || null;
+  const updateCaptionText = useMemeEditorStore((s) => s.updateCaptionText);
+  const pushHistory = useMemeEditorStore((s) => s.pushHistory);
+  const customFonts = useEditorUiStore((s) => s.customFonts);
+  const setCustomFonts = useEditorUiStore((s) => s.setCustomFonts);
 
   // The writer closes if its caption goes away (undo, delete elsewhere).
   useEffect(() => {

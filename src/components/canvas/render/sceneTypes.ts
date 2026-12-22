@@ -2,6 +2,7 @@
 // the drawings in the document.
 import type { DragDrawing } from '../draw/shapes';
 import type { Stroke } from '../interaction/freehand';
+import type { CanvasAnimation } from '../media/useAnimatedLayers';
 
 // A picture loaded for the canvas: an <img>, or a canvas (a moving layer's current frame, a
 // cut-out). Tests stand in plain objects with a size.
@@ -52,6 +53,8 @@ export interface EditorCanvasApi {
   bakeLayerIntoBase?: (layerId: string) => string | null;
   exportCleanCanvas?: (o?: { transparent?: boolean }) => HTMLCanvasElement;
   exportCleanImage?: (format?: string, quality?: number) => string;
+  // Its moving layers' loop lengths (media/useAnimatedLayers), while any move.
+  animation?: CanvasAnimation;
 }
 export type EditorCanvas = HTMLCanvasElement & EditorCanvasApi;
 
@@ -60,6 +63,8 @@ export interface Watermark {
   enabled?: boolean;
   text?: string;
   imageUrl?: string | null;
+  // A social network's logo picked for it (WatermarkSheet), recoloured with the text; null for an upload.
+  logoType?: string | null;
   opacity?: number;
   size?: number;
   color?: string;

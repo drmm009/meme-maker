@@ -9,9 +9,6 @@ export type TemplateCaption = Omit<MemeCaption, 'id'> & {
   id?: string;
   height?: number;
   fontStyle?: string;
-  // The demotivational poster's title and line under it.
-  isDemotivationalTitle?: boolean;
-  isDemotivationalSubtitle?: boolean;
   [cardSetting: string]: unknown;
 };
 

@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import type { RenderHookResult } from '@testing-library/react';
 import type { CanvasHandlers } from './useCanvasInteraction';
 import { as } from '../testing/fixtures';
+import type { EditorUiStore } from '../../editor/store/useEditorUiStore';
+import type { MemeCaption } from '../../../model/memeDocument';
 
 type HookModule = typeof import('./useCanvasInteraction');
 type DocModule = typeof import('../../editor/store/useMemeEditorStore');
@@ -12,7 +14,6 @@ type UiModule = typeof import('../../editor/store/useEditorUiStore');
 type HookOptions = Parameters<HookModule['useCanvasInteraction']>[0];
 type CanvasEvent = Parameters<CanvasHandlers['handlePointerDown']>[0];
 type HookResult = RenderHookResult<CanvasHandlers, unknown>['result'];
-interface UiStore { getState(): { writingId: string | null } }
 
 // Taps and drags on the meme canvas (useCanvasInteraction), the hit test stubbed to say which layer
 // is under the finger. Other test files load hitTest, so it is mocked for this file's own imports.
@@ -20,7 +21,7 @@ let under: object | null = null;
 let useCanvasInteraction: HookModule['useCanvasInteraction'];
 let createMemeEditorStore: DocModule['createMemeEditorStore'], MemeEditorStoreContext: DocModule['MemeEditorStoreContext'];
 let createEditorUiStore: UiModule['createEditorUiStore'], EditorUiStoreContext: UiModule['EditorUiStoreContext'];
-let ui: UiStore;
+let ui: EditorUiStore;
 
 beforeAll(async () => {
   vi.resetModules();
@@ -67,20 +68,19 @@ let props: ReturnType<typeof makeProps>;
 const template = { id: 't', name: 'Test', url: 'https://example.test/photo.png', defaultCaptions: [] };
 
 // The editor's stores with `captions` (and `activeLayerId` selected), and the hook running.
-function setup(captions: object[], activeLayerId: string | null = null, overrides: Partial<ReturnType<typeof makeProps>> = {}): HookResult {
+function setup(captions: Partial<MemeCaption>[], activeLayerId: string | null = null, overrides: Partial<ReturnType<typeof makeProps>> = {}): HookResult {
   const doc = createMemeEditorStore(template);
-  doc.setState({ captions, stickers: [], imageLayers: [], drawings: [], activeLayerId });
-  ui = as<UiStore>(createEditorUiStore(template));
+  doc.setState({ captions: as<MemeCaption[]>(captions), stickers: [], imageLayers: [], drawings: [], activeLayerId });
+  ui = createEditorUiStore(template);
   canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
   canvas.getContext = as<HTMLCanvasElement['getContext']>(() => ({}));
   canvas.getBoundingClientRect = () => as<DOMRect>({ left: 0, top: 0, width: SIZE, height: SIZE, right: SIZE, bottom: SIZE });
   props = { ...makeProps(), ...overrides };
-  // The JS stores' contexts are typed as createContext(null).
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemeEditorStoreContext.Provider value={as<null>(doc)}>
-      <EditorUiStoreContext.Provider value={as<null>(ui)}>{children}</EditorUiStoreContext.Provider>
+    <MemeEditorStoreContext.Provider value={doc}>
+      <EditorUiStoreContext.Provider value={ui}>{children}</EditorUiStoreContext.Provider>
     </MemeEditorStoreContext.Provider>
   );
   return renderHook(() => useCanvasInteraction(as<HookOptions>(props)), { wrapper }).result;

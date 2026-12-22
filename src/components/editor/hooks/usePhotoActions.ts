@@ -1,5 +1,6 @@
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { readImageFile as readFile } from '../readImageFile';
+import type { FileInputEvent } from '../readImageFile';
 
 // The main photo and photo layers swapped or cropped in place: every layer, and the layer's own
 // position, size and look, stay as they were. Each is an undo step.
@@ -7,7 +8,7 @@ export function usePhotoActions() {
   const store = useMemeEditorStoreApi();
 
   // A new main photo. `keepUncropped` remembers the photo before the first crop, to go back to.
-  const setMainPhoto = (url, { keepUncropped = false } = {}) => {
+  const setMainPhoto = (url: string, { keepUncropped = false } = {}) => {
     const s = store.getState();
     s.setActiveTemplate((t) => ({
       ...t,
@@ -17,19 +18,19 @@ export function usePhotoActions() {
       // The template's stored size was the old photo's: the new one's own size decides the shape.
       width: undefined,
       height: undefined,
-      uncroppedUrl: keepUncropped ? (t.uncroppedUrl || t.rawImageUrl || t.imageUrl) : null,
+      uncroppedUrl: keepUncropped ? (t?.uncroppedUrl || t?.rawImageUrl || t?.imageUrl) : null,
     }));
     s.pushHistory();
   };
 
-  const handleApplyMainPhotoCrop = (url) => setMainPhoto(url, { keepUncropped: true });
+  const handleApplyMainPhotoCrop = (url: string) => setMainPhoto(url, { keepUncropped: true });
 
   // Back to the photo before any crop.
-  const handleRestoreMainPhoto = (url) => setMainPhoto(url);
+  const handleRestoreMainPhoto = (url: string) => setMainPhoto(url);
 
   // The selected photo layer gets a new picture, fitted to its own shape (its old size and crop
   // were for the old picture).
-  const handleReplaceImageLayer = async (e) => {
+  const handleReplaceImageLayer = async (e: FileInputEvent) => {
     const url = await readFile(e);
     if (!url) return;
     const s = store.getState();
@@ -43,8 +44,8 @@ export function usePhotoActions() {
 
   // A photo layer through the cropper: the new picture keeps the layer's place and width (its
   // height follows the new shape), its look and its first uncropped picture to go back to.
-  const setLayerPhoto = async (id, url, { keepUncropped = false } = {}) => {
-    const size = await new Promise((resolve) => {
+  const setLayerPhoto = async (id: string, url: string, { keepUncropped = false } = {}) => {
+    const size = await new Promise<{ w: number; h: number } | null>((resolve) => {
       const img = new Image();
       img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
       img.onerror = () => resolve(null);
@@ -71,8 +72,8 @@ export function usePhotoActions() {
     }));
     s.pushHistory();
   };
-  const handleApplyLayerCrop = (id, url) => setLayerPhoto(id, url, { keepUncropped: true });
-  const handleRestoreLayerPhoto = (id, url) => setLayerPhoto(id, url);
+  const handleApplyLayerCrop = (id: string, url: string) => setLayerPhoto(id, url, { keepUncropped: true });
+  const handleRestoreLayerPhoto = (id: string, url: string) => setLayerPhoto(id, url);
 
   return { handleApplyMainPhotoCrop, handleRestoreMainPhoto, handleReplaceImageLayer, handleApplyLayerCrop, handleRestoreLayerPhoto };
 }

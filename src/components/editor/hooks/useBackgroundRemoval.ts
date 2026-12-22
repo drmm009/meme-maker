@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
 import { blobToDataURL, dataURLToBlob } from '../../../utils/galleryStore';
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import type { MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
 
-const removeImageBackground = async (url) => {
-  let blob;
+// (A layer with no picture fails at the fetch, and says so.)
+const removeImageBackground = async (url: string | undefined) => {
+  let blob: Blob;
   if (typeof url === 'string' && url.startsWith('data:')) {
     blob = dataURLToBlob(url);
   } else {
-    const res = await fetch(url);
+    const res = await fetch(url as string);
     blob = await res.blob();
   }
   // The cut-out (utils/photoCutout, MediaPipe) loads on first use.
@@ -15,10 +17,11 @@ const removeImageBackground = async (url) => {
   return blobToDataURL(await cutOutPhoto(blob));
 };
 
-const reportFailure = (err) => {
+const reportFailure = (err: unknown) => {
+  const e = err as { name?: string; message?: string } | null;
   console.error('Failed to remove background:', err);
   // A picture with no person, pet or object in it says so plainly; anything else is a failure.
-  alert(err?.name === 'NoSubjectError' ? err.message : 'Failed to remove background: ' + (err.message || err.toString()));
+  alert(e?.name === 'NoSubjectError' ? e.message : 'Failed to remove background: ' + (e?.message || String(err)));
 };
 
 // Magic Eraser: toggles background removal on the selected image layer or
@@ -30,7 +33,7 @@ export function useBackgroundRemoval() {
   const [isBlurringBg, setIsBlurringBg] = useState(false);
   const cuttingSubject = useRef(false);
 
-  const run = async (work) => {
+  const run = async (work: () => Promise<void>) => {
     try {
       setIsRemovingBg(true);
       await work();
@@ -47,7 +50,7 @@ export function useBackgroundRemoval() {
     const sticker = stickers.find((s) => s.id === activeLayerId);
 
     if (imageLayer) {
-      const updateLayer = (patch) => {
+      const updateLayer = (patch: Partial<MemeImageLayer>) => {
         const s = store.getState();
         s.setImageLayers(s.imageLayers.map((l) => (l.id === imageLayer.id ? { ...l, ...patch } : l)));
         s.pushHistory();
@@ -61,7 +64,7 @@ export function useBackgroundRemoval() {
         updateLayer({ url: newUrl, originalUrl: imageLayer.url });
       });
     } else if (sticker) {
-      const updateSticker = (patch) => {
+      const updateSticker = (patch: Partial<MemeSticker>) => {
         const s = store.getState();
         s.setStickers(s.stickers.map((st) => (st.id === sticker.id ? { ...st, ...patch } : st)));
         s.pushHistoryDebounced();
@@ -77,8 +80,9 @@ export function useBackgroundRemoval() {
       });
     } else if (activeTemplate && (activeTemplate.rawImageUrl || activeTemplate.imageUrl)) {
       const { setActiveTemplate } = store.getState();
-      if (activeTemplate.originalUrl) {
-        setActiveTemplate((t) => ({ ...t, rawImageUrl: activeTemplate.originalUrl, imageUrl: activeTemplate.originalUrl, originalUrl: null }));
+      const original = activeTemplate.originalUrl;
+      if (original) {
+        setActiveTemplate((t) => ({ ...t, rawImageUrl: original, imageUrl: original, originalUrl: null }));
         return;
       }
       await run(async () => {
@@ -99,7 +103,7 @@ export function useBackgroundRemoval() {
       const base = imageLayer.originalUrl || imageLayer.url;
       if (!base) return;
 
-      const updateLayer = (patch) => {
+      const updateLayer = (patch: Partial<MemeImageLayer>) => {
         const s = store.getState();
         s.setImageLayers(s.imageLayers.map((l) => (l.id === imageLayer.id ? { ...l, ...patch } : l)));
         s.pushHistory();
@@ -150,7 +154,7 @@ export function useBackgroundRemoval() {
     }
   };
 
-  const setPortraitBlur = async (amount) => {
+  const setPortraitBlur = async (amount: number) => {
     const { activeLayerId, imageLayers, activeTemplate, imageFilters, setImageFilters, pushHistoryDebounced } = store.getState();
     const imageLayer = (imageLayers || []).find((l) => l.id === activeLayerId);
 
@@ -158,7 +162,7 @@ export function useBackgroundRemoval() {
       const base = imageLayer.originalUrl || imageLayer.url;
       if (!base) return;
 
-      const updateLayer = (patch, debounce = false) => {
+      const updateLayer = (patch: Partial<MemeImageLayer>, debounce = false) => {
         const s = store.getState();
         s.setImageLayers(s.imageLayers.map((l) => (l.id === imageLayer.id ? { ...l, ...patch } : l)));
         if (debounce) s.pushHistoryDebounced();

@@ -5,9 +5,9 @@ import { useEditorUiStore } from '../store/useEditorUiStore';
 
 // The Social Card maker's own tab: Details (the form, CardFormSheet) and Look (theme and badges).
 export default function CardStrip() {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
 
   const items: StripItem[] = [
     { id: 'card', label: 'Details', title: 'Names, words and time', Icon: FileText, active: sheet === 'card' },

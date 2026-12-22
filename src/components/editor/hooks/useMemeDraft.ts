@@ -25,19 +25,6 @@ const offerOf = (d: MemeDraft): DraftOfferInfo => ({
 // that draft isn't kept twice (memeDraftStore's keepsPrevious). Set just before the editor restarts.
 let continuing: number | null = null;
 
-type EditorState = Record<string, unknown>;
-interface HistoryState {
-  pastStates: unknown[];
-  futureStates: unknown[];
-}
-interface EditorStoreApi {
-  getState(): EditorState;
-  subscribe(fn: (state: EditorState, prev: EditorState) => void): () => void;
-  temporal: {
-    getState(): HistoryState;
-    subscribe(fn: (state: HistoryState, prev: HistoryState) => void): () => void;
-  };
-}
 
 // Auto-saves the meme after each edit and offers to bring back the previous draft, or one of the
 // few before it (a new session's first save keeps the draft it replaces among them). Only edits
@@ -50,7 +37,7 @@ export function useMemeDraft({ restored, onRestore, getMode = () => 'full' }: {
   onRestore: (doc: MemeDraftDocument, mode: EditorMode) => void;
   getMode?: () => EditorMode;
 }) {
-  const store = useMemeEditorStoreApi() as EditorStoreApi;
+  const store = useMemeEditorStoreApi();
   const [offer, setOffer] = useState<DraftOfferInfo | null>(null);
   // The drafts before it, to restore one instead (the banner's Older).
   const [older, setOlder] = useState<DraftOfferInfo[]>([]);
@@ -109,7 +96,7 @@ export function useMemeDraft({ restored, onRestore, getMode = () => 'full' }: {
       timer = setTimeout(save, SAVE_DELAY_MS);
     };
     const unsubDoc = store.subscribe((s, p) => {
-      if (DRAFT_FIELDS.some((k) => s[k] !== p[k])) changed();
+      if (DRAFT_FIELDS.some((k) => (s as unknown as Record<string, unknown>)[k] !== (p as unknown as Record<string, unknown>)[k])) changed();
     });
     const unsubHistory = store.temporal.subscribe((s, p) => {
       if (s.pastStates !== p.pastStates) changed();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { ChevronLeft, ImagePlus, LayoutTemplate, Palette, RefreshCw, Sparkles, Wand2 } from 'lucide-react';
 import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, type EditorTemplate } from '../store/useMemeEditorStore';
 import TemplatesSheet from './TemplatesSheet';
 import { AI_MEME_CATEGORIES, AI_MEME_IDEAS, generateMemeCaptions } from '../../../data/aiMemeCaptions';
 import { aiCaptionAbout, aiCaptionBoxes, aiCaptionedTemplate, aiMemeTemplate, hasAiMeme } from '../aiMeme';
@@ -12,7 +12,6 @@ import './faceSwap.css';
 import './aiMemeStudio.css';
 import './aiMemePage.css';
 
-interface Template { id: string | number; name?: string; imageUrl?: string; width?: number; height?: number; [key: string]: unknown }
 interface Vibe { id: string; label: string; icon: string }
 interface Idea { text: string; icon: string; category: string }
 
@@ -25,10 +24,10 @@ const vibeLabel = (v: Vibe) => (v.id === 'all' ? 'Anything' : v.label);
 // The idea and vibe typed on the page, kept in the UI store so the Templates sheet (which takes the
 // page's place for a moment) carries them to the meme it picks.
 function useAsk() {
-  const idea: string = useEditorUiStore((s: { aiIdea: string }) => s.aiIdea);
-  const vibe: string = useEditorUiStore((s: { aiVibe: string }) => s.aiVibe);
-  const setIdea = useEditorUiStore((s: { setAiIdea: (v: string) => void }) => s.setAiIdea);
-  const setVibe = useEditorUiStore((s: { setAiVibe: (v: string) => void }) => s.setAiVibe);
+  const idea = useEditorUiStore((s) => s.aiIdea);
+  const vibe = useEditorUiStore((s) => s.aiVibe);
+  const setIdea = useEditorUiStore((s) => s.setAiIdea);
+  const setVibe = useEditorUiStore((s) => s.setAiVibe);
   return { idea, vibe, setIdea, setVibe };
 }
 
@@ -37,7 +36,7 @@ function useAsk() {
 // by Generate (`aiGo`), the captions are written as soon as one is picked.
 export function AiMemeGallerySheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const { idea, vibe } = useAsk();
-  const go = useEditorUiStore((s: { aiGo: boolean }) => s.aiGo);
+  const go = useEditorUiStore((s) => s.aiGo);
   return <TemplatesSheet actions={actions} onClose={onClose} title="Pick a meme" className="sst-templates aip-templates" onPick={(t) => actions.handleChangeMeme(aiMemeTemplate({ ...t }, idea, vibe, go))} />;
 }
 
@@ -53,10 +52,10 @@ export function AiMemeGallerySheet({ actions, onClose }: { actions: EditorAction
 // Sending asks for four captions (from the built-in library until a backend writes them), then puts
 // the first on the meme and opens the editing page.
 export default function AiMemeStudio({ actions, onBack }: { actions: EditorActions; onClose?: () => void; onBack?: () => void }) {
-  const template: Template | null = useMemeEditorStore((s: { activeTemplate: Template | null }) => s.activeTemplate);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
+  const template = useMemeEditorStore((s) => s.activeTemplate);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
   const { idea, vibe, setIdea, setVibe } = useAsk();
-  const uiStore = useEditorUiStoreApi() as { getState: () => { aiGo: boolean; setAiGo: (v: boolean) => void } };
+  const uiStore = useEditorUiStoreApi();
   // What was sent, while the captions are being written.
   const [sent, setSent] = useState<string | null>(null);
   const busy = sent !== null;
@@ -65,7 +64,7 @@ export default function AiMemeStudio({ actions, onBack }: { actions: EditorActio
   const hasMeme = hasAiMeme(template);
   const picked = AI_MEME_CATEGORIES.find((c: Vibe) => c.id === vibe) as Vibe | undefined;
 
-  const pickMeme = (t: Template) => actions.handleChangeMeme(aiMemeTemplate(t, idea, vibe));
+  const pickMeme = (t: EditorTemplate) => actions.handleChangeMeme(aiMemeTemplate(t, idea, vibe));
   const upload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';

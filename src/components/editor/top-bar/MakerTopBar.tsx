@@ -6,18 +6,12 @@ import type { LucideIcon } from 'lucide-react';
 import MakerBar from './MakerBar';
 import { MAKER_TONES } from './makerTones';
 import type { MakerBarMode } from './makerTones';
-import { useMemeEditorHistory, useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorHistory, useMemeEditorStore, type MemeEditorState } from '../store/useMemeEditorStore';
 import { stickerStep } from '../stickerMaker';
 import { aiStep } from '../aiMeme';
 
 type Step = 0 | 1 | 2;
-type DocState = {
-  imageLayers: { originalUrl?: string | null }[];
-  activeTemplate: { imageUrl?: unknown; aiPicked?: unknown; faceSwap?: unknown } | null;
-  undo: () => void;
-  redo: () => void;
-};
-type HistoryState = { pastStates: unknown[]; futureStates: unknown[] };
+type DocState = Pick<MemeEditorState, 'imageLayers' | 'activeTemplate'>;
 
 const MAKERS: Record<MakerBarMode, { title: string; lead?: string; tagline: string; Icon: LucideIcon; steps: string[]; status: string[]; stepOf: (s: DocState) => Step }> = {
   sticker: {
@@ -54,11 +48,11 @@ const MAKERS: Record<MakerBarMode, { title: string; lead?: string; tagline: stri
 export default function MakerTopBar({ mode, onBack }: { mode: MakerBarMode; onBack: () => void }) {
   const { title, lead, tagline, Icon, steps, status, stepOf } = MAKERS[mode];
   const tone = MAKER_TONES[mode];
-  const step = useMemeEditorStore((s: DocState) => stepOf(s));
-  const undo = useMemeEditorStore((s: DocState) => s.undo);
-  const redo = useMemeEditorStore((s: DocState) => s.redo);
-  const canUndo = useMemeEditorHistory((s: HistoryState) => s.pastStates.length > 0);
-  const canRedo = useMemeEditorHistory((s: HistoryState) => s.futureStates.length > 0);
+  const step = useMemeEditorStore((s) => stepOf(s));
+  const undo = useMemeEditorStore((s) => s.undo);
+  const redo = useMemeEditorStore((s) => s.redo);
+  const canUndo = useMemeEditorHistory((s) => s.pastStates.length > 0);
+  const canRedo = useMemeEditorHistory((s) => s.futureStates.length > 0);
 
   return (
     <MakerBar title={title} lead={lead} tagline={tagline} Icon={Icon} tone={tone} steps={steps} step={step} status={status[step]} onBack={onBack}>

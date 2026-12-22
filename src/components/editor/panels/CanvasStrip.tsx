@@ -11,16 +11,16 @@ import type { EditorActions } from './selection';
 // Canvas Style (background colour, mirror, crop) and Watermark open their sheets; Header & Footer opens the bands' sheet (switching the header on if neither band is); Censor
 // picks the censor draw tool, dragging out regions while this tab shows (its settings in the draw sheet).
 export default function CanvasStrip({ actions }: { actions: EditorActions }) {
-  const canvasBgColor: string = useMemeEditorStore((s: { canvasBgColor: string }) => s.canvasBgColor);
-  const headerOn = useMemeEditorStore((s: { canvasHeader: { enabled: boolean } }) => Boolean(s.canvasHeader?.enabled));
-  const footerOn = useMemeEditorStore((s: { canvasFooter: { enabled: boolean } }) => Boolean(s.canvasFooter?.enabled));
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const watermarkOn = useEditorUiStore((s: { watermark: { enabled?: boolean } }) => Boolean(s.watermark?.enabled));
-  const updateWatermark = useEditorUiStore((s: { updateWatermark: (key: string, value: unknown) => void }) => s.updateWatermark);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string, focus?: string | null) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const drawTool: string | null = useEditorUiStore((s: { drawTool: string | null }) => s.drawTool);
-  const pickDrawTool = useEditorUiStore((s: { pickDrawTool: (tool: string) => void }) => s.pickDrawTool);
+  const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
+  const headerOn = useMemeEditorStore((s) => Boolean(s.canvasHeader?.enabled));
+  const footerOn = useMemeEditorStore((s) => Boolean(s.canvasFooter?.enabled));
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const watermarkOn = useEditorUiStore((s) => Boolean(s.watermark?.enabled));
+  const updateWatermark = useEditorUiStore((s) => s.updateWatermark);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const drawTool = useEditorUiStore((s) => s.drawTool);
+  const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
   const censoring = drawTool === 'censor';
 
   const swatch = (

@@ -2,6 +2,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createEditorUiStore } from './useEditorUiStore';
 
+// What the editor saved under a key ('null' for nothing).
+const stored = (key: string) => localStorage.getItem(key) ?? 'null';
+
 describe('createEditorUiStore', () => {
   beforeEach(() => localStorage.clear());
 
@@ -21,7 +24,7 @@ describe('createEditorUiStore', () => {
     sticker.getState().closeSheet();
     expect(sticker.getState().exportPrefs).toEqual({ format: 'png', quality: 0.8, width: 512, transparent: true });
     sticker.getState().setExportPrefs((p) => ({ ...p, format: 'webp' }));
-    expect(JSON.parse(localStorage.getItem('meme-maker-export-prefs')).format).toBe('jpeg');
+    expect(JSON.parse(stored('meme-maker-export-prefs')).format).toBe('jpeg');
     expect(createEditorUiStore({ id: 't', editorMode: 'faceswap' }).getState()).toMatchObject({ mode: 'faceswap', dockTab: 'swap' });
     expect(createEditorUiStore({ id: 't', editorMode: 'social' }).getState()).toMatchObject({ mode: 'social', dockTab: 'card' });
     // The AI Meme maker (its page is EditorPanels', not a sheet) starts from its template's idea and vibe.
@@ -30,14 +33,14 @@ describe('createEditorUiStore', () => {
     const full = createEditorUiStore({ id: 't' });
     expect(full.getState()).toMatchObject({ mode: 'full', dockTab: 'text' });
     full.getState().setExportPrefs((p) => ({ ...p, format: 'webp' }));
-    expect(JSON.parse(localStorage.getItem('meme-maker-export-prefs')).format).toBe('webp');
+    expect(JSON.parse(stored('meme-maker-export-prefs')).format).toBe('webp');
   });
 
   it("opens a social template on its card's Details form", () => {
-    const s = createEditorUiStore({ defaultCaptions: [{ id: 'w', isWhatsAppCard: true }] }).getState();
+    const s = createEditorUiStore({ defaultCaptions: [{ id: 'w', isWhatsAppCard: true, text: '', x: 0.5, y: 0.5 }] }).getState();
     expect(s).toMatchObject({ mode: 'full', sheet: 'card' });
     // The Social Card maker too, on its own Card tab.
-    const maker = createEditorUiStore({ editorMode: 'social', defaultCaptions: [{ id: 'w', isWhatsAppCard: true }] }).getState();
+    const maker = createEditorUiStore({ editorMode: 'social', defaultCaptions: [{ id: 'w', isWhatsAppCard: true, text: '', x: 0.5, y: 0.5 }] }).getState();
     expect(maker).toMatchObject({ sheet: 'card', dockTab: 'card' });
   });
 
@@ -55,7 +58,7 @@ describe('createEditorUiStore', () => {
     const store = createEditorUiStore(null);
     store.getState().updateWatermark('text', '@me');
     store.getState().updateWatermark('enabled', true);
-    expect(JSON.parse(localStorage.getItem('meme-maker-watermark'))).toMatchObject({ text: '@me', enabled: true });
+    expect(JSON.parse(stored('meme-maker-watermark'))).toMatchObject({ text: '@me', enabled: true });
     expect(createEditorUiStore(null).getState().watermark).toMatchObject({ text: '@me', enabled: true });
   });
 

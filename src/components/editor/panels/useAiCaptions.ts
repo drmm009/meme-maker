@@ -1,27 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import type { MemeCaption } from '../../../model/memeDocument';
 import { generateMemeCaptions } from '../../../data/aiMemeCaptions';
 import { AI_CAPTION_PREFIX, AI_NEW_CAPTION, aiCaptionAbout, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate } from '../aiMeme';
 import type { EditorActions } from './selection';
 
-interface Caption { id: string; text: string; fontFamily?: string; color?: string; zIndex?: number; [key: string]: unknown }
-interface Template { name?: string; aiPrompt?: string; aiCategory?: string; aiIdeas?: string[]; [key: string]: unknown }
-interface CaptionStore {
-  captions: Caption[];
-  activeTemplate: Template | null;
-  updateCaptionText: (id: string, text: string | Record<string, unknown>) => void;
-  setCaptions: (captions: Caption[]) => void;
-  pushHistory: () => void;
-  setActiveLayerId: (id: string | null) => void;
-}
 
 // The AI Meme maker's captions: the one on the meme (its words and look) and the four written with it, to
 // step through. Kept by whoever stays up while its sheets come and go (AiStrip; on a desktop the
 // Inspector), so the captions written last.
 export function useAiCaptions(actions: EditorActions) {
-  const template: Template | null = useMemeEditorStore((s: CaptionStore) => s.activeTemplate);
-  const captions: Caption[] = useMemeEditorStore((s: CaptionStore) => s.captions);
-  const store = useMemeEditorStoreApi() as unknown as { getState(): CaptionStore };
+  const template = useMemeEditorStore((s) => s.activeTemplate);
+  const captions = useMemeEditorStore((s) => s.captions);
+  const store = useMemeEditorStoreApi();
   const [ideas, setIdeas] = useState<string[]>(() => template?.aiIdeas ?? []);
   const [busy, setBusy] = useState(false);
   const [shuffling, setShuffling] = useState(false);
@@ -59,7 +50,7 @@ export function useAiCaptions(actions: EditorActions) {
         // places can differ, like Drake's white panels, so the last look may not suit them).
         const others = s.captions.filter((c) => !c.id.startsWith(AI_CAPTION_PREFIX));
         const z = aiCaption.zIndex ?? Math.max(0, ...others.map((c) => c.zIndex ?? 0)) + 1;
-        s.setCaptions([...others, ...layers.map((layer, i) => ({ ...AI_NEW_CAPTION, ...layer, zIndex: z + i }))]);
+        s.setCaptions([...others, ...layers.map((layer, i) => ({ ...AI_NEW_CAPTION, ...layer, zIndex: z + i }) as MemeCaption)]);
       }
       s.pushHistory();
     } else if (template) {

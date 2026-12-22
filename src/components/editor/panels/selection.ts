@@ -11,9 +11,9 @@ export type LayerKind = 'caption' | 'card' | 'sticker' | 'image' | 'shape';
 export interface Selection {
   id: string | null;
   kind: LayerKind | null;
-  caption: (MemeCaption & Record<string, unknown>) | null;
+  caption: MemeCaption | null;
   sticker: MemeSticker | null;
-  image: (MemeImageLayer & Record<string, unknown>) | null;
+  image: MemeImageLayer | null;
   drawing: DragDrawing | null;
 }
 
@@ -21,18 +21,18 @@ export interface Selection {
 export type EditorActions = Record<string, any>;
 
 export function useSelection(): Selection {
-  const id: string | null = useMemeEditorStore((s: { activeLayerId: string | null }) => s.activeLayerId);
-  const caption = useMemeEditorStore((s: { captions: MemeCaption[] }) => s.captions.find((c) => c.id === id)) || null;
-  const sticker = useMemeEditorStore((s: { stickers: MemeSticker[] }) => s.stickers.find((c) => c.id === id)) || null;
-  const image = useMemeEditorStore((s: { imageLayers: MemeImageLayer[] }) => (s.imageLayers || []).find((c) => c.id === id)) || null;
-  const drawing = useMemeEditorStore((s: { drawings: unknown[] }) => (id && (s.drawings || []).find((d) => isDragDrawing(d) && d.id === id)) || null) as DragDrawing | null;
+  const id = useMemeEditorStore((s) => s.activeLayerId);
+  const caption = useMemeEditorStore((s) => s.captions.find((c) => c.id === id)) || null;
+  const sticker = useMemeEditorStore((s) => s.stickers.find((c) => c.id === id)) || null;
+  const image = useMemeEditorStore((s) => (s.imageLayers || []).find((c) => c.id === id)) || null;
+  const drawing = useMemeEditorStore((s) => (id && (s.drawings || []).find((d) => isDragDrawing(d) && d.id === id)) || null) as DragDrawing | null;
   const kind: LayerKind | null = caption ? (isSocialCardCaption(caption) ? 'card' : 'caption')
     : sticker ? 'sticker' : image ? 'image' : drawing ? 'shape' : null;
   return { id, kind, caption, sticker, image, drawing };
 }
 
 // A short name for a caption chip.
-export const captionLabel = (c: MemeCaption & Record<string, unknown>): string => {
+export const captionLabel = (c: MemeCaption): string => {
   if (c.isTweetCard) return 'Tweet card';
   if (c.isInstagramCard) return 'Instagram post';
   if (c.isWhatsAppCard) return 'WhatsApp chat';

@@ -17,9 +17,9 @@ import { useEditorUiStore } from '../../editor/store/useEditorUiStore';
 import { isSocialCardCaption } from '../../editor/memeEditorUtils';
 import { primeKeyboard } from '../../editor/panels/textWriterKeyboard';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
-import type { CensorMode, DragDrawing, ShapeKind } from '../draw/shapes';
+import type { DragDrawing } from '../draw/shapes';
 import type { DrawingHandle } from './drawingHits';
-import type { DrawTool, Stroke } from './freehand';
+import type { Stroke } from './freehand';
 import type { DragStart, LayerCenters } from './dragMath';
 import type { HitScene, LayerHit, SceneCanvas } from './hitTest';
 import type { CanvasViewControls } from './useCanvasView';
@@ -40,27 +40,6 @@ type CanvasEvent = PointerLike & { target: EventTarget | null; cancelable: boole
 
 type LayerKind = 'caption' | 'sticker' | 'imageLayer';
 
-// What this hook reads from the editor stores (still JavaScript; typed with batch 3).
-interface DocState {
-  activeLayerId: string | null;
-  captions: MemeCaption[];
-  stickers: MemeSticker[];
-  imageLayers: MemeImageLayer[];
-  drawings: Drawing[];
-  slotImages: (string | null)[];
-  slotTransforms: (SlotTransform | null)[];
-  canvasBgColor: string;
-}
-interface UiState {
-  openWriter: (id: string) => void;
-  drawTool: DrawTool | 'shape' | 'censor' | null;
-  brushColor: string;
-  brushSize: number;
-  shapeKind: ShapeKind;
-  shapeFill: boolean;
-  censorMode: CensorMode;
-  censorStrength: number;
-}
 type Moved = { id: string; x: number; y: number };
 
 interface Options {
@@ -152,24 +131,24 @@ export function useCanvasInteraction({
   const groupStart = useRef<Moved[]>([]);
   // Two fingers on a layer: the layer and the fingers as they came down.
   const layerPinch = useRef<{ kind: LayerKind; id: string; start: MemeCaption | MemeSticker | MemeImageLayer; from: ReturnType<typeof fingersOf> } | null>(null);
-  const openWriter: UiState['openWriter'] = useEditorUiStore((s: UiState) => s.openWriter);
-  const drawTool: UiState['drawTool'] = useEditorUiStore((s: UiState) => s.drawTool);
-  const canvasBgColor: string = useMemeEditorStore((s: DocState) => s.canvasBgColor);
-  const brushColor: string = useEditorUiStore((s: UiState) => s.brushColor);
-  const brushSize: number = useEditorUiStore((s: UiState) => s.brushSize);
-  const shapeKind: ShapeKind = useEditorUiStore((s: UiState) => s.shapeKind);
-  const shapeFill: boolean = useEditorUiStore((s: UiState) => s.shapeFill);
-  const censorMode: CensorMode = useEditorUiStore((s: UiState) => s.censorMode);
-  const censorStrength: number = useEditorUiStore((s: UiState) => s.censorStrength);
-  const activeLayerId: string | null = useMemeEditorStore((s: DocState) => s.activeLayerId);
-  const stickers: MemeSticker[] = useMemeEditorStore((s: DocState) => s.stickers);
+  const openWriter = useEditorUiStore((s) => s.openWriter);
+  const drawTool = useEditorUiStore((s) => s.drawTool);
+  const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
+  const brushColor = useEditorUiStore((s) => s.brushColor);
+  const brushSize = useEditorUiStore((s) => s.brushSize);
+  const shapeKind = useEditorUiStore((s) => s.shapeKind);
+  const shapeFill = useEditorUiStore((s) => s.shapeFill);
+  const censorMode = useEditorUiStore((s) => s.censorMode);
+  const censorStrength = useEditorUiStore((s) => s.censorStrength);
+  const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
+  const stickers = useMemeEditorStore((s) => s.stickers);
   // Band captions as they are drawn (shrunk to fit their band), so hits match what is on screen.
-  const storeCaptions: MemeCaption[] = useMemeEditorStore((s: DocState) => s.captions);
+  const storeCaptions = useMemeEditorStore((s) => s.captions);
   const captions = fitCaptionsToBands(storeCaptions, headerExtH, footerExtH);
-  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s: DocState) => s.imageLayers);
-  const slotImages: DocState['slotImages'] = useMemeEditorStore((s: DocState) => s.slotImages);
-  const slotTransforms: DocState['slotTransforms'] = useMemeEditorStore((s: DocState) => s.slotTransforms);
-  const drawings: Drawing[] = useMemeEditorStore((s: DocState) => s.drawings);
+  const imageLayers = useMemeEditorStore((s) => s.imageLayers);
+  const slotImages = useMemeEditorStore((s) => s.slotImages);
+  const slotTransforms = useMemeEditorStore((s) => s.slotTransforms);
+  const drawings = useMemeEditorStore((s) => s.drawings);
 
   const bands = { isHeaderEnabled, isFooterEnabled, headerExtH, canvasH };
   const getScene = (canvas: HTMLCanvasElement): HitScene => ({

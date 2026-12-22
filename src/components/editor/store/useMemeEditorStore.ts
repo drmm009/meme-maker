@@ -1,9 +1,20 @@
 import { createContext, useContext } from 'react';
-import { createStore, useStore } from 'zustand';
-import { temporal } from 'zundo';
+import { createStore, useStore, type StoreApi } from 'zustand';
+import { temporal, type TemporalState } from 'zundo';
 import { isSocialCardCaption } from '../memeEditorUtils';
-import { panelRects } from '../../canvas/layout/panels';
+import { panelRects, type PanelLayout } from '../../canvas/layout/panels';
 import { cloneSnapshot } from './cloneSnapshot';
+import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
+import type { TemplateCaption } from '../../../data/templates';
+import type { FilterValues } from '../../../data/photoFilters';
+import type { PhotoEffects } from '../../canvas/draw/photoEffects';
+import type { Band } from '../../canvas/layout/canvasLayout';
+import type { Demotivational, Drawing, SlotTransform } from '../../canvas/render/sceneTypes';
+import type { MemeStyleState } from '../memeStyles';
+import type { EditorMode } from '../editorModes';
+import type { FaceSwapInputs } from '../faceSwap';
+import type { FaceLandmark } from '../../../utils/faceLandmarkerService';
+import type { Triangle } from '../../../utils/faceMorphEngine';
 
 // Document state for one MemeEditor session: what the meme *is*.
 // UI state (open menus, modals, tabs) stays in components.
@@ -16,7 +27,7 @@ export const HISTORY_LIMIT = 30;
 export const HISTORY_DEBOUNCE_MS = 800;
 
 // Fields restored by undo/redo. Everything else in the store is left alone.
-export const HISTORY_FIELDS = [
+export const HISTORY_FIELDS: readonly (keyof MemeDocument)[] = [
   'captions',
   'stickers',
   'imageLayers',
@@ -41,7 +52,19 @@ export const HISTORY_FIELDS = [
 // An empty panel's picture: one white pixel (a panel with it counts as empty).
 export const WHITE_PIXEL_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
 
-export const DEFAULT_IMAGE_FILTERS = {
+// The photo's filters (FiltersSheet), effects, and its portrait (background blur) cut-out.
+export interface ImageFilters extends FilterValues, PhotoEffects {
+  preset: string;
+  filterString: string;
+  // What the filters reach: 'all' | 'background'.
+  filterScope: string;
+  bgBlur?: number;
+  // The picture the subject was cut from, and the cut-out.
+  subjectOf?: string | null;
+  subjectUrl?: string | null;
+}
+
+export const DEFAULT_IMAGE_FILTERS: ImageFilters = {
   preset: 'original',
   brightness: 100,
   contrast: 100,
@@ -55,15 +78,156 @@ export const DEFAULT_IMAGE_FILTERS = {
   filterScope: 'all'
 };
 
-const pickHistoryFields = (state) => Object.fromEntries(HISTORY_FIELDS.map((key) => [key, state[key]]));
+// A layer as a template gives it: the editor adds its id when missing.
+type Seed<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
 
-function buildInitialCaptions(template) {
+// What a face swap left on the meme: the swapped-in face and how it was blended (useFaceMorph), or,
+// for a swap on a layer, which layer and its picture before.
+export interface FaceMorphState {
+  isLayerSwap?: boolean;
+  layerId?: string | null;
+  cleanOriginalUrl?: string | null;
+  photoUrl?: string | null;
+  originalFaceUrl?: string | null;
+  faceName?: string;
+  faceTarget?: { x: number; y: number; radius?: number };
+  landmarksA?: FaceLandmark[] | null;
+  landmarksB?: FaceLandmark[] | null;
+  triangles?: Triangle[] | null;
+  morphProgress?: number;
+  warmth?: number;
+  brightness?: number;
+  contrast?: number;
+  flipX?: boolean;
+  // Swapped whole by the AI face swap, so there is no morph to redo.
+  isNeuralSwap?: boolean;
+}
+
+// What the editor opens: one of the app's templates (data/templates), a database or Imgflip one, a
+// multi-panel layout, a maker's start, or a saved project. All it reads is optional.
+export interface EditorTemplate {
+  id?: string;
+  name?: string;
+  category?: string;
+  imageUrl?: string;
+  rawImageUrl?: string;
+  // The main photo before its first crop, to go back to (usePhotoActions).
+  uncroppedUrl?: string | null;
+  // The picture before a face swap changed it (null once kept).
+  originalUrl?: string | null;
+  // A picked photo or video's own address and kind (a media start rather than a catalogue template).
+  url?: string;
+  type?: string;
+  mediaType?: string;
+  width?: number;
+  height?: number;
+  aspectRatio?: string;
+  defaultCaptions?: TemplateCaption[];
+  captions?: TemplateCaption[];
+  defaultStickers?: Seed<MemeSticker>[];
+  stickers?: Seed<MemeSticker>[];
+  imageLayers?: Seed<MemeImageLayer>[];
+  isNativeLayout?: boolean;
+  layoutDef?: PanelLayout | null;
+  // Each panel's picture; 'TEXT_PANEL' or none for a panel of text.
+  slotImages?: (string | null)[];
+  slotTransforms?: (SlotTransform | null)[];
+  canvasBgColor?: string;
+  canvasFlipX?: boolean;
+  canvasHeader?: Band;
+  canvasFooter?: Band;
+  demotivational?: Demotivational;
+  memeStyle?: MemeStyleState | null;
+  isSocialTemplate?: boolean;
+  // A focused maker to open (editorModes), and what it starts with.
+  editorMode?: EditorMode | string;
+  // A Face Swap result's face and picture, to swap again (editor/faceSwap).
+  faceSwap?: FaceSwapInputs;
+  aiPrompt?: string;
+  aiCategory?: string;
+  aiIdeas?: string[];
+  aiGo?: boolean;
+  // The AI Meme page is done with: a caption was picked.
+  aiPicked?: boolean;
+  [key: string]: unknown;
+}
+
+// What the meme is: everything an undo step or a draft keeps, and the selection.
+export interface MemeDocument {
+  captions: MemeCaption[];
+  stickers: MemeSticker[];
+  imageLayers: MemeImageLayer[];
+  drawings: Drawing[];
+  activeLayerId: string | null;
+  slotImages: string[];
+  slotTransforms: (SlotTransform | null)[];
+  activeTemplate: EditorTemplate | null | undefined;
+  aspectRatio: string;
+  canvasBgColor: string;
+  // A two-colour diagonal background instead of canvasBgColor, or null.
+  canvasBgGradient: [string, string] | null;
+  canvasFlipX: boolean;
+  canvasHeader: Band;
+  canvasFooter: Band;
+  demotivational: Demotivational;
+  memeStyle: MemeStyleState | null;
+  templateFaceMorph: FaceMorphState | null;
+  imageFilters: ImageFilters;
+}
+
+// A useState-style setter: a value, or an update from the one before.
+export type FieldSetter<T> = (valueOrUpdater: T | ((prev: T) => T)) => void;
+
+// The layer lists patchLayer reaches (a shape or censor region is a drawing).
+export type LayerKey = 'captions' | 'stickers' | 'imageLayers' | 'drawings';
+type AnyLayer = MemeCaption | MemeSticker | MemeImageLayer;
+type AnyItem = AnyLayer | Drawing;
+
+export interface MemeEditorActions {
+  setCaptions: FieldSetter<MemeCaption[]>;
+  setStickers: FieldSetter<MemeSticker[]>;
+  setImageLayers: FieldSetter<MemeImageLayer[]>;
+  setDrawings: FieldSetter<Drawing[]>;
+  setActiveLayerId: FieldSetter<string | null>;
+  setSlotImages: FieldSetter<string[]>;
+  setSlotTransforms: FieldSetter<(SlotTransform | null)[]>;
+  setActiveTemplate: FieldSetter<EditorTemplate | null | undefined>;
+  setAspectRatio: FieldSetter<string>;
+  setCanvasBgColor: FieldSetter<string>;
+  setCanvasBgGradient: FieldSetter<[string, string] | null>;
+  setCanvasFlipX: FieldSetter<boolean>;
+  setCanvasHeader: FieldSetter<Band>;
+  setCanvasFooter: FieldSetter<Band>;
+  setDemotivational: FieldSetter<Demotivational>;
+  setMemeStyle: FieldSetter<MemeStyleState | null>;
+  setTemplateFaceMorph: FieldSetter<FaceMorphState | null>;
+  setImageFilters: FieldSetter<ImageFilters>;
+  patchLayer: <K extends LayerKey>(key: K, id: string, patch: Partial<MemeDocument[K][number]>) => void;
+  placeLayers: (positions: { id: string; x: number; y: number }[], history?: 'now' | 'later') => void;
+  patchLayers: (ids: string[], patch: Partial<AnyLayer>) => void;
+  updateCaptionText: (id: string, text: string | Partial<MemeCaption>) => void;
+  nudgeLayer: (id: string, dx: number, dy: number) => void;
+  pushHistory: () => void;
+  pushHistoryDebounced: () => void;
+  undo: () => void;
+  redo: () => void;
+  cancelPendingHistory: () => void;
+}
+
+export type MemeEditorState = MemeDocument & MemeEditorActions;
+type HistoryFields = Partial<MemeDocument>;
+export type MemeEditorStore = StoreApi<MemeEditorState> & { temporal: StoreApi<TemporalState<HistoryFields>> };
+
+const pickHistoryFields = (state: MemeDocument): HistoryFields =>
+  Object.fromEntries(HISTORY_FIELDS.map((key) => [key, state[key]]));
+
+function buildInitialCaptions(template: EditorTemplate | null | undefined): MemeCaption[] {
   const baseZ = (template?.imageLayers || []).length + (template?.defaultStickers || template?.stickers || []).length;
-  let initialCaps = [];
+  let initialCaps: MemeCaption[] = [];
   const rawCaps = template?.defaultCaptions || template?.captions;
 
   if (rawCaps) {
-    initialCaps = rawCaps.map((c, idx) => ({
+    initialCaps = rawCaps.map((c, idx): MemeCaption => ({
       fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif',
       rotation: 0,
       ...c, id: c.id || `cap-${idx}-${Date.now()}`,
@@ -96,10 +260,10 @@ function buildInitialCaptions(template) {
   return initialCaps;
 }
 
-function buildInitialActiveLayerId(template) {
+function buildInitialActiveLayerId(template: EditorTemplate | null | undefined): string | null {
   const socialCap = template?.defaultCaptions?.find((c) => isSocialCardCaption(c));
   if (socialCap) {
-    return socialCap.id;
+    return socialCap.id || null;
   }
   if (template?.defaultCaptions?.length === 1 && isSocialCardCaption(template.defaultCaptions[0])) {
     return template.defaultCaptions[0].id || 'social-card-1';
@@ -107,15 +271,15 @@ function buildInitialActiveLayerId(template) {
   return null;
 }
 
-export function buildInitialDocument(template) {
-  const imageLayers = (template?.imageLayers || []).map((img, idx) => ({
+export function buildInitialDocument(template: EditorTemplate | null | undefined): MemeDocument {
+  const imageLayers = (template?.imageLayers || []).map((img, idx): MemeImageLayer => ({
     ...img,
     id: img.id || `img-${idx}-${Date.now()}`,
     zIndex: idx
   }));
 
   const stickerBaseZ = (template?.imageLayers || []).length;
-  const stickers = (template?.defaultStickers || template?.stickers || []).map((s, idx) => ({
+  const stickers = (template?.defaultStickers || template?.stickers || []).map((s, idx): MemeSticker => ({
     ...s,
     id: s.id || `stk-${idx}-${Date.now()}`,
     zIndex: stickerBaseZ + idx
@@ -161,24 +325,31 @@ export function buildInitialDocument(template) {
   };
 }
 
+type SetState = StoreApi<MemeEditorState>['setState'];
+
 // useState-style setter: accepts a value or an updater function.
-const fieldSetter = (set, key) => (valueOrUpdater) =>
+const fieldSetter = <K extends keyof MemeDocument>(set: SetState, key: K): FieldSetter<MemeDocument[K]> => (valueOrUpdater) =>
   set((state) => ({
-    [key]: typeof valueOrUpdater === 'function' ? valueOrUpdater(state[key]) : valueOrUpdater
-  }));
+    [key]: typeof valueOrUpdater === 'function'
+      ? (valueOrUpdater as (prev: MemeDocument[K]) => MemeDocument[K])(state[key])
+      : valueOrUpdater
+  }) as Partial<MemeEditorState>);
 
 // `initialDocument` (a restored draft) replaces the template's starting document.
-export function createMemeEditorStore(template, initialDocument = null) {
-  let committed = null;
-  let debounceTimer = null;
+export function createMemeEditorStore(
+  template: EditorTemplate | null | undefined,
+  initialDocument: Partial<MemeDocument> | null = null
+): MemeEditorStore {
+  let committed: HistoryFields | null = null;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   const cancelPendingHistory = () => {
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = null;
   };
 
-  const store = createStore(
-    temporal(
+  const store: MemeEditorStore = createStore<MemeEditorState>()(
+    temporal<MemeEditorState, [], [], HistoryFields>(
       (set, get) => {
         const syncCommitted = () => {
           committed = cloneSnapshot(pickHistoryFields(get()));
@@ -210,7 +381,7 @@ export function createMemeEditorStore(template, initialDocument = null) {
           // Merge props into one caption / sticker / image layer (canvas drags, resizes, rotations).
           // key: 'captions' | 'stickers' | 'imageLayers'
           patchLayer: (key, id, patch) => {
-            set((state) => ({ [key]: state[key].map((layer) => (layer.id === id ? { ...layer, ...patch } : layer)) }));
+            set((state) => ({ [key]: (state[key] as AnyItem[]).map((layer) => (layer.id === id ? { ...layer, ...patch } : layer)) }) as Partial<MemeEditorState>);
             get().pushHistoryDebounced();
           },
 
@@ -218,7 +389,10 @@ export function createMemeEditorStore(template, initialDocument = null) {
           // `history`: 'now' records an undo step straight away, 'later' once edits stop.
           placeLayers: (positions, history = 'later') => {
             const at = new Map(positions.map((p) => [p.id, p]));
-            const place = (list) => list.map((l) => (at.has(l.id) ? { ...l, x: at.get(l.id).x, y: at.get(l.id).y } : l));
+            const place = <T extends AnyLayer>(list: T[]): T[] => list.map((l) => {
+              const p = at.get(l.id);
+              return p ? { ...l, x: p.x, y: p.y } : l;
+            });
             set((state) => ({ captions: place(state.captions), stickers: place(state.stickers), imageLayers: place(state.imageLayers || []) }));
             if (history === 'now') get().pushHistory();
             else get().pushHistoryDebounced();
@@ -227,7 +401,7 @@ export function createMemeEditorStore(template, initialDocument = null) {
           // Give layers (any kind) the same props, e.g. a groupId, as one undo step.
           patchLayers: (ids, patch) => {
             const set_ = new Set(ids);
-            const apply = (list) => list.map((l) => (set_.has(l.id) ? { ...l, ...patch } : l));
+            const apply = <T extends AnyLayer>(list: T[]): T[] => list.map((l) => (set_.has(l.id) ? { ...l, ...patch } as T : l));
             set((state) => ({ captions: apply(state.captions), stickers: apply(state.stickers), imageLayers: apply(state.imageLayers || []) }));
             get().pushHistory();
           },
@@ -246,10 +420,10 @@ export function createMemeEditorStore(template, initialDocument = null) {
 
           // Move a caption, sticker or image layer by (dx, dy), e.g. from arrow keys.
           nudgeLayer: (id, dx, dy) => {
-            for (const key of ['captions', 'stickers', 'imageLayers']) {
-              const layers = get()[key];
+            for (const key of ['captions', 'stickers', 'imageLayers'] as const) {
+              const layers: AnyLayer[] = get()[key];
               if (layers.some((layer) => layer.id === id)) {
-                set({ [key]: layers.map((layer) => (layer.id === id ? { ...layer, x: layer.x + dx, y: layer.y + dy } : layer)) });
+                set({ [key]: layers.map((layer) => (layer.id === id ? { ...layer, x: layer.x + dx, y: layer.y + dy } : layer)) } as Partial<MemeEditorState>);
                 get().pushHistoryDebounced();
                 return;
               }
@@ -261,7 +435,7 @@ export function createMemeEditorStore(template, initialDocument = null) {
             cancelPendingHistory();
             const { pastStates } = store.temporal.getState();
             store.temporal.setState({
-              pastStates: [...pastStates, committed].slice(-HISTORY_LIMIT),
+              pastStates: [...pastStates, committed ?? {}].slice(-HISTORY_LIMIT),
               futureStates: []
             });
             syncCommitted();
@@ -297,23 +471,23 @@ export function createMemeEditorStore(template, initialDocument = null) {
   return store;
 }
 
-export const MemeEditorStoreContext = createContext(null);
+export const MemeEditorStoreContext = createContext<MemeEditorStore | null>(null);
 
-function useStoreFromContext() {
+function useStoreFromContext(): MemeEditorStore {
   const store = useContext(MemeEditorStoreContext);
   if (!store) throw new Error('useMemeEditorStore must be used inside MemeEditorStoreContext');
   return store;
 }
 
 // The store itself, for reading fresh state inside async handlers (store.getState()).
-export function useMemeEditorStoreApi() {
+export function useMemeEditorStoreApi(): MemeEditorStore {
   return useStoreFromContext();
 }
 
-export function useMemeEditorStore(selector) {
+export function useMemeEditorStore<T>(selector: (state: MemeEditorState) => T): T {
   return useStore(useStoreFromContext(), selector);
 }
 
-export function useMemeEditorHistory(selector) {
+export function useMemeEditorHistory<T>(selector: (state: TemporalState<HistoryFields>) => T): T {
   return useStore(useStoreFromContext().temporal, selector);
 }

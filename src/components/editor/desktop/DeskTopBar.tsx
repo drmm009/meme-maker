@@ -3,13 +3,6 @@ import { useMemeEditorStore, useMemeEditorHistory } from '../store/useMemeEditor
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import SizeMenu from '../top-bar/SizeMenu';
 
-interface UiState {
-  mode: string;
-  sheet: string | null;
-  openSheet: (sheet: string) => void;
-  closeSheet: () => void;
-  openFullEditor: () => void;
-}
 
 const TITLES: Record<string, string> = { social: 'Social Card', sticker: 'Sticker' };
 
@@ -18,16 +11,16 @@ const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform
 // The desktop editor's top bar: Back, the meme's name and undo on the left, the canvas size in the middle,
 // Export on the right (its sheet opens under it). The makers add Full editor.
 export default function DeskTopBar({ onBack }: { onBack: () => void }) {
-  const undo = useMemeEditorStore((s: { undo: () => void }) => s.undo);
-  const redo = useMemeEditorStore((s: { redo: () => void }) => s.redo);
-  const canUndo: boolean = useMemeEditorHistory((s: { pastStates: unknown[] }) => s.pastStates.length > 0);
-  const canRedo: boolean = useMemeEditorHistory((s: { futureStates: unknown[] }) => s.futureStates.length > 0);
-  const name: string = useMemeEditorStore((s: { activeTemplate: { name?: string } | null }) => s.activeTemplate?.name || '');
-  const mode: string = useEditorUiStore((s: UiState) => s.mode);
-  const sheet: string | null = useEditorUiStore((s: UiState) => s.sheet);
-  const openSheet = useEditorUiStore((s: UiState) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: UiState) => s.closeSheet);
-  const openFullEditor = useEditorUiStore((s: UiState) => s.openFullEditor);
+  const undo = useMemeEditorStore((s) => s.undo);
+  const redo = useMemeEditorStore((s) => s.redo);
+  const canUndo: boolean = useMemeEditorHistory((s) => s.pastStates.length > 0);
+  const canRedo: boolean = useMemeEditorHistory((s) => s.futureStates.length > 0);
+  const name: string = useMemeEditorStore((s) => s.activeTemplate?.name || '');
+  const mode = useEditorUiStore((s) => s.mode);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const openFullEditor = useEditorUiStore((s) => s.openFullEditor);
 
   return (
     <header className="ui-topbar de-topbar">

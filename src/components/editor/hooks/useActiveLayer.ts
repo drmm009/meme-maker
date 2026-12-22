@@ -2,7 +2,7 @@ import { FONTS } from '../../../data/stickers';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 
 // The font picker entry for a caption's font family (Impact when nothing matches).
-const findFont = (family) => {
+const findFont = (family: string | undefined) => {
   const f = family?.toLowerCase();
   return FONTS.find((font) => font.family === (family || 'Impact, sans-serif'))
     || FONTS.find((font) => f?.includes('comic') && font.id.toLowerCase().includes('comic'))

@@ -5,16 +5,16 @@
 // (StickerStudio) before Generate, and on the editing screen (StickerStrip) after it, where a pick
 // restyles the cut-out.
 import { Palette } from 'lucide-react';
-import { useEditorUiStore } from '../store/useEditorUiStore';
+import { useEditorUiStore, type StickerStyleId } from '../store/useEditorUiStore';
 import { STICKER_STYLES } from '../stickerMaker';
 
 export default function StickerStylePicker({ previewUrl, disabled = false, onPick }: {
   /** The picture each style is shown on. */
   previewUrl: string;
   disabled?: boolean;
-  onPick: (id: string) => void;
+  onPick: (id: StickerStyleId) => void;
 }) {
-  const style: string = useEditorUiStore((s: { stickerStyle: string }) => s.stickerStyle);
+  const style = useEditorUiStore((s) => s.stickerStyle);
   const picked = STICKER_STYLES.find((s) => s.id === style)?.label || 'Classic';
   return (
     <div className="ssp">

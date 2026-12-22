@@ -5,15 +5,21 @@ import {
   HISTORY_LIMIT,
   HISTORY_DEBOUNCE_MS,
 } from './useMemeEditorStore';
+import type { EditorTemplate, MemeEditorStore } from './useMemeEditorStore';
+import type { MemeCaption } from '../../../model/memeDocument';
+import { as, stk } from '../../canvas/testing/fixtures';
+import type { Drawing } from '../../canvas/render/sceneTypes';
 
-const TEMPLATE = { id: 't1', name: 'Test', imageUrl: '/images/a.jpg' };
+const TEMPLATE: EditorTemplate = { id: 't1', name: 'Test', imageUrl: '/images/a.jpg' };
+// A template with only the fields a test sets.
+const tpl = (o: unknown) => as<EditorTemplate>(o);
 
-const texts = (store) => store.getState().captions.map((c) => c.text);
-const canUndo = (store) => store.temporal.getState().pastStates.length > 0;
-const canRedo = (store) => store.temporal.getState().futureStates.length > 0;
+const texts = (store: MemeEditorStore) => store.getState().captions.map((c) => c.text);
+const canUndo = (store: MemeEditorStore) => store.temporal.getState().pastStates.length > 0;
+const canRedo = (store: MemeEditorStore) => store.temporal.getState().futureStates.length > 0;
 
-function addCaption(store, text) {
-  store.getState().setCaptions((caps) => [...caps, { id: `cap-${text}`, text }]);
+function addCaption(store: MemeEditorStore, text: string) {
+  store.getState().setCaptions((caps) => [...caps, as<MemeCaption>({ id: `cap-${text}`, text })]);
   store.getState().pushHistory();
 }
 
@@ -41,16 +47,16 @@ describe('buildInitialDocument', () => {
   });
 
   it('selects the social card caption on social templates', () => {
-    const doc = buildInitialDocument({ defaultCaptions: [{ id: 'tw', isTweetCard: true, text: 'hi' }] });
+    const doc = buildInitialDocument(tpl({ defaultCaptions: [{ id: 'tw', isTweetCard: true, text: 'hi' }] }));
     expect(doc.activeLayerId).toBe('tw');
   });
 
   it('stacks image layers, then stickers, then captions', () => {
-    const doc = buildInitialDocument({
+    const doc = buildInitialDocument(tpl({
       imageLayers: [{ url: 'a' }],
       stickers: [{ emoji: 'x' }],
       captions: [{ text: 'c' }],
-    });
+    }));
     expect(doc.imageLayers[0].zIndex).toBe(0);
     expect(doc.stickers[0].zIndex).toBe(1);
     expect(doc.captions[0].zIndex).toBe(2);
@@ -58,7 +64,7 @@ describe('buildInitialDocument', () => {
 });
 
 describe('createMemeEditorStore', () => {
-  let store;
+  let store: MemeEditorStore;
 
   beforeEach(() => {
     store = createMemeEditorStore(TEMPLATE);
@@ -146,7 +152,7 @@ describe('createMemeEditorStore', () => {
   it('restores every history field but leaves selection alone', () => {
     store.getState().setActiveLayerId('cap-A');
     store.getState().setCanvasFlipX(true);
-    store.getState().setDrawings([{ points: [0, 0, 1, 1] }]);
+    store.getState().setDrawings([as<Drawing>({ points: [0, 0, 1, 1] })]);
     store.getState().setCanvasHeader((h) => ({ ...h, enabled: true }));
     store.getState().setActiveTemplate((t) => ({ ...t, imageUrl: '/swapped.jpg', originalUrl: '/images/a.jpg' }));
     store.getState().pushHistory();
@@ -156,8 +162,8 @@ describe('createMemeEditorStore', () => {
     expect(s.canvasFlipX).toBe(false);
     expect(s.drawings).toEqual([]);
     expect(s.canvasHeader.enabled).toBe(false);
-    expect(s.activeTemplate.imageUrl).toBe('/images/a.jpg');
-    expect(s.activeTemplate.originalUrl).toBeUndefined();
+    expect(s.activeTemplate?.imageUrl).toBe('/images/a.jpg');
+    expect(s.activeTemplate?.originalUrl).toBeUndefined();
     expect(s.activeLayerId).toBe('cap-A');
   });
 
@@ -214,7 +220,7 @@ describe('createMemeEditorStore', () => {
 
   it('patchLayer merges props into one layer and records a debounced step', () => {
     vi.useFakeTimers();
-    store.getState().setStickers([{ id: 'a', x: 0.1 }, { id: 'b', x: 0.2 }]);
+    store.getState().setStickers([stk({ id: 'a', x: 0.1 }), stk({ id: 'b', x: 0.2 })]);
     store.getState().patchLayer('stickers', 'b', { x: 0.5, rotation: 30 });
     expect(store.getState().stickers).toEqual([{ id: 'a', x: 0.1 }, { id: 'b', x: 0.5, rotation: 30 }]);
     vi.advanceTimersByTime(HISTORY_DEBOUNCE_MS);

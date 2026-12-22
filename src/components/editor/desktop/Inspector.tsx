@@ -12,7 +12,6 @@ import { useSelection } from '../panels/selection';
 import type { EditorActions, LayerKind } from '../panels/selection';
 import type { EditorMode } from '../editorModes';
 import { redrawCanvas } from '../hooks/useCustomFonts';
-import type { CustomFont } from '../../../utils/customFonts';
 import BackgroundSheet from '../panels/BackgroundSheet';
 import BandsSheet from '../panels/BandsSheet';
 import BubbleSheet from '../panels/BubbleSheet';
@@ -33,6 +32,7 @@ import { StickerStyleSheet } from '../panels/StickerStrip';
 import { AI_CAPTION_PREFIX } from '../aiMeme';
 import DeskSection from './DeskSection';
 import { FACE_SWAP } from '../../../utils/features';
+import type { MemeImageLayer } from '../../../model/memeDocument';
 
 // The inspector's sections have nothing to close.
 const noop = () => {};
@@ -78,9 +78,9 @@ function ArrangeRow({ id, kind, actions }: { id: string; kind: LayerKind; action
 // click on the text) puts the cursor here with the words selected. Left empty, the text goes.
 function Words({ caption, actions }: { caption: TextCaption; actions: EditorActions }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const writingId: string | null = useEditorUiStore((s: { writingId: string | null }) => s.writingId);
-  const closeWriter = useEditorUiStore((s: { closeWriter: () => void }) => s.closeWriter);
-  const updateCaptionText = useMemeEditorStore((s: { updateCaptionText: (id: string, text: string) => void }) => s.updateCaptionText);
+  const writingId = useEditorUiStore((s) => s.writingId);
+  const closeWriter = useEditorUiStore((s) => s.closeWriter);
+  const updateCaptionText = useMemeEditorStore((s) => s.updateCaptionText);
   const words = caption.text || '';
 
   useEffect(() => {
@@ -130,10 +130,10 @@ const TEXT_GROUPS: { id: string; title: string; sections: TextSection[]; shut?: 
 ];
 
 function TextInspector({ caption, actions }: { caption: TextCaption; actions: EditorActions }) {
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const updateCaptionText = useMemeEditorStore((s: { updateCaptionText: (id: string, text: string) => void }) => s.updateCaptionText);
-  const customFonts: CustomFont[] = useEditorUiStore((s: { customFonts: CustomFont[] }) => s.customFonts);
-  const setCustomFonts = useEditorUiStore((s: { setCustomFonts: (fonts: CustomFont[]) => void }) => s.setCustomFonts);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const updateCaptionText = useMemeEditorStore((s) => s.updateCaptionText);
+  const customFonts = useEditorUiStore((s) => s.customFonts);
+  const setCustomFonts = useEditorUiStore((s) => s.setCustomFonts);
   return (
     <>
       {TEXT_GROUPS.map((g) => (
@@ -169,7 +169,7 @@ const SIZINGS: { value: Sizing; label: string; title: string }[] = [
   { value: 'stretch', label: 'Stretch', title: 'The whole photo, pulled to the panel’s shape' },
 ];
 
-function PhotoInspector({ image, actions }: { image: Record<string, unknown>; actions: EditorActions }) {
+function PhotoInspector({ image, actions }: { image: MemeImageLayer; actions: EditorActions }) {
   const sizing: Sizing = !image.boxWidth ? 'fit' : image.crop ? 'fill' : 'stretch';
   return (
     <>
@@ -215,8 +215,8 @@ function StickerSections({ actions, selected }: { actions: EditorActions; select
 
 // With nothing selected: the meme itself. The Social Card maker leads with its card.
 function MemeInspector({ actions }: { actions: EditorActions }) {
-  const mode: EditorMode = useEditorUiStore((s: { mode: EditorMode }) => s.mode);
-  const hasPhoto: boolean = useMemeEditorStore((s: { activeTemplate: { canvasOnly?: boolean; imageUrl?: string; rawImageUrl?: string } | null }) =>
+  const mode = useEditorUiStore((s) => s.mode);
+  const hasPhoto: boolean = useMemeEditorStore((s) =>
     Boolean(s.activeTemplate && !s.activeTemplate.canvasOnly && (s.activeTemplate.rawImageUrl || s.activeTemplate.imageUrl)));
   return (
     <>
@@ -234,18 +234,18 @@ function MemeInspector({ actions }: { actions: EditorActions }) {
 // open), or with nothing selected the meme's own; under them every layer.
 export default function Inspector({ actions }: { actions: EditorActions }) {
   const { id, kind, caption, sticker, image, drawing } = useSelection();
-  const faceMorph = useMemeEditorStore((s: { templateFaceMorph: { morphProgress?: number } | null }) => s.templateFaceMorph);
-  const mode: EditorMode = useEditorUiStore((s: { mode: EditorMode }) => s.mode);
+  const faceMorph = useMemeEditorStore((s) => s.templateFaceMorph);
+  const mode = useEditorUiStore((s) => s.mode);
   const isSticker = mode === 'sticker';
   const title = kind === 'shape' && drawing?.type === 'censor' ? 'Censor' : kind && !(isSticker && kind === 'image') ? TITLES[kind] : MODE_TITLES[mode] ?? 'Canvas';
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
   // Held here, over the sections that come and go, so the captions written last.
   const ai = useAiCaptions(actions);
   const aiCard = mode === 'ai' && (!kind || Boolean(caption?.id?.startsWith(AI_CAPTION_PREFIX)));
 
   // A new sticker opens with its photo picked, so all its settings are there.
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
-  const photoId: string | undefined = useMemeEditorStore((s: { imageLayers: { id: string }[] }) => s.imageLayers[0]?.id);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
+  const photoId: string | undefined = useMemeEditorStore((s) => s.imageLayers[0]?.id);
   const firstPhoto = useRef(isSticker ? photoId : undefined);
   useEffect(() => {
     if (firstPhoto.current) setActiveLayerId(firstPhoto.current);

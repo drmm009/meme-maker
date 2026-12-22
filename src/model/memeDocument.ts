@@ -3,6 +3,8 @@
 // below any header band); both mark the layer's centre. Box sizes and handles are in canvas pixels.
 
 import type { LayerLook } from '../components/canvas/draw/layerLook';
+import type { FilterValues } from '../data/photoFilters';
+import type { PhotoEffects } from '../components/canvas/draw/photoEffects';
 
 interface MemeLayerBase {
   id: string;
@@ -41,6 +43,8 @@ export interface TweetCardFields {
   tweetTrendRank?: TweetTrend;
   // A trend's numbers as text ("💬 14.2K  🔁 62.8K …"), or each one.
   tweetMetrics?: string | TweetMetrics;
+  // The trend preset the numbers came from (TWEET_TREND_PRESETS' key), as new cards are saved.
+  tweetMetricsId?: string;
 }
 
 export interface InstagramCardFields {
@@ -146,6 +150,9 @@ export interface MemeCaption extends MemeLayerBase, TweetCardFields, InstagramCa
   isPanelLabel?: boolean;
   // The caption a meme style lays out (editor/memeStyles); optional, so no migration either.
   styleCaption?: boolean;
+  // A Demotivational poster template's title and subtitle (data/templates).
+  isDemotivationalTitle?: boolean;
+  isDemotivationalSubtitle?: boolean;
 }
 
 export interface ImageSize {
@@ -180,6 +187,10 @@ export interface MemeSticker extends MemeLayerBase, LayerLook {
   dieCut?: boolean;
   dieCutColor?: string;
   dieCutWidth?: number;
+  // The picture before a face swap or Cut out changed it, and the picture under its other name
+  // (Cut out writes both; url is the one drawn).
+  originalUrl?: string | null;
+  src?: string;
 }
 
 export interface CropRect {
@@ -198,19 +209,29 @@ export interface MemeImageLayer extends MemeLayerBase, LayerLook {
   height?: number;
   boxWidth?: number;
   boxHeight?: number;
-  // Fractions of the source image shown in crop mode.
-  crop?: CropRect;
+  // Fractions of the source image shown in crop mode (null once a panel's Fit drops it).
+  crop?: CropRect | null;
   // The picture before the cropper first cut it, to go back to.
   uncroppedUrl?: string | null;
   fitMode?: 'fit' | 'stretch' | 'crop';
   isFaceMorph?: boolean;
   faceName?: string;
+  // A photo filter on the layer (FiltersSheet): its id, its CSS filter, or its values and effects.
   filterId?: string;
+  filter?: string;
+  filters?: Partial<FilterValues> & PhotoEffects;
+  // A sticker's white (or coloured) outline round a cut-out photo (the Stickers maker).
+  dieCut?: boolean;
+  dieCutColor?: string;
+  dieCutWidth?: number;
   bgBlur?: number;
   subjectUrl?: string;
   subjectOf?: string;
   // Side handles keep the proportions instead of stretching.
   keepShape?: boolean;
+  // A video clip's part to play, in seconds (the trimmer's).
+  trimStart?: number;
+  trimEnd?: number;
 }
 
 // A loaded image's size, as hit testing needs it.

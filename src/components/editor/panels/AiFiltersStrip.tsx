@@ -9,9 +9,9 @@ import { FACE_SWAP } from '../../../utils/features';
 
 // The AI tab's strip: Filters, Background (blur & removal), AI Caption (AiCaptionSheet), Face Swap.
 export default function AiFiltersStrip({ actions }: { actions: EditorActions }) {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string, focus?: string | null) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
   const { image } = useSelection();
 
   const items: StripItem[] = [

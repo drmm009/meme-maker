@@ -2,8 +2,12 @@ import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEdito
 import { newLayerPosition } from './newLayerPosition';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { bubbleLook } from '../panels/bubblePresets';
+import type { MemeCaption } from '../../../model/memeDocument';
 
-export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
+export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
+  activeCaption: MemeCaption | null | undefined;
+  updateActiveCaptionProps: (props: Partial<MemeCaption>) => void;
+}) {
   const captions = useMemeEditorStore((s) => s.captions);
   const stickers = useMemeEditorStore((s) => s.stickers);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
@@ -18,8 +22,8 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
   // A style's look (bubblePresets' bubbleLook, shared with the video editor).
   const getPresetProps = bubbleLook;
 
-  // Chat & Speech Bubble Generator
-  const handleAddBubble = (data = {}) => {
+  // Chat & Speech Bubble Generator: a style's id, or the style and words.
+  const handleAddBubble = (data: string | { style?: string; text?: string } = {}) => {
     const style = typeof data === 'string' ? data : (data.style || 'imessage-send');
     const text = (typeof data === 'object' && data.text) ? data.text : (
       style.startsWith('imessage') || style.startsWith('whatsapp')
@@ -53,7 +57,7 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
 
     const pos = newLayerPosition('phrase', docApi.getState());
 
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `bubble-${Date.now()}`,
       text: text,
       bubbleStyle: style,
@@ -79,7 +83,7 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }) {
     pushHistory();
   };
 
-  const handleApplyBubbleStyle = (styleId) => {
+  const handleApplyBubbleStyle = (styleId: string) => {
     if (!activeCaption) {
       handleAddBubble(styleId);
       return;

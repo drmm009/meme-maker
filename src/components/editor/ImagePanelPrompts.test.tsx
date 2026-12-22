@@ -5,24 +5,26 @@ import type { ReactElement } from 'react';
 import ImagePanelPrompts from './ImagePanelPrompts';
 import { createMemeEditorStore, MemeEditorStoreContext } from './store/useMemeEditorStore';
 import { createEditorUiStore, EditorUiStoreContext } from './store/useEditorUiStore';
+import type { EditorTemplate, MemeEditorStore } from './store/useMemeEditorStore';
+import type { EditorUiStore } from './store/useEditorUiStore';
+import type { PanelLayout } from '../canvas/layout/panels';
+import { as } from '../canvas/testing/fixtures';
 
-type AnyState = Record<string, unknown>;
-type Api = { getState: () => AnyState; setState: (s: AnyState) => void };
-let doc: Api;
-let ui: Api;
+let doc: MemeEditorStore;
+let ui: EditorUiStore;
 
 // A grid from Choose Canvas Layout: real panels, all empty.
-const gridTemplate = (layoutDef: AnyState) => ({
-  id: 'grid', isNativeLayout: true, layoutDef, slotImages: Array((layoutDef.slots as number)).fill(null), defaultCaptions: [], canvasBgColor: '#ffffff',
+const gridTemplate = (layoutDef: PanelLayout): EditorTemplate => ({
+  id: 'grid', isNativeLayout: true, layoutDef, slotImages: Array(layoutDef.slots).fill(null), defaultCaptions: [], canvasBgColor: '#ffffff',
 });
-const renderGrid = (layoutDef: AnyState, onPhoto?: (e: unknown) => void) => {
+const renderGrid = (layoutDef: PanelLayout, onPhoto?: (e: unknown) => void) => {
   const t = gridTemplate(layoutDef);
-  doc = createMemeEditorStore(t) as unknown as Api;
-  ui = createEditorUiStore(t) as unknown as Api;
-  const el: ReactElement = <ImagePanelPrompts layoutDef={layoutDef as never} onPhoto={onPhoto as never} />;
+  doc = createMemeEditorStore(t);
+  ui = createEditorUiStore(t);
+  const el: ReactElement = <ImagePanelPrompts layoutDef={layoutDef} onPhoto={onPhoto as never} />;
   return render(
-    <MemeEditorStoreContext.Provider value={doc as never}>
-      <EditorUiStoreContext.Provider value={ui as never}>{el}</EditorUiStoreContext.Provider>
+    <MemeEditorStoreContext.Provider value={doc}>
+      <EditorUiStoreContext.Provider value={ui}>{el}</EditorUiStoreContext.Provider>
     </MemeEditorStoreContext.Provider>,
   );
 };
@@ -46,7 +48,7 @@ describe('ImagePanelPrompts', () => {
   it('adds text in the middle of its panel, and that panel\'s card goes', () => {
     renderGrid({ id: '2-vert', slots: 2 });
     fireEvent.click(within(screen.getByRole('group', { name: 'Panel 2' })).getByRole('button', { name: 'Text' }));
-    const caps = doc.getState().captions as { x: number; y: number }[];
+    const caps = doc.getState().captions;
     expect(caps).toHaveLength(1);
     expect(caps[0]).toMatchObject({ x: 0.5, y: 0.75 });
     expect(screen.getAllByRole('group', { name: /^Panel \d$/ }).map((g) => g.getAttribute('aria-label'))).toEqual(['Panel 1']);
@@ -58,7 +60,8 @@ describe('ImagePanelPrompts', () => {
     expect(ui.getState().sheet).toBe('templates');
     expect(ui.getState().panelTarget).toBe(2);
     act(() => ui.setState({ sheet: null }));
-    act(() => doc.setState({ slotImages: [null, null, 'pic.png', null] }));
+    // (Empty panels as null, which the cards read as empty too.)
+    act(() => doc.setState({ slotImages: as<string[]>([null, null, 'pic.png', null]) }));
     expect(screen.getAllByRole('group', { name: /^Panel \d$/ })).toHaveLength(3);
   });
 

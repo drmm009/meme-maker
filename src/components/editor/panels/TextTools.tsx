@@ -191,7 +191,7 @@ export function TextToolPanel({ tool, caption, set, fonts, banner = true }: {
         {fontError && <p className="tw-note" role="alert">{fontError}</p>}
         <Section title="My styles">
           <div className="tw-styles" role="group" aria-label="Saved text styles">
-            <button type="button" className="tw-style-save" onClick={() => keepStyles(withStyle(styles, styleOf(caption as Record<string, unknown>), `style-${Date.now()}`))}>
+            <button type="button" className="tw-style-save" onClick={() => keepStyles(withStyle(styles, styleOf(caption), `style-${Date.now()}`))}>
               <BookmarkPlus size={16} aria-hidden="true" />
               Save this style
             </button>

@@ -1,11 +1,14 @@
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import type { RefObject } from 'react';
+import type { EditorCanvas } from '../../canvas/render/sceneTypes';
+import type { MemeDraftDocument, MemeProjectKind } from '../../../utils/memeDraftStore';
 import { deleteMemeProject, listMemeProjects, loadMemeProject, renameMemeProject, restoreDocument, saveMemeProject } from '../../../utils/memeDraftStore';
 
 const THUMB_W = 240;
 
 // Memes saved on purpose (utils/memeDraftStore's projects): save the current one as a project or a
 // template, open one (a fresh editor session on it, like restoring the draft), rename or delete one.
-export function useProjects({ canvasRef, onOpen }) {
+export function useProjects({ canvasRef, onOpen }: { canvasRef: RefObject<EditorCanvas | null>; onOpen: (doc: MemeDraftDocument) => void }) {
   const store = useMemeEditorStoreApi();
 
   const thumb = () => {
@@ -25,9 +28,9 @@ export function useProjects({ canvasRef, onOpen }) {
     }
   };
 
-  const handleSaveProject = (kind, name) => saveMemeProject(store.getState(), { kind, name: name.trim() || 'My meme', thumb: thumb() });
+  const handleSaveProject = (kind: MemeProjectKind, name: string) => saveMemeProject(store.getState(), { kind, name: name.trim() || 'My meme', thumb: thumb() });
 
-  const handleOpenProject = async (id) => {
+  const handleOpenProject = async (id: string) => {
     const project = await loadMemeProject(id);
     if (project) onOpen(restoreDocument(project, (blob) => URL.createObjectURL(blob)));
   };

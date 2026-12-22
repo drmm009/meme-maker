@@ -10,12 +10,6 @@ import { STICKER_STYLES } from '../stickerMaker';
 import { useSelection } from './selection';
 import type { EditorActions } from './selection';
 
-interface LayerItem {
-  id: string;
-  url?: string;
-  originalUrl?: string | null;
-}
-
 const TOOLS: DockItem[] = [
   { id: 'diecut', label: 'Die-cut', title: 'Die-cut border settings', Icon: Scissors },
   { id: 'style', label: 'Style', title: 'Outline style', Icon: Palette },
@@ -36,7 +30,7 @@ const TOOL_SHEETS = new Set(Object.values(SHEET_OF));
 
 // The photo the tools work on: the cut-out one, or else the first.
 const usePhoto = () => {
-  const imageLayers: LayerItem[] = useMemeEditorStore((s: { imageLayers: LayerItem[] }) => s.imageLayers);
+  const imageLayers = useMemeEditorStore((s) => s.imageLayers);
   return imageLayers.find((l) => Boolean(l.originalUrl)) || imageLayers[0];
 };
 
@@ -49,10 +43,10 @@ const usePhoto = () => {
 // its tools (LayerToolbar, as `tools`) show above the dock in the row's place, and selecting it
 // closes a Die-cut, Style or Effects sheet that was open.
 export default function StickerStrip({ actions, tools }: { actions: EditorActions; tools?: ReactNode }) {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   const photo = usePhoto();
   const { id: selectedId, kind } = useSelection();
   // Text is the open tool when the editing screen comes up, its row showing.
@@ -113,7 +107,7 @@ export default function StickerStrip({ actions, tools }: { actions: EditorAction
 // the cut-out; Reset goes back to Classic.
 export function StickerStyleSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const photo = usePhoto();
-  const style: string = useEditorUiStore((s: { stickerStyle: string }) => s.stickerStyle);
+  const style = useEditorUiStore((s) => s.stickerStyle);
   // The cut-out itself, so each tile shows the sticker's own shape in that outline.
   const src = photo?.url || photo?.originalUrl || '';
   return (

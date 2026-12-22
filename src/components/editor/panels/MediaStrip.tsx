@@ -9,9 +9,9 @@ import type { EditorActions } from './selection';
 // under the strip, like the Draw tools. A selected image or sticker is adjusted from its floating
 // toolbar (its More / Size opens the Media sheet under this strip).
 export default function MediaStrip({ actions }: { actions: EditorActions }) {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
 
   const items: StripItem[] = [
     { id: 'photo', label: 'Photo', title: 'Upload Image or Video', Icon: ImagePlus, accept: 'image/*,video/*', onFile: actions.handleFileUploadImageLayer },

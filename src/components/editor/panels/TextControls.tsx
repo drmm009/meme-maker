@@ -30,7 +30,7 @@ const GRADIENTS: { id: string; label: string; colors: [string, string] }[] = [
 ];
 const sameGradient = (a: unknown, b: [string, string]) => Array.isArray(a) && a[0] === b[0] && a[1] === b[1];
 
-export type TextCaption = MemeCaption & Record<string, unknown>;
+export type TextCaption = MemeCaption;
 const hasBox = (c: TextCaption) => Boolean(c.bgColor && c.bgColor !== 'none' && c.bgColor !== 'transparent');
 const boxValue = (c: TextCaption) => (!hasBox(c) ? 'transparent' : c.bgColor === 'white' ? '#ffffff' : c.bgColor === 'black' ? '#000000' : c.bgColor);
 
@@ -187,7 +187,7 @@ export default function TextControls({ caption, part, only, colorTab, set, live,
                 </button>
               </span>
             ))}
-            <button type="button" className="ie-style-save" onClick={() => keepStyles(withStyle(styles, styleOf(caption as Record<string, unknown>), `style-${Date.now()}`))}>
+            <button type="button" className="ie-style-save" onClick={() => keepStyles(withStyle(styles, styleOf(caption), `style-${Date.now()}`))}>
               <BookmarkPlus size={16} aria-hidden="true" />Save this style
             </button>
           </div>

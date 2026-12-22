@@ -5,19 +5,11 @@ import { applyPhotoEffects, hasPhotoEffects, blurredCopy } from '../draw/photoEf
 import { renderDieCutImage } from '../draw/dieCut';
 import { isVideoUrl } from '../../editor/memeEditorUtils';
 import type { MemeImageLayer } from '../../../model/memeDocument';
-import type { FilterSpec } from '../../../data/photoFilters';
-import type { PhotoEffects } from '../draw/photoEffects';
 import { pictureAt, type CachedPicture, type LayerPaintOptions } from './sceneTypes';
 
 // A photo layer as painted: its filters (and photo effects) ride on it under either name, and a
 // die-cut photo gets a sticker's border.
-type PaintedImageLayer = MemeImageLayer & {
-  filters?: FilterSpec & PhotoEffects;
-  filter?: FilterSpec & PhotoEffects;
-  dieCut?: boolean;
-  dieCutColor?: string;
-  dieCutWidth?: number;
-};
+type PaintedImageLayer = MemeImageLayer;
 
 // A photo's blurred background with its subject on top, kept while its inputs stay the same.
 interface PortraitMemo {
