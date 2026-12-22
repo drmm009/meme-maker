@@ -58,6 +58,9 @@ function HistoryList() {
 
 type Kind = 'project' | 'template';
 
+// Why the device's storage refuses a save, a delete or a rename.
+const WHY = '(private browsing, or the device is full)';
+
 // Save the meme as a project (to come back to) or a template (to start new memes from), and open,
 // rename or delete the ones saved before. Saving under a name already used asks first.
 function SavedMemes({ actions }: { actions: EditorActions }) {
@@ -82,21 +85,27 @@ function SavedMemes({ actions }: { actions: EditorActions }) {
         setNote(`Saved "${p.name}" to your ${kind === 'project' ? 'projects' : 'templates'}.`);
         reload();
       })
-      .catch(() => setNote('Could not save here (private browsing, or the device is full).'));
+      .catch(() => setNote(`Could not save here ${WHY}.`));
   };
   const save = (kind: Kind) => {
     const wanted = name.trim() || 'My meme';
     if (namesOf(kind).includes(wanted)) setClash({ kind, name: wanted });
     else write(kind, wanted);
   };
-  const remove = (id: string) => actions.handleDeleteProject(id).then(reload);
+  // A delete or rename the device refuses leaves the save as it was, and says so.
+  const remove = (item: MemeProjectSummary) => {
+    setNote('');
+    actions.handleDeleteProject(item.id).then(reload, () => setNote(`Could not delete "${item.name}" here ${WHY}.`));
+  };
   const finishRename = () => {
     const r = renaming;
     setRenaming(null);
     const item = (list || []).find((p) => p.id === r?.id);
     const next = r?.name.trim();
     if (!r || !item || !next || next === item.name) return;
-    actions.handleRenameProject(r.id, freeName(next, namesOf(item.kind).filter((n) => n !== item.name))).then(reload);
+    setNote('');
+    actions.handleRenameProject(r.id, freeName(next, namesOf(item.kind).filter((n) => n !== item.name)))
+      .then(reload, () => setNote(`Could not rename "${item.name}" here ${WHY}.`));
   };
 
   const grid = (kind: Kind, empty: string) => {
@@ -129,7 +138,7 @@ function SavedMemes({ actions }: { actions: EditorActions }) {
                 <span className="ie-saved-date">{when(p.savedAt)}</span>
               </button>
             )}
-            <button type="button" className="ie-style-remove" aria-label={`Delete ${p.name}`} onClick={() => remove(p.id)}><X size={12} /></button>
+            <button type="button" className="ie-style-remove" aria-label={`Delete ${p.name}`} onClick={() => remove(p)}><X size={12} /></button>
             <button type="button" className="ie-saved-edit" aria-label={`Rename ${p.name}`} onClick={() => setRenaming({ id: p.id, name: p.name })}><Pencil size={12} /></button>
           </li>
         ))}
