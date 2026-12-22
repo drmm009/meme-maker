@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
 import { makerOfLink, makerTemplate } from '../components/editor/makers';
 import { linkOfView, viewOfLink, type View } from './views';
+import type { AppTemplate } from './appTemplate';
 
 // A sheet that Back closes before anything else, while it is open.
 export interface BackSheet {
@@ -14,7 +15,6 @@ export interface BackSheet {
 }
 
 type Template = Parameters<typeof linkOfView>[1];
-type MakerStart = NonNullable<ReturnType<typeof makerTemplate>>;
 
 const here = () => window.location.pathname + window.location.search;
 
@@ -58,7 +58,7 @@ export function useAppHistory({ view, setView, template, sheets, openTemplate }:
   // In the order Back closes them.
   sheets: BackSheet[];
   // Opens the editor on a template (a maker's link).
-  openTemplate: (template: MakerStart) => void;
+  openTemplate: (template: AppTemplate) => void;
 }) {
   const latest = useRef({ sheets, setView, openTemplate });
   latest.current = { sheets, setView, openTemplate };
@@ -104,7 +104,7 @@ export function useAppHistory({ view, setView, template, sheets, openTemplate }:
         return;
       }
       const maker = makerOfLink(hash);
-      const opened = maker ? makerTemplate(maker, MEME_TEMPLATES) : null;
+      const opened = maker ? makerTemplate(maker, MEME_TEMPLATES as AppTemplate[]) : null;
       if (opened) latest.current.openTemplate(opened);
     };
     window.addEventListener('hashchange', onHashChange);

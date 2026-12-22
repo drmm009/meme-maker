@@ -3,9 +3,10 @@ import {
   getWhatsAppCardMetrics,
   getWhatsAppCardHeight
 } from './canvas/draw/socialCards/whatsapp';
+import type { WhatsAppMessage } from '../model/memeDocument';
 
 describe('WhatsApp Card Metrics & Canvas Layout', () => {
-  const sampleMessages = [
+  const sampleMessages: WhatsAppMessage[] = [
     { id: 'm1', text: 'Hi, I need some help.', direction: 'sent', time: '12:28 PM', ticks: 'blue' },
     { id: 'm2', text: 'Hello. Are you looking for advertising in newspaper. Please let us know what kind of ad you are looking to advertise. We will reply you shortly', direction: 'received', time: '12:31 PM', ticks: 'none' },
     { id: 'm3', text: 'Yes', direction: 'sent', time: '12:31 PM', ticks: 'blue' },
@@ -49,7 +50,7 @@ describe('WhatsApp Card Metrics & Canvas Layout', () => {
   it('handles multi-message expansion with automatic proportional scaling', () => {
     const cardW = 1080 * 0.82;
     // 10 messages
-    const manyMessages = [
+    const manyMessages: WhatsAppMessage[] = [
       ...sampleMessages,
       { id: 'm7', text: 'Is there combo available for English and Gujarati?', direction: 'sent', time: '1:46 PM', ticks: 'blue' },
       { id: 'm8', text: 'do you have notarised affidavit ?', direction: 'received', time: '1:46 PM', ticks: 'none' },

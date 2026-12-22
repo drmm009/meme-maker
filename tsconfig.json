@@ -1,6 +1,5 @@
 {
-  // Type checking only (Vite builds the app). TypeScript files are strict; existing JavaScript is
-  // allowed alongside and converted file by file (it isn't type-checked until it becomes .ts/.tsx).
+  // Type checking only (Vite builds the app). All of src is strict TypeScript.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
@@ -11,8 +10,6 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "allowJs": true,
-    "checkJs": false,
     "isolatedModules": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,

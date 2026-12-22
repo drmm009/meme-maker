@@ -11,8 +11,8 @@ MemeLime (formerly Meme Creator Studio), at https://memelime.com. Browser-first 
 - CI runs lint, typecheck, test, build on every push.
 
 ## Map
-- `src/App.jsx` — view switching (discovery, editor, explore, gallery, and `social`, which is the Ideas page)
-- Image editor: `src/components/MemeEditor.jsx` and `CanvasEditor.jsx` are wiring only. Canvas code in `src/components/canvas/` (`render/`, `draw/`, `interaction/` pure tested TS, `media/`, `layout/`). Panels, sheets, hooks and stores in `src/components/editor/` (`panels/`, `export/`, `hooks/use*Actions.ts`, `store/`). Shared UI kit in `src/components/ui/`.
+- `src/App.tsx` — view switching (discovery, editor, explore, gallery, and `social`, which is the Ideas page)
+- Image editor: `src/components/MemeEditor.tsx` and `CanvasEditor.tsx` are wiring only. Canvas code in `src/components/canvas/` (`render/`, `draw/`, `interaction/` pure tested TS, `media/`, `layout/`). Panels, sheets, hooks and stores in `src/components/editor/` (`panels/`, `export/`, `hooks/use*Actions.ts`, `store/`). Shared UI kit in `src/components/ui/`.
   - `editor/store/useEditorUiStore.ts` — UI state (open sheet, modals, brush). Not undoable; panels read it directly, don't thread through props.
   - `editor/store/useMemeEditorStore.ts` — document state + undo. Call `pushHistory()` after a user edit. Auto-saves drafts to IndexedDB (`src/utils/memeDraftStore.ts`).
   - Add new UI as panels in `editor/`, not in MemeEditor.
@@ -22,7 +22,7 @@ MemeLime (formerly Meme Creator Studio), at https://memelime.com. Browser-first 
 - `public/` static assets · `android/` Capacitor (`npx cap sync android` after build) · `face_swap_server.py` optional local API on :5174 (Face Swap shows in dev builds only, `src/utils/features.ts`)
 
 ## Conventions
-- New code in TypeScript (strict); convert `.js`/`.jsx` file by file with `git mv`. Plain CSS next to components.
+- All of `src/` is TypeScript (strict); keep new code that way. Plain CSS next to components.
 - Saved data is versioned: when its shape changes, bump the version in `src/model/` and teach the migrate function the previous version.
 - `vite.config.js` uses `base: './'` — keep asset paths relative.
 - Heavy libs (FFmpeg, MediaPipe, background removal) load lazily; never import eagerly.

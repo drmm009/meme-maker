@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import MemeIdeas from './MemeIdeas';
 import { MEME_IDEAS } from '../data/memeIdeas';
@@ -9,7 +8,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => cleanup());
 
 const FIRST = 'Writing unit tests at 3 AM';
-const search = (value) => fireEvent.change(screen.getByPlaceholderText(/Search ideas/i), { target: { value } });
+const search = (value: string) => fireEvent.change(screen.getByPlaceholderText(/Search ideas/i), { target: { value } });
 
 describe('MemeIdeas', () => {
   it('shows our memes with their captions, and no made-up people, likes or times', () => {
@@ -52,7 +51,7 @@ describe('MemeIdeas', () => {
     const idea = screen.getByRole('article', { name: FIRST });
     fireEvent.click(within(idea).getByRole('button', { name: 'Like' }));
     expect(within(idea).getByRole('button', { name: 'Unlike' })).toBeDefined();
-    expect(JSON.parse(localStorage.getItem('meme_liked_posts'))).toContain('post-1');
+    expect(JSON.parse(localStorage.getItem('meme_liked_posts') ?? 'null')).toContain('post-1');
     const other = screen.getByRole('article', { name: 'When the AI writes better jokes than you' });
     fireEvent.doubleClick(within(other).getByRole('img'));
     expect(within(other).getByRole('button', { name: 'Unlike' })).toBeDefined();

@@ -1,4 +1,4 @@
-// End to end, the app shell (App.jsx and src/app/): the dock's pages and Back through them, the
+// End to end, the app shell (App.tsx and src/app/): the dock's pages and Back through them, the
 // template preview and sign-in sheets as history entries of their own, the makers' links, the
 // editor's Back, the theme and notifications kept across a reload, and a meme saved to My Studio.
 // Each test starts from an empty browser profile.

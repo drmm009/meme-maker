@@ -23,6 +23,7 @@ import StudioAccountCard from './StudioAccountCard';
 import { ConfirmDelete, SaveSheet } from './StudioSaveSheet';
 import { STUDIO_KINDS, STUDIO_KIND_ORDER, fileBase, isStudioKind, savedWhen } from './studioKinds';
 import type { StudioItem, StudioKind, StudioMeme } from './studioKinds';
+import type { AppTemplate } from '../app/appTemplate';
 import './MyGallery.css';
 
 export type { StudioMeme };
@@ -33,7 +34,7 @@ interface MyGalleryProps {
   savedMemes?: StudioMeme[];
   galleryReady?: boolean;
   onDeleteMeme?: (id: string) => void;
-  onSelectMeme?: (template: unknown) => void;
+  onSelectMeme?: (template: AppTemplate | null) => void;
   onResolveFullImage?: (meme: StudioMeme) => Promise<string>;
   savedVideos?: SavedVideoMeta[];
   onOpenVideo?: (video: SavedVideoMeta) => void;

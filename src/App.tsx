@@ -18,7 +18,15 @@ import { makerOfLink, makerTemplate } from './components/editor/makers';
 import { getSavedVideoFile } from './utils/videoDraftStore';
 import { recordTemplateEvent } from './services/backend/catalog';
 import { requestStudioSync } from './services/backend/studioSync';
-import { HEADERLESS_ON_PHONE, isFullScreen, viewOfLink } from './app/views';
+import { HEADERLESS_ON_PHONE, isFullScreen, viewOfLink, type View } from './app/views';
+import type { AppTemplate } from './app/appTemplate';
+import type { PreviewTemplate } from './components/templatePreview';
+import type { CanvasKind, CreatorMaker } from './components/CreatorSheet';
+import type { MemeIdea } from './components/MemeIdeas';
+import type { AppNotification } from './components/NotificationsModal';
+import type { EditorTemplate } from './components/editor/store/useMemeEditorStore';
+import type { VideoEditorTemplate } from './components/video-editor/VideoEditor';
+import type { SavedVideoMeta } from './utils/videoDraftStore';
 import { useTheme } from './app/useTheme';
 import { useTopEdge } from './app/useTopEdge';
 import { useNotifications } from './app/useNotifications';
@@ -26,7 +34,8 @@ import { useAccountSheet } from './app/useAccountSheet';
 import { useStudio } from './app/useStudio';
 import { closeSheetEntry, leaveSheetEntry, useAppHistory, useSheetEntry } from './app/useAppHistory';
 import { usePageLocks } from './app/usePageLocks';
-import { useEditorSessions } from './app/useEditorSessions';
+import { useEditorSessions, type Builder } from './app/useEditorSessions';
+import { type NewMeme } from './app/useStudio';
 import SiteHeader from './app/SiteHeader';
 import BottomDock from './app/BottomDock';
 import PageFade from './app/PageFade';
@@ -51,33 +60,31 @@ const AdminPage = lazy(() => import('./components/admin/AdminPage'));
 const loadMotionFeatures = () => import('./motionFeatures').then((m) => m.default);
 
 // A centred white caption with a black outline, `y` down the meme (0 to 1).
-const caption = (text, y, fontSize) => ({ text, x: 0.5, y, color: '#ffffff', stroke: '#000000', fontSize, align: 'center' });
+const caption = (text: string, y: number, fontSize: number) => ({ text, x: 0.5, y, color: '#ffffff', stroke: '#000000', fontSize, align: 'center' });
 
 function App() {
   // Opened on a maker's link (#/stickers…, a shared link or a home-screen shortcut): start in that
   // maker, with Home a step back. The GIF maker's and the admin's links open on those.
-  const [linkedTemplate] = useState(() => {
+  const [linkedTemplate] = useState((): AppTemplate | null => {
     const maker = makerOfLink(window.location.hash);
-    return maker ? makerTemplate(maker, MEME_TEMPLATES) : null;
+    return maker ? makerTemplate(maker, MEME_TEMPLATES as AppTemplate[]) : null;
   });
-  const [currentView, setCurrentView] = useState(() => (linkedTemplate ? 'editor' : viewOfLink(window.location.hash) || 'templates'));
-  const [selectedTemplate, setSelectedTemplate] = useState(linkedTemplate || MEME_TEMPLATES[0]);
-  const [builderMode, setBuilderMode] = useState('image');
+  const [currentView, setCurrentView] = useState<View>(() => (linkedTemplate ? 'editor' : viewOfLink(window.location.hash) || 'templates'));
+  const [selectedTemplate, setSelectedTemplate] = useState<AppTemplate>(linkedTemplate || MEME_TEMPLATES[0]);
+  const [builderMode, setBuilderMode] = useState<CanvasKind>('image');
   // Which section Choose Canvas Layout opens on ('image' or 'video'); the Creator sheet picks it.
-  const [canvasKind, setCanvasKind] = useState('image');
-  // The layout builder's own state (its step, slot images and framing), kept when it is left.
-  const [customBuilderState, setCustomBuilderState] = useState(null);
+  const [canvasKind, setCanvasKind] = useState<CanvasKind>('image');
   const [exploreCategory, setExploreCategory] = useState('all');
 
   // The template picked on Home or Explore, shown in its preview sheet before the editor opens, with
   // the page's templates (for the sheet's similar row).
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview] = useState<{ template: PreviewTemplate; templates: PreviewTemplate[] } | null>(null);
   const [creatorSheetOpen, setCreatorSheetOpen] = useState(false);
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
   const [aiGeneratorModalOpen, setAiGeneratorModalOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
   // Meet the maker: null, or how it was opened (found by the slice's secret taps, or not).
-  const [maker, setMaker] = useState(null);
+  const [maker, setMaker] = useState<{ found: boolean } | null>(null);
   const makerSecret = useSecretTaps(useCallback(() => setMaker({ found: true }), []));
 
   const [theme, toggleTheme] = useTheme();
@@ -95,14 +102,14 @@ function App() {
   }, []);
 
   // The editor (or the video editor, for a video template) opened afresh on a template.
-  const openEditor = (template, builder = template?.type === 'video' ? 'video-editor' : 'editor') => {
+  const openEditor = (template: AppTemplate, builder: Builder = template?.type === 'video' ? 'video-editor' : 'editor') => {
     setSelectedTemplate(template);
     sessions.restart(builder);
     sessions.open(builder);
     setCurrentView(builder);
   };
 
-  const handleSelectTemplate = (template) => {
+  const handleSelectTemplate = (template: AppTemplate) => {
     recordTemplateEvent(template?.id, 'open');
     openEditor(template);
   };
@@ -145,7 +152,7 @@ function App() {
   };
 
   // A template card's tap on Home or Explore: its preview sheet.
-  const handlePreviewTemplate = (template, templates = []) => setPreview({ template, templates });
+  const handlePreviewTemplate = (template: PreviewTemplate, templates: PreviewTemplate[] = []) => setPreview({ template, templates });
 
   // The preview sheet closed from itself: its history entry goes too.
   const closePreview = () => {
@@ -155,14 +162,14 @@ function App() {
 
   // The preview sheet's Edit or a maker: the editor, the sheet's history entry becoming the page's
   // again, so Back from the editor returns to the page.
-  const openFromPreview = (template) => {
+  const openFromPreview = (template: PreviewTemplate) => {
     setPreview(null);
     leaveSheetEntry('preview');
-    handleSelectTemplate(template);
+    handleSelectTemplate(template as AppTemplate);
   };
 
   // Choose Canvas Layout afresh: for an image ('image', on `kind`'s section), or a video.
-  const openLayoutBuilder = (mode, kind = 'image') => {
+  const openLayoutBuilder = (mode: CanvasKind, kind: CanvasKind = 'image') => {
     setBuilderMode(mode);
     setCanvasKind(kind);
     sessions.restart('custom-builder');
@@ -170,7 +177,7 @@ function App() {
     setCurrentView('custom-builder');
   };
 
-  const handleCreateCustom = (mode) => {
+  const handleCreateCustom = (mode: CanvasKind) => {
     if (mode === 'video') {
       // Video goes straight to an empty video editor (no layout page first): a blank custom template
       // opens it with nothing on the timeline.
@@ -178,47 +185,46 @@ function App() {
       handleSelectTemplate({ id: `custom-video-${Date.now()}`, name: 'New video', type: 'video', category: 'custom', width: 1080, height: 1080, aspectRatio: 1, defaultCaptions: [] });
       return;
     }
-    setCustomBuilderState(null);
     openLayoutBuilder(mode);
   };
 
   // The Creator sheet's pick: Choose Canvas Layout, opened afresh on that kind's section.
-  const openCanvas = (kind) => {
+  const openCanvas = (kind: CanvasKind) => {
     setCreatorSheetOpen(false);
     openLayoutBuilder('image', kind);
   };
 
   // The Creator sheet's makers, as Home's maker cards open them: the GIF maker's own page, or the
   // editor on that maker's starting template (editor/makers).
-  const openMaker = (kind) => {
+  const openMaker = (kind: CreatorMaker) => {
     setCreatorSheetOpen(false);
     if (kind === 'gif') {
       setCurrentView('gif');
       return;
     }
-    const template = makerTemplate(kind === 'stickers' ? 'sticker' : kind, MEME_TEMPLATES);
+    const template = makerTemplate(kind === 'stickers' ? 'sticker' : kind, MEME_TEMPLATES as AppTemplate[]);
     if (template) handleSelectTemplate(template);
   };
 
   // The layout builder's Next: the editor on the layout made.
-  const handleCustomLayoutComplete = (customTemplate) => {
+  const handleCustomLayoutComplete = (customTemplate: AppTemplate) => {
     openEditor(customTemplate, builderMode === 'video' || customTemplate?.type === 'video' ? 'video-editor' : 'editor');
   };
 
   // AI captions' pick: the current template (or the first) with that caption at the top.
-  const handleApplyAiGeneratedMeme = (captionText) => {
+  const handleApplyAiGeneratedMeme = (captionText: string) => {
     setAiGeneratorModalOpen(false);
     leaveSheetEntry('ai');
     openEditor({ ...(selectedTemplate || MEME_TEMPLATES[0]), defaultCaptions: [caption(captionText, 0.15, 38)] }, 'editor');
   };
 
-  const handleNotificationAction = (item) => {
+  const handleNotificationAction = (item: AppNotification) => {
     tips.markRead(item.id);
     setNotificationsModalOpen(false);
     leaveSheetEntry('notifications');
     const action = item.action?.type;
     if (action === 'template') {
-      handleSelectTemplate(MEME_TEMPLATES.find((t) => String(t.id) === String(item.action.templateId)) || MEME_TEMPLATES[0]);
+      handleSelectTemplate(MEME_TEMPLATES.find((t) => String(t.id) === String(item.action?.templateId)) || MEME_TEMPLATES[0]);
     } else if (action === 'custom-builder') {
       handleCreateCustom('image');
     } else if (action === 'gallery') {
@@ -229,7 +235,7 @@ function App() {
   };
 
   // An idea's Remix: its template with the idea's captions, or its picture as a template of its own.
-  const handleRemixIdea = (post) => {
+  const handleRemixIdea = (post: MemeIdea) => {
     const captions = post.captions?.map((c) => caption(c.text, c.y, 36));
     const matched = MEME_TEMPLATES.find((t) => String(t.id) === String(post.templateId));
     openEditor(matched
@@ -239,7 +245,7 @@ function App() {
 
   // Saves a meme, sticker or GIF to My Studio, then shows it there. Resolves true once it is stored,
   // or false when it couldn't be (storage full or blocked), so the maker can say so.
-  const handleSaveToGallery = async (newMeme) => {
+  const handleSaveToGallery = async (newMeme: NewMeme) => {
     const saved = await studio.saveMeme(newMeme);
     if (saved) {
       sessions.setLastBuilder('custom-builder');
@@ -248,7 +254,7 @@ function App() {
     return saved;
   };
 
-  const handleOpenVideo = (meta) => handleSelectTemplate({ id: `saved-${meta.id}`, type: 'video', category: 'saved', name: meta.name, savedVideoId: meta.id });
+  const handleOpenVideo = (meta: SavedVideoMeta) => handleSelectTemplate({ id: `saved-${meta.id}`, type: 'video', category: 'saved', name: meta.name, savedVideoId: meta.id });
 
   // The editor's Back returns to the view it was opened from (Home, Explore, the layout builder…),
   // or Home when the app opened straight into it from a maker's link.
@@ -349,7 +355,7 @@ function App() {
                   savedMemes={studio.savedMemes}
                   galleryReady={studio.galleryReady}
                   onDeleteMeme={studio.deleteMeme}
-                  onSelectMeme={handleSelectTemplate}
+                  onSelectMeme={(meme) => meme && handleSelectTemplate(meme)}
                   onResolveFullImage={studio.fullImageOf}
                   savedVideos={studio.savedVideos}
                   onOpenVideo={handleOpenVideo}
@@ -359,7 +365,7 @@ function App() {
                   onRestored={() => { studio.reloadStudio(); requestStudioSync(); }}
                   onOpenAccount={openAccount}
                   onMake={(kind) => {
-                    if (kind === 'sticker') handleSelectTemplate(makerTemplate('sticker', MEME_TEMPLATES));
+                    if (kind === 'sticker') handleSelectTemplate(makerTemplate('sticker', MEME_TEMPLATES as AppTemplate[]) as AppTemplate);
                     else if (kind === 'gif') setCurrentView('gif');
                     else if (kind === 'video') handleCreateCustom('video');
                     else setCurrentView('explore');
@@ -377,18 +383,15 @@ function App() {
               {builderMode === 'video' ? (
                 <VideoLayoutBuilder
                   key={`video-builder-${sessions.keys['custom-builder']}`}
-                  onLayoutComplete={handleCustomLayoutComplete}
+                  onLayoutComplete={(layout) => handleCustomLayoutComplete(layout as unknown as AppTemplate)}
                   onBack={goHome}
                 />
               ) : (
                 <CustomLayoutBuilder
                   key={`custom-builder-${sessions.keys['custom-builder']}`}
                   kind={canvasKind}
-                  savedState={customBuilderState}
-                  onSaveState={setCustomBuilderState}
                   onSelectTemplate={handleSelectTemplate}
                   onLayoutComplete={handleCustomLayoutComplete}
-                  onBack={goHome}
                 />
               )}
             </Suspense>
@@ -406,10 +409,9 @@ function App() {
               <Suspense fallback={<EditorLoader label="Loading editor…" />}>
                 <MemeEditor
                   key={`${selectedTemplate?.id || 'editor'}-${sessions.keys.editor}`}
-                  template={selectedTemplate}
+                  template={selectedTemplate as EditorTemplate}
                   onBack={handleEditorBack}
                   onSaveToGallery={handleSaveToGallery}
-                  theme={theme}
                 />
               </Suspense>
             </ErrorBoundary>
@@ -427,10 +429,9 @@ function App() {
               <Suspense fallback={<EditorLoader label="Loading video editor…" />}>
                 <VideoEditor
                   key={`${selectedTemplate?.id || 'video-editor'}-${sessions.keys['video-editor']}`}
-                  template={selectedTemplate}
+                  template={selectedTemplate as VideoEditorTemplate}
                   onBack={handleEditorBack}
                   onSaved={studio.addVideo}
-                  theme={theme}
                 />
               </Suspense>
             </ErrorBoundary>

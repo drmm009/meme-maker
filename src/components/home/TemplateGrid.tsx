@@ -2,10 +2,15 @@
 // way back to the shelves. Shown instead of the shelves when a kind is picked and there is no Explore
 // page to go to.
 import { Sparkles, Image as ImageIcon, Video, Flame, Star, Drama, Smile, Zap, Share2 } from 'lucide-react';
+import type { Dispatch, MouseEvent, RefObject, SetStateAction } from 'react';
 import TemplateThumb from '../TemplateThumb';
+import type { AppTemplate } from '../../app/appTemplate';
+import type { GridCell } from '../TemplateDiscovery';
+
+interface TemplateBadge { label: string; icon: typeof Flame; color: string; iconOnly?: boolean }
 
 // Compute dynamic, contextual badges so templates show a variety of labels
-function getTemplateBadge(template, index = 0) {
+function getTemplateBadge(template: AppTemplate | null | undefined, index = 0): TemplateBadge {
   if (!template) return { label: 'Popular', icon: Flame, color: '#ff5e36' };
   if (template.type === 'video') {
     return { label: '', iconOnly: true, icon: Video, color: '#38bdf8' };
@@ -43,6 +48,18 @@ export default function TemplateGrid({
   sentinelRef,
   masonryColumns,
   handleResetToFeatured,
+}: {
+  onSelectTemplate: (template: AppTemplate) => void;
+  selectedTag: string;
+  favorites: string[];
+  visibleCount: number;
+  setVisibleCount: Dispatch<SetStateAction<number>>;
+  toggleFavorite: (e: MouseEvent, templateId: string) => void;
+  filteredTemplates: AppTemplate[];
+  PAGE_SIZE: number;
+  sentinelRef: RefObject<HTMLDivElement | null>;
+  masonryColumns: GridCell[][];
+  handleResetToFeatured: () => void;
 }) {
   return (
     <div className="grid-browse-container">

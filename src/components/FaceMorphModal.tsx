@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, type ChangeEvent, type SyntheticEvent } from 'react';
 import {
   Upload,
   Camera,
@@ -15,9 +15,28 @@ import {
 import { TEMPLATE_FACES } from './editor/faceSwap';
 import BottomSheet from './BottomSheet';
 import './FaceMorphModal.css';
+import type { FaceMorphResult } from './editor/hooks/useFaceMorph';
+
+// A face the swap server found in the meme: its index and where it is.
+interface DetectedFace { index: number; [key: string]: unknown }
+// A face to swap in: one of our meme templates' (by its picture) or the person's upload.
+interface FaceChoice { id: string; name: string; label: string; src: string }
+
+interface FaceMorphModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onApplyFaceMorph: (result: FaceMorphResult) => void;
+  memeFacePatch?: { dataUrl: string } | null;
+  memeTemplateUrl?: string | null;
+  faceTarget?: { x: number; y: number } | null;
+  targetLabel?: string | null;
+  // Passed by the editor but not used here: the server finds the faces itself.
+  onOpenPinpoint?: () => void;
+  initialLighting?: unknown;
+}
 
 // Helper to convert any image URL/blob to a base64 data URL
-async function ensureDataUrl(src) {
+async function ensureDataUrl(src: string | null | undefined): Promise<string> {
   if (!src) return '';
   if (src.startsWith('data:')) return src;
 
@@ -29,7 +48,7 @@ async function ensureDataUrl(src) {
         const c = document.createElement('canvas');
         c.width = img.naturalWidth || 600;
         c.height = img.naturalHeight || 600;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d') as CanvasRenderingContext2D;
         ctx.drawImage(img, 0, 0);
         resolve(c.toDataURL('image/jpeg', 0.92));
       } catch {
@@ -49,7 +68,7 @@ export default function FaceMorphModal({
   memeTemplateUrl,
   faceTarget,
   targetLabel
-}) {
+}: FaceMorphModalProps) {
   // Preset or custom uploaded face
   // A face from our meme templates (picked by its picture), or the person's own upload.
   const [selectedPresetId, setSelectedPresetId] = useState(TEMPLATE_FACES[0].src);
@@ -59,30 +78,30 @@ export default function FaceMorphModal({
   // Neural Swap Engine State
   const [isNeuralAvailable, setIsNeuralAvailable] = useState(false);
   const [isNeuralProcessing, setIsNeuralProcessing] = useState(false);
-  const [neuralError, setNeuralError] = useState(null);
+  const [neuralError, setNeuralError] = useState<string | null>(null);
   // Bumped by Try again while the server is offline, to ask it again.
   const [serverCheck, setServerCheck] = useState(0);
 
   // Generated Results
-  const [neuralFullImage, setNeuralFullImage] = useState(null);
-  const [neuralCropPreview, setNeuralCropPreview] = useState(null);
-  const [originalCropPreview, setOriginalCropPreview] = useState(null);
+  const [neuralFullImage, setNeuralFullImage] = useState<string | null>(null);
+  const [neuralCropPreview, setNeuralCropPreview] = useState<string | null>(null);
+  const [originalCropPreview, setOriginalCropPreview] = useState<string | null>(null);
   const [previewType, setPreviewType] = useState('crop'); // 'crop' | 'full'
 
   // Hold to Compare State
   const [isComparing, setIsComparing] = useState(false);
 
   // Target Face Selection (defaults to all faces if > 1)
-  const [detectedFaces, setDetectedFaces] = useState([]);
-  const [selectedTargetIndex, setSelectedTargetIndex] = useState(null);
+  const [detectedFaces, setDetectedFaces] = useState<DetectedFace[]>([]);
+  const [selectedTargetIndex, setSelectedTargetIndex] = useState<number | null>(null);
   const [swapAllFaces, setSwapAllFaces] = useState(true);
 
   // Custom uploaded face
-  const [customFace, setCustomFace] = useState(null);
+  const [customFace, setCustomFace] = useState<{ id: string; name: string; dataUrl: string } | null>(null);
 
   // Refs
-  const fileInputRef = useRef(null);
-  const cameraInputRef = useRef(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // 1. Initialize Server Status & Auto-Detect Meme Faces
   useEffect(() => {
@@ -152,7 +171,7 @@ export default function FaceMorphModal({
   }, [isOpen, memeTemplateUrl, memeFacePatch, faceTarget, serverCheck]);
 
   // 2. Execute Neural Face Swap
-  const runNeuralFaceSwap = useCallback(async (sourceImgUrl, faceIdx = selectedTargetIndex, allFaces = swapAllFaces) => {
+  const runNeuralFaceSwap = useCallback(async (sourceImgUrl: string, faceIdx: number | null = selectedTargetIndex, allFaces = swapAllFaces) => {
     if (!sourceImgUrl) return;
     setIsNeuralProcessing(true);
     setNeuralError(null);
@@ -223,12 +242,12 @@ export default function FaceMorphModal({
   };
 
   // Handle File Upload
-  const handleFileUpload = (e) => {
+  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
-      const dataUrl = event.target.result;
+      const dataUrl = String(event.target?.result ?? '');
       clearResult();
       setSelectedImageSrc(dataUrl);
       setSelectedPresetId('custom_upload');
@@ -244,12 +263,12 @@ export default function FaceMorphModal({
   };
 
   // Compare gesture handlers
-  const handleStartComparing = (e) => {
+  const handleStartComparing = (e: SyntheticEvent) => {
     e.preventDefault();
     setIsComparing(true);
   };
 
-  const handleStopComparing = (e) => {
+  const handleStopComparing = (e: SyntheticEvent) => {
     e.preventDefault();
     setIsComparing(false);
   };
@@ -275,21 +294,21 @@ export default function FaceMorphModal({
   const currentPreview = hasResult ? (isComparing ? original : swappedPreview) : memeTemplateUrl;
 
   // Your uploaded photo first, then the faces from our meme templates.
-  const faces = [
+  const faces: FaceChoice[] = [
     ...(customFace ? [{ id: customFace.id, name: customFace.name, label: 'Yours', src: customFace.dataUrl }] : []),
     ...TEMPLATE_FACES.map((f) => ({ id: f.src, name: f.name, label: f.label, src: f.src })),
   ];
   const picked = faces.find((f) => f.id === selectedPresetId);
   const pickedName = picked ? (picked.id === customFace?.id ? 'Your photo' : picked.label) : faceName;
 
-  const pickFace = (face) => {
+  const pickFace = (face: FaceChoice) => {
     if (face.id === selectedPresetId) return;
     clearResult();
     setSelectedPresetId(face.id);
     setSelectedImageSrc(face.src);
     setFaceName(face.name);
   };
-  const pickTarget = (all, index) => {
+  const pickTarget = (all: boolean, index: number | null) => {
     clearResult();
     setSwapAllFaces(all);
     setSelectedTargetIndex(index);
@@ -318,7 +337,7 @@ export default function FaceMorphModal({
     onTouchStart: handleStartComparing,
     onTouchEnd: handleStopComparing,
     onTouchCancel: handleStopComparing,
-    onContextMenu: (e) => e.preventDefault(),
+    onContextMenu: (e: SyntheticEvent) => e.preventDefault(),
   };
 
   return (

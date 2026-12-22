@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import { Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import VideoTrimmer from '../VideoTrimmer';
 // The face swap studio loads when first opened.
@@ -6,6 +6,20 @@ const FaceMorphModal = lazy(() => import('../FaceMorphModal'));
 import PhotoCropSheet from './crop/PhotoCropSheet';
 import { useMemeEditorStore } from './store/useMemeEditorStore';
 import { useEditorUiStore } from './store/useEditorUiStore';
+import type { useFaceMorph } from './hooks/useFaceMorph';
+import type { usePhotoActions } from './hooks/usePhotoActions';
+import type { useLayerActions } from './hooks/useLayerActions';
+
+// What the editor hands over from its hooks (useFaceMorph, usePhotoActions, useLayerActions).
+type FaceMorph = ReturnType<typeof useFaceMorph>;
+type PhotoActions = ReturnType<typeof usePhotoActions>;
+interface EditorModalsProps extends Pick<FaceMorph,
+  'extractedMemeFace' | 'faceTarget' | 'handleApplyFaceMorph' | 'morphTargetLayerId' | 'morphTargetUrl' | 'originalTemplateImgRef'
+  | 'sampledFaceLighting' | 'setIsPinpointingFace' | 'setMorphTargetLayerId' | 'setMorphTargetUrl' | 'setShowFaceMorphModal' | 'showFaceMorphModal'>,
+  Pick<PhotoActions, 'handleApplyMainPhotoCrop' | 'handleRestoreMainPhoto' | 'handleApplyLayerCrop' | 'handleRestoreLayerPhoto'> {
+  commitAddImageLayer: ReturnType<typeof useLayerActions>['commitAddImageLayer'];
+  stickerMode?: boolean;
+}
 
 export default function EditorModals({
   extractedMemeFace,
@@ -26,7 +40,7 @@ export default function EditorModals({
   handleApplyLayerCrop,
   handleRestoreLayerPhoto,
   stickerMode = false,
-}) {
+}: EditorModalsProps) {
   const pendingVideoLayer = useEditorUiStore((s) => s.pendingVideoLayer);
   const setPendingVideoLayer = useEditorUiStore((s) => s.setPendingVideoLayer);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);

@@ -1,4 +1,4 @@
-/* The header from 901px up, where the phone's dock gives way to it (App.jsx, SiteNav.tsx): a flat bar across
+/* The header from 901px up, where the phone's dock gives way to it (App.tsx, SiteNav.tsx): a flat bar across
    the window, the logo and the pages' links together at its start, Create and the account's buttons at its end,
    lined up with the page under it. The !importants are against App.css's own. */
 

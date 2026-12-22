@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useMemeEditorStore } from './editor/store/useMemeEditorStore';
 import { useEditorUiStore } from './editor/store/useEditorUiStore';
 import { fitBandsToFrame, fitCaptionsToBands, getBandHeight, getCanvasSize, makeLayerCenters } from './canvas/layout/canvasLayout';
-import { renderScene } from './canvas/render/renderScene';
+import { renderScene, type Scene } from './canvas/render/renderScene';
+import type { CanvasInteractionOptions, DragTarget } from './canvas/interaction/useCanvasInteraction';
+import type { EditorCanvas } from './canvas/render/sceneTypes';
 import { memeFrame } from './editor/memeStyles';
 import { useCanvasInteraction } from './canvas/interaction/useCanvasInteraction';
 import { useCanvasView } from './canvas/interaction/useCanvasView';
@@ -12,9 +14,22 @@ import ZoomBar from './canvas/interaction/ZoomBar';
 import { useWideScreen } from './ui/useWideScreen';
 import { useAnimatedLayers } from './canvas/media/useAnimatedLayers';
 
+// What the editor hands the canvas: its picture and fit, the panel layout, and what an edit on the
+// canvas calls (useCanvasInteraction's callbacks).
+export interface CanvasEditorProps extends Pick<CanvasInteractionOptions,
+  'onSelectLayer' | 'onDeleteLayer' | 'onDuplicateLayer' | 'onUpdateCaptionBounds' | 'onUpdateStickerBounds'
+  | 'onUpdateImageLayerBounds' | 'onUpdateDrawing' | 'onMoveLayers' | 'onUpdateSlotTransform' | 'onAddDrawing'> {
+  imageUrl?: string | null;
+  imageFit?: string;
+  isNativeLayout?: boolean;
+  layoutDef?: CanvasInteractionOptions['activeLayoutDef'];
+  isDrawingMode?: boolean;
+  children?: ReactNode;
+}
+
 // The meme canvas: works out the layout, draws the scene with renderScene, and hands pointer
 // input to useCanvasInteraction. Drawing and hit testing live in ./canvas.
-const CanvasEditor = React.forwardRef(function CanvasEditor(
+const CanvasEditor = forwardRef<EditorCanvas, CanvasEditorProps>(function CanvasEditor(
   {
     imageUrl,
     imageFit = 'cover',
@@ -68,16 +83,17 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   }, [canvasBgColor]);
 
   useEffect(() => {
-    const handler = (e) => {
-      setLiveBgColor(e.detail);
+    const handler = (e: Event) => {
+      setLiveBgColor((e as CustomEvent<string>).detail);
     };
     window.addEventListener('liveCanvasBgColor', handler);
     return () => window.removeEventListener('liveCanvasBgColor', handler);
   }, []);
 
-  const internalRef = useRef(null);
-  const canvasRef = ref || internalRef;
-  const wrapperRef = useRef(null);
+  const internalRef = useRef<EditorCanvas>(null);
+  // The editor passes a ref object (MemeEditor's canvasRef); without one the canvas keeps its own.
+  const canvasRef = (ref as RefObject<EditorCanvas | null> | null) || internalRef;
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const baseImgRef = useRef(null);
   const compCanvasRef = useRef(null);
   const imageCacheRef = useRef({});
@@ -85,14 +101,14 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   // Written by the interaction hook, read by the renderer (snap guides, handles).
   const isDragging = useRef(false);
   const snappingLines = useRef({ horizontal: null, vertical: null });
-  const dragTarget = useRef(null);
+  const dragTarget = useRef<DragTarget | null>(null);
 
   const [naturalSize, setNaturalSize] = useState({ w: 800, h: 800 });
   // Redraws for changes that live in refs rather than state (e.g. snap guides cleared on release).
   const [redrawTick, requestRedraw] = useReducer((n) => n + 1, 0);
 
   // The template's picture that didn't load (offline, or gone): a note with Try again covers the blank.
-  const [failedSrc, setFailedSrc] = useState(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const activeIsNativeLayout = isNativeLayout;
   const activeLayoutDef = layoutDef;
@@ -152,7 +168,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
 
   // The scene's inputs, read through a ref: the redraw effect below fires on its listed triggers
   // only, and everything else in here is derived from them.
-  const sceneRef = useRef(null);
+  const sceneRef = useRef<Scene>(null as unknown as Scene);
   sceneRef.current = {
     activeCaption, activeFilters, activeIsNativeLayout, activeLayerId, activeLayoutDef,
     baseImgRef, canvasBgColor, canvasBgGradient, canvasFlipX, canvasFooter, canvasH, canvasHeader, canvasRef,
@@ -184,7 +200,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
   // or closing is left alone: the bottom panel glides to its new height (useSmoothHeight) and the
   // canvas follows it frame by frame, so a transform here too would fight that glide (the board
   // jumped and bounced back). The resting place is measured again once the glide has ended.
-  const prevRectRef = useRef(null);
+  const prevRectRef = useRef<DOMRect | null>(null);
   const prevSheetRef = useRef(sheet);
   useEffect(() => {
     const el = wrapperRef.current;
@@ -251,7 +267,7 @@ const CanvasEditor = React.forwardRef(function CanvasEditor(
         boxSizing: 'border-box',
         transform: zoomed ? `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` : undefined,
         willChange: zoomed ? 'transform' : undefined
-      }}
+      } as CSSProperties}
       onMouseDown={handlePointerDown}
       onMouseMove={handlePointerMove}
       onMouseUp={handlePointerEnd}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, type ChangeEvent, type MouseEvent } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
 import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
 import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
@@ -12,15 +12,32 @@ import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
 import SiteFooter from './home/SiteFooter';
 import { makerTemplate } from './editor/makers';
+import type { AppTemplate } from '../app/appTemplate';
+
+// One card in the grid's columns, with where it stands in the whole list (for its badge).
+export interface GridCell { template: AppTemplate; originalIndex: number }
 
 // A category's row on Home: its templates by the category they're filed under (data/templateCategories.ts),
 // highest score first (the list puts the built-in ones before the catalog's, whatever their score).
-const categoryRow = (list, category) => list
+const categoryRow = (list: AppTemplate[], category: string) => list
   .filter((t) => t.category === category)
   .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
   .slice(0, 10);
 
-export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }) {
+interface TemplateDiscoveryProps {
+  onSelectTemplate?: (template: AppTemplate) => void;
+  onPreviewTemplate?: (template: AppTemplate, templates: AppTemplate[]) => void;
+  onCreateCustom?: (mode: 'image' | 'video') => void;
+  onOpenAiGenerator?: (prompt?: string) => void;
+  onNavigateExplore?: (category: string) => void;
+  onOpenGifMaker?: () => void;
+  onOpenCreator?: () => void;
+}
+
+// A tile's action on Home (HeroBento, HomeTools): its key, or the tile itself.
+type FeatureAction = string | { action?: string; id?: string } | null | undefined;
+
+export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }: TemplateDiscoveryProps) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
@@ -52,21 +69,21 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
   }, []);
 
   // A template in or out of My Favorites (shared with Explore and the editor).
-  const toggleFavoriteId = (templateId) => toggleStar(templateId);
+  const toggleFavoriteId = (templateId: string) => toggleStar(templateId);
 
-  const toggleFavorite = (e, templateId) => {
+  const toggleFavorite = (e: MouseEvent, templateId: string) => {
     e.stopPropagation();
     toggleFavoriteId(templateId);
   };
 
     // Template List with dynamic fetch
-  const [templatesList, setTemplatesList] = useState(() => [...MEME_TEMPLATES]);
+  const [templatesList, setTemplatesList] = useState<AppTemplate[]>(() => [...MEME_TEMPLATES]);
 
   useEffect(() => {
     let isCancelled = false;
     Promise.all([fetchOpenSourceMemes(), fetchVideoClips()]).then(([online, clips]) => {
       if (!isCancelled && Array.isArray(online) && online.length > 0) {
-        setTemplatesList([...online, ...clips]);
+        setTemplatesList([...online, ...clips] as AppTemplate[]);
       }
     });
     return () => {
@@ -97,7 +114,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     }).sort((a, b) => {
       if (sortBy === 'popular') return (b.trendingScore || 0) - (a.trendingScore || 0);
       if (sortBy === 'newest') return templateNumericId(b) - templateNumericId(a);
-      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
       return (b.trendingScore || 0) - (a.trendingScore || 0);
     });
   }, [templatesList, selectedTag, searchQuery, sortBy, favorites]);
@@ -129,7 +146,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
   // Pagination for grid
   const PAGE_SIZE = 24;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const sentinelRef = useRef(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -159,7 +176,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
   }, [visibleCount, filteredTemplates.length]);
 
   const masonryColumns = useMemo(() => {
-    const cols = Array.from({ length: columnsCount }, () => []);
+    const cols = Array.from({ length: columnsCount }, (): GridCell[] => []);
     displayedTemplates.forEach((template, index) => {
       cols[index % columnsCount].push({ template, originalIndex: index });
     });
@@ -175,12 +192,12 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
   };
 
   // A template card's tap: the preview sheet when the app has one (App), else straight to the editor.
-  const pickTemplate = (template) => {
+  const pickTemplate = (template: AppTemplate) => {
     if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
     else if (onSelectTemplate) onSelectTemplate(template);
   };
 
-  const handleShelfSeeAll = (tagId, sortOption = 'trending') => {
+  const handleShelfSeeAll = (tagId: string, sortOption = 'trending') => {
     if (onNavigateExplore) {
       onNavigateExplore(tagId);
     } else {
@@ -190,15 +207,15 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     }
   };
 
-  const cutoutFileInputRef = useRef(null);
+  const cutoutFileInputRef = useRef<HTMLInputElement>(null);
 
-  const openUploadedFile = (file) => {
+  const openUploadedFile = (file: File | null | undefined) => {
     if (!file || (!file.type.startsWith('image/') && !file.type.startsWith('video/'))) return;
     const isVideo = file.type.startsWith('video/');
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target?.result;
-      if (dataUrl && onSelectTemplate) {
+      if (typeof dataUrl === 'string' && dataUrl && onSelectTemplate) {
         onSelectTemplate({
           id: `upload-${Date.now()}`,
           name: file.name.replace(/\.[^/.]+$/, '') || (isVideo ? 'Uploaded Video' : 'Uploaded Meme'),
@@ -215,13 +232,13 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     reader.readAsDataURL(file);
   };
 
-  const handleCutoutImageSelected = (e) => {
+  const handleCutoutImageSelected = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) openUploadedFile(file);
     e.target.value = '';
   };
 
-  const handleFeatureClick = (feature) => {
+  const handleFeatureClick = (feature: FeatureAction) => {
     const actionKey = typeof feature === 'string' ? feature : (feature?.action || feature?.id);
     if (actionKey === 'stickers' || actionKey === 'faceswap') {
       // The Stickers maker (a blank see-through square) or the Face Swap maker (editor/makers.ts).
@@ -256,7 +273,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSelectHomeCategory = (categoryId) => {
+  const handleSelectHomeCategory = (categoryId: string) => {
     setSearchQuery('');
     if (categoryId === 'featured') {
       setSelectedTag('featured');

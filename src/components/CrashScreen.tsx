@@ -1,5 +1,5 @@
 // What shows when the app breaks: a calm note and a way back, in place of a blank page. It wraps the
-// whole app (main.jsx) and sends a short crash report (utils/crashReport.ts). Saves are in the
+// whole app (main.tsx) and sends a short crash report (utils/crashReport.ts). Saves are in the
 // browser's storage, which a crash doesn't touch.
 import { Component } from 'react';
 import type { ReactNode } from 'react';

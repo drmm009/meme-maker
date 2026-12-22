@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ExploreView from './ExploreView';
 import * as memeService from '../services/memeService';
@@ -18,7 +17,7 @@ function stubBrowserAPIs() {
       removeEventListener: () => {},
       addListener: () => {},
       removeListener: () => {},
-    });
+    }) as unknown as MediaQueryList;
   }
   if (!window.requestAnimationFrame) {
     window.requestAnimationFrame = (cb) => setTimeout(cb, 0);
@@ -27,7 +26,7 @@ function stubBrowserAPIs() {
   if (!Element.prototype.scrollTo) {
     Element.prototype.scrollTo = vi.fn();
   }
-  global.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+  globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
 }
 
 describe('ExploreView', () => {
@@ -85,7 +84,7 @@ describe('ExploreView', () => {
     expect(onSelectTemplate).toHaveBeenCalledWith(expect.objectContaining({ id: 'social-tweet-card' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Tweet / X Post Card to favorites' }));
-    expect(JSON.parse(localStorage.getItem('meme_favorite_templates'))).toEqual(['social-tweet-card']);
+    expect(JSON.parse(localStorage.getItem('meme_favorite_templates') ?? 'null')).toEqual(['social-tweet-card']);
     fireEvent.click(screen.getByRole('tab', { name: /my favorites/i }));
     expect(screen.getByRole('button', { name: 'Remove Tweet / X Post Card from favorites' })).toBeTruthy();
     localStorage.removeItem('meme_favorite_templates');
@@ -156,7 +155,7 @@ describe('ExploreView', () => {
       { id: 'classic-top', name: 'Top Work Pick', category: 'work', trendingScore: 120, imageUrl: 'https://cdn.test/t.webp', tags: [] },
     ]);
     render(<ExploreView onSelectTemplate={() => {}} />);
-    const shelf = (await screen.findByText('Top Work Pick')).closest('section');
-    expect(shelf.querySelector('article').textContent).toContain('Top Work Pick');
+    const shelf = (await screen.findByText('Top Work Pick')).closest('section')!;
+    expect(shelf.querySelector('article')!.textContent).toContain('Top Work Pick');
   });
 });

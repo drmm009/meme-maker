@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { X, Scissors, Play, Pause, Check } from 'lucide-react';
 
 /**
@@ -12,8 +12,14 @@ import { X, Scissors, Play, Pause, Check } from 'lucide-react';
  *   onApply(trimStart, trimEnd) — called when user confirms trim
  *   onClose()   — called when dismissed without saving
  */
-export default function VideoTrimmer({ videoUrl, trimStart = 0, trimEnd, onApply, onClose }) {
-  const videoRef = useRef(null);
+export default function VideoTrimmer({ videoUrl, trimStart = 0, trimEnd, onApply, onClose }: {
+  videoUrl: string;
+  trimStart?: number;
+  trimEnd?: number | null;
+  onApply: (trimStart: number, trimEnd: number) => void;
+  onClose: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [duration, setDuration] = useState(0);
   const [start, setStart] = useState(trimStart);
   const [end, setEnd] = useState(trimEnd || 0);
@@ -49,7 +55,7 @@ export default function VideoTrimmer({ videoUrl, trimStart = 0, trimEnd, onApply
     };
   }, [start, end]);
 
-  const handleStartChange = (val) => {
+  const handleStartChange = (val: string) => {
     const v = Math.min(parseFloat(val), end - 0.5);
     setStart(v);
     if (videoRef.current) {
@@ -58,7 +64,7 @@ export default function VideoTrimmer({ videoUrl, trimStart = 0, trimEnd, onApply
     }
   };
 
-  const handleEndChange = (val) => {
+  const handleEndChange = (val: string) => {
     const v = Math.max(parseFloat(val), start + 0.5);
     setEnd(v);
     if (videoRef.current) {
@@ -80,7 +86,7 @@ export default function VideoTrimmer({ videoUrl, trimStart = 0, trimEnd, onApply
     }
   };
 
-  const fmt = (sec) => {
+  const fmt = (sec: number) => {
     const s = Math.floor(sec);
     const ms = Math.floor((sec - s) * 10);
     const m = Math.floor(s / 60);

@@ -1,5 +1,5 @@
-/* Home (TemplateDiscovery.jsx): the page, its shelves, and the grid of results a search or a category
-   shows (home/TemplateGrid.jsx). The hero, search and chips are heroBento.css; the makers' fan is
+/* Home (TemplateDiscovery.tsx): the page, its shelves, and the grid of results a search or a category
+   shows (home/TemplateGrid.tsx). The hero, search and chips are heroBento.css; the makers' fan is
    home/homeTools.css. */
 
 .template-discovery {
