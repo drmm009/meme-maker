@@ -1,7 +1,6 @@
 // Face swap on a video clip: the clip's section is cut and scaled down with the app's FFmpeg, the
 // face swap server (face_swap_server.py) swaps it frame by frame as a job, and the swapped frames
 // come back silent, so FFmpeg puts the section's sound back on them.
-import { loadFFmpeg, runFFmpeg } from './ffmpegExport';
 import { postJson, serverFetch } from '../components/editor/faceSwap';
 
 export const FACE_SWAP_MAX_SECONDS = 15;
@@ -153,6 +152,8 @@ export async function swapClipFaces(
 ): Promise<{ url: string; durationMs: number }> {
   const lengthSec = Math.min(FACE_SWAP_MAX_SECONDS, lengthMs / 1000);
   onProgress?.({ phase: 'prepare' });
+  // FFmpeg's code loads here, on the first swap, not with the video editor.
+  const { loadFFmpeg, runFFmpeg } = await import('./ffmpegExport');
   const ff = await loadFFmpeg();
   const clean = async () => {
     for (const f of [IN, CUT, SWAPPED, OUT]) {
