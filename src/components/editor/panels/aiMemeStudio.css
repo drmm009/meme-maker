@@ -7,7 +7,7 @@
 /* ════════ The screen's violet ════════
    The header's pieces read --sst-green (stickerStudioPage.css), the panels and sheets --ui-accent
    (ui.css); here both are the violet, with dark ink on it. The canvas's selection frame and
-   snapping guides follow (canvas/render/handles.js accentOf). */
+   snapping guides follow (canvas/render/handles.ts accentOf). */
 .meme-editor--ai-edit,
 .meme-editor--ai-edit .ui-theme {
   --sst-green: var(--lt-violet, #a78bfa);

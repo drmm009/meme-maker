@@ -658,7 +658,7 @@
    Everything lit on it (the dock's open tool, the sheets' toggles, sliders, picked tiles, the text
    tools) takes the Export button's green in place of the app's orange: the accent tokens (ui.css)
    are swapped here, for the screen and any .ui-theme inside it. The canvas's selection frame and
-   snapping guides follow too (canvas/render/handles.js accentOf). */
+   snapping guides follow too (canvas/render/handles.ts accentOf). */
 .meme-editor--sticker-mode,
 .meme-editor--sticker-mode .ui-theme {
   --ui-accent: var(--lt-green, #2fd39b);

@@ -1,15 +1,9 @@
 import type { MemeCaption } from '../../../model/memeDocument';
-import { getCurveSagitta, wrapTextLines } from '../draw/text';
+import { getCurveSagitta, wrapTextLines, type WrappedLine } from '../draw/text';
 import { applyCaptionFont, captionLineHeight, fittedFontSize, spacedText } from '../draw/captionFont';
 
-// A drawn line of a caption, and where its characters came from in the text it was wrapped from
-// (draw/text wrapTextLines).
-export interface WrappedLine {
-  text: string;
-  start: number;
-  end: number;
-  map: number[];
-}
+// A drawn line of a caption (draw/text wrapTextLines).
+export type { WrappedLine };
 
 // How a caption's text sits, about the caption's centre (before its turn): the font, the lines and
 // the box round them. paintCaption draws from it.

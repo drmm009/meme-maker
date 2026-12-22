@@ -22,7 +22,75 @@ interface MemeLayerBase {
   layerName?: string;
 }
 
-export interface MemeCaption extends MemeLayerBase {
+// What the social card and news chyron painters read off their caption (draw/socialCards,
+// draw/chyron), each with a default when missing. All optional, so saved data needs no migration.
+// 'white' is how older cards say light.
+export type CardTheme = 'dark' | 'light' | 'white';
+export type TweetTheme = CardTheme | 'dim';
+export type TweetTrend = 'viral' | 'tech' | 'meme' | 'casual';
+export interface TweetMetrics { replies?: string; retweets?: string; likes?: string; views?: string }
+
+export interface TweetCardFields {
+  tweetName?: string;
+  tweetHandle?: string;
+  tweetTime?: string;
+  tweetTheme?: TweetTheme;
+  tweetVerified?: boolean;
+  // The line above the tweet ("Trending in World"); null hides it.
+  tweetTopic?: string | null;
+  tweetTrendRank?: TweetTrend;
+  // A trend's numbers as text ("💬 14.2K  🔁 62.8K …"), or each one.
+  tweetMetrics?: string | TweetMetrics;
+}
+
+export interface InstagramCardFields {
+  igUsername?: string;
+  igTime?: string;
+  igSubtitle?: string;
+  igFollowText?: string;
+  igTheme?: CardTheme;
+  igVerified?: boolean;
+  igHasStoryRing?: boolean;
+  igLiked?: boolean;
+  igShowFollow?: boolean;
+  igShowTranslation?: boolean;
+  igLikesText?: string;
+  igLikesCount?: string;
+  igCommentsCount?: string;
+  igRepostsCount?: string;
+  igSharesCount?: string;
+  igTopCommentUser?: string;
+  igTopCommentText?: string;
+  // The post's photo on older cards (igPostImage since).
+  postImage?: string | null;
+}
+
+export interface WhatsAppCardFields {
+  waContactName?: string;
+  waStatus?: string;
+  waDatePill?: string;
+  waAvatarBg?: string;
+  waTheme?: CardTheme;
+  waShowHeader?: boolean;
+  waShowFooter?: boolean;
+  waShowDate?: boolean;
+  waShowDoodles?: boolean;
+  // The ticks setting ('blue', 'grey', 'single'); also the one message's ticks on older cards.
+  waTicks?: string;
+  // A one-message chat on older cards (waMessages since).
+  waDirection?: WhatsAppMessage['direction'];
+  waTime?: string;
+}
+
+export interface NewsChyronFields {
+  newsChannel?: string;
+  newsTicker?: string;
+  // The chyron's fixed sizes are image-editor pixels; this scales them where it's drawn at
+  // another scale (the video editor's text). 1 when missing.
+  chyronScale?: number;
+}
+
+export interface MemeCaption extends MemeLayerBase, TweetCardFields, InstagramCardFields, WhatsAppCardFields, NewsChyronFields {
   text: string;
   fontSize?: number;
   fontFamily?: string;
