@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DatabaseBackup, HardDriveDownload, HardDriveUpload } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import { BACKUP_EXTENSION, BackupError } from '../model/studioBackup';
-import { backUpStudio, restoreStudio } from '../utils/studioBackupStore';
+import { RestoreError, backUpStudio, restoreStudio } from '../utils/studioBackupStore';
 import { canShareFile, downloadBlob, shareFile } from '../utils/shareFile';
 import WindowClose from './pages/WindowClose';
 import './pages/iosLook.css';
@@ -18,6 +18,21 @@ import './studioBackupSheet.css';
 type Status = { tone: 'busy' | 'done' | 'error'; text: string } | null;
 
 const saves = (n: number) => `${n} ${n === 1 ? 'save' : 'saves'}`;
+
+// What the status line says when a restore fails. Restoring the same file again is always safe: a
+// save already here is replaced, not copied.
+function restoreFailure(e: unknown): string {
+  if (e instanceof BackupError) return e.message;
+  if (!(e instanceof RestoreError)) return 'The backup could not be restored. Try again.';
+  if (e.restored) {
+    return e.full
+      ? `Restored ${saves(e.restored)}, but the videos didn't fit on this device. Free up some space, then restore the backup again.`
+      : `Restored ${saves(e.restored)}, but the videos could not be restored. Restore the backup again.`;
+  }
+  return e.full
+    ? "There isn't room on this device for this backup. Free up some space, then try again."
+    : 'The backup could not be restored. Try again.';
+}
 
 // A phone hands the file to its share sheet (Drive, Files…); a computer just downloads it.
 async function keepFile(blob: Blob, fileName: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
@@ -81,7 +96,9 @@ export default function StudioBackupSheet({ open, onClose, saveCount, onRestored
       onRestored();
       setStatus({ tone: 'done', text: count ? `Restored ${saves(count)}.` : 'That backup has no saves in it.' });
     } catch (e) {
-      setStatus({ tone: 'error', text: e instanceof BackupError ? e.message : 'The backup could not be restored. Try again.' });
+      // Part of it may have gone in: list that much in My Studio.
+      if (e instanceof RestoreError && e.restored) onRestored();
+      setStatus({ tone: 'error', text: restoreFailure(e) });
     }
   };
 

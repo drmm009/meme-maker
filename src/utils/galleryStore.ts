@@ -60,6 +60,26 @@ export async function idbPutMeme(record: GalleryRecord): Promise<void> {
   await reqToPromise(store.put(record));
 }
 
+// Stores several records in one transaction: all of them go in, or none do (when the device runs
+// out of space part way, say), so a failed restore never leaves half a gallery.
+export async function idbPutMemes(records: GalleryRecord[]): Promise<void> {
+  if (!records.length) return;
+  const db = await openDB();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction(STORE, 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new DOMException('The write was cancelled', 'AbortError'));
+    try {
+      const store = t.objectStore(STORE);
+      for (const record of records) store.put(record);
+    } catch (e) {
+      // A record IndexedDB won't take (no id): nothing of this write is kept.
+      reject(e);
+      t.abort();
+    }
+  });
+}
+
 export async function idbGetMeme(id: string): Promise<GalleryRecord | null> {
   const store = await tx('readonly');
   return migrateGalleryRecord(await reqToPromise(store.get(id)));
