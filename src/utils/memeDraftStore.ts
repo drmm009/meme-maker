@@ -6,6 +6,7 @@
 // blob: URLs die with the page, so their Blobs are saved in the record too. The same database keeps
 // the memes saved on purpose (store: projects): projects to come back to and templates to reuse.
 import { HISTORY_FIELDS } from '../components/editor/store/useMemeEditorStore';
+import { canvasAspectOf } from '../components/canvas/layout/canvasSize';
 import type { EditorMode } from '../components/editor/editorModes';
 import { keepsPrevious, overflowDrafts } from './draftHistory';
 import type { DraftSession } from './draftHistory';
@@ -88,7 +89,9 @@ export const layerCount = (doc: MemeDraftDocument): number =>
 export const restoreDocument = (draft: Pick<MemeDraft, 'document' | 'media'>, makeUrl: (blob: Blob) => string): MemeDraftDocument => {
   const fresh = new Map<string, string>();
   for (const [url, blob] of Object.entries(draft.media || {})) if (blob) fresh.set(url, makeUrl(blob));
-  return mapStrings(draft.document, (s) => (isBlobUrl(s) ? fresh.get(s) ?? null : s)) as MemeDraftDocument;
+  const doc = mapStrings(draft.document, (s) => (isBlobUrl(s) ? fresh.get(s) ?? null : s)) as MemeDraftDocument;
+  // A sticker draft from before 2026-12 kept its square as the number 1.
+  return doc.aspectRatio === undefined ? doc : { ...doc, aspectRatio: canvasAspectOf(doc.aspectRatio) };
 };
 
 let dbPromise: Promise<IDBDatabase> | null = null;

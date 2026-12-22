@@ -3,6 +3,7 @@ import { createStore, useStore, type StoreApi } from 'zustand';
 import { temporal, type TemporalState } from 'zundo';
 import { isSocialCardCaption } from '../memeEditorUtils';
 import { panelRects, type PanelLayout } from '../../canvas/layout/panels';
+import { canvasAspectOf } from '../../canvas/layout/canvasSize';
 import { cloneSnapshot } from './cloneSnapshot';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
 import type { TemplateCaption } from '../../../data/templates';
@@ -294,7 +295,7 @@ export function buildInitialDocument(template: EditorTemplate | null | undefined
     slotImages: (template?.slotImages || []).map((img) => (!img || img === 'TEXT_PANEL') ? WHITE_PIXEL_URL : img),
     slotTransforms: template?.slotTransforms || [],
     activeTemplate: template,
-    aspectRatio: template?.aspectRatio || 'original',
+    aspectRatio: canvasAspectOf(template?.aspectRatio),
     canvasBgColor: template?.canvasBgColor || '#ffffff',
     // A two-colour diagonal background instead of canvasBgColor, or null.
     canvasBgGradient: null,

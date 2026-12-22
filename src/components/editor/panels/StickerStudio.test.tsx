@@ -12,7 +12,7 @@ import type { EditorActions } from './selection';
 afterEach(cleanup);
 
 function renderStudio(imageLayers: object[] = [], actions: Partial<EditorActions> = {}) {
-  // (The maker's start names its square size as the number 1, which the canvas reads as square.)
+  // (The layers are written with only what each case needs.)
   const template = as<EditorTemplate>({ ...makeStickerTemplate(), imageLayers });
   const doc = createMemeEditorStore(template);
   const ui = createEditorUiStore(template);

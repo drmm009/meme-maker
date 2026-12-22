@@ -39,6 +39,11 @@ describe('meme drafts', () => {
     expect(doc.captions[0].text).toBe('blob: is text');
   });
 
+  it('brings back a sticker draft saved with its square as the number 1 on the 1:1 shape', () => {
+    const doc = restoreDocument({ document: { aspectRatio: 1 } as never, media: {} }, () => 'blob:?');
+    expect(doc.aspectRatio).toBe('1:1');
+  });
+
   it('keeps one draft per editor mode, the full editor\'s where it always was', () => {
     expect(draftId()).toBe('current');
     expect(draftId('full')).toBe('current');

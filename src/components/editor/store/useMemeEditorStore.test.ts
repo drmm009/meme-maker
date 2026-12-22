@@ -34,6 +34,11 @@ describe('buildInitialDocument', () => {
     expect(doc.canvasHeader).toEqual({ enabled: false, bgColor: '#000000', ownColor: true, height: 140 });
   });
 
+  it('opens a sticker saved with its square as the number 1 on the 1:1 shape', () => {
+    expect(buildInitialDocument(as<EditorTemplate>({ ...TEMPLATE, aspectRatio: 1 })).aspectRatio).toBe('1:1');
+    expect(buildInitialDocument(as<EditorTemplate>({ ...TEMPLATE, aspectRatio: undefined })).aspectRatio).toBe('original');
+  });
+
   it('creates one caption per text panel for native layouts', () => {
     const doc = buildInitialDocument({
       isNativeLayout: true,

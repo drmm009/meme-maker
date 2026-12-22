@@ -11,6 +11,12 @@ const ASPECT_SIZES: Record<string, [number, number]> = {
   '4:5': [1080, 1350],
 };
 
+// A saved canvas shape as the editor names it ('original', '1:1', '4:5', '9:16', '16:9'). Stickers
+// made before 2026-12 saved their square as the number 1, so the size menus lit no shape when one
+// was opened again; anything else that isn't a name is the template's own shape.
+export const canvasAspectOf = (value: unknown): string =>
+  value === 1 || value === '1' ? '1:1' : typeof value === 'string' && value ? value : 'original';
+
 // Image-area size in canvas pixels for an aspect ratio ('original' follows the template or loaded image).
 export function getCanvasSize(
   aspectRatio: string,
