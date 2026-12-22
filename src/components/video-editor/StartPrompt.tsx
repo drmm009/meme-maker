@@ -8,7 +8,7 @@ type StartKind = 'video' | 'photo' | 'clips' | 'link';
 // The empty video's first step, inside the canvas (CanvasPreview's children): add a video, or start
 // from a video link, a photo or a meme clip.
 export default function StartPrompt({ onPick }: { onPick: (kind: StartKind) => void }) {
-  const ink = inkFor(useEditorStore((s: { backgroundColor?: string }) => s.backgroundColor));
+  const ink = inkFor(useEditorStore((s) => s.backgroundColor));
   return (
     <CanvasStartPrompt
       title="Start your video"

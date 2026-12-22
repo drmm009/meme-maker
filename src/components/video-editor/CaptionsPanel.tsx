@@ -4,9 +4,11 @@ import { Captions, Trash2, X } from 'lucide-react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { CAPTION_STYLES, captionItems, captionStyle } from '../../utils/captionChunks';
 import { speechClips } from '../../utils/clipAudio';
+import type { Clip, TextClip } from '../../model/videoProject';
+
+const isAutoCaption = (i: Clip): i is TextClip => i.type === 'text' && Boolean(i.autoCaption);
 
 interface Job { phase: string; progress?: number; clip: number; clips: number }
-interface CaptionItem { autoCaption?: boolean; captionStyle?: string }
 
 // A caption style's tile picture: a word drawn in that style over a dark frame.
 function StylePreview({ id }: { id: string }) {
@@ -27,9 +29,9 @@ function StylePreview({ id }: { id: string }) {
 // Auto captions: how many there are, the style as tiles each showing it, a big button to make them
 // (or make them again) with Remove beside it, and while it works what it's doing with Cancel.
 export default function CaptionsPanel() {
-  const captionCount = useEditorStore((s) => s.items.filter((i: CaptionItem) => i.autoCaption).length) as number;
-  const currentStyle = useEditorStore((s) => s.items.find((i: CaptionItem) => i.autoCaption)?.captionStyle) as string | undefined;
-  const hasSpeech = useEditorStore((s) => speechClips(s.items).length > 0) as boolean;
+  const captionCount = useEditorStore((s) => s.items.filter(isAutoCaption).length);
+  const currentStyle = useEditorStore((s) => s.items.find(isAutoCaption)?.captionStyle);
+  const hasSpeech = useEditorStore((s) => speechClips(s.items).length > 0);
   const [styleId, setStyleId] = useState(currentStyle || 'classic');
   const [job, setJob] = useState<Job | null>(null);
   const [message, setMessage] = useState<string | null>(null);

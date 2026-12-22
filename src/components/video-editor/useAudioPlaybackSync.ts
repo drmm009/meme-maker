@@ -2,14 +2,27 @@ import { useEffect, useRef } from 'react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { clipGain } from '../../utils/audioFades';
 import { duckGain, voiceSpans } from '../../utils/ducking';
+import type { AudioClip, Clip } from '../../model/videoProject';
+
+// A sound's element, the play() still starting (seeking or pausing meanwhile would abort it), and
+// a short hold after the browser refused to play.
+interface AudioEntry {
+  audio: HTMLAudioElement;
+  playPromise: Promise<void> | null;
+  itemRef: AudioClip;
+  hasEnded: boolean;
+  playBlockedTimeout: ReturnType<typeof setTimeout> | null;
+}
+
+const soundsIn = (items: Clip[]) => items.filter((i): i is AudioClip => i.type === 'audio' && Boolean(i.url));
 
 /**
  * Custom hook to synchronize audio tracks on the timeline with the video editor playhead.
  * Keeps audio elements pooled and smoothly synced during playback, seeking, and scrubbing
  * without constantly resetting currentTime or spamming play() calls.
  */
-export const useAudioPlaybackSync = (items) => {
-  const audioPoolRef = useRef(new Map());
+export const useAudioPlaybackSync = (items: Clip[]): void => {
+  const audioPoolRef = useRef(new Map<string, AudioEntry>());
   const itemsRef = useRef(items);
 
   useEffect(() => {
@@ -18,7 +31,7 @@ export const useAudioPlaybackSync = (items) => {
 
   // Manage pool of HTMLAudioElements for audio items
   useEffect(() => {
-    const audioItems = items.filter(i => i.type === 'audio' && i.url);
+    const audioItems = soundsIn(items);
     const activeIds = new Set(audioItems.map(i => i.id));
     const pool = audioPoolRef.current;
 
@@ -94,7 +107,7 @@ export const useAudioPlaybackSync = (items) => {
       const isPlaying = state.isPlaying;
       const playhead = state.playhead;
       const currentItems = itemsRef.current;
-      const audioItems = currentItems.filter(i => i.type === 'audio' && i.url);
+      const audioItems = soundsIn(currentItems);
       const pool = audioPoolRef.current;
 
       audioItems.forEach(item => {
@@ -128,9 +141,9 @@ export const useAudioPlaybackSync = (items) => {
                 entry.playPromise = p;
                 p.then(() => {
                   entry.playPromise = null;
-                }).catch((err) => {
+                }).catch((err: unknown) => {
                   entry.playPromise = null;
-                  if (err && err.name === 'NotAllowedError') {
+                  if (err instanceof Error && err.name === 'NotAllowedError') {
                     entry.playBlockedTimeout = setTimeout(() => {
                       entry.playBlockedTimeout = null;
                     }, 1000);

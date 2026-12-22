@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import type Konva from 'konva';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
-import { effectsFor, hasEffects, processFrame } from './frameEffects';
-import { loadPersonSegmenter, personSegmenterReady } from '../../../utils/personSegmenter';
+import { effectsFor, hasEffects, processFrame, type EffectCanvases, type FrameSource } from './frameEffects';
+import { loadPersonSegmenter, personSegmenterReady, type CutoutHolder } from '../../../utils/personSegmenter';
+import type { Clip } from '../../../model/videoProject';
 
 // A clip's green screen, background removal, colour filter and effect in the preview (the processing itself is shared with
 // the export, in frameEffects). Returns `effectImage`, the canvas to show instead of the source
 // once a frame has been processed (null otherwise), and `drawEffects(src)`, which processes the
 // source's current frame (the video calls it per frame).
-export function useFrameEffects(item, image, imageRef) {
+export function useFrameEffects(item: Clip, image: FrameSource | null | undefined, imageRef: RefObject<Konva.Image | null>) {
   const effects = effectsFor(item);
   const { chromaKey, cutout, css, fx } = effects;
   const effectsRef = useRef(effects);
   effectsRef.current = effects;
   // Background removal may reuse a recent mask while playing (`live`).
-  const canvasesRef = useRef({ canvas: null, scratch: null, cutout: { live: true } });
+  const canvasesRef = useRef<EffectCanvases & { cutout: CutoutHolder }>({ canvas: null, scratch: null, cutout: { live: true } });
   // Background removal's model, once loaded (the frame shows as it is until then).
   const [cutoutReady, setCutoutReady] = useState(personSegmenterReady);
   useEffect(() => {
@@ -26,12 +28,12 @@ export function useFrameEffects(item, image, imageRef) {
   const [keyed, setKeyed] = useState(false);
   const keyedRef = useRef(false);
   // Show the canvas only once a frame has actually been processed (the video may not have loaded yet).
-  const syncKeyed = (ok) => {
+  const syncKeyed = (ok: boolean) => {
     if (ok !== keyedRef.current) { keyedRef.current = ok; setKeyed(ok); }
   };
 
   // Callers (and the effect below) use the latest version through this ref.
-  const processRef = useRef(null);
+  const processRef = useRef<((src: FrameSource) => void) | null>(null);
   processRef.current = (src) => {
     const { ok, sampledKey } = processFrame(src, effectsRef.current, canvasesRef.current);
     if (sampledKey) {
@@ -41,8 +43,8 @@ export function useFrameEffects(item, image, imageRef) {
     }
     syncKeyed(ok);
   };
-  const drawEffectsRef = useRef((src) => {
-    if (hasEffects(effectsRef.current)) processRef.current(src);
+  const drawEffectsRef = useRef((src: FrameSource) => {
+    if (hasEffects(effectsRef.current)) processRef.current?.(src);
   });
 
   // Photos (and a video's first frame): process whenever the source or the effects change.
@@ -51,7 +53,7 @@ export function useFrameEffects(item, image, imageRef) {
     if ((item.type !== 'video' && item.type !== 'image') || !image) return;
     // A new softness needs a new mask, not the last one again.
     canvasesRef.current.cutout.maskAt = undefined;
-    processRef.current(image);
+    processRef.current?.(image);
     imageRef.current?.getLayer()?.batchDraw();
   }, [image, chromaKey, css, fx, softness, cutoutReady, item.type, imageRef]);
 

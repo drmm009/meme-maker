@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type SyntheticEvent } from 'react';
 import { useStore } from 'zustand';
 import { Share, Play, Pause, SkipBack, Undo2, Redo2, ChevronLeft, ChevronUp, ChevronDown, Check, LoaderCircle } from 'lucide-react';
 import CanvasPreview from './CanvasPreview';
 import TimelinePanel from './timeline/TimelinePanel';
-import ToolRail from './ToolRail';
-import AddMedia from './AddMedia';
+import ToolRail, { type ToolRailHandle } from './ToolRail';
+import AddMedia, { type AddMediaHandle } from './AddMedia';
 import VideoTextWriter from './VideoTextWriter';
 import { useVideoWriter } from './videoWriter';
 import ExportReadyCard from './ExportReadyCard';
@@ -16,19 +16,20 @@ import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
 import { aspectLabel, fitCanvasToVideo, originalAspect } from './videoCanvas';
 import { offerLinkText, parseVideoLink } from '../../utils/videoLink';
 import { useEditorStore } from '../../store/useVideoEditorStore';
-import { exportVideoFFmpeg, cancelExport } from '../../utils/ffmpegExport';
-import { ExportCancelledError, formatEta } from '../../utils/exportProgress';
-import SizeMenu from '../ui/SizeMenu';
+import { exportVideoFFmpeg, cancelExport, type ExportResult } from '../../utils/ffmpegExport';
+import { ExportCancelledError, formatEta, type ExportPhase } from '../../utils/exportProgress';
+import SizeMenu, { type SizeOption } from '../ui/SizeMenu';
 import { useAudioPlaybackSync } from './useAudioPlaybackSync';
 import { usePlaybackLoop, togglePlayback, goToStart } from './usePlaybackLoop';
 import { useVideoDraft } from './useVideoDraft';
-import { loadSavedVideo, restoreProject, saveVideoToStudio } from '../../utils/videoDraftStore';
+import { loadSavedVideo, restoreProject, saveVideoToStudio, type SavedVideoMeta } from '../../utils/videoDraftStore';
 import { formatClock, getContentEnd } from './timeline/timelineMath';
 import { withWatermark } from '../../utils/brandCard';
 import { timeAgo } from '../../utils/timeLabels';
 import { loadVideoFonts } from './videoFonts';
 import { DEFAULT_TEXT_LOOK, textBitmap } from '../../utils/textBitmap';
-import { DEFAULT_VIDEO_BAND, bandRects, centreInBand } from '../../utils/videoBands';
+import { DEFAULT_VIDEO_BAND, bandRects, centreInBand, type VideoBand } from '../../utils/videoBands';
+import type { LayoutSlot, TextClip } from '../../model/videoProject';
 import '../ui/ui.css';
 import './video-editor.css';
 import { useWideScreen } from '../ui/useWideScreen';
@@ -41,16 +42,39 @@ import { setVideoTool, TOOL_FOR } from './desktop/videoDesk';
 import '../editor/desktop/desk.css';
 import './desktop/videoDesk.css';
 
+// What the editor opens with: a layout from Choose Canvas Layout (`category` custom: its panels,
+// bars and captions), a video or picture template, or a video saved to My Studio.
+export interface VideoEditorTemplate {
+  id: string;
+  name?: string;
+  category?: string;
+  type?: string;
+  width?: number;
+  height?: number;
+  slots?: LayoutSlot[];
+  layoutId?: string | null;
+  videoHeader?: VideoBand;
+  videoFooter?: VideoBand;
+  savedVideoId?: string | null;
+  videoUrl?: string;
+  imageUrl?: string;
+  thumbnailUrl?: string;
+  durationMs?: number;
+  // Words and look for its captions; y is a share (0..1) of the canvas's height.
+  defaultCaptions?: Partial<TextClip>[];
+}
+
 // The canvas shapes, named like the image editor's (where each fits), with an outline w x h.
-const VIDEO_SIZES = [
+type VideoSize = SizeOption<string> & { ratio: number };
+const VIDEO_SIZES: VideoSize[] = [
   { value: '1:1', ratio: 1, label: '1:1', name: 'Facebook', sub: '1:1', title: 'Square', w: 22, h: 22 },
   { value: '4:3', ratio: 4 / 3, label: '4:3', name: 'Classic', sub: '4:3', title: 'Classic', w: 24, h: 18 },
   { value: '9:16', ratio: 9 / 16, label: '9:16', name: 'Reels & TikTok', sub: '9:16', title: 'Story', w: 16, h: 28 },
   { value: '16:9', ratio: 16 / 9, label: '16:9', name: 'YouTube', sub: '16:9', title: 'Video', w: 30, h: 17 },
 ];
-const sizeIn = (sizes, ratio) => sizes.find((s) => Math.abs(s.ratio - ratio) < 0.01)?.value ?? null;
+const sizeIn = (sizes: VideoSize[], ratio: number) => sizes.find((s) => Math.abs(s.ratio - ratio) < 0.01)?.value ?? null;
 // The sizes, plus Original (first) when the first video's own shape isn't one of them.
-const sizesWith = (original) => {
+const sizesWith = (original: number | null | undefined): VideoSize[] => {
   if (!original || sizeIn(VIDEO_SIZES, original)) return VIDEO_SIZES;
   const tall = original < 1;
   const label = aspectLabel(original);
@@ -76,7 +100,7 @@ function Clock() {
   );
 }
 
-const changeAspectRatio = (newRatio) => {
+const changeAspectRatio = (newRatio: number) => {
   const store = useEditorStore.getState();
   const oldRatio = store.canvasAspectRatio;
   // No grid: what's in the picture (between any bars) moves with it, clips and photos keeping their
@@ -107,13 +131,13 @@ const changeAspectRatio = (newRatio) => {
 
 // A caption layout's captions, each in the middle of its bar (the header bar for one in the top
 // half, the footer bar for one below), as text clips.
-const addBandCaptions = (template) => {
+const addBandCaptions = (template: VideoEditorTemplate) => {
   const store = useEditorStore.getState();
   const stageH = 800 / (store.canvasAspectRatio || 1);
   const [headerBar] = bandRects(template.videoHeader, null, 800, stageH);
   const [footerBar] = bandRects(null, template.videoFooter, 800, stageH);
   for (const cap of template.defaultCaptions || []) {
-    const item = { type: 'text', ...DEFAULT_TEXT_LOOK, ...cap };
+    const item = { type: 'text' as const, ...DEFAULT_TEXT_LOOK, ...cap };
     const bar = (cap.y ?? 0.5) < 0.5 ? headerBar : footerBar;
     let place = { x: 40, y: Math.round((cap.y ?? 0.5) * stageH) };
     if (bar) {
@@ -129,8 +153,9 @@ const addBandCaptions = (template) => {
 };
 
 const copyFrame = () => {
-  const el = document.querySelector('.video-canvas-area canvas');
+  const el = document.querySelector<HTMLCanvasElement>('.video-canvas-area canvas');
   el?.toBlob(async (blob) => {
+    if (!blob) return;
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     } catch (e) {
@@ -143,21 +168,27 @@ const copyFrame = () => {
 const frameThumbnail = async (maxSide = 320) => {
   useEditorStore.getState().setActiveItem(null);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const src = document.querySelector('.video-canvas-area canvas');
+  const src = document.querySelector<HTMLCanvasElement>('.video-canvas-area canvas');
   if (!src?.width) return '';
   const scale = Math.min(1, maxSide / Math.max(src.width, src.height));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(src.width * scale));
   c.height = Math.max(1, Math.round(src.height * scale));
   try {
-    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    (c.getContext('2d') as CanvasRenderingContext2D).drawImage(src, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', 0.75);
   } catch {
     return '';
   }
 };
 
-export default function VideoEditor({ template, onBack, onSaved }) {
+interface VideoEditorProps {
+  template?: VideoEditorTemplate | null;
+  onBack: () => void;
+  onSaved?: (meta: SavedVideoMeta) => void;
+}
+
+export default function VideoEditor({ template, onBack, onSaved }: VideoEditorProps) {
   const isPlaying = useEditorStore((s) => s.isPlaying);
   const canvasAspectRatio = useEditorStore((s) => s.canvasAspectRatio);
   const sizes = sizesWith(useEditorStore((s) => originalAspect(s.items)));
@@ -169,16 +200,16 @@ export default function VideoEditor({ template, onBack, onSaved }) {
   const { undo, redo } = useEditorStore.temporal.getState();
 
   // The timeline starts closed; the Edit button beside play opens it.
-  const [mode, setMode] = useState('preview');
+  const [mode, setMode] = useState<'preview' | 'edit'>('preview');
   const [menuOpen, setMenuOpen] = useState(false);
   const [exportDone, setExportDone] = useState(false);
-  const [exportFormat, setExportFormat] = useState('mp4');
-  const [exportInfo, setExportInfo] = useState({ phase: 'preparing', etaSec: null });
-  const [exported, setExported] = useState(null); // { blob, fileName } of the last finished export
-  const addRef = useRef(null);
-  const railRef = useRef(null);
+  const [exportFormat, setExportFormat] = useState<'mp4' | 'gif'>('mp4');
+  const [exportInfo, setExportInfo] = useState<{ phase: ExportPhase; etaSec: number | null }>({ phase: 'preparing', etaSec: null });
+  const [exported, setExported] = useState<ExportResult | null>(null); // the last finished export
+  const addRef = useRef<AddMediaHandle>(null);
+  const railRef = useRef<ToolRailHandle>(null);
   // The My Studio video this editor saves over (opened from My Studio, or saved once already).
-  const savedIdRef = useRef(null);
+  const savedIdRef = useRef<string | null>(null);
   // From 1024px the editor is laid out for a desktop (desktop/): the same stage, with the tools, the clip's
   // settings and the timeline always round it.
   const desk = useWideScreen();
@@ -190,7 +221,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
 
   // A video link pasted onto the editor (not into a field) opens Add video > Link and loads it.
   useEffect(() => {
-    const onPaste = (e) => {
+    const onPaste = (e: ClipboardEvent) => {
       const el = e.target;
       if (el instanceof HTMLElement && (el.closest('input, textarea, select') || el.isContentEditable)) return;
       const text = e.clipboardData?.getData('text') || '';
@@ -227,7 +258,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     store.setVideoFooter(template.videoFooter || DEFAULT_VIDEO_BAND);
     store.setVideoFrame(null);
     // A layout from Choose Canvas Layout comes in the shape picked there, which then stays.
-    const picked = template.category === 'custom' && template.width > 0 && template.height > 0;
+    const picked = template.category === 'custom' && (template.width ?? 0) > 0 && (template.height ?? 0) > 0;
     useEditorStore.setState({ canvasShapePicked: picked });
     savedIdRef.current = template.savedVideoId || null;
     if (template.savedVideoId) {
@@ -243,7 +274,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     if (template.category === 'custom') {
       // A layout from Choose Canvas Layout: the canvas takes the shape picked there (a grid's panels
       // were drawn on it), and a caption layout's captions go in its bars.
-      if (picked) store.setCanvasAspectRatio(template.width / template.height);
+      if (picked) store.setCanvasAspectRatio((template.width as number) / (template.height as number));
       addBandCaptions(template);
       return;
     }
@@ -251,13 +282,13 @@ export default function VideoEditor({ template, onBack, onSaved }) {
       // The canvas takes the template's shape, so the clip fills it.
       fitCanvasToVideo(template.width, template.height);
       store.addItem({
-        type: 'video', url: template.videoUrl, thumbnailUrl: template.thumbnailUrl, name: template.name,
+        type: 'video', url: template.videoUrl as string, thumbnailUrl: template.thumbnailUrl, name: template.name,
         durationMs: template.durationMs || 10000, width: template.width, height: template.height
       });
       // Template captions give their words and size; the outline and font are the usual ones.
       (template.defaultCaptions || []).forEach((cap) => store.addItem({ type: 'text', ...DEFAULT_TEXT_LOOK, ...cap }));
     } else {
-      store.addItem({ type: 'image', url: template.imageUrl, name: template.name });
+      store.addItem({ type: 'image', url: template.imageUrl as string, name: template.name });
     }
   }, [templateId]);
 
@@ -266,8 +297,8 @@ export default function VideoEditor({ template, onBack, onSaved }) {
 
   // Space plays/pauses, Delete removes the selected clip (not while typing, nor in the writer).
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       if (useVideoWriter.getState().writingId) return;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -281,7 +312,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const handleExport = async (format = 'mp4', resolution = 720) => {
+  const handleExport = async (format: 'mp4' | 'gif' = 'mp4', resolution = 720) => {
     setMenuOpen(false);
     setExportFormat(format);
     setExportInfo({ phase: 'preparing', etaSec: null });
@@ -308,7 +339,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     } catch (err) {
       if (!(err instanceof ExportCancelledError)) {
         console.error(err);
-        alert('Export failed: ' + err.message);
+        alert('Export failed: ' + (err as Error).message);
       }
     } finally {
       useEditorStore.getState().setIsExporting(false);
@@ -318,7 +349,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
 
   // Saves the project (and the exported file, from the ready card) to My Studio, over the same
   // video when this one was saved or opened from there before.
-  const saveToStudio = async (exportBlob = null) => {
+  const saveToStudio = async (exportBlob: Blob | null = null) => {
     setMenuOpen(false);
     const store = useEditorStore.getState();
     if (!store.items.length) return;
@@ -343,7 +374,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
     }, 2200);
   };
 
-  const deselectOnBackground = (e) => {
+  const deselectOnBackground = (e: SyntheticEvent) => {
     if (e.target === e.currentTarget) useEditorStore.getState().setActiveItem(null);
   };
 
@@ -356,14 +387,14 @@ export default function VideoEditor({ template, onBack, onSaved }) {
   );
 
   // What the empty canvas's start card asks for: a file, or on a desktop the panel it's in.
-  const startWith = (kind) => {
+  const startWith = (kind: string) => {
     if (desk && TOOL_FOR[kind] && kind !== 'video') setVideoTool(TOOL_FOR[kind]);
     else if (kind === 'link') railRef.current?.openSheet('link');
     else addRef.current?.open(kind);
   };
 
   // The parts both layouts have.
-  const sizeMenu = <SizeMenu align={desk ? 'center' : 'end'} sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => changeAspectRatio(sizes.find((s) => s.value === v).ratio)} />;
+  const sizeMenu = <SizeMenu align={desk ? 'center' : 'end'} sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => { const size = sizes.find((s) => s.value === v); if (size) changeAspectRatio(size.ratio); }} />;
   const exportButton = (
     <button
       type="button"
@@ -390,7 +421,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
   const frame = (
     <div
       className="vt-stage-frame video-canvas-area"
-      style={{ '--canvas-aspect-ratio': canvasAspectRatio }}
+      style={{ '--canvas-aspect-ratio': canvasAspectRatio } as CSSProperties}
       onPointerDown={deselectOnBackground}
     >
       <CanvasPreview>
@@ -434,7 +465,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
 
       {isExporting && (
         <div className="vt-export-overlay" role="status">
-          <div className="vt-export-ring" style={{ '--p': Math.round(exportProgress) }}>
+          <div className="vt-export-ring" style={{ '--p': Math.round(exportProgress) } as CSSProperties}>
             <span>{Math.round(exportProgress)}%</span>
           </div>
           <p className="vt-export-phase">
@@ -450,7 +481,7 @@ export default function VideoEditor({ template, onBack, onSaved }) {
   );
 
   if (desk) {
-    const dropFiles = (e) => {
+    const dropFiles = (e: DragEvent) => {
       if (!e.dataTransfer?.files?.length) return;
       e.preventDefault();
       addFiles(e.dataTransfer.files);

@@ -116,7 +116,7 @@ export interface VideoClip extends ClipBase, Placed, Media {
   punches?: number[];
   effect?: ClipEffect | null;
   // The clip as it was before reverse, boomerang or face swap.
-  original?: Pick<Media, 'url' | 'trimStartMs' | 'sourceDurationMs' | 'thumbnailUrl'> & { endMs: number };
+  original?: (Pick<Media, 'url' | 'trimStartMs' | 'sourceDurationMs' | 'thumbnailUrl'> & { endMs: number }) | null;
 }
 
 export interface ImageClip extends ClipBase, Placed {
@@ -225,8 +225,11 @@ export interface TextClip extends ClipBase, Placed {
   shadowColor?: string;
   gradient?: [string, string] | null;
   animation?: TextAnimation | null;
-  // Made by auto captions (they share one timeline row and export as one track).
+  // Made by auto captions (they share one timeline row and export as one track), with the style
+  // picked (utils/captionChunks) and the words as heard.
   autoCaption?: boolean;
+  captionStyle?: string;
+  captionText?: string;
   // The meme style that laid it out (utils/videoMemeStyles); optional, so no migration.
   memeStyle?: string;
   // Breaking news's bar (the image editor's chyron, canvas/draw/chyron): the text is its headline.
@@ -245,6 +248,12 @@ export interface AudioClip extends ClipBase, Media {
 }
 
 export type Clip = VideoClip | ImageClip | StickerClip | TextClip | AudioClip;
+
+// Every kind of clip's fields, all optional: for a change to a clip, or code that reads a field
+// whatever the clip is (a text's effect is a look; a video's, reverse, boomerang or face swap).
+export type ClipFields = Partial<Omit<VideoClip, 'type' | 'effect'>> & Partial<Omit<ImageClip, 'type'>>
+  & Partial<Omit<StickerClip, 'type'>> & Partial<Omit<TextClip, 'type' | 'effect'>> & Partial<Omit<AudioClip, 'type'>>
+  & { effect?: ClipEffect | string | null };
 
 export interface LayoutSlot {
   x: number;

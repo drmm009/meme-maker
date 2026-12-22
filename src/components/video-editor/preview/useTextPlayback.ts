@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
+import type Konva from 'konva';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
-import { REST_FRAME, animationLengthMs, textAnimFrame } from '../../../utils/textAnimation';
+import { REST_FRAME, animationLengthMs, textAnimFrame, type TextFrame } from '../../../utils/textAnimation';
+import type { Clip, TextClip } from '../../../model/videoProject';
 import { applyTextFrame, textBitmap, textImageAttrs } from '../../../utils/textBitmap';
 import { isOnScreen } from './previewMath';
 
@@ -8,13 +10,23 @@ import { isOnScreen } from './previewMath';
 // timeline, and animated (pop, shake, typewriter) while playing. Paused text rests, so a pop-in
 // doesn't make text invisible while you edit it. Picking an animation in the tools fires
 // 'vt-preview-text-animation', which plays it once from the start.
-export function useTextPlayback(item, { itemRef, groupRef, nodeRef, trRef, scale }) {
+interface TextPlaybackRefs {
+  itemRef: RefObject<TextClip>;
+  groupRef: RefObject<Konva.Group | null>;
+  nodeRef: RefObject<Konva.Image | null>;
+  trRef: RefObject<Konva.Transformer | null>;
+  scale: number;
+}
+
+const textById = (items: Clip[], id: string) => items.find((i): i is TextClip => i.id === id && i.type === 'text');
+
+export function useTextPlayback(item: TextClip, { itemRef, groupRef, nodeRef, trRef, scale }: TextPlaybackRefs): void {
   const lastFrameRef = useRef(REST_FRAME);
   const previewingRef = useRef(false);
 
   // Applies an animation frame to the group (scale, fade, shake) and, for the typewriter, shows
   // the picture of the characters typed so far; skips repeat rests.
-  const applyFrameRef = useRef(null);
+  const applyFrameRef = useRef<((frame: Readonly<TextFrame>) => void) | null>(null);
   applyFrameRef.current = (frame) => {
     const group = groupRef.current;
     const node = nodeRef.current;
@@ -30,7 +42,7 @@ export function useTextPlayback(item, { itemRef, groupRef, nodeRef, trRef, scale
 
   useEffect(() => {
     return useEditorStore.subscribe((state) => {
-      const latest = state.items.find((i) => i.id === itemRef.current.id) || itemRef.current;
+      const latest = textById(state.items, itemRef.current.id) || itemRef.current;
       const visible = isOnScreen(latest, state.playhead);
       const node = nodeRef.current;
       if (node && node.visible() !== visible) {
@@ -39,7 +51,7 @@ export function useTextPlayback(item, { itemRef, groupRef, nodeRef, trRef, scale
         node.getLayer()?.batchDraw();
       }
       if (previewingRef.current) return;
-      applyFrameRef.current(state.isPlaying && latest.animation
+      applyFrameRef.current?.(state.isPlaying && latest.animation
         ? textAnimFrame(latest, state.playhead - latest.startMs)
         : REST_FRAME);
     });
@@ -47,23 +59,23 @@ export function useTextPlayback(item, { itemRef, groupRef, nodeRef, trRef, scale
 
   // A one-off run of the animation from the start, when it is picked from the tools.
   useEffect(() => {
-    let frameId = null;
-    const onPreview = (e) => {
-      if (e.detail?.id !== itemRef.current.id) return;
-      const latest = useEditorStore.getState().items.find((i) => i.id === itemRef.current.id);
+    let frameId = 0;
+    const onPreview = (e: Event) => {
+      if ((e as CustomEvent<{ id?: string } | null>).detail?.id !== itemRef.current.id) return;
+      const latest = textById(useEditorStore.getState().items, itemRef.current.id);
       if (!latest?.animation) return;
       cancelAnimationFrame(frameId);
       previewingRef.current = true;
       const runMs = Math.min(1400, animationLengthMs(latest)) + 300;
       const t0 = performance.now();
-      const tick = (now) => {
+      const tick = (now: number) => {
         const t = now - t0;
         if (t > runMs) {
           previewingRef.current = false;
-          applyFrameRef.current(REST_FRAME);
+          applyFrameRef.current?.(REST_FRAME);
           return;
         }
-        applyFrameRef.current(textAnimFrame(latest, t));
+        applyFrameRef.current?.(textAnimFrame(latest, t));
         frameId = requestAnimationFrame(tick);
       };
       frameId = requestAnimationFrame(tick);

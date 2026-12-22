@@ -9,6 +9,7 @@ import { isColorDark } from './captionLayout';
 import type { VideoBand } from './videoBands';
 import { frameHole } from './videoFrame';
 import type { VideoFrame } from './videoFrame';
+import type { Clip, TextClip } from '../model/videoProject';
 
 export type VideoMemeStyleId = 'caption' | 'polaroid' | 'classic' | 'bars' | 'news' | 'subtitle' | 'poster';
 export const VIDEO_MEME_STYLES: VideoMemeStyleId[] = ['caption', 'polaroid', 'classic', 'bars', 'news', 'subtitle', 'poster'];
@@ -23,8 +24,9 @@ const BAR_MAX = 300;
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 const IMPACT_FONT = 'Impact, sans-serif';
 
-type Clip = { id: string; type: string; text?: string; y?: number; autoCaption?: boolean; memeStyle?: string } & Record<string, unknown>;
 type Box = { width: number; height: number };
+// A text's look and place: what a style sets on its text clip.
+export type TextLook = Partial<Omit<TextClip, 'id' | 'type'>>;
 
 // The text clip a style lays out: the one a style made, else a video's only text, else its top
 // line (a text in the top quarter of the stage); -1 for none (a style then adds one). Auto
@@ -32,7 +34,7 @@ type Box = { width: number; height: number };
 export function videoStyleTextIndex(items: Clip[], stageH: number): number {
   const own = items.findIndex((i) => i.type === 'text' && i.memeStyle);
   if (own >= 0) return own;
-  const texts = items.map((c, i) => ({ c, i })).filter(({ c }) => c.type === 'text' && !c.autoCaption && !c.endCard);
+  const texts = items.flatMap((c, i) => (c.type === 'text' && !c.autoCaption ? [{ c, i }] : []));
   if (texts.length === 1) return texts[0].i;
   const top = texts.filter(({ c }) => (c.y ?? stageH) <= stageH * 0.25).sort((a, b) => (a.c.y ?? 0) - (b.c.y ?? 0))[0];
   return top ? top.i : -1;
@@ -42,7 +44,7 @@ export function videoStyleTextIndex(items: Clip[], stageH: number): number {
 const CLEARED = { bgColor: undefined, bgStyle: undefined, bubbleStyle: undefined, effect: undefined, curve: 0, gradient: null, shadowSize: undefined, shadowColor: undefined, strokeWidth: undefined, italic: false, underline: false, letterSpacing: undefined, lineHeight: undefined, isBreakingNews: undefined, newsChannel: undefined, newsTicker: undefined };
 const ink = (color: string) => (isColorDark(color) ? '#ffffff' : '#111111');
 
-export function videoStyleLook(id: VideoMemeStyleId, color: string): Record<string, unknown> {
+export function videoStyleLook(id: VideoMemeStyleId, color: string): TextLook {
   switch (id) {
     case 'caption':
       return { ...CLEARED, fontFamily: APPLE_FONT, bold: false, fontSize: 42, color: ink(color), stroke: 'transparent', align: 'left', width: 740 };
@@ -64,8 +66,8 @@ export function videoStyleLook(id: VideoMemeStyleId, color: string): Record<stri
 
 export interface VideoStyleResult {
   // The text: changes to an existing clip (`id`), or a new one to add.
-  update: { id: string; patch: Record<string, unknown> } | null;
-  add: Record<string, unknown> | null;
+  update: { id: string; patch: TextLook } | null;
+  add: (TextLook & { type: 'text' }) | null;
   videoHeader: VideoBand;
   videoFooter: VideoBand;
   videoFrame: VideoFrame | null;
@@ -81,12 +83,12 @@ export function applyVideoMemeStyle(
   doc: { items: Clip[]; videoHeader: VideoBand; videoFooter: VideoBand; canvasAspectRatio?: number },
   id: VideoMemeStyleId,
   color: string,
-  measure: (text: Record<string, unknown>) => Box | null,
+  measure: (text: TextLook & { type: 'text' }) => Box | null,
 ): VideoStyleResult {
   const stageH = STAGE_W / (doc.canvasAspectRatio || 16 / 9);
   const at = videoStyleTextIndex(doc.items, stageH);
-  const old = at >= 0 ? doc.items[at] : null;
-  const look: Record<string, unknown> = { ...videoStyleLook(id, color), memeStyle: id };
+  const old = at >= 0 ? doc.items[at] as TextClip : null;
+  const look: TextLook = { ...videoStyleLook(id, color), memeStyle: id };
   const text = String(old?.text ?? STYLE_TEXT);
   const box = measure({ ...(old || {}), type: 'text', text, ...look }) || { width: Number(look.width) || 600, height: Number(look.fontSize) * 1.3 };
   const barH = Math.round(Math.min(BAR_MAX, Math.max(BAR_MIN, box.height + BAR_PAD * 2)));
@@ -110,10 +112,10 @@ export function applyVideoMemeStyle(
     : id === 'poster' ? { x: centreX, y: Math.round(underPicture + (stageH - underPicture - box.height) / 2) }
     : { x: centreX, y: 24 };
 
-  const patch = { ...look, ...place };
+  const patch: TextLook = { ...look, ...place };
   return {
     update: old ? { id: old.id, patch } : null,
-    add: old ? null : { type: 'text', text: STYLE_TEXT, name: 'Text Block', ...patch },
+    add: old ? null : { type: 'text' as const, text: STYLE_TEXT, name: 'Text Block', ...patch },
     videoHeader: header,
     videoFooter: footer,
     videoFrame,

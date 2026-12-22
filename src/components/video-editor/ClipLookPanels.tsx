@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { Ban, Blend, FlipHorizontal2, FlipVertical2, Keyboard, MoveLeft, MoveRight, Sparkles, Vibrate, ZoomIn, ZoomOut } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Slider } from '../ui';
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { useEditorStore, type ClipPatch } from '../../store/useVideoEditorStore';
 import { DEFAULT_TRANSITION_MS, TRANSITIONS } from '../../utils/clipTransitions';
 import { PHOTO_MOTIONS } from '../../utils/photoMotion';
 import { TEXT_ANIMATIONS } from '../../utils/textAnimation';
 import { currentPanelPlacement, panelPlacement } from './preview/previewMath';
-import type { LayoutSlot } from '../../model/videoProject';
 import { pictureArea } from '../../utils/videoPanels';
+import type { Transition } from '../../model/videoProject';
 import type { VideoBand } from '../../utils/videoBands';
 
 // The header and footer bars: Fit to canvas fits the picture between them.
@@ -35,7 +35,7 @@ interface PlacedClip {
   animation?: string | null;
 }
 
-const update = (id: string, patch: Partial<PlacedClip>) => useEditorStore.getState().updateItem(id, patch);
+const update = (id: string, patch: ClipPatch) => useEditorStore.getState().updateItem(id, patch);
 
 // A clip's source size (a photo's pixels, a video's frame), or null if it can't be read in a moment.
 const mediaSize = (item: PlacedClip): Promise<{ w: number; h: number } | null> => new Promise((resolve) => {
@@ -124,10 +124,10 @@ const PLACEMENTS: { mode: Placement; label: string; sub: string }[] = [
 // placement it's in now is lit; moving or sizing it by hand leaves none lit.
 export function PlacePanel({ item }: { item: PlacedClip }) {
   const aspectRatio = useEditorStore((s) => s.canvasAspectRatio) as number;
-  const slots = useEditorStore((s: { layoutSlots: LayoutSlot[] }) => s.layoutSlots);
+  const slots = useEditorStore((s) => s.layoutSlots);
   const slot = item.slotIndex !== undefined ? slots?.[item.slotIndex] : undefined;
-  const header = useEditorStore((s: { videoHeader?: VideoBand }) => s.videoHeader);
-  const footer = useEditorStore((s: { videoFooter?: VideoBand }) => s.videoFooter);
+  const header = useEditorStore((s) => s.videoHeader);
+  const footer = useEditorStore((s) => s.videoFooter);
   const bars = { header, footer };
   const now = slot ? currentPanelPlacement(item, slot) : currentPlacement(item, aspectRatio, bars);
   // On a panel the source's own size decides the fit (the clip may be cropped or stretched now).
@@ -167,7 +167,7 @@ const TRANSITION_ICONS: Record<string, LucideIcon> = { none: Ban, fade: Blend, z
 export function TransitionPanel({ item }: { item: PlacedClip }) {
   const current = item.transitionIn || {};
   const ms = current.durationMs || DEFAULT_TRANSITION_MS;
-  const set = (patch: { type?: string; durationMs?: number }) => update(item.id, { transitionIn: { durationMs: ms, ...current, ...patch } });
+  const set = (patch: { type?: string; durationMs?: number }) => update(item.id, { transitionIn: { durationMs: ms, ...current, ...patch } as Transition });
   return (
     <div className="vt-transition">
       <OptionTiles label="Transition" columns={4} options={TRANSITIONS.map((t) => {

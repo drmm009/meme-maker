@@ -1,15 +1,16 @@
-import React, { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
   Gauge, Volume1, Volume2, VolumeX, RotateCw, Crop, Copy, Trash2,
   Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate, Newspaper
 } from 'lucide-react';
 import { Sheet } from '../ui';
-import DeckBar from './DeckBar';
+import type { SheetAction } from '../ui/Sheet';
+import DeckBar, { type DeckTool } from './DeckBar';
 import { BackgroundIcon, BubbleIcon, FiltersIcon, HeaderFooterIcon } from '../editor/panels/editorIcons';
 import { useSmoothHeight } from '../editor/panels/useSmoothHeight';
-import { useEditorStore } from '../../store/useVideoEditorStore';
-import { clipOpacity } from '../../model/videoProject';
+import { useEditorStore, type ClipPatch } from '../../store/useVideoEditorStore';
+import { clipOpacity, type Clip, type ClipFields, type ClipType } from '../../model/videoProject';
 import { clipCrop, isCropped } from '../../utils/clipCrop';
 import CropPanel from './CropPanel';
 import VideoFilterPanel from './VideoFilterPanel';
@@ -44,10 +45,38 @@ import { DEFAULT_CHROMA_KEY } from '../../utils/chromaKey';
 import { FACE_SWAP, SOCIAL_VIDEO_LINKS } from '../../utils/features';
 import { SOUND_EFFECTS } from '../../data/soundEffects';
 
+type ToolIcon = NonNullable<DeckTool['Icon']>;
+// A tile in a `sources` sheet: where to get something from.
+interface Source { kind: string; label: string; sub: string; Icon: ToolIcon }
+interface DockTool { kind: string; label: string; Icon: ToolIcon; title: string; sources?: Source[]; panel?: boolean }
+type Toggle = (name: string, keepOpen?: boolean) => void;
+
+// What a sheet's panel (and its Aside) is given. Each sheet opens only for the kind of clip it
+// handles (or with nothing selected), so the table below holds every panel alike (props `never`),
+// and the one place that draws them hands them these.
+interface SheetPanelProps {
+  item: Clip | undefined;
+  onMore: () => void;
+  onOpen: (name: string) => void;
+  onClose: () => void;
+}
+interface SheetSpec {
+  title: string;
+  Icon: ComponentType<{ size?: number; strokeWidth?: number }>;
+  Panel?: ComponentType<never>;
+  Aside?: ComponentType<never>;
+  // The heading's button, for the clip the sheet is open for.
+  action?: (item: never) => SheetAction;
+  global?: boolean;
+  tall?: boolean;
+  tiles?: keyof typeof VIDEO_TILES;
+  sources?: Source[];
+}
+
 // The add tools: one flat row in the bottom bar, scrolling sideways when they don't fit (new tools
 // go here). A `panel` tool opens its settings sheet, a `sources` tool a small sheet of tiles for
 // where to get it from (a tile that names a settings sheet opens it); the rest add straight away.
-const DOCK = [
+const DOCK: DockTool[] = [
   { kind: 'videos', label: 'Video', Icon: Video, title: 'Add video', sources: [
     { kind: 'video', label: 'Upload', sub: 'From your phone', Icon: Upload },
     { kind: 'link', label: 'Link', sub: SOCIAL_VIDEO_LINKS ? 'TikTok, Reels, Shorts' : 'To a video file', Icon: Link2 },
@@ -81,15 +110,16 @@ const DOCK = [
 
 const MIN_SPLIT_MS = 100;
 
-const update = (id, patch) => useEditorStore.getState().updateItem(id, patch);
+const update = (id: string, patch: ClipPatch) => useEditorStore.getState().updateItem(id, patch);
 
 // The meme sounds people reach for most, one tap each.
 const QUICK_SFX_IDS = ['vine_boom', 'bruh', 'airhorn', 'emotional_damage', 'metal_pipe', 'bonk', 'huh', 'anime_wow', 'faah', 'own_ouch'];
-const QUICK_SFX = QUICK_SFX_IDS.map((id) => SOUND_EFFECTS.find((s) => s.id === id)).filter(Boolean);
+type Sound = (typeof SOUND_EFFECTS)[number];
+const QUICK_SFX = QUICK_SFX_IDS.map((id) => SOUND_EFFECTS.find((s) => s.id === id)).filter((s): s is Sound => Boolean(s));
 
-function SfxPanel({ onMore }) {
-  const [justAdded, setJustAdded] = useState(null);
-  const add = (sound) => {
+function SfxPanel({ onMore }: { onMore: () => void }) {
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const add = (sound: Sound) => {
     useEditorStore.getState().addItem({ type: 'audio', url: sound.url, name: sound.name, durationMs: sound.durationMs || 3000, icon: sound.icon });
     try { new Audio(sound.url).play().catch(() => {}); } catch { /* preview is optional */ }
     setJustAdded(sound.id);
@@ -109,7 +139,7 @@ function SfxPanel({ onMore }) {
 }
 
 // Every settings sheet: its title, the icon beside it, and what it shows (for the selected clip, or for nothing selected).
-const SHEETS = {
+const SHEETS: Record<string, SheetSpec> = {
   // A sticker's, as the image editor's (StickerLookPanel); `Aside` goes beside the heading.
   sticker: { title: 'Sticker', Icon: SquarePen, Panel: StickerEditPanel, Aside: StickerFlipAside },
   diecut: { title: 'Die-cut', Icon: Sticker, Panel: StickerDieCutPanel, Aside: StickerDieCutAside },
@@ -159,7 +189,7 @@ const SHEETS = {
 // Face swap among them, the rest go in two sheets of tiles, Effects and Adjust, each a button on the
 // row lit while any of its tools is on. Its Mute is in the Volume sheet. Background removal is off
 // the menus for now; a clip that already has it keeps a Background tile to turn it off.
-const VIDEO_TILES = {
+const VIDEO_TILES: Record<'effects' | 'adjust', { label: string; Icon: ToolIcon; ids: string[] }> = {
   effects: { label: 'Effects', Icon: Wand, ids: ['freeze', 'reverse', 'boomerang', 'punch', 'bgremove'] },
   adjust: { label: 'Adjust', Icon: Settings2, ids: ['crop', 'place', 'flip', 'opacity'] },
 };
@@ -168,8 +198,8 @@ const VIDEO_TILES = {
 // Arrange, Delete).
 const VIDEO_ROW = ['split', 'speed', 'volume', 'adjust', 'filter', 'effects', 'transition', 'greenscreen', 'faceswap', 'duplicate', 'select', 'arrange', 'delete'];
 
-function videoRow(tools, sheet, toggle) {
-  const groups = Object.entries(VIDEO_TILES).map(([id, { label, Icon, ids }]) => ({
+function videoRow(tools: DeckTool[], sheet: string | null, toggle: Toggle): DeckTool[] {
+  const groups = Object.entries(VIDEO_TILES).map(([id, { label, Icon, ids }]): DeckTool => ({
     id, label, Icon,
     active: sheet === id || tools.some((t) => ids.includes(t.id) && t.active),
     onClick: () => toggle(id),
@@ -181,12 +211,12 @@ function videoRow(tools, sheet, toggle) {
 
 // A sheet of a video's tools as tiles (Effects, Adjust): an on/off tool lit while on; one with
 // settings opens its sheet in the tiles' place.
-function ToolTiles({ tools }) {
+function ToolTiles({ tools }: { tools: DeckTool[] }) {
   return (
     <div className="vt-tool-tiles">
       {tools.map(({ id, label, title, Icon, active, onClick }) => (
         <button key={id} type="button" className={`vt-tool-tile${active ? ' is-on' : ''}`} title={title || label} aria-pressed={active} onClick={onClick}>
-          <span className="vt-tool-tile-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span>
+          <span className="vt-tool-tile-icon">{Icon && <Icon size={20} strokeWidth={2} aria-hidden="true" />}</span>
           <span className="vt-tool-tile-label">{label}</span>
         </button>
       ))}
@@ -196,8 +226,8 @@ function ToolTiles({ tools }) {
 
 // The Volume button's speaker shows the clip's level: crossed out when muted or silent, one wave
 // when quiet, two otherwise.
-const volumeIcon = (item) => {
-  const level = Number.isFinite(item.volume) ? item.volume : 1;
+const volumeIcon = (item: { volume?: number; muted?: boolean }) => {
+  const level = typeof item.volume === 'number' && Number.isFinite(item.volume) ? item.volume : 1;
   if (item.muted || level === 0) return VolumeX;
   return level < 0.5 ? Volume1 : Volume2;
 };
@@ -209,15 +239,19 @@ const IMAGE_ROW = ['split', 'filter', 'background', 'motion', 'transition', 'fac
 // A sticker's, the same way: Split, its look (Edit, Die-cut), its shape and turn (Crop, Flip,
 // Rotate), then the clip itself.
 const STICKER_ROW = ['split', 'edit', 'diecut', 'crop', 'flip', 'rotate', 'transition', 'duplicate', 'select', 'arrange', 'delete'];
-const ROWS = { image: IMAGE_ROW, sticker: STICKER_ROW };
+const ROWS: Partial<Record<ClipType, string[]>> = { image: IMAGE_ROW, sticker: STICKER_ROW };
 
 // The selected clip's tools for the bottom bar, all in one row: what this kind of clip can do (each
 // setting opens its sheet, its button lit while open or while the setting is on), then Split,
 // Arrange (a sheet) and Delete; a video's laid out by videoRow.
-function clipTools(item, { sheet, toggle, playhead, items }) {
+interface ToolContext { sheet: string | null; toggle: Toggle; playhead: number; items: Clip[] }
+
+function clipTools(item: Clip, { sheet, toggle, playhead, items }: ToolContext): DeckTool[] {
   const store = useEditorStore.getState;
-  const opens = (name, on = false) => ({ active: sheet === name || on, onClick: () => toggle(name) });
-  const tools = [];
+  // Whichever of these fields this kind of clip has.
+  const f: ClipFields = item;
+  const opens = (name: string, on = false) => ({ active: sheet === name || on, onClick: () => toggle(name) });
+  const tools: DeckTool[] = [];
   if (item.type === 'text') {
     // As the image editor's text: Edit opens the writing mode (VideoTextWriter), where the words and
     // every text tool are.
@@ -266,12 +300,12 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
       ...(FACE_SWAP ? [{ id: 'faceswap', label: 'Face swap', Icon: ScanFace, ...opens('faceswap', item.effect === 'faceswap') }] : []),
     );
     if (item.bgRemoval) {
-      tools.push({ id: 'bgremove', label: 'Background', title: 'Background removal (on)', Icon: BackgroundIcon, active: true, ...opens('bgremove', true) });
+      tools.push({ id: 'bgremove', label: 'Background', title: 'Background removal (on)', Icon: BackgroundIcon, ...opens('bgremove', true) });
     }
   }
   if (previousClip(items, item)) {
-    const label = TRANSITIONS.find((t) => t.id === item.transitionIn?.type)?.label;
-    tools.push({ id: 'transition', label: label || 'Transition', Icon: ArrowRightLeft, ...opens('transition', Boolean(item.transitionIn?.type)) });
+    const label = TRANSITIONS.find((t) => t.id === f.transitionIn?.type)?.label;
+    tools.push({ id: 'transition', label: label || 'Transition', Icon: ArrowRightLeft, ...opens('transition', Boolean(f.transitionIn?.type)) });
   }
   if (item.type === 'video' || item.type === 'audio') {
     tools.push(
@@ -298,7 +332,7 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
   }
   if (item.type === 'image') {
     const motion = PHOTO_MOTIONS.find((m) => m.id === (item.motion || null));
-    tools.push({ id: 'motion', label: item.motion ? motion.label : 'Motion', title: 'Photo motion', Icon: Move, ...opens('motion', Boolean(item.motion)) });
+    tools.push({ id: 'motion', label: item.motion && motion ? motion.label : 'Motion', title: 'Photo motion', Icon: Move, ...opens('motion', Boolean(item.motion)) });
   }
   if (item.type === 'sticker') {
     tools.push({ id: 'rotate', label: 'Rotate', Icon: RotateCw, onClick: () => update(item.id, rotateAboutCenter(item, ((item.rotation || 0) + 90) % 360)) });
@@ -325,7 +359,7 @@ function clipTools(item, { sheet, toggle, playhead, items }) {
 
 // Arrange: the clip's layer order, as two tiles. They keep the sheet open (tap again to move again).
 // Duplicate and Select are on the toolbar.
-function ArrangePanel({ item }) {
+function ArrangePanel({ item }: { item: Clip }) {
   const store = useEditorStore.getState;
   const tiles = [
     { id: 'forward', label: 'Bring forward', sub: 'One layer up', Icon: BringToFront, run: () => store().moveLayer(item.id, 1) },
@@ -345,7 +379,7 @@ function ArrangePanel({ item }) {
 }
 
 // The bar while several clips are picked: how many (tap to stop picking), Duplicate, Delete.
-const pickedTools = (ids) => {
+const pickedTools = (ids: string[]): DeckTool[] => {
   const store = useEditorStore.getState;
   return [
     { id: 'clear', label: `${ids.length} selected`, title: 'Stop selecting', Icon: X, onClick: () => store().clearPicked() },
@@ -356,13 +390,13 @@ const pickedTools = (ids) => {
 
 // The `sources` tools' sheets (Video, Photo, Stickers, Sounds, Canvas), by tool.
 
-const SOURCE_SHEETS = Object.fromEntries(DOCK.filter((t) => t.sources).map((t) => [t.kind, { title: t.title, Icon: t.Icon, sources: t.sources }]));
+const SOURCE_SHEETS: Record<string, SheetSpec> = Object.fromEntries(DOCK.filter((t) => t.sources).map((t) => [t.kind, { title: t.title, Icon: t.Icon, sources: t.sources }]));
 
 // A timeline section's add tool (an empty section's icon, TimelinePanel), by section.
-const SECTION_TOOLS = { video: 'videos', image: 'image', text: 'text', sticker: 'addsticker', audio: 'addsound' };
+const SECTION_TOOLS: Record<ClipType, string> = { video: 'videos', image: 'image', text: 'text', sticker: 'addsticker', audio: 'addsound' };
 
 // Where to get something from: compact tiles, two side by side, or three as columns.
-function SourcesPanel({ sources, onPick }) {
+function SourcesPanel({ sources, onPick }: { sources: Source[]; onPick: (kind: string) => void }) {
   return (
     <div className={`vt-sources${sources.length === 3 ? ' vt-sources--3' : ''}`}>
       {sources.map(({ kind, label, sub, Icon }) => (
@@ -380,7 +414,18 @@ function SourcesPanel({ sources, onPick }) {
 // tools; a selected clip's tools take the same row after a Back (the only Back). A setting or a
 // choice of where to add from opens a sheet in the bar's place that rises over the timeline (the bottom keeps its height, so
 // the timeline and preview don't move).
-export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
+export interface ToolRailHandle {
+  openAdd: (section: ClipType) => void;
+  openSheet: (name: string) => void;
+}
+
+interface ToolRailProps {
+  onAdd: (kind: string) => void;
+  timelineOpen?: boolean;
+  ref?: Ref<ToolRailHandle>;
+}
+
+export default function ToolRail({ onAdd, timelineOpen = false, ref }: ToolRailProps) {
   const activeItem = useEditorStore((s) => s.items.find((i) => i.id === s.activeItemId));
   const items = useEditorStore((s) => s.items);
   const playhead = useEditorStore((s) => s.playhead);
@@ -390,15 +435,15 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
   // A sheet belongs to the clip it was opened for (or to "nothing selected"); selecting another closes it.
   // One opened from a tile in another sheet (Opacity from Adjust, Background from Canvas) keeps that
   // sheet as its `parent`, and closing it goes back there.
-  const [sheetState, setSheetState] = useState({ id: null, name: null, parent: null });
+  const [sheetState, setSheetState] = useState<{ id: string | null; name: string | null; parent: string | null }>({ id: null, name: null, parent: null });
   const ownerId = activeItem?.id ?? null;
   const sheet = sheetState.id === ownerId ? sheetState.name : null;
-  const setSheet = (name) => setSheetState({ id: ownerId, name, parent: null });
+  const setSheet = (name: string | null) => setSheetState({ id: ownerId, name, parent: null });
   const closeSheet = () => setSheetState((s) => ({ ...s, name: s.parent, parent: null }));
   // After a tile in sheet `from` has run: if it opened a sheet of its own, closing that comes back to `from`.
-  const cameFrom = (from) => setSheetState((s) => (s.name && s.name !== from ? { ...s, parent: from } : s));
-  const toggle = (name, keepOpen = false) => setSheet(sheet === name && !keepOpen ? null : name);
-  const spec = sheet && (SHEETS[sheet] || SOURCE_SHEETS[sheet]);
+  const cameFrom = (from: string | null) => setSheetState((s) => (s.name && s.name !== from ? { ...s, parent: from } : s));
+  const toggle: Toggle = (name, keepOpen = false) => setSheet(sheet === name && !keepOpen ? null : name);
+  const spec: SheetSpec | null = sheet ? SHEETS[sheet] || SOURCE_SHEETS[sheet] || null : null;
   // A tall sheet, or any sheet while the timeline is open, floats up over the timeline (and the
   // preview if it must), so the timeline stays open and the preview keeps its size. A short one with
   // the timeline closed takes the timeline's place in the page, so the preview (shrinking to fit) and
@@ -408,15 +453,15 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
   // The bottom's height without a sheet, kept while one is open (it then floats over the timeline,
   // never higher than the timeline's top, the element before it; with the timeline closed, as high
   // as its top would be when open, the clamp in .vt-editor.is-edit .vt-timeline-wrap).
-  const wrapRef = useRef(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const hasClip = Boolean(activeItem) || picked.length > 0;
-  const [rest, setRest] = useState(null); // { height, room }
+  const [rest, setRest] = useState<{ height: number; room: number } | null>(null);
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el || spec) return undefined;
     const measure = () => {
       const openTimeline = Math.min(340, Math.max(200, window.innerHeight * 0.34));
-      const timeline = Math.max(el.previousElementSibling?.offsetHeight || 0, openTimeline);
+      const timeline = Math.max((el.previousElementSibling as HTMLElement | null)?.offsetHeight || 0, openTimeline);
       setRest({ height: el.offsetHeight, room: el.offsetHeight + timeline });
     };
     measure();
@@ -431,7 +476,7 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
   // above resizes with it frame by frame, as when the timeline opens. A tall one floats, so it's left out.
   useSmoothHeight(wrapRef, floats, `${sheet}|${activeItem?.id ?? ''}|${picked.length}`);
 
-  const runTool = (tool) => {
+  const runTool = (tool: DockTool) => {
     if (tool.panel || tool.sources) toggle(tool.kind);
     else {
       setSheet(null);
@@ -445,7 +490,7 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
       const tool = DOCK.find((t) => t.kind === SECTION_TOOLS[section]);
       if (!tool) return;
       useEditorStore.getState().setActiveItem(null);
-      if (tool.panel || tool.sources) setSheetState({ id: null, name: tool.kind });
+      if (tool.panel || tool.sources) setSheetState({ id: null, name: tool.kind, parent: null });
       else onAdd(tool.kind);
     },
     // ref.openSheet(name): one of the sheets with nothing selected (the start prompt's Link, a
@@ -458,7 +503,7 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
   }));
   // A tile in a sources sheet: a settings sheet (Top sounds, Background…) opens in its place;
   // anything else is added (or its picker opened).
-  const pickSource = (kind) => {
+  const pickSource = (kind: string) => {
     if (SHEETS[kind]) setSheetState({ id: ownerId, name: kind, parent: sheet });
     else {
       setSheet(null);
@@ -483,16 +528,20 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }) {
     );
   }
 
+  // The sheet's panel and aside, given what every panel may take (see SheetPanelProps).
+  const Panel = spec?.Panel as ComponentType<SheetPanelProps> | undefined;
+  const Aside = spec?.Aside as ComponentType<Pick<SheetPanelProps, 'item'>> | undefined;
+  const action = spec?.action as ((item: Clip) => SheetAction) | undefined;
   const openSheet = spec ? (
     <Sheet key={sheet} title={spec.title} Icon={spec.Icon} onClose={closeSheet} className="vt-sheet"
-      aside={spec.Aside && (activeItem || spec.global) ? <spec.Aside item={activeItem} /> : undefined}
-      action={spec.action && activeItem ? spec.action(activeItem) : undefined}>
+      aside={Aside && (activeItem || spec.global) ? <Aside item={activeItem} /> : undefined}
+      action={action && activeItem ? action(activeItem) : undefined}>
       {spec.tiles && activeItem
-        ? <ToolTiles tools={VIDEO_TILES[spec.tiles].ids.map((id) => allTools.find((t) => t.id === id)).filter(Boolean)
+        ? <ToolTiles tools={VIDEO_TILES[spec.tiles].ids.map((id) => allTools.find((t) => t.id === id)).filter((t): t is DeckTool => Boolean(t))
           .map((t) => ({ ...t, onClick: () => { t.onClick(); cameFrom(sheet); } }))} />
         : spec.sources
         ? <SourcesPanel sources={spec.sources} onPick={pickSource} />
-        : <spec.Panel item={activeItem} onMore={() => { setSheet(null); onAdd('sounds'); }} onOpen={setSheet} onClose={closeSheet} />}
+        : Panel && <Panel item={activeItem} onMore={() => { setSheet(null); onAdd('sounds'); }} onOpen={setSheet} onClose={closeSheet} />}
     </Sheet>
   ) : null;
 

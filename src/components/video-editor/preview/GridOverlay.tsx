@@ -5,7 +5,9 @@ import { gridLines } from '../../../utils/gridLines';
 
 // The multi-panel layout's divider lines (the export draws the same ones). A custom grid outlines
 // each of its panels instead.
-const GridOverlay = ({ layoutId, width, height }) => {
+interface GridOverlayProps { layoutId: string | null; width: number; height: number }
+
+const GridOverlay = ({ layoutId, width, height }: GridOverlayProps) => {
   const layoutSlots = useEditorStore((state) => state.layoutSlots);
 
   if (!layoutId || layoutId === '1-panel') return null;

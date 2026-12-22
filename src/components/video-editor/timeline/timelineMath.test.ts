@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { msToPx, pxToMs, clampZoom, formatClock, getContentEnd, findSnap, getRulerMarks, packLines, timelineSections } from './timelineMath';
+import type { Clip } from '../../../model/videoProject';
 
 describe('timelineMath', () => {
   it('converts between time and pixels at a zoom level', () => {
@@ -35,7 +36,7 @@ describe('timelineMath', () => {
   });
 
   it('packs clips into as few lines as they fit, earliest first', () => {
-    const clip = (id, startMs, endMs) => ({ id, startMs, endMs });
+    const clip = (id: string, startMs: number, endMs: number) => ({ id, startMs, endMs });
     const lines = packLines([clip('b', 1000, 3000), clip('a', 0, 1000), clip('c', 500, 2000), clip('d', 3000, 4000)]);
     expect(lines.map((l) => l.map((c) => c.id))).toEqual([['a', 'b', 'd'], ['c']]);
   });
@@ -49,7 +50,7 @@ describe('timelineMath', () => {
       { id: 'c2', type: 'text', autoCaption: true, startMs: 500, endMs: 900 },
       { id: 's', type: 'sticker', startMs: 0, endMs: 1000 },
     ];
-    expect(timelineSections(items).map((s) => [s.id, s.lines.map((l) => l.map((c) => c.id))])).toEqual([
+    expect(timelineSections(items as Clip[]).map((s) => [s.id, s.lines.map((l) => l.map((c) => c.id))])).toEqual([
       ['video', [['v']]],
       ['image', []],
       ['text', [['c1', 'c2'], ['t']]],

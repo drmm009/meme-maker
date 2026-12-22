@@ -42,7 +42,7 @@ export interface VideoDraft {
 const isBlobUrl = (u: unknown): u is string => typeof u === 'string' && u.startsWith('blob:');
 
 // The parts of the editor state that make up the project.
-export const projectFromState = (state: Partial<VideoProject> & Record<string, unknown>): VideoProject =>
+export const projectFromState = (state: Partial<VideoProject>): VideoProject =>
   Object.fromEntries(PROJECT_KEYS.filter((k) => state[k] !== undefined).map((k) => [k, state[k]])) as unknown as VideoProject;
 
 // A clip's fields holding files: its source, generated thumbnail, the picture before Cut out or
@@ -159,10 +159,10 @@ async function dropUnusedMedia(): Promise<void> {
 
 // Saves the draft. `session` (a new session's start, and the draft it continues) keeps the draft it
 // replaces among the recent ones first.
-export const saveVideoDraft = (state: Partial<VideoProject> & Record<string, unknown>, session?: DraftSession): Promise<void> =>
+export const saveVideoDraft = (state: Partial<VideoProject>, session?: DraftSession): Promise<void> =>
   serially(() => writeVideoDraft(state, session));
 
-async function writeVideoDraft(state: Partial<VideoProject> & Record<string, unknown>, session?: DraftSession): Promise<void> {
+async function writeVideoDraft(state: Partial<VideoProject>, session?: DraftSession): Promise<void> {
   const project = projectFromState(state);
   const urls = await storeMedia(project);
   if (session) {
@@ -267,12 +267,12 @@ export const videoName = (items: Clip[]): string => {
 // Saves (or, with the id of one saved before, replaces) a video in My Studio. Keeps the previous
 // exported file when this save has none.
 export const saveVideoToStudio = (
-  state: Partial<VideoProject> & Record<string, unknown>,
+  state: Partial<VideoProject>,
   meta: { id?: string | null; thumbnail: string; durationMs: number; exportBlob?: Blob | null },
 ): Promise<SavedVideoMeta> => serially(() => writeVideoToStudio(state, meta));
 
 async function writeVideoToStudio(
-  state: Partial<VideoProject> & Record<string, unknown>,
+  state: Partial<VideoProject>,
   { id, thumbnail, durationMs, exportBlob }: { id?: string | null; thumbnail: string; durationMs: number; exportBlob?: Blob | null },
 ): Promise<SavedVideoMeta> {
   const project = projectFromState(state);

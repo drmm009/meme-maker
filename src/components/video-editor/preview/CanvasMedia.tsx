@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import type Konva from 'konva';
 import { Image as KonvaImage, Transformer } from 'react-konva';
-import { useEditorStore } from '../../../store/useVideoEditorStore';
+import { useEditorStore, type ClipPatch } from '../../../store/useVideoEditorStore';
+import type { ClipFields, ImageClip, StickerClip, VideoClip } from '../../../model/videoProject';
 import { applyMotion, applyPunch } from './nodeMotion';
 import { clipCrop } from '../../../utils/clipCrop';
 import { dropSlotIndex, fitPlacement, isOnScreen, mediaAttrs } from './previewMath';
@@ -8,20 +10,35 @@ import { nodeCentre, setDragPoint } from './panelDrag';
 import { pictureArea } from '../../../utils/videoPanels';
 import { attachPreviewVideo } from './previewVideo';
 import { useFrameEffects } from './useFrameEffects';
-import { drawGifFrame, useGifFrames } from './useGifFrames';
+import { drawGifFrame, useGifFrames, type GifCanvas } from './useGifFrames';
 import { hasStickerLook, stickerLookImage } from '../../../utils/stickerLook';
 import { blurSubjectUrl, hasPhotoPicture, photoNodeAttrs, photoPicture } from '../../../utils/photoLook';
 import { SELECTION_PROPS, STICKER_ANCHORS, decorateSelection } from './selectionStyle';
+import type { ClipTap } from './CanvasText';
+import type { Size } from './textGestures';
+
+type MediaClip = VideoClip | ImageClip | StickerClip;
+type Picture = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
+
+interface CanvasMediaProps {
+  item: MediaClip;
+  isSelected: boolean;
+  onSelect: (e: ClipTap) => void;
+  onChange: (next: ClipPatch) => void;
+  canvasDimensions?: Size;
+}
 
 // A photo, sticker (animated GIFs included) or video on the preview: draggable and resizable when
 // selected, shown only during its time on the timeline. Videos play from a hidden <video>
-// (previewVideo.js); green screen and filters go through useFrameEffects.
-const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions }) => {
-  const [image, setImage] = useState(null);
-  const imageRef = useRef(null);
-  const trRef = useRef(null);
+// (previewVideo.ts); green screen and filters go through useFrameEffects.
+const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions }: CanvasMediaProps) => {
+  const [image, setImage] = useState<Picture | null>(null);
+  const imageRef = useRef<Konva.Image>(null);
+  const trRef = useRef<Konva.Transformer>(null);
   const itemRef = useRef(item);
-  const gifRef = useRef(null);
+  const gifRef = useRef<GifCanvas | null>(null);
+  // The look fields of whichever kind of clip this is.
+  const look: ClipFields = item;
 
   const { effectImage, drawEffects } = useFrameEffects(item, image, imageRef);
 
@@ -30,7 +47,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
   }, [item]);
 
   // New media is placed once its size is known (through a ref: it closes over item and onChange).
-  const positionMediaRef = useRef(null);
+  const positionMediaRef = useRef<((naturalWidth: number, naturalHeight: number) => void) | null>(null);
   positionMediaRef.current = (naturalWidth, naturalHeight) => {
     const { layoutSlots, videoHeader, videoFooter } = useEditorStore.getState();
     const area = canvasDimensions ? pictureArea(videoHeader, videoFooter, canvasDimensions.width, canvasDimensions.height) : null;
@@ -45,15 +62,15 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
       img.onload = () => {
         // An animated GIF may already be showing its decoded frames; keep that canvas.
         setImage(gifRef.current?.canvas || img);
-        positionMediaRef.current(img.width, img.height);
+        positionMediaRef.current?.(img.width, img.height);
       };
       return undefined;
     }
     if (item.type === 'video' && item.url) {
       // itemRef is already this render's item; the video follows later changes through it.
       return attachPreviewVideo({
-        item: itemRef.current, itemRef, imageRef, trRef, setImage, drawEffects,
-        onMetadata: (w, h) => positionMediaRef.current(w, h),
+        item: itemRef.current as VideoClip, itemRef: itemRef as React.RefObject<VideoClip>, imageRef, trRef, setImage, drawEffects,
+        onMetadata: (w, h) => positionMediaRef.current?.(w, h),
       });
     }
     return undefined;
@@ -63,18 +80,20 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
 
   // A sticker's die-cut border and shadow, drawn by the image editor's painting into a picture of
   // the same shape (redrawn when the look or its size on the stage changes).
+  // A photo's or sticker's picture (a video's frames are never redrawn this way).
+  const still = image instanceof HTMLVideoElement ? null : image;
   const looked = hasStickerLook(item);
   const shownWidth = Math.round((item.width || 0) * (item.scaleX || 1));
   const lookImage = useMemo(
-    () => (looked && image && !gifRef.current ? stickerLookImage(image, item) : null),
+    () => (looked && still && !gifRef.current ? stickerLookImage(still, item) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [looked, image, item.dieCut, item.dieCutColor, item.dieCutWidth, item.shadowSize, item.shadowColor, shownWidth],
+    [looked, image, look.dieCut, look.dieCutColor, look.dieCutWidth, look.shadowSize, look.shadowColor, shownWidth],
   );
 
   // A photo's filter and background blur, drawn by the image editor's painting into a picture of the
   // same shape (its frame is drawn by the node: photoNodeAttrs). The blur keeps the subject sharp.
   const subjectUrl = blurSubjectUrl(item);
-  const [subject, setSubject] = useState(null);
+  const [subject, setSubject] = useState<{ url: string; img: HTMLImageElement } | null>(null);
   useEffect(() => {
     if (!subjectUrl) return undefined;
     let alive = true;
@@ -86,9 +105,9 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
   const shownSubject = subject?.url === subjectUrl ? subject.img : null;
   const pictured = hasPhotoPicture(item);
   const photoImage = useMemo(
-    () => (pictured && image && !gifRef.current ? photoPicture(image, item, shownSubject) : null),
+    () => (pictured && still && !gifRef.current ? photoPicture(still, item, shownSubject) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pictured, image, shownSubject, JSON.stringify(item.filters || null), item.bgBlur],
+    [pictured, image, shownSubject, JSON.stringify(look.filters || null), look.bgBlur],
   );
 
   // Photos and stickers: show and hide with the playhead, step GIF frames, and move freeze frames
@@ -96,7 +115,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
   useEffect(() => {
     if (item.type === 'video') return undefined;
     return useEditorStore.subscribe((state) => {
-      const latest = state.items.find((i) => i.id === itemRef.current.id) || itemRef.current;
+      const latest = state.items.find((i): i is MediaClip => i.id === itemRef.current.id && i.type !== 'text' && i.type !== 'audio') || itemRef.current;
       const visible = isOnScreen(latest, state.playhead);
       const node = imageRef.current;
       if (node && node.visible() !== visible) {
@@ -105,7 +124,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
         node.getLayer()?.batchDraw();
       }
       if (node && visible && drawGifFrame(gifRef.current, state.playhead, latest)) node.getLayer()?.batchDraw();
-      if (node && (latest.isFreeze || latest.motion) && applyMotion(node, latest, state)) node.getLayer()?.batchDraw();
+      if (node && latest.type === 'image' && (latest.isFreeze || latest.motion) && applyMotion(node, latest, state)) node.getLayer()?.batchDraw();
     });
   }, [item.type, item.startMs, item.endMs]);
 
@@ -115,7 +134,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
   useLayoutEffect(() => {
     const node = imageRef.current;
     if (node && applyPunch(node, 1, crop)) node.getLayer()?.batchDraw();
-  }, [crop.x, crop.y, crop.width, crop.height, image, effectImage, lookImage, photoImage, item.motion]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [crop.x, crop.y, crop.width, crop.height, image, effectImage, lookImage, photoImage, look.motion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (isSelected && trRef.current && imageRef.current) {
@@ -124,7 +143,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
         onDuplicate: () => useEditorStore.getState().duplicateItem(item.id),
         onDelete: () => useEditorStore.getState().removeItem(item.id),
       });
-      trRef.current.getLayer().batchDraw();
+      trRef.current.getLayer()?.batchDraw();
     }
   }, [isSelected, item.id]);
 
@@ -138,7 +157,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
     <React.Fragment>
       <KonvaImage
         ref={imageRef}
-        image={lookImage || photoImage || effectImage || image}
+        image={lookImage || photoImage || effectImage || image || undefined}
         {...mediaAttrs(item)}
         {...photoNodeAttrs(item)}
         draggable
@@ -154,6 +173,7 @@ const CanvasMedia = ({ item, isSelected, onSelect, onChange, canvasDimensions })
         }}
         onTransformEnd={() => {
           const node = imageRef.current;
+          if (!node) return;
           // A flipped clip's node has a negative scale; the flip itself is kept in flipX/flipY.
           onChange({ ...item, x: node.x(), y: node.y(), scaleX: Math.abs(node.scaleX()), scaleY: Math.abs(node.scaleY()), rotation: node.rotation() });
         }}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   currentPanelPlacement, dropSlotIndex, reflowPanels, effectCanvasSize, fitPlacement, fitStage, isOnScreen, mediaAttrs, panelPlacement, resizeAboutCenter, rotateAboutCenter,
-  videoSyncPlan, videoTimeSec
+  videoSyncPlan, videoTimeSec, type VideoSyncState
 } from './previewMath';
 import { rotatedCenter } from '../../../utils/rotation';
 
@@ -10,7 +10,7 @@ const canvas = { width: 800, height: 450 };
 describe('fitPlacement', () => {
   it('fits a photo or video between the header and footer bars, when given that area', () => {
     const area = { x: 0, y: 100, width: 800, height: 400 };
-    const p = fitPlacement({ type: 'video' }, 640, 360, { width: 800, height: 600 }, [], area);
+    const p = fitPlacement({ type: 'video' }, 640, 360, { width: 800, height: 600 }, [], area)!;
     expect(p.y).toBe(100);
     expect(p.height).toBe(400);
     expect(p.x + p.width / 2).toBeCloseTo(400);
@@ -19,7 +19,7 @@ describe('fitPlacement', () => {
   it('centres a new sticker in the panel it starts in, smaller only if it would overflow', () => {
     const slots = [{ x: 0, y: 0, width: 400, height: 300 }, { x: 400, y: 0, width: 400, height: 300 }];
     expect(fitPlacement({ type: 'sticker', startSlot: 1 }, 100, 100, { width: 800, height: 600 }, slots)).toEqual({ isPositioned: true, x: 550, y: 100, width: 100, height: 100, startSlot: undefined });
-    expect(fitPlacement({ type: 'sticker', startSlot: 0 }, 600, 600, { width: 800, height: 600 }, slots).width).toBe(240);
+    expect(fitPlacement({ type: 'sticker', startSlot: 0 }, 600, 600, { width: 800, height: 600 }, slots)?.width).toBe(240);
   });
 
   it('fits a photo or video inside the canvas, centred', () => {
@@ -72,7 +72,7 @@ describe('timing', () => {
 });
 
 describe('videoSyncPlan', () => {
-  const plan = (o) => videoSyncPlan({ playing: false, visible: true, paused: true, pending: false, drift: 0, frameCallbacks: true, ...o });
+  const plan = (o: Partial<VideoSyncState>) => videoSyncPlan({ playing: false, visible: true, paused: true, pending: false, drift: 0, frameCallbacks: true, ...o });
 
   it('follows a scrub while paused, past 0.05s of drift', () => {
     expect(plan({ drift: 0.3 })).toEqual({ seek: true, play: false, pause: false, redraw: false });
@@ -181,8 +181,8 @@ describe('panelPlacement', () => {
   it('fills the panel exactly, cropping the sides of a square picture to its shape', () => {
     const p = panelPlacement(square, slot, 'cover');
     expect([p.x, p.y, p.width, p.height]).toEqual([400, 0, 400, 600]);
-    expect(p.crop.width).toBeCloseTo(2 / 3);
-    expect(p.crop.x).toBeCloseTo(1 / 6);
+    expect(p.crop?.width).toBeCloseTo(2 / 3);
+    expect(p.crop?.x).toBeCloseTo(1 / 6);
     expect(currentPanelPlacement(p, slot)).toBe('cover');
   });
 

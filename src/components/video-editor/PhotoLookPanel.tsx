@@ -64,7 +64,7 @@ export function PhotoMorePanel({ item, onOpen }: { item: ImageClip; onOpen: (she
 
 // Background: blur behind the subject, or cut the subject out.
 export function PhotoBackgroundPanel({ item }: { item: ImageClip }) {
-  const busy = useEditorStore((s: { busy: string | null }) => s.busy);
+  const busy = useEditorStore((s) => s.busy);
   return (
     <div className="ie-panels--sheet vt-ie-look">
       <div className="ie-background-sheet ie-tool-sheet">

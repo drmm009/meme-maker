@@ -1,14 +1,39 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { LAYOUT_OPTIONS } from '../../data/templates';
 import { ArrowLeft, Grid, X, Minus, Plus } from 'lucide-react';
 import { motion } from 'framer-motion';
+import type { LayoutSlot } from '../../model/videoProject';
 
-export default function VideoLayoutBuilder({ onLayoutComplete, onBack }) {
+// A layout to start from: its panels (a custom grid's columns and rows).
+interface LayoutChoice { id: string; name: string; slots: number; cols?: number; rows?: number }
+
+// The layout picked, as a template the video editor opens with (its panels and divider lines).
+export interface LayoutTemplate {
+  id: string;
+  name: string;
+  layoutId: string;
+  gridUrl: string | null;
+  mediaItems: never[];
+  hasAnyImage: boolean;
+  hasEmptySlots: boolean;
+  category: string;
+  width: number;
+  height: number;
+  slots: LayoutSlot[];
+  defaultCaptions: never[];
+}
+
+interface VideoLayoutBuilderProps {
+  onLayoutComplete?: (template: LayoutTemplate) => void;
+  onBack: () => void;
+}
+
+export default function VideoLayoutBuilder({ onLayoutComplete, onBack }: VideoLayoutBuilderProps) {
   const [isConfiguringCustom, setIsConfiguringCustom] = useState(false);
   const [customCols, setCustomCols] = useState(2);
   const [customRows, setCustomRows] = useState(2);
 
-  const handleSelectLayoutOption = (layout) => {
+  const handleSelectLayoutOption = (layout: LayoutChoice) => {
     // Instantly generate the 4:3 grid lines and jump to Video Editor
     const width = 800;
     const height = 600; // 4:3 Classic
@@ -16,7 +41,7 @@ export default function VideoLayoutBuilder({ onLayoutComplete, onBack }) {
     const gridCanvas = document.createElement('canvas');
     gridCanvas.width = width;
     gridCanvas.height = height;
-    const gridCtx = gridCanvas.getContext('2d');
+    const gridCtx = gridCanvas.getContext('2d') as CanvasRenderingContext2D;
 
     const totalSlots = layout.slots;
     const isVert = layout.id === '2-vert' || layout.id === '3-stacked';
@@ -27,7 +52,7 @@ export default function VideoLayoutBuilder({ onLayoutComplete, onBack }) {
     gridCtx.strokeStyle = '#000000';
     gridCtx.lineWidth = 4;
 
-    const layoutSlots = [];
+    const layoutSlots: LayoutSlot[] = [];
     
     if (layout.id !== '1-panel') {
       for (let idx = 0; idx < totalSlots; idx++) {

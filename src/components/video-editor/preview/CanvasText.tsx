@@ -1,16 +1,29 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import Konva from 'konva';
 import { Image as KonvaImage, Transformer, Group, Line } from 'react-konva';
-import { onTextFontsLoaded, textBitmap, textImageAttrs } from '../../../utils/textBitmap';
+import { onTextFontsLoaded, textBitmap, textImageAttrs, type TextBitmap } from '../../../utils/textBitmap';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
-import { clipOpacity } from '../../../model/videoProject';
+import { clipOpacity, type TextClip } from '../../../model/videoProject';
 import { useTextPlayback } from './useTextPlayback';
 import { SELECTION_PROPS, TEXT_ANCHORS, decorateSelection } from './selectionStyle';
 import { useTextGestures } from './useTextGestures';
+import type { Size } from './textGestures';
+
+// A tap or click on a clip on the preview.
+export type ClipTap = Konva.KonvaEventObject<MouseEvent | TouchEvent>;
+
+interface CanvasTextProps {
+  item: TextClip;
+  isSelected: boolean;
+  onSelect: (e: ClipTap) => void;
+  onChange: (next: Partial<TextClip>) => void;
+  onEditStart?: (item: TextClip) => void;
+  canvasDimensions?: Size;
+}
 
 // Picture pixels per stage unit for the preview: the stage's scale on this screen, in quarter steps
 // (so resizing the window doesn't redraw every text for each pixel).
-const previewScale = (stage) => {
+const previewScale = (stage: Konva.Stage) => {
   const s = (stage?.scaleX() || 0.5) * (Konva.pixelRatio || 1);
   return Math.min(3, Math.max(0.5, Math.ceil(s * 4) / 4));
 };
@@ -19,14 +32,14 @@ const previewScale = (stage) => {
 // (utils/textBitmap), shown here as one image. A tap selects it; a tap on it already selected opens
 // the writing mode (onEditStart, VideoTextWriter), as a caption's in the image editor. Its handles,
 // pinch and drag work as the image editor's captions (useTextGestures).
-const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasDimensions }) => {
-  const nodeRef = useRef(null);
-  const groupRef = useRef(null);
-  const trRef = useRef(null);
+const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasDimensions }: CanvasTextProps) => {
+  const nodeRef = useRef<Konva.Image>(null);
+  const groupRef = useRef<Konva.Group>(null);
+  const trRef = useRef<Konva.Transformer>(null);
   const itemRef = useRef(item);
   const [scale, setScale] = useState(1);
-  const [, redraw] = useReducer((n) => n + 1, 0);
-  const bitmapRef = useRef(null);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const bitmapRef = useRef<TextBitmap | null>(null);
   const { liveRef, guides, handlers, boundBoxFunc, anchorDragBoundFunc } = useTextGestures({ item, isSelected, nodeRef, trRef, bitmapRef, scale, canvas: canvasDimensions, onChange });
   // Mid-gesture the node already shows the live look; a render then keeps it.
   const shown = liveRef.current ? { ...item, ...liveRef.current } : item;
@@ -44,7 +57,7 @@ const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasD
     const node = nodeRef.current;
     if (!node) return;
     node.getSelfRect = () => {
-      const b = bitmapRef.current;
+      const b = bitmapRef.current as TextBitmap;
       return { x: b.boxX, y: b.boxY, width: b.boxWidth, height: b.boxHeight };
     };
   }, []);
@@ -56,7 +69,7 @@ const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasD
     const update = () => setScale(previewScale(stage));
     update();
     stage.on('scaleXChange.text', update);
-    return () => stage.off('scaleXChange.text', update);
+    return () => { stage.off('scaleXChange.text', update); };
   }, []);
 
   // A web font that arrives after the first drawing: draw again with it.
@@ -84,14 +97,14 @@ const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasD
     trRef.current?.forceUpdate();
   });
 
-  const tap = (e) => {
+  const tap = (e: ClipTap) => {
     const again = isSelected;
     onSelect(e);
     if (again && onEditStart) onEditStart(item);
   };
   // Taps land on the text's box only, not the room its picture keeps around it for the outline and
   // shadow (which would cover the clips beside it, and their handles).
-  const hitBox = (ctx, shape) => {
+  const hitBox = (ctx: Konva.Context, shape: Konva.Shape) => {
     ctx.beginPath();
     ctx.rect(bitmap.boxX, bitmap.boxY, bitmap.boxWidth, bitmap.boxHeight);
     ctx.closePath();

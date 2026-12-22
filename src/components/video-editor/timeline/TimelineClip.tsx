@@ -1,17 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Eye, EyeOff, Music, VolumeX } from 'lucide-react';
-import { useEditorStore } from '../../../store/useVideoEditorStore';
+import { useEditorStore, type ClipPatch } from '../../../store/useVideoEditorStore';
 import { findSnap, pxToMs } from './timelineMath';
-import { filmstripTiles, loadFilmstrip } from '../../../utils/filmstrip';
+import { filmstripTiles, loadFilmstrip, type Filmstrip } from '../../../utils/filmstrip';
 import { clipPunchTimes } from '../../../utils/zoomPunch';
-import { loadPeaks, waveBarsFor } from '../../../utils/waveform';
+import { loadPeaks, waveBarsFor, type Peaks } from '../../../utils/waveform';
+import type { Clip, ClipFields } from '../../../model/videoProject';
 
 // Inner height of a video clip (56px row minus borders); filmstrip tiles are this tall.
 const VIDEO_TILE_H = 52;
 
 // Frames sampled along a video, or null while they load (the clip shows its thumbnail meanwhile).
-function useFilmstrip(url, enabled) {
-  const [strip, setStrip] = useState(null);
+function useFilmstrip(url: string | undefined, enabled: boolean) {
+  const [strip, setStrip] = useState<Filmstrip | null>(null);
   useEffect(() => {
     if (!enabled || !url) return undefined;
     let alive = true;
@@ -22,8 +23,8 @@ function useFilmstrip(url, enabled) {
 }
 
 // A sound's loudness peaks, or null while it decodes (or if it can't be).
-function useWaveform(url, enabled) {
-  const [peaks, setPeaks] = useState(null);
+function useWaveform(url: string | undefined, enabled: boolean) {
+  const [peaks, setPeaks] = useState<Peaks | null>(null);
   useEffect(() => {
     if (!enabled || !url) return undefined;
     let alive = true;
@@ -39,11 +40,25 @@ const MIN_CLIP_MS = 100;
 const WAVE_INSET = 6;
 const WAVE_BAR_PX = 4;
 
-const clipLabel = (item) => {
+const clipLabel = (item: Clip) => {
   if (item.type === 'text') return item.text || 'Text';
   if (item.type === 'audio') return item.name || 'Sound';
   return item.name || item.type;
 };
+
+type DragAction = 'move' | 'trim-start' | 'trim-end';
+
+interface TimelineClipProps {
+  item: Clip;
+  left: number;
+  width: number;
+  selected: boolean;
+  picked?: boolean;
+  picking?: boolean;
+  pxPerSec: number;
+  onSnap: (ms: number | null) => void;
+  direct?: boolean;
+}
 
 // How long a press picks a clip (to select several), and how far a finger may wander meanwhile.
 const PICK_PRESS_MS = 450;
@@ -54,11 +69,13 @@ const PICK_SLOP_PX = 8;
 // clips and dragging a picked clip moves them all.
 // `direct` (the desktop timeline): a mouse press selects the clip and drags it in one go, once it has moved a few
 // pixels, and holding still picks nothing.
-export default function TimelineClip({ item, left, width, selected, picked = false, picking = false, pxPerSec, onSnap, direct = false }) {
-  const pressRef = useRef(null);
+export default function TimelineClip({ item, left, width, selected, picked = false, picking = false, pxPerSec, onSnap, direct = false }: TimelineClipProps) {
+  const pressRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const skipClickRef = useRef(false);
-  const strip = useFilmstrip(item.url, item.type === 'video');
-  const peaks = useWaveform(item.url, item.type === 'audio');
+  // Whichever of these this kind of clip has.
+  const f: ClipFields = item;
+  const strip = useFilmstrip(f.url, item.type === 'video');
+  const peaks = useWaveform(f.url, item.type === 'audio');
   const waveWidth = Math.max(0, width - 2 * WAVE_INSET);
   // The sound under the clip; flat while it decodes.
   const bars = item.type !== 'audio' ? []
@@ -68,11 +85,11 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     ? (strip ? null : item.thumbnailUrl)
     : (item.type === 'image' || item.type === 'sticker') ? item.url : null;
   const tiles = strip
-    ? filmstripTiles({ width, tileWidth: VIDEO_TILE_H * strip.aspect, trimStartMs: item.trimStartMs || 0, rate: item.playbackRate || 1, pxPerSec, frameTimes: strip.times })
+    ? filmstripTiles({ width, tileWidth: VIDEO_TILE_H * strip.aspect, trimStartMs: f.trimStartMs || 0, rate: f.playbackRate || 1, pxPerSec, frameTimes: strip.times })
     : [];
 
   // Long press: picks the clip unless the finger moves (scrolling the timeline) or lifts first.
-  const startPress = (e) => {
+  const startPress = (e: ReactPointerEvent) => {
     if (e.button > 0) return;
     const x0 = e.clientX;
     const y0 = e.clientY;
@@ -82,7 +99,7 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
       window.removeEventListener('pointerup', cancel);
       window.removeEventListener('pointercancel', cancel);
     };
-    const onMove = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > PICK_SLOP_PX) cancel(); };
+    const onMove = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > PICK_SLOP_PX) cancel(); };
     pressRef.current = setTimeout(() => {
       cancel();
       skipClickRef.current = true;
@@ -95,14 +112,14 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
   };
 
   // Dragging a picked clip moves every picked clip by the same amount.
-  const startGroupDrag = (e) => {
+  const startGroupDrag = (e: ReactPointerEvent) => {
     e.stopPropagation();
     e.preventDefault();
     const store = useEditorStore.getState();
     const from = Object.fromEntries(store.items.filter((i) => store.selectedIds.includes(i.id)).map((i) => [i.id, { startMs: i.startMs, endMs: i.endMs }]));
     const startX = e.clientX;
     let moved = false;
-    const onMove = (ev) => {
+    const onMove = (ev: PointerEvent) => {
       if (!moved && Math.abs(ev.clientX - startX) < 3) return;
       moved = true;
       useEditorStore.getState().shiftItems(from, pxToMs(ev.clientX - startX, pxPerSec));
@@ -118,7 +135,7 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     window.addEventListener('pointercancel', onUp);
   };
 
-  const startDrag = (e, action) => {
+  const startDrag = (e: ReactPointerEvent, action: DragAction) => {
     if (picked && action === 'move') { if (e.button === 0) startGroupDrag(e); return; }
     const grab = direct && e.pointerType !== 'touch';
     if (grab && (e.button > 0 || picking || e.shiftKey || e.ctrlKey || e.metaKey)) return;
@@ -130,11 +147,11 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     const store = useEditorStore.getState();
     const startX = e.clientX;
     const { startMs, endMs } = item;
-    const trimStartMs = item.trimStartMs || 0;
+    const trimStartMs = f.trimStartMs || 0;
     const points = [0, store.playhead, ...store.items.filter((i) => i.id !== item.id).flatMap((i) => [i.startMs, i.endMs])];
     const threshold = pxToMs(10, pxPerSec);
     // Media can't be trimmed past the start of its footage, and a sound can't run past the end of its file.
-    const rate = item.playbackRate || 1;
+    const rate = f.playbackRate || 1;
     const isMedia = item.type === 'video' || item.type === 'audio';
     const earliestStart = isMedia ? startMs - trimStartMs / rate : 0;
     const latestEnd = item.type === 'audio' && item.sourceDurationMs
@@ -142,12 +159,12 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
       : MAX_MS;
 
     let moved = !grab;
-    const onMove = (ev) => {
+    const onMove = (ev: PointerEvent) => {
       if (!moved && Math.abs(ev.clientX - startX) < 4) return;
       moved = true;
       const delta = pxToMs(ev.clientX - startX, pxPerSec);
-      let snap = null;
-      let patch;
+      let snap: number | null = null;
+      let patch: ClipPatch;
       if (action === 'move') {
         const len = endMs - startMs;
         let s = startMs + delta;
@@ -202,11 +219,11 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
       {tiles.length > 0 && (
         <div className="vt-filmstrip" aria-hidden="true">
           {tiles.map((t) => (
-            <span key={t.left} style={{ left: t.left, width: t.width, backgroundImage: `url(${strip.srcs[t.frame]})` }} />
+            <span key={t.left} style={{ left: t.left, width: t.width, backgroundImage: `url(${strip?.srcs[t.frame]})` }} />
           ))}
         </div>
       )}
-      {item.transitionIn?.type && <span className="vt-transition-mark" aria-hidden="true" />}
+      {f.transitionIn?.type && <span className="vt-transition-mark" aria-hidden="true" />}
       {item.type === 'video' && clipPunchTimes(item).map((t) => (
         <span key={t} className="vt-punch-mark" style={{ left: ((t - item.startMs) / 1000) * pxPerSec }} aria-hidden="true" />
       ))}
@@ -221,7 +238,7 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
           <span className="vt-clip-label">{clipLabel(item)}</span>
         </div>
       )}
-      {item.muted && (item.type === 'video' || item.type === 'audio') && (
+      {f.muted && (item.type === 'video' || item.type === 'audio') && (
         <span className="vt-clip-badge" aria-label="Muted"><VolumeX size={11} /></span>
       )}
       {/* Show/hide, at the clip's start: on the selected clip, and always on a hidden one so it can
@@ -231,13 +248,13 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
         <button
           type="button"
           className={`vt-clip-eye${item.hidden ? ' is-off' : ''}`}
-          aria-label={item.autoCaption ? (item.hidden ? 'Show captions' : 'Hide captions') : (item.hidden ? 'Show clip' : 'Hide clip')}
+          aria-label={f.autoCaption ? (item.hidden ? 'Show captions' : 'Hide captions') : (item.hidden ? 'Show clip' : 'Hide clip')}
           aria-pressed={Boolean(item.hidden)}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             const store = useEditorStore.getState();
-            const clips = item.autoCaption ? store.items.filter((i) => i.autoCaption) : [item];
+            const clips = f.autoCaption ? store.items.filter((i) => i.type === 'text' && i.autoCaption) : [item];
             clips.forEach((c) => store.updateItem(c.id, { hidden: !item.hidden }));
           }}
         >

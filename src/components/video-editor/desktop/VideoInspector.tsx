@@ -127,7 +127,7 @@ function TextSections({ item }: { item: TextClip }) {
 
 // Freeze, Reverse and Boomerang, then the zoom punches.
 function EffectButtons({ item }: { item: VideoClip }) {
-  const inside = useEditorStore((s: { playhead: number }) => s.playhead >= item.startMs && s.playhead <= item.endMs);
+  const inside = useEditorStore((s) => s.playhead >= item.startMs && s.playhead <= item.endMs);
   const tile = (label: string, Icon: LucideIcon, onClick: () => void, { on, title, disabled }: { on?: boolean; title?: string; disabled?: boolean } = {}) => (
     <button type="button" className={`vt-tool-tile${on ? ' is-on' : ''}`} aria-pressed={on} title={title || label} disabled={disabled} onClick={onClick}>
       <span className="vt-tool-tile-icon"><Icon size={18} strokeWidth={2} aria-hidden="true" /></span>
@@ -136,7 +136,7 @@ function EffectButtons({ item }: { item: VideoClip }) {
   );
   return (
     <div className="vt-tool-tiles">
-      {tile('Freeze', Snowflake, () => freezeAtPlayhead(item, (useEditorStore.getState() as { playhead: number }).playhead), { disabled: !inside, title: inside ? 'Freeze the frame at the playhead' : 'Move the playhead onto this clip to freeze a frame' })}
+      {tile('Freeze', Snowflake, () => freezeAtPlayhead(item, useEditorStore.getState().playhead), { disabled: !inside, title: inside ? 'Freeze the frame at the playhead' : 'Move the playhead onto this clip to freeze a frame' })}
       {tile('Reverse', Rewind, () => toggleClipEffect(item, 'reverse'), { on: item.effect === 'reverse' })}
       {tile('Boomerang', Repeat, () => toggleClipEffect(item, 'boomerang'), { on: item.effect === 'boomerang' })}
     </div>
@@ -184,7 +184,7 @@ function PhotoSections({ item, items }: { item: ImageClip; items: Clip[] }) {
       <VideoSection id="v-photo-bg" title="Background"><PhotoBackgroundPanel item={item} /></VideoSection>
       <VideoSection id="v-photo-filter" title="Filters" action={photoFiltersReset(item)}><PhotoFiltersPanel item={item} /></VideoSection>
       <VideoSection id="v-crop" title="Crop" shut action={cropReset(item)}><CropPanel item={item as never} /></VideoSection>
-      {FACE_SWAP && <VideoSection id="v-face" title="Face swap" shut><FaceSwapPanel item={item as never} /></VideoSection>}
+      {FACE_SWAP && <VideoSection id="v-face" title="Face swap" shut><FaceSwapPanel item={item} /></VideoSection>}
     </>
   );
 }
@@ -224,9 +224,9 @@ function Header({ title, children }: { title: string; children?: ReactNode }) {
 // The right of the desktop video editor: the selected clip's settings, all in one place (the phone has a sheet for
 // each), or with nothing selected the video's own.
 export default function VideoInspector() {
-  const items = useEditorStore((s: Store) => s.items);
-  const activeId = useEditorStore((s: Store) => s.activeItemId);
-  const selectedIds = useEditorStore((s: Store) => s.selectedIds);
+  const items = useEditorStore((s) => s.items);
+  const activeId = useEditorStore((s) => s.activeItemId);
+  const selectedIds = useEditorStore((s) => s.selectedIds);
   const item: Clip | undefined = items.find((i: Clip) => i.id === activeId);
   const picked = selectedIds.filter((id: string) => items.some((i: Clip) => i.id === id));
 

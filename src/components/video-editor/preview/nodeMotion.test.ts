@@ -1,19 +1,25 @@
 import { describe, it, expect } from 'vitest';
+import type Konva from 'konva';
 import { applyMotion, applyPunch } from './nodeMotion';
+import type { VideoClip } from '../../../model/videoProject';
+
+type Rect = { x: number; y: number; width: number; height: number };
+interface Attrs { crop: Rect; opacity: number; x: number; slid: boolean; image: { videoWidth: number; videoHeight: number } | null; [k: string]: unknown }
 
 // A stand-in for a Konva image node showing a 640x360 frame.
-const fakeNode = (attrs = {}) => {
-  const a = { crop: { x: 0, y: 0, width: 0, height: 0 }, opacity: 1, x: 0, slid: false, image: { videoWidth: 640, videoHeight: 360 }, ...attrs };
-  return {
+const fakeNode = (attrs: Partial<Attrs> = {}) => {
+  const a: Attrs = { crop: { x: 0, y: 0, width: 0, height: 0 }, opacity: 1, x: 0, slid: false, image: { videoWidth: 640, videoHeight: 360 }, ...attrs };
+  const node = {
     a,
     image: () => a.image,
-    crop: (c) => (c === undefined ? a.crop : (a.crop = c)),
+    crop: (c?: Rect) => (c === undefined ? a.crop : (a.crop = c)),
     cropWidth: () => a.crop.width,
-    opacity: (v) => (v === undefined ? a.opacity : (a.opacity = v)),
-    x: (v) => (v === undefined ? a.x : (a.x = v)),
-    getAttr: (k) => a[k],
-    setAttr: (k, v) => { a[k] = v; },
+    opacity: (v?: number) => (v === undefined ? a.opacity : (a.opacity = v)),
+    x: (v?: number) => (v === undefined ? a.x : (a.x = v)),
+    getAttr: (k: string) => a[k],
+    setAttr: (k: string, v: unknown) => { a[k] = v; },
   };
+  return node as unknown as Konva.Image & { a: Attrs };
 };
 
 describe('applyPunch', () => {
@@ -42,9 +48,9 @@ describe('applyPunch', () => {
 });
 
 describe('applyMotion', () => {
-  const a = { id: 'a', type: 'video', startMs: 0, endMs: 2000, x: 0 };
-  const fade = { id: 'b', type: 'video', startMs: 2000, endMs: 4000, x: 0, transitionIn: { type: 'fade', durationMs: 1000 } };
-  const slide = { ...fade, transitionIn: { type: 'slide', durationMs: 1000 } };
+  const a: VideoClip = { id: 'a', type: 'video', url: 'a.mp4', startMs: 0, endMs: 2000, x: 0 };
+  const fade: VideoClip = { id: 'b', type: 'video', url: 'b.mp4', startMs: 2000, endMs: 4000, x: 0, transitionIn: { type: 'fade', durationMs: 1000 } };
+  const slide: VideoClip = { ...fade, transitionIn: { type: 'slide', durationMs: 1000 } };
 
   it('fades a clip in across a fade transition', () => {
     const node = fakeNode({ opacity: 0 });

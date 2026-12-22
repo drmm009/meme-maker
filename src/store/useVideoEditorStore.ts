@@ -1,38 +1,126 @@
-import { create } from 'zustand';
-import { temporal } from 'zundo';
+import { create, type StateCreator, type StoreApi } from 'zustand';
+import { temporal, type TemporalState } from 'zundo';
+import type { Clip, ClipEffect, ClipFields, ImageClip, LayoutSlot, Media, Placed, TextClip, VideoClip, WatermarkSettings } from '../model/videoProject';
 import { isEndCard, keepEndCardLast } from '../utils/brandCard';
 import { HISTORY_BURST_MS, historyBurst } from '../utils/historyBurst';
 import { duplicateGroup, shiftGroup, togglePick } from '../utils/clipGroup';
 import { moveLayer as moveLayerInItems } from '../utils/layerOrder';
-import { DEFAULT_VIDEO_BAND, bandRects } from '../utils/videoBands';
+import { DEFAULT_VIDEO_BAND, bandRects, type VideoBand } from '../utils/videoBands';
+import type { VideoFrame } from '../utils/videoFrame';
 import { firstEmptySlot, inSlot, itemCentre, pictureArea, textInSlot } from '../utils/videoPanels';
 
 
 // An "Item" represents a single piece of media on the timeline (Video, Image, Text)
 // A "Track" is a horizontal row on the timeline that holds Items.
 
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+// A clip being added: addItem gives it an id and, unless they're given, its times (durationMs
+// long; 3 s when that's missing too).
+export type NewClip = DistributiveOmit<Clip, 'id' | 'startMs' | 'endMs'> & { startMs?: number; endMs?: number; durationMs?: number };
+
+// A change to a clip (updateItem): any clip's fields.
+export type ClipPatch = ClipFields;
+
+// Where a clip sits on the canvas (sounds aren't on it).
+const placeOf = (i: Clip | NewClip): Placed => (i.type === 'audio' ? {} : i);
+
+// Where each picked clip was when a group drag began.
+type GroupStart = Record<string, { startMs: number; endMs: number }>;
+type BandUpdate = VideoBand | ((band: VideoBand) => VideoBand);
+// A reverse or boomerang render: its file and how long it runs.
+export interface RenderedClip { url: string; durationMs: number }
+
+export interface VideoEditorState {
+  playhead: number;
+  isPlaying: boolean;
+  isExporting: boolean;
+  exportProgress: number;
+  duration: number;
+  canvasAspectRatio: number;
+  canvasShapePicked: boolean;
+  backgroundColor: string;
+  busy: string | null;
+  canvasDimensions: { width: number; height: number };
+  gridOverlayUrl: string | null;
+  items: Clip[];
+  activeItemId: string | null;
+  selectedIds: string[];
+  draggingTime: number | null;
+  layoutSlots: LayoutSlot[];
+  layoutId: string | null;
+  targetSlot: number | null;
+  videoHeader: VideoBand;
+  videoFooter: VideoBand;
+  videoFrame: VideoFrame | null;
+  watermark: WatermarkSettings | null;
+  setTargetSlot: (index: number | null) => void;
+  setLayoutId: (id: string | null) => void;
+  setLayoutSlots: (slots: LayoutSlot[] | null | undefined) => void;
+  setVideoHeader: (band: BandUpdate) => void;
+  setVideoFooter: (band: BandUpdate) => void;
+  setVideoFrame: (frame: VideoFrame | null) => void;
+  setDraggingTime: (time: number | null) => void;
+  setIsExporting: (exporting: boolean) => void;
+  setExportProgress: (progress: number) => void;
+  setCanvasAspectRatio: (ratio: number) => void;
+  setBackgroundColor: (color: string) => void;
+  setWatermark: (watermark: WatermarkSettings | null) => void;
+  placeEndCard: (clip: Omit<ImageClip, 'id'> & Partial<Pick<ImageClip, 'id'>>) => void;
+  setBusy: (label: string | null) => void;
+  setCanvasDimensions: (dim: { width: number; height: number }) => void;
+  setPlayhead: (time: number) => void;
+  setIsPlaying: (playing: boolean) => void;
+  setDuration: (duration: number) => void;
+  setActiveItem: (id: string | null) => void;
+  togglePicked: (id: string) => void;
+  clearPicked: () => void;
+  removeItems: (ids: string[]) => void;
+  duplicateItems: (ids: string[]) => void;
+  shiftItems: (from: GroupStart, deltaMs: number) => void;
+  setGridOverlayUrl: (url: string | null) => void;
+  addItem: (item: NewClip) => void;
+  removeItem: (id: string) => void;
+  updateItem: (id: string, updates: ClipPatch) => void;
+  splitItem: (id: string, atMs: number) => void;
+  insertFreeze: (id: string, atMs: number, imageUrl: string, freezeMs?: number) => void;
+  applyClipEffect: (id: string, effect: ClipEffect | null, rendered?: RenderedClip) => void;
+  setAutoCaptions: (captions: Omit<TextClip, 'id'>[]) => void;
+  restyleAutoCaptions: (patch: (caption: TextClip) => Partial<TextClip>) => void;
+  removeAutoCaptions: () => void;
+  moveLayer: (id: string, dir: 1 | -1) => void;
+  duplicateItem: (id: string) => void;
+  deleteItem: (id: string) => void;
+  clearItems: () => void;
+}
+
+// What undo and redo restore.
+export type VideoHistoryFields = Pick<VideoEditorState, 'items' | 'duration' | 'layoutId' | 'layoutSlots' | 'canvasAspectRatio'
+  | 'backgroundColor' | 'watermark' | 'videoHeader' | 'videoFooter' | 'videoFrame' | 'gridOverlayUrl'>;
+
 const MIN_SPLIT_MS = 100;
 export const FREEZE_MS = 1500;
 
 // Where a freeze frame goes for a playhead inside a clip: there, or the clip's start or end when
 // the playhead is too close to an edge to split.
-export const freezeCutMs = (item, atMs) => {
+export const freezeCutMs = (item: { startMs: number; endMs: number }, atMs: number): number => {
   if (atMs <= item.startMs + MIN_SPLIT_MS) return item.startMs;
   if (atMs >= item.endMs - MIN_SPLIT_MS) return item.endMs;
   return atMs;
 };
 
 // The clip as it was before reverse/boomerang (its own fields when it has no effect).
-export const clipEffectBase = (item) => item.original || {
+export type EffectSource = Pick<VideoClip, 'url' | 'endMs'> & Partial<Pick<VideoClip, 'original' | 'trimStartMs' | 'sourceDurationMs' | 'thumbnailUrl'>>;
+export const clipEffectBase = (item: EffectSource): NonNullable<VideoClip['original']> => item.original || {
   url: item.url, trimStartMs: item.trimStartMs || 0, endMs: item.endMs,
   sourceDurationMs: item.sourceDurationMs, thumbnailUrl: item.thumbnailUrl
 };
 
 // Time in the source footage shown at timeline time atMs.
-export const sourceTimeMs = (item, atMs) => (item.trimStartMs || 0) + (atMs - item.startMs) * (item.playbackRate || 1);
+export const sourceTimeMs = (item: Pick<Media, 'trimStartMs' | 'playbackRate'> & { startMs: number }, atMs: number): number => (item.trimStartMs || 0) + (atMs - item.startMs) * (item.playbackRate || 1);
 const newItemId = () => `item-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
-const calculateDuration = (items) => {
+const calculateDuration = (items: Clip[] | null | undefined): number => {
   if (!items || items.length === 0) return 7000;
   const validEnds = items.map(i => i.endMs).filter(t => typeof t === 'number' && !isNaN(t) && t > 0);
   if (validEnds.length === 0) return 7000;
@@ -42,18 +130,20 @@ const calculateDuration = (items) => {
 };
 
 // Every change to the clips keeps the end card last (see keepEndCardLast).
-const keepingEndCardLast = (creator) => (set, get, api) => creator((partial, replace) => set((state) => {
+type Creator = StateCreator<VideoEditorState, [['temporal', unknown]], []>;
+type Update = Partial<VideoEditorState> | ((state: VideoEditorState) => Partial<VideoEditorState>);
+const keepingEndCardLast = (creator: Creator): Creator => (set, get, api) => creator(((partial: Update, replace?: false) => set((state) => {
   const next = typeof partial === 'function' ? partial(state) : partial;
   if (!next?.items || next.items === state.items) return next;
   const items = keepEndCardLast(state.items, next.items);
   return items === next.items ? next : { ...next, items, duration: calculateDuration(items) };
-}, replace), get, api);
+}, replace)) as typeof set, get, api);
 
 // Text, stickers and photos spanning the whole video before a video was added (start to end) are
 // made to span it after. Before the first video, "the whole video" is how long they all run.
-const isOverlay = (i) => i.type !== 'video' && i.type !== 'audio' && !isEndCard(i);
-const videoEnd = (items) => Math.max(0, ...items.filter(i => i.type === 'video').map(i => i.endMs).filter(Number.isFinite));
-function followVideoLength(before, after) {
+const isOverlay = (i: Clip) => i.type !== 'video' && i.type !== 'audio' && !isEndCard(i);
+const videoEnd = (items: Clip[]) => Math.max(0, ...items.filter(i => i.type === 'video').map(i => i.endMs).filter(Number.isFinite));
+function followVideoLength(before: Clip[], after: Clip[]): Clip[] {
   const hadVideo = before.some(i => i.type === 'video');
   const prevEnd = hadVideo ? videoEnd(before) : Math.max(0, ...before.filter(isOverlay).map(i => i.endMs).filter(Number.isFinite));
   const nextEnd = videoEnd(after);
@@ -61,7 +151,9 @@ function followVideoLength(before, after) {
   return after.map(i => (before.includes(i) && isOverlay(i) && (i.startMs || 0) === 0 && Math.abs(i.endMs - prevEnd) < 50 ? { ...i, endMs: nextEnd } : i));
 }
 
-export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => ({
+export type VideoEditorStore = StoreApi<VideoEditorState> & { temporal: StoreApi<TemporalState<VideoHistoryFields>> };
+
+export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorState, [], [], VideoHistoryFields>(keepingEndCardLast((set, get) => ({
   playhead: 0, // Current time in milliseconds
   isPlaying: false,
   isExporting: false,
@@ -113,7 +205,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
     const [newBar] = bandRects(null, state.videoFooter, 800, newH);
     if (!oldBar || !newBar || oldBar.y === newBar.y) return { canvasAspectRatio: ratio };
     const dy = newBar.y - oldBar.y;
-    const items = state.items.map((i) => (i.type === 'text' && inSlot(oldBar, itemCentre(i)) ? { ...i, y: i.y + dy } : i));
+    const items = state.items.map((i) => (i.type === 'text' && inSlot(oldBar, itemCentre(i)) ? { ...i, y: (i.y ?? 0) + dy } : i));
     return { canvasAspectRatio: ratio, items };
   }),
   setBackgroundColor: (color) => set({ backgroundColor: color }),
@@ -122,10 +214,10 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   setWatermark: (watermark) => set({ watermark }),
   // Adds the end card after everything else, or redraws the one there (and moves it to the end).
   placeEndCard: (clip) => set((state) => {
-    const current = state.items.find((i) => i.type === 'image' && i.endCard);
-    const items = current
-      ? state.items.map((i) => (i === current ? { ...i, ...clip } : i))
-      : [...state.items, { ...clip, id: newItemId(), rotation: 0, playbackRate: 1 }];
+    const current = state.items.find((i): i is ImageClip => i.type === 'image' && Boolean(i.endCard));
+    const items: Clip[] = current
+      ? state.items.map((i) => (i === current ? { ...i, ...clip } as ImageClip : i))
+      : [...state.items, { ...clip, id: newItemId(), rotation: 0, playbackRate: 1 } as ImageClip];
     return { items, duration: calculateDuration(items) };
   }),
   setBusy: (label) => set({ busy: label }),
@@ -140,7 +232,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   clearPicked: () => set({ selectedIds: [] }),
   removeItems: (ids) => set((state) => {
     const items = state.items.filter((i) => !ids.includes(i.id));
-    return { items, selectedIds: [], activeItemId: ids.includes(state.activeItemId) ? null : state.activeItemId, duration: calculateDuration(items) };
+    return { items, selectedIds: [], activeItemId: state.activeItemId && ids.includes(state.activeItemId) ? null : state.activeItemId, duration: calculateDuration(items) };
   }),
   duplicateItems: (ids) => set((state) => {
     const { items, ids: copies } = duplicateGroup(state.items, ids, newItemId);
@@ -156,30 +248,31 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   addItem: (item) => set((state) => {
     // A panel picked on its start card, else the first empty one (nothing given to it, nothing
     // with its middle there: utils/videoPanels).
-    let slotIndex = item.slotIndex;
+    const at = placeOf(item);
+    let slotIndex = at.slotIndex;
     const targeted = slotIndex === undefined && (item.type === 'image' || item.type === 'video')
-      && Number.isInteger(state.targetSlot) && state.targetSlot < state.layoutSlots.length;
-    if (targeted) slotIndex = state.targetSlot;
+      && state.targetSlot !== null && Number.isInteger(state.targetSlot) && state.targetSlot < state.layoutSlots.length;
+    if (targeted) slotIndex = state.targetSlot ?? undefined;
     const emptySlot = firstEmptySlot(state.items, state.layoutSlots);
     if (slotIndex === undefined && (item.type === 'image' || item.type === 'video') && state.layoutSlots.length > 0) {
       if (state.layoutSlots.length === 1) {
-        if (!state.items.some(i => i.slotIndex === 0)) slotIndex = 0;
+        if (!state.items.some(i => placeOf(i).slotIndex === 0)) slotIndex = 0;
       } else if (emptySlot !== undefined) {
         slotIndex = emptySlot;
       } else {
         // No panel is empty: the first one without a clip or photo of its own.
-        const free = state.layoutSlots.findIndex((_, i) => !state.items.some(it => it.slotIndex === i));
+        const free = state.layoutSlots.findIndex((_, i) => !state.items.some(it => placeOf(it).slotIndex === i));
         if (free !== -1) slotIndex = free;
       }
     }
     // In a grid, new text sits centred in the first empty panel (its font made smaller to fit), and
     // a new sticker starts there. Otherwise new text sits in the middle of the picture, between any
     // header and footer bars, each next one a little lower.
-    let place = {};
-    const emptyPanel = item.x === undefined && emptySlot !== undefined ? state.layoutSlots[emptySlot] : null;
+    let place: { x?: number; y?: number; fontSize?: number; startSlot?: number } = {};
+    const emptyPanel = at.x === undefined && emptySlot !== undefined ? state.layoutSlots[emptySlot] : null;
     if (emptyPanel && item.type === 'text') place = textInSlot(item, emptyPanel);
     if (emptyPanel && item.type === 'sticker' && !item.isPositioned) place = { startSlot: emptySlot };
-    if (!emptyPanel && item.type === 'text' && item.x === undefined) {
+    if (!emptyPanel && item.type === 'text' && at.x === undefined) {
       const area = pictureArea(state.videoHeader, state.videoFooter, 800, 800 / (state.canvasAspectRatio || 16 / 9));
       const texts = state.items.filter(i => i.type === 'text').length;
       const step = (texts % 4) * 40;
@@ -190,7 +283,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
     // from the playhead instead); sounds go at the playhead. An explicit startMs wins.
     let startMs = state.playhead;
     if (Number.isFinite(item.startMs) && (item.type === 'video' || item.type === 'audio')) {
-      startMs = item.startMs;
+      startMs = item.startMs as number;
     } else if (item.type === 'video' && slotIndex === undefined) {
       const sequenceEnds = state.items.filter(i => i.type === 'video' && i.slotIndex === undefined).map(i => i.endMs).filter(t => Number.isFinite(t));
       startMs = sequenceEnds.length > 0 ? Math.max(...sequenceEnds) : 0;
@@ -216,11 +309,12 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
 
     const visualItems = state.items.filter(i => i.type === 'text' || i.type === 'sticker' || i.type === 'image');
     const offset = (visualItems.length % 6) * 35;
-    const defaultX = item.x !== undefined ? item.x : (place.x ?? (50 + offset));
-    const defaultY = item.y !== undefined ? item.y : (place.y ?? (50 + offset));
+    const defaultX = at.x !== undefined ? at.x : (place.x ?? (50 + offset));
+    const defaultY = at.y !== undefined ? at.y : (place.y ?? (50 + offset));
 
-    let newItems = [...state.items, { 
-      ...item, 
+    const media = item.type === 'video' || item.type === 'audio';
+    let newItems: Clip[] = [...state.items, {
+      ...item,
       id: newItemId(),
       startMs: startMs,
       endMs: endMs,
@@ -230,10 +324,10 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
       ...(place.fontSize ? { fontSize: place.fontSize } : {}),
       playbackRate: 1,
       muted: false,
-      thumbnailUrl: item.thumbnailUrl || null,
+      thumbnailUrl: ('thumbnailUrl' in item && item.thumbnailUrl) || null,
       // Length of the source media, so trims can stop at its real start and end.
-      sourceDurationMs: item.sourceDurationMs ?? ((item.type === 'video' || item.type === 'audio') ? item.durationMs : undefined)
-    }];
+      sourceDurationMs: (media ? item.sourceDurationMs : undefined) ?? (media ? item.durationMs : undefined)
+    } as Clip];
 
     // A new video sets how long the video runs: text, stickers and photos that ran the whole of it
     // so far (from the start to its end, or to the 7 s placeholder before the first video) follow
@@ -257,7 +351,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   }),
   
   updateItem: (id, updates) => set((state) => {
-    const newItems = state.items.map(item => item.id === id ? { ...item, ...updates } : item);
+    const newItems = state.items.map(item => item.id === id ? { ...item, ...updates } as Clip : item);
     return {
       items: newItems,
       duration: calculateDuration(newItems)
@@ -270,13 +364,13 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
     const item = state.items[index];
     if (!item || atMs <= item.startMs + MIN_SPLIT_MS || atMs >= item.endMs - MIN_SPLIT_MS) return {};
     const isMedia = item.type === 'video' || item.type === 'audio';
-    const right = {
+    const right: Clip = {
       ...item,
       id: newItemId(),
       startMs: atMs,
       ...(isMedia ? { trimStartMs: (item.trimStartMs || 0) + (atMs - item.startMs) * (item.playbackRate || 1), fadeInMs: 0 } : {})
     };
-    const left = { ...item, endMs: atMs, ...(isMedia ? { fadeOutMs: 0 } : {}) };
+    const left: Clip = { ...item, endMs: atMs, ...(isMedia ? { fadeOutMs: 0 } : {}) };
     const items = [...state.items];
     items.splice(index, 1, left, right);
     return { items, activeItemId: right.id };
@@ -286,7 +380,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   // edge the still goes before or after it instead), clips after the cut move later, and clips
   // spanning the cut (a caption over the whole video, say) stretch to cover the hold.
   insertFreeze: (id, atMs, imageUrl, freezeMs = FREEZE_MS) => set((state) => {
-    const video = state.items.find(i => i.id === id);
+    const video = state.items.find((i): i is VideoClip => i.id === id && i.type === 'video');
     if (!video || atMs < video.startMs || atMs > video.endMs) return {};
     const cut = freezeCutMs(video, atMs);
     const rate = video.playbackRate || 1;
@@ -296,18 +390,19 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
       x: video.x, y: video.y, width: video.width, height: video.height,
       scaleX: video.scaleX, scaleY: video.scaleY, rotation: video.rotation || 0,
       isPositioned: true, slotIndex: video.slotIndex, scale: 1, playbackRate: 1, muted: false
-    };
-    const shift = (item) => ({ ...item, startMs: item.startMs + freezeMs, endMs: item.endMs + freezeMs });
-    const items = [];
+    } as ImageClip;
+    const shift = <T extends Clip>(item: T): T => ({ ...item, startMs: item.startMs + freezeMs, endMs: item.endMs + freezeMs });
+    const items: Clip[] = [];
     for (const item of state.items) {
       if (item.id === id) {
         if (cut === item.startMs) items.push(still, shift(item));
         else if (cut === item.endMs) items.push(item, still);
         else {
+          const clip = item as VideoClip;
           items.push(
-            { ...item, endMs: cut, fadeOutMs: 0 },
+            { ...clip, endMs: cut, fadeOutMs: 0 },
             still,
-            { ...shift(item), id: newItemId(), startMs: cut + freezeMs, trimStartMs: (item.trimStartMs || 0) + (cut - item.startMs) * rate, fadeInMs: 0 }
+            { ...shift(clip), id: newItemId(), startMs: cut + freezeMs, trimStartMs: (clip.trimStartMs || 0) + (cut - clip.startMs) * rate, fadeInMs: 0 }
           );
         }
       } else if (item.startMs >= cut) items.push(shift(item));
@@ -320,10 +415,10 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
   // Reverse or boomerang a video clip with a pre-rendered file ({ url, durationMs } of the visible
   // section), keeping the original so the effect can be switched off or swapped. effect null restores it.
   applyClipEffect: (id, effect, rendered) => set((state) => {
-    const item = state.items.find(i => i.id === id);
+    const item = state.items.find((i): i is VideoClip => i.id === id && i.type === 'video');
     if (!item) return {};
     const base = clipEffectBase(item);
-    const patch = !effect
+    const patch: Partial<VideoClip> = !effect || !rendered
       ? { ...base, effect: null, original: null }
       : {
           url: rendered.url,
@@ -335,26 +430,26 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
           // The render can be shorter than asked (long clips are capped), so size the clip from it.
           endMs: item.startMs + rendered.durationMs / (item.playbackRate || 1)
         };
-    const items = state.items.map(i => (i.id === id ? { ...i, ...patch } : i));
+    const items = state.items.map(i => (i === item ? { ...item, ...patch } : i));
     return { items, duration: calculateDuration(items) };
   }),
 
   // Auto captions: replace any earlier ones with `captions` (text items with their own times),
   // in one undo step.
   setAutoCaptions: (captions) => set((state) => {
-    const kept = state.items.filter(i => !i.autoCaption);
-    const added = captions.map((c) => ({ scale: 1, rotation: 0, playbackRate: 1, muted: false, ...c, id: newItemId() }));
+    const kept = state.items.filter(i => !(i.type === 'text' && i.autoCaption));
+    const added = captions.map((c): TextClip => ({ scale: 1, rotation: 0, ...c, id: newItemId() }));
     const items = [...kept, ...added];
     return { items, activeItemId: kept.some(i => i.id === state.activeItemId) ? state.activeItemId : null, duration: calculateDuration(items) };
   }),
 
   // Restyle every auto caption (patch is a function of the caption, e.g. new style props).
   restyleAutoCaptions: (patch) => set((state) => ({
-    items: state.items.map(i => (i.autoCaption ? { ...i, ...patch(i) } : i)),
+    items: state.items.map(i => (i.type === 'text' && i.autoCaption ? { ...i, ...patch(i) } : i)),
   })),
 
   removeAutoCaptions: () => set((state) => {
-    const items = state.items.filter(i => !i.autoCaption);
+    const items = state.items.filter(i => !(i.type === 'text' && i.autoCaption));
     return { items, activeItemId: items.some(i => i.id === state.activeItemId) ? state.activeItemId : null, duration: calculateDuration(items) };
   }),
 
@@ -370,7 +465,7 @@ export const useEditorStore = create(temporal(keepingEndCardLast((set, get) => (
     if (!item) return {};
     const isMedia = item.type === 'video' || item.type === 'audio';
     const len = item.endMs - item.startMs;
-    const copy = isMedia
+    const copy: Clip = isMedia
       ? { ...item, id: newItemId(), startMs: item.endMs, endMs: Math.min(100000, item.endMs + len) }
       : { ...item, id: newItemId(), x: (item.x || 0) + 20, y: (item.y || 0) + 20 };
     const items = [...state.items, copy];

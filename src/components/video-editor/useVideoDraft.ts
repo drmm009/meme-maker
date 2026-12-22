@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { useEditorStore, type VideoEditorState } from '../../store/useVideoEditorStore';
 import { deleteRecentVideoDraft, listRecentVideoDrafts, loadVideoDraft, promoteRecentVideoDraft, restoreProject, saveVideoDraft } from '../../utils/videoDraftStore';
 import { DEFAULT_VIDEO_BAND } from '../../utils/videoBands';
 
 const SAVE_DELAY_MS = 700;
 
-const projectChanged = (s, p) =>
+type SavedDraft = NonNullable<Awaited<ReturnType<typeof loadVideoDraft>>>;
+// A draft that can be restored: when it was saved and how many clips it has.
+export interface DraftOffer { savedAt: number; clips: number }
+export type OlderDraft = DraftOffer & { id: string };
+
+const projectChanged = (s: VideoEditorState, p: VideoEditorState) =>
   s.items !== p.items || s.canvasAspectRatio !== p.canvasAspectRatio || s.layoutSlots !== p.layoutSlots
   || s.backgroundColor !== p.backgroundColor || s.watermark !== p.watermark
   || s.videoHeader !== p.videoHeader || s.videoFooter !== p.videoFooter || s.videoFrame !== p.videoFrame;
@@ -17,17 +22,17 @@ const projectChanged = (s, p) =>
 // (a draft restored, a video opened from My Studio, each loaded and then its history cleared) is
 // not saved over the draft until the person edits it.
 export function useVideoDraft() {
-  const [offer, setOffer] = useState(null); // { savedAt, clips } of a draft that can be restored
-  const [older, setOlder] = useState([]); // [{ id, savedAt, clips }] of the drafts before it
-  const savedRef = useRef(null);
+  const [offer, setOffer] = useState<DraftOffer | null>(null);
+  const [older, setOlder] = useState<OlderDraft[]>([]); // the drafts before it
+  const savedRef = useRef<SavedDraft | null>(null);
   const editedRef = useRef(false);
   // This session's start, and the saved time of the draft restored into it (it carries on as the
   // current draft, so its first save doesn't keep it twice).
-  const sessionRef = useRef({ start: Date.now(), continuing: null });
+  const sessionRef = useRef<{ start: number; continuing: number | null }>({ start: Date.now(), continuing: null });
 
   useEffect(() => {
     let alive = true;
-    let timer = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let firstSave = true;
     const save = () => {
       timer = null;
@@ -58,7 +63,7 @@ export function useVideoDraft() {
       savedRef.current = null;
       setOffer(null);
       setOlder([]);
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       timer = setTimeout(save, SAVE_DELAY_MS);
     });
 
@@ -69,7 +74,7 @@ export function useVideoDraft() {
     };
   }, []);
 
-  const apply = (saved) => {
+  const apply = (saved: SavedDraft) => {
     const project = restoreProject(saved.draft, saved.media, (blob) => URL.createObjectURL(blob));
     useEditorStore.setState({ watermark: null, videoHeader: DEFAULT_VIDEO_BAND, videoFooter: DEFAULT_VIDEO_BAND, videoFrame: null, ...project, playhead: 0, isPlaying: false, activeItemId: null });
     useEditorStore.temporal.getState().clear();
@@ -78,7 +83,7 @@ export function useVideoDraft() {
   // The draft on offer, or (`id`) one of the older ones: that one carries on as the current draft
   // (an older one swapped with the current one first, promoteRecentVideoDraft), so this session's
   // first save doesn't keep it again.
-  const restore = (id) => {
+  const restore = (id?: string) => {
     if (!id) {
       const saved = savedRef.current;
       if (!saved) return;
@@ -101,7 +106,7 @@ export function useVideoDraft() {
   };
 
   // Deletes one of the older drafts for good (the banner's bin, after its Delete).
-  const remove = (id) => {
+  const remove = (id: string) => {
     deleteRecentVideoDraft(id).catch(() => {});
     setOlder((list) => list.filter((d) => d.id !== id));
   };

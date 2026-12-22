@@ -22,7 +22,7 @@ import { applyMotion, applyPunch } from './nodeMotion';
 import { clipCrop } from '../../../utils/clipCrop';
 import { effectsFor, hasEffects, processFrame } from './frameEffects';
 import type { EffectCanvases, FrameEffects } from './frameEffects';
-import { drawGifFrame } from './useGifFrames';
+import { drawGifFrame, type GifCanvas } from './useGifFrames';
 import { hasStickerLook, stickerLookImage } from '../../../utils/stickerLook';
 import { blurSubjectUrl, hasPhotoPicture, photoNodeAttrs, photoPicture } from '../../../utils/photoLook';
 import { loadPersonSegmenter, needsFrameRenderer } from '../../../utils/personSegmenter';
@@ -48,12 +48,7 @@ export interface SceneRenderer {
   destroy(): void;
 }
 
-interface Gif {
-  frames: ImageBitmap[];
-  durations: number[];
-  canvas: HTMLCanvasElement;
-  index: number;
-}
+type Gif = GifCanvas;
 
 interface MediaEntry {
   item: VideoClip | ImageClip | StickerClip;

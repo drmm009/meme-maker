@@ -21,7 +21,7 @@ export const toggleClipEffect = (item: VideoClip, effect: 'reverse' | 'boomerang
   const base = clipEffectBase(item);
   const lengthMs = (base.endMs - item.startMs) * (item.playbackRate || 1);
   runJob(effect === 'reverse' ? 'Reversing clip…' : 'Making a boomerang…', async () => {
-    const rendered = await renderClipEffect(base.url, effect, { startMs: base.trimStartMs, lengthMs });
+    const rendered = await renderClipEffect(base.url, effect, { startMs: base.trimStartMs || 0, lengthMs });
     useEditorStore.getState().applyClipEffect(item.id, effect, rendered);
   });
 };
