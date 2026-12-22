@@ -11,12 +11,12 @@ import type { EditorActions } from './selection';
 // the photo filters, Header & Footer opens the bands' sheet (as on the Canvas strip), Canvas opens
 // the canvas colour.
 export default function FaceSwapStrip({ actions }: { actions: EditorActions }) {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const canvasBgColor: string = useMemeEditorStore((s: { canvasBgColor: string }) => s.canvasBgColor);
-  const headerOn = useMemeEditorStore((s: { canvasHeader: { enabled: boolean } }) => Boolean(s.canvasHeader?.enabled));
-  const footerOn = useMemeEditorStore((s: { canvasFooter: { enabled: boolean } }) => Boolean(s.canvasFooter?.enabled));
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
+  const headerOn = useMemeEditorStore((s) => Boolean(s.canvasHeader?.enabled));
+  const footerOn = useMemeEditorStore((s) => Boolean(s.canvasFooter?.enabled));
 
   const swatch = (
     <span

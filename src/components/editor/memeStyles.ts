@@ -8,6 +8,9 @@
 // top line of one), else a new one. The rest of the layers stay as they are.
 import { isColorDark } from '../../utils/captionLayout';
 import { getBandHeight } from '../canvas/layout/canvasLayout';
+import type { MemeCaption } from '../../model/memeDocument';
+import type { Band } from '../canvas/layout/canvasLayout';
+import type { Demotivational } from '../canvas/render/sceneTypes';
 
 export type MemeStyleId = 'caption' | 'polaroid' | 'classic' | 'bars' | 'news' | 'subtitle' | 'poster';
 
@@ -56,24 +59,23 @@ export const STYLE_PLACEHOLDER = 'Write your caption here';
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 const IMPACT_FONT = 'Impact, sans-serif';
 
-type Caption = { id: string; text?: string; x?: number; y?: number; zIndex?: number } & Record<string, unknown>;
-type Band = { enabled: boolean; bgColor?: string; ownColor?: boolean; height?: number };
+type Caption = MemeCaption;
 
 export interface StyleDoc {
   captions: Caption[];
   canvasHeader: Band;
   canvasFooter: Band;
-  demotivational: { enabled: boolean; title?: string; subtitle?: string } & Record<string, unknown>;
+  demotivational: Demotivational;
   stickers?: { zIndex?: number }[];
   imageLayers?: { zIndex?: number }[];
 }
 
-const isCard = (c: Caption) => Boolean(c.isTweetCard || c.isInstagramCard || c.isWhatsAppCard);
+const isCard = (c: Partial<MemeCaption>) => Boolean(c.isTweetCard || c.isInstagramCard || c.isWhatsAppCard);
 
 // The caption a style lays out: the one a style already has, else one a layout gave its place (a
 // band's, the news bar's, the Poster's title), else a meme's only caption, else its top line (a
 // caption in the top quarter); -1 for none (a style then adds one).
-export function styleCaptionIndex(captions: Caption[]): number {
+export function styleCaptionIndex(captions: readonly Partial<MemeCaption>[]): number {
   const own = captions.findIndex((c) => c.styleCaption);
   if (own >= 0) return own;
   const placed = captions.findIndex((c) => c.isBreakingNews || c.isDemotivationalTitle || ((c.isHeaderCaption || c.isFooterCaption) && !c.hasCustomPos));
@@ -94,7 +96,7 @@ const STYLE_FIELDS = [
 const ink = (color: string) => (isColorDark(color) ? '#ffffff' : '#111111');
 
 // The caption's look in each style (its place too).
-function captionLook(id: MemeStyleId, color: string): Record<string, unknown> {
+function captionLook(id: MemeStyleId, color: string): Partial<Caption> & { x: number; y: number } {
   switch (id) {
     case 'caption':
       return { isHeaderCaption: true, x: 0.5, y: 0.08, width: 0.93, hasCustomWidth: true, align: 'left', fontFamily: APPLE_FONT, bold: false, fontSize: 58, color: ink(color), stroke: 'transparent' };
@@ -122,13 +124,14 @@ export function applyMemeStyle(doc: StyleDoc, id: MemeStyleId, color: string, ca
   const tint = def.framed ? color : def.color;
   const at = styleCaptionIndex(doc.captions);
   const old = at >= 0 ? doc.captions[at] : null;
-  const base: Caption = old ? { ...old } : {
+  const base: Partial<Caption> & { id: string } = old ? { ...old } : {
     id: newId,
     text: STYLE_PLACEHOLDER,
     zIndex: Math.max(-1, ...[...doc.captions, ...(doc.stickers || []), ...(doc.imageLayers || [])].map((l) => l.zIndex ?? -1)) + 1,
   };
-  for (const key of STYLE_FIELDS) delete base[key];
-  const cap: Caption = { ...base, ...captionLook(def.id, tint), styleCaption: true };
+  for (const key of STYLE_FIELDS) delete (base as Record<string, unknown>)[key];
+  // (A new caption has the placeholder text; every look sets the place.)
+  const cap = { ...base, ...captionLook(def.id, tint), styleCaption: true } as Caption;
   const captions = old ? doc.captions.map((c, i) => (i === at ? cap : c)) : [...doc.captions, cap];
 
   const band = (on: boolean, prev: Band): Band => {

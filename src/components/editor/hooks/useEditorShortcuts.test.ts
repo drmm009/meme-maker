@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { getShortcutCommand, NUDGE_STEP, NUDGE_STEP_LARGE } from './useEditorShortcuts';
 import { forMac } from '../library/shortcutsList';
+import type { ShortcutItem } from '../library/shortcutsList';
 
-const key = (k, mods = {}) => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
+const key = (k: string, mods: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {}) => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
 const win = { isMac: false, hasSelection: true };
 const mac = { isMac: true, hasSelection: true };
 const none = { isMac: false, hasSelection: false };
@@ -58,7 +59,7 @@ describe('getShortcutCommand', () => {
 
   it('every entry in shortcutsList matches a getShortcutCommand outcome', () => {
     const list = forMac(false);
-    const keyFor = (item, isMac) => {
+    const keyFor = (item: ShortcutItem, isMac: boolean) => {
       const mod = isMac ? { metaKey: true } : { ctrlKey: true };
       switch (item.command) {
         case 'undo': return key('z', mod);

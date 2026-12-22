@@ -9,9 +9,9 @@ import { BubbleIcon, SocialCardIcon } from './editorIcons';
 // sheet (BubbleSheet); Social Card opens the social card picker (SocialCardSheet)
 // with 3 cards: Instagram, X and WhatsApp.
 export default function TextStrip({ actions }: { actions: EditorActions }) {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string, focus?: string | null, fromPill?: boolean) => void }) => s.openSheet);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
 
   const items: StripItem[] = [
     { id: 'add', label: 'Add Text', title: 'Add Text Caption', Icon: Plus },

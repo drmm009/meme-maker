@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { applyMemeStyle, memeFrame, STYLE_PLACEHOLDER, styleCaptionIndex } from './memeStyles';
 import type { StyleDoc } from './memeStyles';
+import type { MemeCaption } from '../../model/memeDocument';
+import { caps } from '../canvas/testing/fixtures';
 
 const band = { enabled: false, bgColor: '#000000', ownColor: true, height: 140 };
-const doc = (captions: StyleDoc['captions']): StyleDoc => ({
-  captions,
+const doc = (captions: Partial<MemeCaption>[]): StyleDoc => ({
+  captions: caps(captions),
   canvasHeader: { ...band },
   canvasFooter: { ...band },
   demotivational: { enabled: false, title: 'T', subtitle: 'S' },

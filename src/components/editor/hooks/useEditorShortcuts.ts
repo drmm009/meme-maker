@@ -6,9 +6,9 @@ import { EditorUiStoreContext } from '../store/useEditorUiStore';
 // still mean the meme. (A slider keeps its own arrow keys.)
 const NOT_TYPED = ['range', 'color', 'checkbox', 'radio', 'file', 'button'];
 const isTypingInField = () => {
-  const el = document.activeElement;
+  const el = document.activeElement as HTMLElement | null;
   const tag = el?.tagName?.toLowerCase();
-  return (tag === 'input' && !NOT_TYPED.includes(el.type)) || tag === 'textarea' || Boolean(el?.isContentEditable);
+  return (tag === 'input' && !NOT_TYPED.includes((el as HTMLInputElement).type)) || tag === 'textarea' || Boolean(el?.isContentEditable);
 };
 
 const ARROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -17,8 +17,15 @@ const ARROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 export const NUDGE_STEP = 0.005;
 export const NUDGE_STEP_LARGE = 0.05;
 
+export type LayerOrder = 'front' | 'forward' | 'back' | 'backward';
+export type ShortcutCommand =
+  | { type: 'undo' | 'redo' | 'delete' | 'duplicate' | 'deselect' | 'help' }
+  | { type: 'nudge'; dx: number; dy: number }
+  | { type: 'order'; action: LayerOrder };
+type ShortcutKey = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey'>;
+
 // Maps a keydown to an editor command, or null if the key isn't a shortcut.
-export function getShortcutCommand(e, { isMac, hasSelection }) {
+export function getShortcutCommand(e: ShortcutKey, { isMac, hasSelection }: { isMac: boolean; hasSelection: boolean }): ShortcutCommand | null {
   const ctrl = isMac ? e.metaKey : e.ctrlKey;
 
   if (ctrl && !e.shiftKey && e.key === 'z') return { type: 'undo' };
@@ -42,9 +49,23 @@ export function getShortcutCommand(e, { isMac, hasSelection }) {
   return null;
 }
 
+export interface ShortcutHandlers {
+  activeLayerId: string | null;
+  onUndo: () => void;
+  onRedo: () => void;
+  onDelete: () => void;
+  onDuplicate: () => void;
+  onNudge: (dx: number, dy: number) => void;
+  onMoveLayer: (action: LayerOrder) => void;
+  onDeselect: () => void;
+  onHelp?: () => void;
+  onPasteImage: (file: File) => void;
+  onPasteLink?: (link: string) => void;
+}
+
 // Keyboard shortcuts and image paste for the editor. Listeners attach once;
 // the handlers ref always points at the latest render's callbacks.
-export function useEditorShortcuts(handlers) {
+export function useEditorShortcuts(handlers: ShortcutHandlers) {
   const uiStore = useContext(EditorUiStoreContext);
   const uiStoreRef = useRef(uiStore);
   uiStoreRef.current = uiStore;
@@ -52,12 +73,12 @@ export function useEditorShortcuts(handlers) {
   handlersRef.current = handlers;
 
   useEffect(() => {
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingInField()) return;
-      if (document.activeElement?.type === 'range' && ARROW_KEYS.includes(e.key)) return;
+      if ((document.activeElement as HTMLInputElement | null)?.type === 'range' && ARROW_KEYS.includes(e.key)) return;
       const h = handlersRef.current;
       const command = getShortcutCommand(e, {
-        isMac: navigator.platform?.toUpperCase().includes('MAC'),
+        isMac: Boolean(navigator.platform?.toUpperCase().includes('MAC')),
         hasSelection: Boolean(h.activeLayerId),
       });
       if (!command) return;
@@ -81,7 +102,7 @@ export function useEditorShortcuts(handlers) {
       }
     };
 
-    const onPaste = (e) => {
+    const onPaste = (e: ClipboardEvent) => {
       if (isTypingInField()) return;
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -95,7 +116,7 @@ export function useEditorShortcuts(handlers) {
         }
       }
       // No picture: a pasted web link to one is added too.
-      const link = linkIn(e.clipboardData.getData('text/plain'));
+      const link = linkIn(e.clipboardData?.getData('text/plain'));
       if (link && handlersRef.current.onPasteLink) {
         e.preventDefault();
         handlersRef.current.onPasteLink(link);

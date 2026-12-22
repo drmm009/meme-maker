@@ -95,7 +95,7 @@ function GridCard({ template, ...rest }: CardProps) {
 // look (`sst-templates`, stickerStudioPage.css) in the editor's orange (`ie-tpl-orange`,
 // templatesSheet.css); a maker gives its own (Sticker Studio's green, the AI maker's violet).
 export default function TemplatesSheet({ className = 'sst-templates ie-tpl-orange', ...props }: Omit<TemplatesBrowserProps, 'templates'>) {
-  const templates: SizedTemplate[] = useEditorUiStore((s: { openSourceTemplates: SizedTemplate[] }) => s.openSourceTemplates);
+  const templates = useEditorUiStore((s) => s.openSourceTemplates);
   return <TemplatesBrowser {...props} className={className} templates={templates} />;
 }
 

@@ -71,8 +71,8 @@ function MemeEditorSession({ initialDocument, changedMeme, onRestoreDraft, ...pr
   );
 }
 
-// Wires the editor's pieces together. Document state lives in editor/store/useMemeEditorStore.js,
-// shared UI state in editor/store/useEditorUiStore.js, edit handlers in editor/hooks/, and the
+// Wires the editor's pieces together. Document state lives in editor/store/useMemeEditorStore.ts,
+// shared UI state in editor/store/useEditorUiStore.ts, edit handlers in editor/hooks/, and the
 // panels (dock, sheets, layer toolbar) in editor/panels/ on the shared UI kit (components/ui).
 function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, changedMeme, onRestoreDraft, onChangeMeme }) {
   const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);

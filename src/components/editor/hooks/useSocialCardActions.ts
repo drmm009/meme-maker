@@ -2,6 +2,50 @@ import { TWEET_TREND_PRESETS } from '../../canvas/draw/socialCards/tweet';
 import { IG_PRESET_IMAGES } from '../../../data/igPresetImages';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import type { CardTheme, MemeCaption, TweetTheme, WhatsAppMessage } from '../../../model/memeDocument';
+
+// What a new card starts with (the rest takes the defaults below); `replaceId` puts it in that card's place.
+interface CardStart {
+  replaceId?: string;
+  text?: string;
+  time?: string;
+  verified?: boolean;
+}
+export interface TweetStart extends CardStart {
+  name?: string;
+  handle?: string;
+  theme?: TweetTheme;
+  metrics?: string;
+}
+export interface InstagramStart extends CardStart {
+  username?: string;
+  subtitle?: string;
+  hasStoryRing?: boolean;
+  likesText?: string;
+  likesCount?: string;
+  commentsCount?: string;
+  repostsCount?: string;
+  sharesCount?: string;
+  followText?: string;
+  postImage?: string | null;
+  theme?: CardTheme;
+  topCommentUser?: string;
+  topCommentText?: string;
+  showTranslation?: boolean;
+}
+export interface WhatsAppStart extends CardStart {
+  contactName?: string;
+  status?: string;
+  direction?: WhatsAppMessage['direction'];
+  ticks?: string;
+  messages?: WhatsAppMessage[];
+  theme?: CardTheme;
+  showHeader?: boolean;
+  showFooter?: boolean;
+  showDoodles?: boolean;
+  datePill?: string;
+  avatarBg?: string;
+}
 
 export function useSocialCardActions() {
   const captions = useMemeEditorStore((s) => s.captions);
@@ -14,14 +58,14 @@ export function useSocialCardActions() {
   const setActiveTab = useEditorUiStore((s) => s.setActiveTab);
 
   // A new card on top, or (with `replaceId`) in an old card's place, at its spot and depth.
-  const withCard = (newCap, replaceId) => {
+  const withCard = (newCap: MemeCaption, replaceId: string | undefined): MemeCaption[] => {
     const old = replaceId && captions.find((c) => c.id === replaceId);
     if (!old) return [...captions, newCap];
     return captions.map((c) => (c.id === replaceId ? { ...newCap, x: old.x, y: old.y, zIndex: old.zIndex } : c));
   };
 
   // Meme Culture Staples & Social Formats Handlers
-      const handleAddTweetCard = (data = {}) => {
+  const handleAddTweetCard = (data: TweetStart = {}) => {
     const name = data.name || 'Elon Musk';
     const handle = data.handle || '@elonmusk';
     const text = data.text || 'thinking about deleting the database and moving to the woods';
@@ -29,7 +73,7 @@ export function useSocialCardActions() {
     const theme = data.theme || 'dark';
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
 
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `cap-tweet-${Date.now()}`,
       text: text,
       tweetName: name,
@@ -59,7 +103,7 @@ export function useSocialCardActions() {
     pushHistory();
   };
 
-  const handleAddInstagramCard = (data = {}) => {
+  const handleAddInstagramCard = (data: InstagramStart = {}) => {
     const username = data.username || '3am.thoughts';
     const subtitle = data.subtitle || 'Suggested for you';
     const text = data.text || 'told myself i\'d sleep early tonight. it\'s 3:07 AM and i now know exactly how bricks are made 🧱 no regrets. some regrets.';
@@ -79,7 +123,7 @@ export function useSocialCardActions() {
     const showTranslation = data.showTranslation === true;
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
 
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `cap-ig-${Date.now()}`,
       text: text,
       igUsername: username,
@@ -116,14 +160,14 @@ export function useSocialCardActions() {
     pushHistory();
   };
 
-  const handleAddWhatsAppCard = (data = {}) => {
+  const handleAddWhatsAppCard = (data: WhatsAppStart = {}) => {
     const contactName = data.contactName || 'Mom ❤️';
     const status = data.status || 'online';
     const text = data.text || 'Please remember to eat vegetables and don’t stay up until 4 AM arguing with strangers on the internet.';
     const direction = data.direction || 'received';
     const ticks = data.ticks || 'blue';
     const time = data.time || '11:42 PM';
-    const messages = (data.messages && Array.isArray(data.messages) && data.messages.length > 0)
+    const messages: WhatsAppMessage[] = (data.messages && Array.isArray(data.messages) && data.messages.length > 0)
       ? data.messages
       : [
           { id: 'm1', text: text, direction: direction, time: time, ticks: ticks },
@@ -138,7 +182,7 @@ export function useSocialCardActions() {
     const avatarBg = data.avatarBg || '#202c33';
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
 
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `cap-wa-${Date.now()}`,
       text: messages[0]?.text || text,
       waContactName: contactName,

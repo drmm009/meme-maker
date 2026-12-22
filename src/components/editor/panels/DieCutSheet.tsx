@@ -5,14 +5,6 @@ import { useSelection } from './selection';
 import { DIECUT_COLORS } from '../stickerMaker';
 import type { EditorActions } from './selection';
 
-interface DieCutItem {
-  id?: string;
-  dieCut?: boolean;
-  dieCutColor?: string;
-  dieCutWidth?: number;
-  originalUrl?: string | null;
-}
-
 // A die-cut border's colour and width, in both editors; picking either also switches it on.
 export function DieCutControls({ color, width, onChange }: { color: string; width: number; onChange: (patch: { dieCut: true; dieCutColor?: string; dieCutWidth?: number }) => void }) {
   return (
@@ -31,8 +23,8 @@ export function DieCutControls({ color, width, onChange }: { color: string; widt
 // either also switches it on, so the sheet can be opened just to look).
 export default function DieCutSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const { id, kind, sticker, image } = useSelection();
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const imageLayers: DieCutItem[] = useMemeEditorStore((s: { imageLayers: DieCutItem[] }) => s.imageLayers);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const imageLayers = useMemeEditorStore((s) => s.imageLayers);
 
   const isSticker = kind === 'sticker' && Boolean(sticker);
   const isImage = kind === 'image' && Boolean(image);

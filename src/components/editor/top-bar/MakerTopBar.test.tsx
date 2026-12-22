@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { createMemeEditorStore, MemeEditorStoreContext } from '../store/useMemeEditorStore';
+import type { EditorTemplate } from '../store/useMemeEditorStore';
+import { as } from '../../canvas/testing/fixtures';
 import { makeStickerTemplate, stickerStep } from '../stickerMaker';
 import { aiStep } from '../aiMeme';
 import MakerTopBar from './MakerTopBar';
@@ -10,9 +12,9 @@ afterEach(cleanup);
 
 function renderBar(imageLayers: object[], mode: 'sticker' | 'ai' | 'faceswap' = 'sticker', extra: object = {}) {
   const onBack = vi.fn();
-  const doc = createMemeEditorStore({ ...makeStickerTemplate(), imageLayers, ...extra });
+  const doc = createMemeEditorStore(as<EditorTemplate>({ ...makeStickerTemplate(), imageLayers, ...extra }));
   const { container } = render(
-    <MemeEditorStoreContext.Provider value={doc as never}>
+    <MemeEditorStoreContext.Provider value={doc}>
       <MakerTopBar mode={mode} onBack={onBack} />
     </MemeEditorStoreContext.Provider>,
   );

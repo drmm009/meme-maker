@@ -28,10 +28,10 @@ const TEXT_TOOLS: StripItem[] = [
 // caption selected its tools (LayerToolbar, as `tools`) float above the dock. Export is in the header
 // (MemeEditor).
 export default function AiStrip({ actions, tools }: { actions: EditorActions; tools?: ReactNode }) {
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   const ai = useAiCaptions(actions);
   // Text's row floating above the dock, open to start.
   const [textOpen, setTextOpen] = useState(true);

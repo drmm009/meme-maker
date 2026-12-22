@@ -20,7 +20,7 @@ const POST_LIMIT = 280;
 
 // Every keystroke goes straight onto the card, one undo step once typing stops (patchLayer).
 function usePatchCard(card: Caption | null) {
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   return (patch: Partial<Caption>) => card && patchLayer('captions', card.id, patch);
 }
 

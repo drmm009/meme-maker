@@ -7,7 +7,6 @@ import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useSelection, captionLabel } from './selection';
 import type { EditorActions } from './selection';
 import LayerActions from './LayerActions';
-import type { CustomFont } from '../../../utils/customFonts';
 import { redrawCanvas } from '../hooks/useCustomFonts';
 import CardControls from './CardControls';
 import TextControls, { ColorTabs } from './TextControls';
@@ -22,14 +21,14 @@ type Caption = TextCaption;
 // (TextControls, shared with the video editor). Opened from a floating-bar button it shows only that
 // button's sections.
 export default function TextSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const captions: Caption[] = useMemeEditorStore((s: { captions: Caption[] }) => s.captions);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const updateCaptionText = useMemeEditorStore((s: { updateCaptionText: (id: string, text: string) => void }) => s.updateCaptionText);
-  const sheetFocus: string | null = useEditorUiStore((s: { sheetFocus: string | null }) => s.sheetFocus);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const customFonts: CustomFont[] = useEditorUiStore((s: { customFonts: CustomFont[] }) => s.customFonts);
-  const setCustomFonts = useEditorUiStore((s: { setCustomFonts: (fonts: CustomFont[]) => void }) => s.setCustomFonts);
+  const captions = useMemeEditorStore((s) => s.captions);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const updateCaptionText = useMemeEditorStore((s) => s.updateCaptionText);
+  const sheetFocus = useEditorUiStore((s) => s.sheetFocus);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const customFonts = useEditorUiStore((s) => s.customFonts);
+  const setCustomFonts = useEditorUiStore((s) => s.setCustomFonts);
   const { id, kind, caption } = useSelection();
   const part = kind === 'caption' && sheetFocus && sheetFocus in TEXT_PARTS ? (sheetFocus as TextPart) : null;
   const [colorTab, setColorTab] = useState<ColorTab>('color');

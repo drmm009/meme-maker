@@ -6,7 +6,7 @@ import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { layerRows } from './layerRows';
 import type { LayerRow } from './layerRows';
 import type { EditorActions } from './selection';
-import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
+import type { MemeImageLayer } from '../../../model/memeDocument';
 
 const ALIGN: { mode: string; label: string; Icon: LucideIcon }[] = [
   { mode: 'left', label: 'Align left', Icon: AlignStartVertical },
@@ -47,13 +47,13 @@ function RowTools({ row, first, last, onUp, onDown, onToggle, onRename }: {
 // draggable). Select picks several of the other layers to line up (align, spread), group (they then
 // move together), ungroup or delete.
 export default function LayersSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const captions: MemeCaption[] = useMemeEditorStore((s: { captions: MemeCaption[] }) => s.captions);
-  const stickers: MemeSticker[] = useMemeEditorStore((s: { stickers: MemeSticker[] }) => s.stickers);
-  const images: MemeImageLayer[] = useMemeEditorStore((s: { imageLayers: MemeImageLayer[] }) => s.imageLayers || []);
-  const drawings: unknown[] = useMemeEditorStore((s: { drawings: unknown[] }) => s.drawings || []);
-  const activeLayerId: string | null = useMemeEditorStore((s: { activeLayerId: string | null }) => s.activeLayerId);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
+  const captions = useMemeEditorStore((s) => s.captions);
+  const stickers = useMemeEditorStore((s) => s.stickers);
+  const images: MemeImageLayer[] = useMemeEditorStore((s) => s.imageLayers || []);
+  const drawings: unknown[] = useMemeEditorStore((s) => s.drawings || []);
+  const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   const all = layerRows(captions, stickers, images, drawings);
   // Select mode lines up and groups text, stickers and photos: shapes stay out of it.
   const [selecting, setSelecting] = useState(false);

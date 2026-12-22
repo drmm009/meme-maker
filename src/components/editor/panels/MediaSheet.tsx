@@ -6,7 +6,6 @@ import { useSelection } from './selection';
 import type { EditorActions } from './selection';
 import type { MemeImageLayer } from '../../../model/memeDocument';
 import StickerControls, { StickerFlip } from './StickerControls';
-import type { MemeSticker } from '../../../model/memeDocument';
 import { PhotoLookControls, PhotoTiles } from './PhotoControls';
 
 // The Media sheet, under the Media strip (which adds photos, templates, stickers and emoji). For a
@@ -15,11 +14,11 @@ import { PhotoLookControls, PhotoTiles } from './PhotoControls';
 // background, face swap, layers and delete are on the floating bar. For a sticker (its bar's Edit) it is
 // the Sticker sheet: Flip in the header, then size, opacity and shadow (StickerControls).
 export default function MediaSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s: { imageLayers: MemeImageLayer[] }) => s.imageLayers || []);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
-  const stickers: MemeSticker[] = useMemeEditorStore((s: { stickers: MemeSticker[] }) => s.stickers);
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string, focus?: string | null, fromPill?: boolean) => void }) => s.openSheet);
+  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s) => s.imageLayers || []);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
+  const stickers = useMemeEditorStore((s) => s.stickers);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
   const { id, image, sticker } = useSelection();
   const setImage = (patch: Partial<MemeImageLayer>) => id && patchLayer('imageLayers', id, patch);
 

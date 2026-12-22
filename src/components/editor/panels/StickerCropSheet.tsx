@@ -36,10 +36,10 @@ type Full = { x: number; y: number; w: number; h: number };
 // crop on the layer (its `crop`, which the canvas draws; the picture itself is untouched), the sticker
 // staying the same scale.
 export default function StickerCropSheet({ onClose }: { onClose: () => void }) {
-  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s: { imageLayers: MemeImageLayer[] }) => s.imageLayers || []);
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const pushHistory = useMemeEditorStore((s: { pushHistory: () => void }) => s.pushHistory);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
+  const imageLayers: MemeImageLayer[] = useMemeEditorStore((s) => s.imageLayers || []);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const pushHistory = useMemeEditorStore((s) => s.pushHistory);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   const photo = imageLayers.find((l) => Boolean((l as { originalUrl?: string }).originalUrl)) || imageLayers[0];
   const saved = photo ? clipCrop(photo) : FULL_CROP;
 

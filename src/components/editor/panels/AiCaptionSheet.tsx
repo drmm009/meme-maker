@@ -3,22 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowUp, ChevronLeft, ChevronRight, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Sheet } from '../../ui';
-import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi, type EditorTemplate } from '../store/useMemeEditorStore';
+import type { MemeCaption } from '../../../model/memeDocument';
 import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../../../data/aiMemeCaptions';
 import { AI_CAPTION_PREFIX, aiCaptionAbout, aiCaptionBoxes, aiCaptionText, fillWithAiCaption } from '../aiMeme';
 import type { EditorActions } from './selection';
 import './aiMemeStudio.css';
 import './aiCaptionSheet.css';
 
-interface Caption { id: string; text: string; zIndex?: number; [key: string]: unknown }
 interface Vibe { id: string; label: string; icon: string }
-interface Template { id?: string | number; name?: string; [key: string]: unknown }
-interface CaptionStore {
-  captions: Caption[];
-  activeTemplate: Template | null;
-  setCaptions: (captions: Caption[]) => void;
-  pushHistory: () => void;
-}
 
 const COUNT = 4;
 
@@ -26,7 +19,7 @@ const COUNT = 4;
 // opening it again on the same meme comes back to them. Another meme starts afresh.
 interface Kept { meme: string; idea: string; vibe: string; list: string[]; pos: number; asking: boolean }
 let kept: Kept | null = null;
-const memeOf = (t: Template | null) => String(t?.id ?? t?.name ?? '');
+const memeOf = (t: EditorTemplate | null | undefined) => String(t?.id ?? t?.name ?? '');
 
 // AI > AI Caption, two views. Asking: the idea (optional) with its arrow, and the vibes; the arrow
 // asks MemeLime's AI (generateMemeCaptions, which knows the template's name and text boxes, and
@@ -36,8 +29,8 @@ const memeOf = (t: Template | null) => String(t?.id ?? t?.name ?? '');
 // to asking. A caption fills the meme's boxes nobody has written in (fillWithAiCaption: one line per
 // box, in the meme's places); text you typed stays.
 export default function AiCaptionSheet({ onClose }: { actions: EditorActions; onClose: () => void }) {
-  const store = useMemeEditorStoreApi() as unknown as { getState(): CaptionStore };
-  const captions: Caption[] = useMemeEditorStore((s: { captions: Caption[] }) => s.captions);
+  const store = useMemeEditorStoreApi();
+  const captions = useMemeEditorStore((s) => s.captions);
   const [meme] = useState(() => memeOf(store.getState().activeTemplate));
   const [last] = useState(() => (kept?.meme === meme ? kept : null));
   const [idea, setIdea] = useState(last?.idea ?? '');
@@ -66,7 +59,7 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
 
   const apply = (text: string, at: number) => {
     const s = store.getState();
-    s.setCaptions(fillWithAiCaption(s.captions, s.activeTemplate, text) as Caption[]);
+    s.setCaptions(fillWithAiCaption(s.captions, s.activeTemplate, text) as MemeCaption[]);
     s.pushHistory();
     setPos(at);
     turn();

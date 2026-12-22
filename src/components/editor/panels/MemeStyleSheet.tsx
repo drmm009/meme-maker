@@ -4,18 +4,11 @@ import { LayoutTemplate } from 'lucide-react';
 import { Sheet, Section, SwatchRow } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { FRAME_COLORS, MEME_STYLES, STYLE_PLACEHOLDER, styleCaptionIndex, styleDef } from '../memeStyles';
-import type { MemeStyleDef, MemeStyleId, MemeStyleState } from '../memeStyles';
+import type { MemeStyleDef, MemeStyleId } from '../memeStyles';
 import { isColorDark } from '../../../utils/captionLayout';
 import type { EditorActions } from './selection';
 import './memeStyleSheet.css';
 
-type Caption = { id: string; text?: string } & Record<string, unknown>;
-interface StyleStore {
-  captions: Caption[];
-  memeStyle: MemeStyleState | null;
-  activeTemplate: { canvasOnly?: boolean; rawImageUrl?: string; imageUrl?: string } | null;
-  imageLayers: { url?: string }[];
-}
 
 // A style's card: the meme drawn small in that style, with the picture and the caption it has now.
 export function StylePreview({ def, picture, words, color }: { def: MemeStyleDef; picture: string | null; words: string; color: string }) {
@@ -52,15 +45,15 @@ export function StylePreview({ def, picture, words, color }: { def: MemeStyleDef
 // Each card shows the meme's own picture and caption, in the style's own colour (the picked one in
 // the colour chosen). A pick applies at once (one undo step); Done closes the sheet.
 export default function MemeStyleSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const captions = useMemeEditorStore((s: StyleStore) => s.captions);
-  const memeStyle = useMemeEditorStore((s: StyleStore) => s.memeStyle);
-  const template = useMemeEditorStore((s: StyleStore) => s.activeTemplate);
-  const imageLayers = useMemeEditorStore((s: StyleStore) => s.imageLayers);
+  const captions = useMemeEditorStore((s) => s.captions);
+  const memeStyle = useMemeEditorStore((s) => s.memeStyle);
+  const template = useMemeEditorStore((s) => s.activeTemplate);
+  const imageLayers = useMemeEditorStore((s) => s.imageLayers);
   const [all, setAll] = useState(false);
 
   const at = styleCaptionIndex(captions);
   const words = (at >= 0 && String(captions[at].text || '').trim()) || STYLE_PLACEHOLDER;
-  const picture = (!template?.canvasOnly && (template?.rawImageUrl || template?.imageUrl)) || imageLayers?.find((l: { url?: string }) => l.url)?.url || null;
+  const picture = (!template?.canvasOnly && (template?.rawImageUrl || template?.imageUrl)) || imageLayers?.find((l) => l.url)?.url || null;
   const current = styleDef(memeStyle?.id);
   const color = memeStyle && current?.framed ? memeStyle.color : FRAME_COLORS[0];
   const shown = all ? MEME_STYLES : MEME_STYLES.filter((s) => s.main);

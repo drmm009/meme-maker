@@ -73,7 +73,7 @@ export default function CardControls({
   onChange?: (patch: Partial<Caption>) => void;
   isSheet?: boolean;
 }) {
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
   const set = onChange ?? ((patch: Partial<Caption>) => actions.updateActiveCaptionProps(patch));
 
   const controls = (

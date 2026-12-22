@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { loadCustomFonts } from '../../../utils/customFonts';
-import type { CustomFont } from '../../../utils/customFonts';
 
 // Repaints the meme (render/renderScene keeps this hook on window), e.g. once a font has loaded.
 export const redrawCanvas = () => (window as Window & { __memeCanvasForceRender?: () => void }).__memeCanvasForceRender?.();
@@ -16,7 +15,7 @@ export function ensureFontLoaded(css: string): void {
 // On opening the editor: register the fonts people uploaded before, and repaint when the page's
 // web fonts are ready (captions may already use them).
 export function useCustomFonts(): void {
-  const setCustomFonts = useEditorUiStore((s: { setCustomFonts: (fonts: CustomFont[]) => void }) => s.setCustomFonts);
+  const setCustomFonts = useEditorUiStore((s) => s.setCustomFonts);
   useEffect(() => {
     let alive = true;
     loadCustomFonts()

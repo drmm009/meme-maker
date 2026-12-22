@@ -1,31 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
-import { useEditorUiStoreApi } from '../store/useEditorUiStore';
+import { useEditorUiStoreApi, type StickerStyleId } from '../store/useEditorUiStore';
 import { STICKER_LOOK_RESET, STICKER_OUTLINE, STICKER_PHOTO, stickerStyleLook } from '../stickerMaker';
-
-interface ImageLayer {
-  id: string;
-  originalUrl?: string | null;
-  dieCut?: boolean;
-}
-interface EditorState {
-  imageLayers: ImageLayer[];
-  activeLayerId: string | null;
-  setActiveLayerId: (id: string | null) => void;
-  patchLayer: (key: string, id: string, patch: object) => void;
-  pushHistory: () => void;
-}
-interface UiState {
-  mode: string;
-  stickerDieCut: boolean;
-  stickerStyle: string;
-  setStickerDieCut: (on: boolean) => void;
-  setStickerStyle: (id: string) => void;
-}
-interface StoreApi<S> {
-  getState(): S;
-  subscribe(fn: (state: S, prev: S) => void): () => void;
-}
 
 // The Stickers maker: a photo added in the 'sticker' mode (Upload image or Gallery) is centred and
 // sized to fill the square, and left selected-free so the sticker shows clean. Generate cuts out
@@ -33,8 +9,8 @@ interface StoreApi<S> {
 // turns that outline on or off for the cut-out photos (and later ones). Photos already there when
 // the editor opens (a restored draft) aren't moved; nothing happens in the other modes.
 export function useStickerMaker({ removeBackground }: { removeBackground: () => Promise<void> }) {
-  const store = useMemeEditorStoreApi() as unknown as StoreApi<EditorState>;
-  const ui = useEditorUiStoreApi() as unknown as StoreApi<UiState>;
+  const store = useMemeEditorStoreApi();
+  const ui = useEditorUiStoreApi();
   const removeRef = useRef(removeBackground);
   removeRef.current = removeBackground;
 
@@ -81,7 +57,7 @@ export function useStickerMaker({ removeBackground }: { removeBackground: () => 
   };
 
   // A style picked: kept for the next Generate, and laid on every photo already cut out (one undo step).
-  const setStyle = (id: string) => {
+  const setStyle = (id: StickerStyleId) => {
     ui.getState().setStickerStyle(id);
     const cut = store.getState().imageLayers.filter((l) => l.originalUrl);
     if (!cut.length) return;

@@ -12,9 +12,9 @@ MemeLime (formerly Meme Creator Studio), at https://memelime.com. Browser-first 
 
 ## Map
 - `src/App.jsx` — view switching (discovery, editor, explore, gallery, and `social`, which is the Ideas page)
-- Image editor: `src/components/MemeEditor.jsx` and `CanvasEditor.jsx` are wiring only. Canvas code in `src/components/canvas/` (`render/`, `draw/`, `interaction/` pure tested TS, `media/`, `layout/`). Panels, sheets, hooks and stores in `src/components/editor/` (`panels/`, `export/`, `hooks/use*Actions.js`, `store/`). Shared UI kit in `src/components/ui/`.
-  - `editor/store/useEditorUiStore.js` — UI state (open sheet, modals, brush). Not undoable; panels read it directly, don't thread through props.
-  - `editor/store/useMemeEditorStore.js` — document state + undo. Call `pushHistory()` after a user edit. Auto-saves drafts to IndexedDB (`src/utils/memeDraftStore.ts`).
+- Image editor: `src/components/MemeEditor.jsx` and `CanvasEditor.jsx` are wiring only. Canvas code in `src/components/canvas/` (`render/`, `draw/`, `interaction/` pure tested TS, `media/`, `layout/`). Panels, sheets, hooks and stores in `src/components/editor/` (`panels/`, `export/`, `hooks/use*Actions.ts`, `store/`). Shared UI kit in `src/components/ui/`.
+  - `editor/store/useEditorUiStore.ts` — UI state (open sheet, modals, brush). Not undoable; panels read it directly, don't thread through props.
+  - `editor/store/useMemeEditorStore.ts` — document state + undo. Call `pushHistory()` after a user edit. Auto-saves drafts to IndexedDB (`src/utils/memeDraftStore.ts`).
   - Add new UI as panels in `editor/`, not in MemeEditor.
 - Video editor: `src/components/video-editor/`, state `src/store/useVideoEditorStore.js` (zustand + zundo). Export via `src/utils/ffmpegExport.js` / `webCodecsExport.ts`; FFmpeg command built by `src/utils/exportGraph.ts` (snapshot-tested — `npx vitest -u` only for intended changes). Run FFmpeg commands through `runFFmpeg(ff, args)`.
 - `src/model/` — saved-data types with format versions + migrate functions (`memeDocument.ts`, `videoProject.ts`, `galleryRecord.ts`).

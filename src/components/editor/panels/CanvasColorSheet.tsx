@@ -25,11 +25,11 @@ const same = (a: [string, string] | null, b: [string, string]) => Boolean(a && a
 // (only when the meme has one photo), and the background behind the meme, its bands and any empty
 // space, as a solid colour or (behind the meme) a gradient.
 export default function CanvasColorSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const canvasBgColor: string = useMemeEditorStore((s: { canvasBgColor: string }) => s.canvasBgColor);
-  const gradient: [string, string] | null = useMemeEditorStore((s: { canvasBgGradient: [string, string] | null }) => s.canvasBgGradient);
-  const canvasFlipX: boolean = useMemeEditorStore((s: { canvasFlipX: boolean }) => s.canvasFlipX);
-  const hasPhoto = useMemeEditorStore((s: { activeTemplate: { canvasOnly?: boolean; imageUrl?: string; rawImageUrl?: string } | null }) => Boolean(s.activeTemplate && !s.activeTemplate.canvasOnly && (s.activeTemplate.rawImageUrl || s.activeTemplate.imageUrl))) && !actions.isNativeLayout;
-  const setShowPhotoCrop = useEditorUiStore((s: { setShowPhotoCrop: (v: boolean) => void }) => s.setShowPhotoCrop);
+  const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
+  const gradient = useMemeEditorStore((s) => s.canvasBgGradient);
+  const canvasFlipX = useMemeEditorStore((s) => s.canvasFlipX);
+  const hasPhoto = useMemeEditorStore((s) => Boolean(s.activeTemplate && !s.activeTemplate.canvasOnly && (s.activeTemplate.rawImageUrl || s.activeTemplate.imageUrl))) && !actions.isNativeLayout;
+  const setShowPhotoCrop = useEditorUiStore((s) => s.setShowPhotoCrop);
   return (
     <Sheet Icon={Palette} className="ie-canvas-color-sheet ie-tool-sheet" title="Canvas Style" onClose={onClose}>
       <Section>

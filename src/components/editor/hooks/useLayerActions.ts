@@ -8,12 +8,36 @@ import { drawingStack, layersTop, stackNumbers } from '../../canvas/interaction/
 import { fitLayerScale, panelPlacement } from '../../canvas/interaction/layerBoxes';
 import { inPanel, panelRects } from '../../canvas/layout/panels';
 import { emptyPanelOf, newLayerPosition } from './newLayerPosition';
+import type { ChangeEvent, RefObject } from 'react';
+import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
+import type { Drawing, EditorCanvas, SlotTransform } from '../../canvas/render/sceneTypes';
+import type { DragDrawing } from '../../canvas/draw/shapes';
+import type { PanelRect } from '../../canvas/layout/panels';
+import type { LayerOrder } from './useEditorShortcuts';
+
+// Every layer in one stack (Layers sheet order), each marked with its kind.
+type StackItem =
+  | (MemeImageLayer & { _type: 'imageLayer' })
+  | (MemeSticker & { _type: 'sticker' })
+  | (MemeCaption & { _type: 'caption' })
+  | (DragDrawing & { _type: 'drawing' });
+type StackKind = StackItem['_type'];
+const ofKind = <K extends StackKind>(list: StackItem[], kind: K) =>
+  list.filter((i): i is Extract<StackItem, { _type: K }> => i._type === kind);
+
+export interface LayerActionsInput {
+  activeCaption: MemeCaption | null | undefined;
+  activeImageLayer: MemeImageLayer | null | undefined;
+  activeSticker: MemeSticker | null | undefined;
+  updateActiveCaptionProps: (props: Partial<MemeCaption>) => void;
+  canvasRef: RefObject<EditorCanvas | null>;
+}
 
 // A picture's natural size, or null if it can't be read (a video, a broken link) within a moment.
-const naturalSize = (src) => new Promise((resolve) => {
+const naturalSize = (src: string) => new Promise<{ w: number; h: number } | null>((resolve) => {
   if (typeof Image === 'undefined') { resolve(null); return; }
   const img = new Image();
-  const done = (v) => { clearTimeout(timer); resolve(v); };
+  const done = (v: { w: number; h: number } | null) => { clearTimeout(timer); resolve(v); };
   const timer = setTimeout(() => done(null), 4000);
   img.onload = () => done(img.naturalWidth && img.naturalHeight ? { w: img.naturalWidth, h: img.naturalHeight } : null);
   img.onerror = () => done(null);
@@ -22,7 +46,7 @@ const naturalSize = (src) => new Promise((resolve) => {
 
 export { firstEmptyPanel } from './newLayerPosition';
 
-export function useLayerActions({ activeCaption, activeImageLayer, activeSticker, updateActiveCaptionProps, canvasRef }) {
+export function useLayerActions({ activeCaption, activeImageLayer, activeSticker, updateActiveCaptionProps, canvasRef }: LayerActionsInput) {
   const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
   const stickers = useMemeEditorStore((s) => s.stickers);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
@@ -64,7 +88,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   // multi-panel layout's `panel` (its rectangle, fractions of the image area: layout/panels), centred
   // in it (its size is read first); one whose size can't be read comes in at the old default, beside
   // the others.
-  const commitAddImageLayer = async (src, trimStart, trimEnd, target = null) => {
+  const commitAddImageLayer = async (src: string, trimStart?: number, trimEnd?: number, target: PanelRect | null = null) => {
     // In a grid layout a photo with no panel named goes into the first empty one (else the canvas).
     const panel = target || emptyPanelOf(docApi.getState());
     const area = canvasRef?.current?.imageArea;
@@ -78,12 +102,12 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     // otherwise on top, as before.
     const minCapZ = captions.length ? Math.min(...captions.map(c => c.zIndex ?? 0)) : null;
     const zIndex = size && minCapZ !== null ? minCapZ - 1 : maxZ + 1;
-    const newImgLayer = {
+    const newImgLayer: MemeImageLayer = {
       id: `img-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       url: src,
       x: pos.x,
       y: pos.y,
-      scale: size ? fitLayerScale(size, box) : 1.5,
+      scale: size && box ? fitLayerScale(size, box) : 1.5,
       rotation: 0,
       fitMode: 'stretch',
       zIndex,
@@ -101,7 +125,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   // the panel covered exactly (the picture cropped to its shape), or the whole picture pulled to the
   // panel's shape; centred. Its panel is the one its middle
   // is in (else the nearest).
-  const handleFitImageToPanel = async (mode) => {
+  const handleFitImageToPanel = async (mode: 'fit' | 'fill' | 'stretch') => {
     const { activeLayerId: id, imageLayers: layers, activeTemplate } = docApi.getState();
     const layer = (layers || []).find((l) => l.id === id);
     const area = canvasRef?.current?.imageArea;
@@ -109,7 +133,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     if (!layer || !area || !rects.length) return;
     const x = layer.x ?? 0.5;
     const y = layer.y ?? 0.5;
-    const centre = (r) => [r.x + r.width / 2, r.y + r.height / 2];
+    const centre = (r: PanelRect): [number, number] => [r.x + r.width / 2, r.y + r.height / 2];
     const panel = rects.find((r) => inPanel(r, x, y))
       || rects.reduce((a, b) => (Math.hypot(...centre(a).map((v, i) => v - [x, y][i])) <= Math.hypot(...centre(b).map((v, i) => v - [x, y][i])) ? a : b));
     const size = await naturalSize(layer.url);
@@ -120,7 +144,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     pushHistory();
   };
 
-  const handleAddImageLayer = (src) => {
+  const handleAddImageLayer = (src: string) => {
     // From a panel's start card (Add photo or Templates): a layer fitted inside that panel.
     const target = uiApi.getState().panelTarget;
     if (target !== null && target !== undefined && !isVideoUrl(src)) {
@@ -136,7 +160,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     }
   };
 
-  const handleFileUploadImageLayer = async (e) => {
+  const handleFileUploadImageLayer = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
@@ -149,14 +173,15 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     }
   };
 
-  const updateActiveImageLayer = (key, value) => {
+  // One setting by name, or several as a patch.
+  const updateActiveImageLayer = (key: string | Partial<MemeImageLayer>, value?: unknown) => {
     if (!activeLayerId) return;
     const nextImgLayers = imageLayers.map((layer) => {
       if (layer.id === activeLayerId) {
         if (typeof key === 'object') {
           return { ...layer, ...key };
         }
-        return { ...layer, [key]: value };
+        return { ...layer, [key]: value } as MemeImageLayer;
       }
       return layer;
     });
@@ -167,11 +192,11 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   // Get all layers sorted in ascending visual stack order (0 = back, length-1 = front), shapes and
   // censor regions among them (canvas/interaction/layerStack).
   const getOrderedLayers = (caps = captions, stks = stickers, imgs = imageLayers) => {
-    const list = [
-      ...(imgs || []).map(l => ({ ...l, _type: 'imageLayer', zIndex: l.zIndex ?? 0 })),
-      ...(stks || []).map(s => ({ ...s, _type: 'sticker', zIndex: s.zIndex ?? 0 })),
-      ...(caps || []).map(c => ({ ...c, _type: 'caption', zIndex: c.zIndex ?? 0 })),
-      ...drawingStack(drawings, layersTop(caps, stks, imgs)).map(({ d, z }) => ({ ...d, _type: 'drawing', zIndex: z })),
+    const list: StackItem[] = [
+      ...(imgs || []).map((l) => ({ ...l, _type: 'imageLayer' as const, zIndex: l.zIndex ?? 0 })),
+      ...(stks || []).map((s) => ({ ...s, _type: 'sticker' as const, zIndex: s.zIndex ?? 0 })),
+      ...(caps || []).map((c) => ({ ...c, _type: 'caption' as const, zIndex: c.zIndex ?? 0 })),
+      ...drawingStack(drawings, layersTop(caps, stks, imgs)).map(({ d, z }) => ({ ...d, _type: 'drawing' as const, zIndex: z })),
     ];
     list.sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
     return list;
@@ -180,22 +205,22 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   // Re-indexes list and applies state + history. Layers get 0, 1, 2…; a shape a number between the
   // layers around it, or none above the topmost layer (then it stays over every layer). The
   // drawings keep their list order (freehand strokes are among them).
-  const commitLayerStack = (orderedList) => {
+  const commitLayerStack = (orderedList: StackItem[]) => {
     const numbers = stackNumbers(orderedList.map((i) => (i._type === 'drawing' ? 'drawing' : 'layer')));
     orderedList.forEach((item, index) => {
       item.zIndex = numbers[index];
     });
 
-    const nextCaps = orderedList.filter(i => i._type === 'caption').map(({ _type, ...rest }) => rest);
-    const nextStks = orderedList.filter(i => i._type === 'sticker').map(({ _type, ...rest }) => rest);
-    const nextImgs = orderedList.filter(i => i._type === 'imageLayer').map(({ _type, ...rest }) => rest);
-    const placed = new Map(orderedList.filter(i => i._type === 'drawing').map((i) => [i.id, i.zIndex]));
+    const nextCaps = ofKind(orderedList, 'caption').map(({ _type, ...rest }): MemeCaption => rest);
+    const nextStks = ofKind(orderedList, 'sticker').map(({ _type, ...rest }): MemeSticker => rest);
+    const nextImgs = ofKind(orderedList, 'imageLayer').map(({ _type, ...rest }): MemeImageLayer => rest);
+    const placed = new Map(ofKind(orderedList, 'drawing').map((i) => [i.id, i.zIndex]));
 
     setCaptions(nextCaps);
     setStickers(nextStks);
     setImageLayers(nextImgs);
     if (placed.size) {
-      setDrawings((drawings || []).flatMap((d) => {
+      setDrawings((drawings || []).flatMap((d): Drawing[] => {
         if (!isDragDrawing(d)) return [d];
         if (!placed.has(d.id)) return [];
         const next = { ...d };
@@ -207,7 +232,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     pushHistory();
   };
 
-  const moveLayer = (id, action) => {
+  const moveLayer = (id: string | null | undefined, action: LayerOrder) => {
     if (!id) return;
     const list = getOrderedLayers();
     const idx = list.findIndex(i => i.id === id);
@@ -236,7 +261,8 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     commitLayerStack(list);
   };
 
-        const handleDeleteLayer = (targetId) => {
+  // `targetId`: the layer, else the selected one (a click handler may pass its event).
+  const handleDeleteLayer = (targetId?: unknown) => {
     const idToDelete = (typeof targetId === 'string' && targetId) ? targetId : activeLayerId;
     if (!idToDelete) return;
     // A shape or censor region.
@@ -261,11 +287,11 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     commitLayerStack(list);
   };
 
-  const handleDuplicateLayer = (targetId) => {
+  const handleDuplicateLayer = (targetId?: unknown) => {
     const idToDup = (typeof targetId === 'string' && targetId) ? targetId : activeLayerId;
     if (!idToDup) return;
     // A shape or censor region: the copy goes on top (no place among the layers).
-    const drawing = (drawings || []).find((d) => d.id === idToDup && isDragDrawing(d));
+    const drawing = (drawings || []).find((d): d is DragDrawing => d.id === idToDup && isDragDrawing(d));
     if (drawing) {
       const newId = `${drawing.type}-${Date.now()}`;
       const copy = duplicateDrawing(drawing, newId);
@@ -281,12 +307,13 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
 
     const source = list[idx];
     const newId = `${source._type === 'caption' ? 'cap' : source._type === 'sticker' ? 'stk' : 'img'}-${Date.now()}`;
+    const at = source as { x?: number; y?: number };
     const clone = {
       ...source,
       id: newId,
-      x: Math.min(0.9, (source.x || 0.5) + 0.04),
-      y: Math.min(0.9, (source.y || 0.5) + 0.04)
-    };
+      x: Math.min(0.9, (at.x || 0.5) + 0.04),
+      y: Math.min(0.9, (at.y || 0.5) + 0.04)
+    } as StackItem;
 
     list.splice(idx + 1, 0, clone);
     commitLayerStack(list);
@@ -344,7 +371,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     }
   };
 
-  const handleSetDieCutColor = (color) => {
+  const handleSetDieCutColor = (color: string) => {
     if (activeSticker) {
       const nextStickers = stickers.map(s => s.id === activeSticker.id ? {
         ...s,
@@ -364,7 +391,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     }
   };
 
-    const updateSlotTransform = (slotIndex, updateFn) => {
+  const updateSlotTransform = (slotIndex: number, updateFn: (prev: SlotTransform) => SlotTransform) => {
     const nextTransforms = [...slotTransforms];
     const prev = nextTransforms[slotIndex] || { offsetX: 0, offsetY: 0, scale: 1.5 };
     nextTransforms[slotIndex] = updateFn(prev);
@@ -373,11 +400,11 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     pushHistoryDebounced();
   };
 
-    // Emoji & Sticker Handlers
-  const handleAddSticker = (stickerObj) => {
+  // Emoji & Sticker Handlers
+  const handleAddSticker = (stickerObj: { emoji: string }) => {
     const pos = newLayerPosition('sticker', docApi.getState());
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
-    const newSticker = {
+    const newSticker: MemeSticker = {
       id: `stk-${Date.now()}`,
       emoji: stickerObj.emoji,
       x: pos.x,
@@ -393,10 +420,10 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
     pushHistory();
   };
 
-  const handleAddGraphicSticker = (stickerObj) => {
+  const handleAddGraphicSticker = (stickerObj: { name?: string; url: string }) => {
     const pos = newLayerPosition('sticker', docApi.getState());
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
-    const newSticker = {
+    const newSticker: MemeSticker = {
       id: `stk-graphic-${Date.now()}`,
       name: stickerObj.name,
       url: stickerObj.url,

@@ -75,8 +75,9 @@ export const collectBlobUrls = (value: unknown): string[] => {
 };
 
 // The editor state's document, ready to store.
-export const documentFromState = (state: Record<string, unknown>): MemeDraftDocument =>
-  plainCopy(Object.fromEntries(DRAFT_FIELDS.map((k) => [k, state[k]]))) as MemeDraftDocument;
+// (`state` is the editor store's state: its document fields are read by name.)
+export const documentFromState = (state: object): MemeDraftDocument =>
+  plainCopy(Object.fromEntries(DRAFT_FIELDS.map((k) => [k, (state as Record<string, unknown>)[k]]))) as MemeDraftDocument;
 
 // How many layers the document has (for the restore offer).
 export const layerCount = (doc: MemeDraftDocument): number =>
@@ -144,7 +145,7 @@ const recentPrefix = (mode: EditorMode) => `recent-${draftId(mode)}-`;
 
 // Saves the mode's draft. `session` (a new session's start, and the saved time of the draft it
 // continues, if any) moves the draft it replaces among the recent ones first (keepsPrevious).
-export async function saveMemeDraft(state: Record<string, unknown>, mode: EditorMode = 'full', session?: DraftSession): Promise<void> {
+export async function saveMemeDraft(state: object, mode: EditorMode = 'full', session?: DraftSession): Promise<void> {
   const document = documentFromState(state);
   const media = await collectMedia(document);
   if (session) {
@@ -211,7 +212,7 @@ export interface MemeProject {
 export type MemeProjectSummary = Omit<MemeProject, 'document' | 'media'>;
 
 // Saves the editor's meme. One of the same kind and name is replaced (saving again updates it).
-export async function saveMemeProject(state: Record<string, unknown>, { kind, name, thumb }: { kind: MemeProjectKind; name: string; thumb: string }): Promise<MemeProjectSummary> {
+export async function saveMemeProject(state: object, { kind, name, thumb }: { kind: MemeProjectKind; name: string; thumb: string }): Promise<MemeProjectSummary> {
   const document = documentFromState(state);
   const media = await collectMedia(document);
   const existing = (await listMemeProjects()).find((p) => p.kind === kind && p.name === name);

@@ -15,36 +15,18 @@ import { useEditorUiStore } from './store/useEditorUiStore';
 import { inPanel, panelRects } from '../canvas/layout/panels';
 import type { PanelLayout, PanelRect } from '../canvas/layout/panels';
 import { inkFor } from '../../utils/inkFor';
+import type { MemeCaption } from '../../model/memeDocument';
 import './imagePanelPrompts.css';
 
 // Layouts with more panels than this start empty (their panels are too small for a card).
 const MAX_PROMPT_PANELS = 4;
 
-interface Caption { id: string; x?: number; y?: number; zIndex?: number; isHeaderCaption?: boolean; isFooterCaption?: boolean; hasCustomPos?: boolean; isPanelLabel?: boolean }
-interface Layered { zIndex?: number; x?: number; y?: number }
-interface DocState {
-  slotImages: (string | null)[];
-  captions: Caption[];
-  stickers: Layered[];
-  imageLayers: Layered[];
-  canvasBgColor?: string;
-  canvasBgGradient?: unknown;
-  setCaptions: (caps: Caption[]) => void;
-  setActiveLayerId: (id: string | null) => void;
-  pushHistory: () => void;
-}
-interface UiState {
-  sheet: string | null;
-  mode: string;
-  openSheet: (sheet: string) => void;
-  setPanelTarget: (idx: number | null) => void;
-}
-
+type Caption = Pick<MemeCaption, 'x' | 'y' | 'isHeaderCaption' | 'isFooterCaption' | 'isPanelLabel'>;
 // Whether a panel has a photo of its own (an empty one holds the editor's white pixel).
 const hasPhoto = (src: string | null | undefined) => Boolean(src) && src !== WHITE_PIXEL_URL;
 
 // Whether a photo or sticker layer sits in a panel (its middle there).
-const hasLayerIn = (r: PanelRect, layers: Layered[]) => layers.some((l) => inPanel(r, l.x ?? 0.5, l.y ?? 0.5));
+const hasLayerIn = (r: PanelRect, layers: { x?: number; y?: number }[]) => layers.some((l) => inPanel(r, l.x ?? 0.5, l.y ?? 0.5));
 
 // Whether a panel already has a caption in it (one placed on the image, not in a band, and not a
 // label the layout started it with).
@@ -83,18 +65,18 @@ export default function ImagePanelPrompts({ layoutDef, isDrawingMode, onPhoto }:
   // The editor's photo upload (handleFileUploadImageLayer): with the target set, it fills the panel.
   onPhoto?: (e: ChangeEvent<HTMLInputElement>) => void;
 }) {
-  const slotImages = useMemeEditorStore((s: DocState) => s.slotImages);
-  const captions = useMemeEditorStore((s: DocState) => s.captions);
-  const stickers = useMemeEditorStore((s: DocState) => s.stickers);
-  const imageLayers = useMemeEditorStore((s: DocState) => s.imageLayers);
-  const bg = useMemeEditorStore((s: DocState) => (s.canvasBgGradient ? undefined : s.canvasBgColor));
-  const setCaptions = useMemeEditorStore((s: DocState) => s.setCaptions);
-  const setActiveLayerId = useMemeEditorStore((s: DocState) => s.setActiveLayerId);
-  const pushHistory = useMemeEditorStore((s: DocState) => s.pushHistory);
-  const sheet = useEditorUiStore((s: UiState) => s.sheet);
-  const mode = useEditorUiStore((s: UiState) => s.mode);
-  const openSheet = useEditorUiStore((s: UiState) => s.openSheet);
-  const setPanelTarget = useEditorUiStore((s: UiState) => s.setPanelTarget);
+  const slotImages = useMemeEditorStore((s) => s.slotImages);
+  const captions = useMemeEditorStore((s) => s.captions);
+  const stickers = useMemeEditorStore((s) => s.stickers);
+  const imageLayers = useMemeEditorStore((s) => s.imageLayers);
+  const bg = useMemeEditorStore((s) => (s.canvasBgGradient ? undefined : s.canvasBgColor));
+  const setCaptions = useMemeEditorStore((s) => s.setCaptions);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
+  const pushHistory = useMemeEditorStore((s) => s.pushHistory);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const mode = useEditorUiStore((s) => s.mode);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const setPanelTarget = useEditorUiStore((s) => s.setPanelTarget);
 
   const rects = panelRects(layoutDef);
   if (rects.length < 2 || rects.length > MAX_PROMPT_PANELS || sheet || mode !== 'full' || isDrawingMode) return null;
@@ -110,7 +92,7 @@ export default function ImagePanelPrompts({ layoutDef, isDrawingMode, onPhoto }:
   const addText = (index: number) => {
     const r = rects[index];
     const maxZ = Math.max(-1, ...[...captions, ...stickers, ...imageLayers].map((l) => l.zIndex ?? -1));
-    const cap = {
+    const cap: MemeCaption = {
       id: `cap-panel-${index}-${Date.now()}`,
       text: 'TEXT',
       x: r.x + r.width / 2,

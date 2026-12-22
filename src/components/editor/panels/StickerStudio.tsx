@@ -9,23 +9,13 @@ import type { EditorActions } from './selection';
 import './stickerStudio.css';
 import './stickerStudioPage.css';
 
-interface Photo {
-  id: string;
-  url: string;
-}
-interface PhotoStore {
-  imageLayers: Photo[];
-  setImageLayers: (layers: Photo[]) => void;
-  pushHistory: () => void;
-}
-
 // What the outline styles are shown on until there is a photo.
 const STYLE_PREVIEW_URL = './images/hero/bento-shiba.webp';
 
 // A new photo takes the old one's place: added (the add appends to the photos there), then the
 // photos from before dropped.
 function useReplacePhoto() {
-  const store = useMemeEditorStoreApi() as unknown as { getState(): PhotoStore };
+  const store = useMemeEditorStoreApi();
   return async (add: () => unknown) => {
     const old = new Set(store.getState().imageLayers.map((l) => l.id));
     await add();
@@ -71,12 +61,12 @@ export default function StickerStudio({
   onClose?: () => void;
   onBack?: () => void;
 }) {
-  const imageLayers: Photo[] = useMemeEditorStore((s: { imageLayers: Photo[] }) => s.imageLayers);
-  const setImageLayers = useMemeEditorStore((s: PhotoStore) => s.setImageLayers);
-  const pushHistory = useMemeEditorStore((s: PhotoStore) => s.pushHistory);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
-  const style: string = useEditorUiStore((s: { stickerStyle: string }) => s.stickerStyle);
-  const setStyle = useEditorUiStore((s: { setStickerStyle: (id: string) => void }) => s.setStickerStyle);
+  const imageLayers = useMemeEditorStore((s) => s.imageLayers);
+  const setImageLayers = useMemeEditorStore((s) => s.setImageLayers);
+  const pushHistory = useMemeEditorStore((s) => s.pushHistory);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const style = useEditorUiStore((s) => s.stickerStyle);
+  const setStyle = useEditorUiStore((s) => s.setStickerStyle);
   const replace = useReplacePhoto();
 
   const [isDragging, setIsDragging] = useState(false);

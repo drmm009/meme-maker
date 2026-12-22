@@ -3,29 +3,20 @@ import type { ChangeEvent } from 'react';
 import { ArrowRight, Camera, Check, CloudOff, ImagePlus, LayoutTemplate, Pencil, RefreshCw, ScanFace, SlidersHorizontal, UserRound, X } from 'lucide-react';
 import { Slider } from '../../ui';
 import { useEditorUiStore } from '../store/useEditorUiStore';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, type EditorTemplate } from '../store/useMemeEditorStore';
 import {
   SAMPLE_FACES, detectFaces, faceSwapTemplate, getRememberedFace, loadPicture, pictureSize, readFile, rememberFace, serverReady, swapFace,
 } from '../faceSwap';
-import type { FaceSwapInputs, Picture, TargetFace } from '../faceSwap';
+import type { Picture, TargetFace } from '../faceSwap';
 import type { EditorActions } from './selection';
 import { EmptyTile, PickerSheet } from './MakerPage';
 import './faceSwap.css';
-
-interface Template {
-  name?: string;
-  imageUrl?: string;
-  width?: number;
-  height?: number;
-  defaultCaptions?: unknown[];
-  faceSwap?: FaceSwapInputs;
-}
 
 type Server = 'checking' | 'online' | 'offline';
 type Picker = 'face' | 'target';
 
 // The meme the maker opened on, as the picture to swap into.
-const targetOf = (t: Template | null): Picture | null => (t?.faceSwap?.target
+const targetOf = (t: EditorTemplate | null | undefined): Picture | null => (t?.faceSwap?.target
   ?? (t?.imageUrl ? { src: t.imageUrl, name: t.name || 'Meme', width: t.width, height: t.height, captions: t.defaultCaptions } : null));
 
 // The Face Swap maker's page, over the meme: your face and the picture to swap it into side by side
@@ -33,8 +24,8 @@ const targetOf = (t: Template | null): Picture | null => (t?.faceSwap?.target
 // to swap and how strongly, then Swap faces, whose result becomes the meme straight away (the
 // editing page, with Hold to compare in CanvasStage). Needs face_swap_server.py running.
 export default function FaceSwapStudio({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const activeTemplate: Template | null = useMemeEditorStore((s: { activeTemplate: Template | null }) => s.activeTemplate);
-  const openSheet = useEditorUiStore((s: { openSheet: (sheet: string) => void }) => s.openSheet);
+  const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
   const swapped = Boolean(activeTemplate?.faceSwap);
   const [face, setFaceState] = useState<Picture | null>(() => activeTemplate?.faceSwap?.face ?? getRememberedFace());
   const [target, setTargetState] = useState<Picture | null>(() => targetOf(activeTemplate));

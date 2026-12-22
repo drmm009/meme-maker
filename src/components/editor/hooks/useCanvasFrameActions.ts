@@ -1,6 +1,9 @@
 import { isColorDark } from '../../../utils/captionLayout';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import type { ChangeEvent } from 'react';
+import type { Band } from '../../canvas/layout/canvasLayout';
+import type { FieldSetter } from '../store/useMemeEditorStore';
 
 export function useCanvasFrameActions() {
   const setCanvasBgColor = useMemeEditorStore((s) => s.setCanvasBgColor);
@@ -15,7 +18,7 @@ export function useCanvasFrameActions() {
   const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
   const canvasFooter = useMemeEditorStore((s) => s.canvasFooter);
 
-  const handleSetCanvasBgColor = (val) => {
+  const handleSetCanvasBgColor = (val: string) => {
     setCanvasBgColor(val);
     setCanvasBgGradient(null);
     window.dispatchEvent(new CustomEvent('liveCanvasBgColor', { detail: val }));
@@ -38,17 +41,17 @@ export function useCanvasFrameActions() {
   };
 
   // A gradient background (two colours, top-left to bottom-right); the bands keep the solid colour.
-  const handleSetCanvasBgGradient = (colors) => {
+  const handleSetCanvasBgGradient = (colors: [string, string] | null) => {
     setCanvasBgGradient(colors);
     pushHistory();
   };
 
-  const handleWatermarkImageUpload = (e) => {
+  const handleWatermarkImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      updateWatermark('imageUrl', ev.target.result);
+      updateWatermark('imageUrl', String(ev.target?.result ?? ''));
       updateWatermark('text', ''); // switch to image mode
     };
     reader.readAsDataURL(file);
@@ -63,7 +66,7 @@ export function useCanvasFrameActions() {
   // The header and footer bands: switching one on adds the band alone, no text layer with it, in the
   // other band's colour when that one is on (the two always match), else in its own (black to start);
   // switching it off leaves the layers as they are.
-  const setBand = (setter, band, on) => {
+  const setBand = (setter: FieldSetter<Band>, band: Band, on: boolean) => {
     const other = band === canvasHeader ? canvasFooter : canvasHeader;
     const match = on && other?.enabled ? { bgColor: other.bgColor, ownColor: other.ownColor } : {};
     setter({ ...band, enabled: on, ...match });

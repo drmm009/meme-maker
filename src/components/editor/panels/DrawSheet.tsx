@@ -1,14 +1,14 @@
-import { Trash2, MoveUpRight, Circle, Square, Minus, Droplets, Grid3x3, PenLine, Highlighter, MoveHorizontal } from 'lucide-react';
+import { Trash2, MoveUpRight, Circle, Square, Minus, Droplets, Grid3x3, PenLine, Highlighter, MoveHorizontal, type LucideIcon } from 'lucide-react';
 import { Sheet, Section, Row, SwatchRow, Slider, Switch } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { DRAW_COLORS } from '../../../utils/captionLayout';
 import { CENSOR_TOOL, DRAW_TOOLS } from './drawTools';
 import { isDragDrawing } from '../../canvas/interaction/drawingHits';
-import type { DragDrawing } from '../../canvas/draw/shapes';
+import type { CensorMode, DragDrawing, ShapeKind } from '../../canvas/draw/shapes';
 import type { EditorActions } from './selection';
 
-const SHAPES = [
+const SHAPES: { id: ShapeKind; label: string; Icon: LucideIcon }[] = [
   { id: 'arrow', label: 'Arrow', Icon: MoveUpRight },
   { id: 'ellipse', label: 'Circle', Icon: Circle },
   { id: 'rect', label: 'Box', Icon: Square },
@@ -17,7 +17,7 @@ const SHAPES = [
   { id: 'highlight', label: 'Highlight', Icon: Highlighter },
   { id: 'double', label: 'Both ways', Icon: MoveHorizontal },
 ];
-const CENSORS = [
+const CENSORS: { id: CensorMode; label: string; Icon: LucideIcon }[] = [
   { id: 'blur', label: 'Blur', Icon: Droplets },
   { id: 'pixelate', label: 'Pixelate', Icon: Grid3x3 },
 ];
@@ -28,10 +28,10 @@ const CENSORS = [
 // Drawing stays on after the sheet closes (see the UI store's pickDrawTool). `forTool` shows a tool's settings
 // without drawing with it (the desktop inspector, for a selected shape).
 export default function DrawSheet({ actions, onClose, forTool }: { actions: EditorActions; onClose: () => void; forTool?: 'shape' | 'censor' }) {
-  const drawings: unknown[] = useMemeEditorStore((s: { drawings: unknown[] }) => s.drawings);
-  const activeLayerId: string | null = useMemeEditorStore((s: { activeLayerId: string | null }) => s.activeLayerId);
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
-  const ui = useEditorUiStore((s: Record<string, any>) => s);
+  const drawings = useMemeEditorStore((s) => s.drawings);
+  const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
+  const ui = useEditorUiStore((s) => s);
   const drawTool: string | null = forTool || ui.drawTool;
   const tool = [...DRAW_TOOLS, CENSOR_TOOL].find((t) => t.id === drawTool) || DRAW_TOOLS[0];
   const isShape = drawTool === 'shape';

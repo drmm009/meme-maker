@@ -20,9 +20,10 @@ export interface SavedTextStyle {
 }
 
 // The style part of a caption (keys it has set).
-export function styleOf(caption: Record<string, unknown>): TextStyle {
+export function styleOf(caption: object): TextStyle {
   const style: TextStyle = {};
-  for (const key of STYLE_KEYS) if (caption[key] !== undefined) style[key] = caption[key];
+  const from = caption as Record<string, unknown>;
+  for (const key of STYLE_KEYS) if (from[key] !== undefined) style[key] = from[key];
   return style;
 }
 

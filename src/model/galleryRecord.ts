@@ -38,9 +38,10 @@ export interface GalleryRecord {
   imageFit?: string;
   isNativeLayout?: boolean;
   // A custom grid's also carries its columns and rows (version 3).
-  layoutDef?: { id: string; slots: number; cols?: number; rows?: number };
+  // (null on a meme that isn't one; a panel with no picture moved has a null transform.)
+  layoutDef?: { id: string; slots: number; cols?: number; rows?: number } | null;
   slotImages?: (string | null)[];
-  slotTransforms?: SlotTransform[];
+  slotTransforms?: (SlotTransform | null)[];
 }
 
 // The editable parts of a meme being saved: the editor's save, or an entry of the old
@@ -57,7 +58,7 @@ export interface SavableMeme {
   isNativeLayout?: boolean;
   layoutDef?: GalleryRecord['layoutDef'];
   slotImages?: GalleryRecord['slotImages'];
-  slotTransforms?: SlotTransform[];
+  slotTransforms?: (SlotTransform | null)[];
 }
 
 // The record to store for a meme.

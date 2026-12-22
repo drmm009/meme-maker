@@ -25,8 +25,8 @@ const TYPE_LABEL: Record<string, string> = { 'image/png': 'PNG', 'image/jpeg': '
 // Export: pick the format (PNG, JPG, WebP; GIF or MP4 when a GIF or video layer moves), quality
 // and size, name the file, see what the file will be, then download, share, copy or save it to the gallery.
 export default function ExportSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const prefs: ExportPrefs = useEditorUiStore((s: { exportPrefs: ExportPrefs }) => s.exportPrefs);
-  const setExportPrefs = useEditorUiStore((s: { setExportPrefs: (p: ExportPrefs) => void }) => s.setExportPrefs);
+  const prefs = useEditorUiStore((s) => s.exportPrefs);
+  const setExportPrefs = useEditorUiStore((s) => s.setExportPrefs);
   const [name, setName] = useState<string>(() => actions.memeName?.() || '');
   const [info, setInfo] = useState<{ bytes: number; type: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,9 +41,9 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
   const motion = isMotionFormat(format) ? format : null;
   const size = motion ? motionSize(w, h, motion, prefs.width) : outputSize(w, h, prefs.width);
   const set = (patch: Partial<ExportPrefs>) => setExportPrefs({ ...prefs, ...patch });
-  const sticker = useEditorUiStore((s: { mode: string }) => s.mode) === 'sticker';
+  const sticker = useEditorUiStore((s) => s.mode) === 'sticker';
   // The template this meme started from, for the catalog's use counts.
-  const templateId = useMemeEditorStore((s: { activeTemplate?: { id?: unknown } | null }) => s.activeTemplate?.id);
+  const templateId = useMemeEditorStore((s) => s.activeTemplate?.id);
   const ext = motion || (format === 'jpeg' ? 'jpg' : format);
 
   // What the file will be like with these choices (GIFs and MP4s only once they are made).

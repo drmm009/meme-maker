@@ -3,17 +3,19 @@ import { newLayerPosition } from './newLayerPosition';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { captionBgPatch } from '../panels/captionBox';
 import { primeKeyboard } from '../panels/textWriterKeyboard';
+import type { CaptionBg } from '../panels/captionBox';
+import type { MemeCaption } from '../../../model/memeDocument';
 
 // The caption whose look new text copies: the selected one, else the last on the picture. Never a
 // header or footer bar's caption (white with no outline, made for the black bar, so it would vanish
 // on a white picture).
-const onPicture = (c) => !c.isHeaderCaption && !c.isFooterCaption;
-const lookFrom = (captions, activeId) => {
+const onPicture = (c: MemeCaption) => !c.isHeaderCaption && !c.isFooterCaption;
+const lookFrom = (captions: MemeCaption[], activeId: string | null) => {
   const picture = captions.filter(onPicture);
   return picture.find(c => c.id === activeId) || (picture.length > 0 ? picture[picture.length - 1] : null);
 };
 
-export function useCaptionActions({ activeCaption }) {
+export function useCaptionActions({ activeCaption }: { activeCaption: MemeCaption | null | undefined }) {
   const captions = useMemeEditorStore((s) => s.captions);
   const setCaptions = useMemeEditorStore((s) => s.setCaptions);
   const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
@@ -32,7 +34,7 @@ export function useCaptionActions({ activeCaption }) {
     const pos = newLayerPosition('caption', docApi.getState());
     const referenceCap = lookFrom(captions, activeLayerId);
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `cap-${Date.now()}`,
       text: 'NEW TEXT',
       x: pos.x,
@@ -74,7 +76,7 @@ export function useCaptionActions({ activeCaption }) {
     }
     const pos = newLayerPosition('caption', docApi.getState());
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `cap-curved-${Date.now()}`,
       text: 'CURVED TEXT',
       x: pos.x,
@@ -96,11 +98,11 @@ export function useCaptionActions({ activeCaption }) {
     pushHistory();
   };
 
-  const handleAddPresetPhrase = (phraseText) => {
+  const handleAddPresetPhrase = (phraseText: string) => {
     const pos = newLayerPosition('phrase', docApi.getState());
     const referenceCap = lookFrom(captions, activeLayerId);
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
-    const newCap = {
+    const newCap: MemeCaption = {
       id: `cap-${Date.now()}`,
       text: phraseText,
       x: pos.x,
@@ -122,7 +124,7 @@ export function useCaptionActions({ activeCaption }) {
     pushHistory();
   };
 
-    // Toggle Text Case: ALL CAPS <-> Sentence Case <-> lowercase
+  // Toggle Text Case: ALL CAPS <-> Sentence Case <-> lowercase
   const handleToggleTextCase = () => {
     if (!activeCaption || !activeCaption.text) return;
     const txt = activeCaption.text;
@@ -149,7 +151,7 @@ export function useCaptionActions({ activeCaption }) {
     updateActiveCaptionProps({ align: nextAlign });
   };
 
-  const updateActiveCaption = (key, value) => {
+  const updateActiveCaption = <K extends keyof MemeCaption>(key: K, value: MemeCaption[K]) => {
     if (!activeLayerId) return;
     const nextCaps = captions.map((cap) => {
       if (cap.id === activeLayerId) {
@@ -161,7 +163,7 @@ export function useCaptionActions({ activeCaption }) {
     pushHistory();
   };
 
-  const updateActiveCaptionProps = (propsObj) => {
+  const updateActiveCaptionProps = (propsObj: Partial<MemeCaption>) => {
     if (!activeLayerId) return;
     const nextCaps = captions.map((cap) => {
       if (cap.id === activeLayerId) {
@@ -173,9 +175,9 @@ export function useCaptionActions({ activeCaption }) {
     pushHistory();
   };
 
-  const handleSetCaptionBg = (bg) => {
+  const handleSetCaptionBg = (bg: string) => {
     if (!activeCaption || !['none', 'white', 'black', 'banner'].includes(bg)) return;
-    updateActiveCaptionProps(captionBgPatch(activeCaption, bg));
+    updateActiveCaptionProps(captionBgPatch(activeCaption, bg as CaptionBg));
   };
 
   return { handleAddCaption, handleAddCurvedText, handleAddPresetPhrase, handleToggleTextCase, handleCycleTextAlignment, updateActiveCaptionProps, handleSetCaptionBg };

@@ -30,8 +30,8 @@ function LogoMark({ logo, size = 18 }: { logo: SocialLogo; size?: number }) {
 // uploaded picture), then its corner, colour, size and opacity. The switch sits in the header beside
 // the title; the settings show while it's on. Matches the video editor's watermark sheet UI.
 export default function WatermarkSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  const watermark = useEditorUiStore((s: { watermark: Record<string, any> }) => s.watermark);
-  const updateWatermark = useEditorUiStore((s: { updateWatermark: (key: string, value: unknown) => void }) => s.updateWatermark);
+  const watermark = useEditorUiStore((s) => s.watermark);
+  const updateWatermark = useEditorUiStore((s) => s.updateWatermark);
   const isEnabled = Boolean(watermark?.enabled);
   const currentPos = watermark.position || 'bottom-right';
   const currentColor = (watermark.color || '#ffffff').toLowerCase();

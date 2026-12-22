@@ -1,6 +1,7 @@
 import { getCanvasSize } from '../canvas/layout/canvasSize';
 import { aiMemeTemplate } from './makerStarts';
 import type { AiTemplate } from './makerStarts';
+import type { MemeCaption } from '../../model/memeDocument';
 // The AI Meme maker (editor mode 'ai'): it opens on its page (panels/AiMemeStudio.tsx) in the
 // canvas's place, where a meme, an idea and a vibe make four AI captions; Generate puts the first on
 // the meme and opens the editing page, whose strip (panels/AiStrip.tsx) switches between them and
@@ -196,9 +197,10 @@ export function aiCaptionLayers(template: AiTemplate | null | undefined, text: s
 }
 
 // A new caption's look before its own (as the editor gives a template's captions).
-export const AI_NEW_CAPTION = { fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif', rotation: 0 };
+export const AI_NEW_CAPTION: Partial<MemeCaption> = { fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif', rotation: 0 };
 
-interface EditorCaption { id: string; text?: string; zIndex?: number; [key: string]: unknown }
+// A caption on the meme, as far as these read it.
+type EditorCaption = Pick<MemeCaption, 'id'> & Partial<MemeCaption>;
 
 // Text a box starts with that says nothing yet (the editor's and layouts' placeholders).
 const STARTING_TEXT = /^(?:top text|bottom text|text \d+|add text|your text|goes here|your headline here|edit me|new text)$/i;
@@ -209,7 +211,7 @@ const LAYOUT_FLAGS = ['isHeaderCaption', 'isFooterCaption', 'isBreakingNews', 'i
 // placeholder or the template's own sample text) or an AI caption put there before. Text you
 // typed, and a layout's or card's own text, stay.
 export function isUnwrittenCaption(c: EditorCaption, template: AiTemplate | null | undefined): boolean {
-  if (LAYOUT_FLAGS.some((flag) => c[flag])) return false;
+  if (LAYOUT_FLAGS.some((flag) => (c as Record<string, unknown>)[flag])) return false;
   if (c.id.startsWith(AI_CAPTION_PREFIX)) return true;
   const text = String(c.text ?? '').trim();
   if (!text || STARTING_TEXT.test(text)) return true;
@@ -218,10 +220,10 @@ export function isUnwrittenCaption(c: EditorCaption, template: AiTemplate | null
 
 // The editor's captions with an AI caption on the meme: the boxes nobody has written in give way to
 // the caption's lines in the meme's places (aiCaptionLayers), above everything else; the rest stay.
-export function fillWithAiCaption<C extends EditorCaption>(captions: C[], template: AiTemplate | null | undefined, text: string, stamp = Date.now()): (C | EditorCaption)[] {
+export function fillWithAiCaption<C extends EditorCaption>(captions: C[], template: AiTemplate | null | undefined, text: string, stamp = Date.now()): (C | MemeCaption)[] {
   const kept = captions.filter((c) => !isUnwrittenCaption(c, template));
   const top = Math.max(-1, ...captions.map((c) => (typeof c.zIndex === 'number' ? c.zIndex : -1)));
-  return [...kept, ...aiCaptionLayers(template, text, stamp).map((layer, i) => ({ ...AI_NEW_CAPTION, ...layer, zIndex: top + 1 + i }))];
+  return [...kept, ...aiCaptionLayers(template, text, stamp).map((layer, i) => ({ ...AI_NEW_CAPTION, ...layer, zIndex: top + 1 + i }) as MemeCaption)];
 }
 
 // The AI caption's text as one, from its layers: their lines in order.
@@ -264,4 +266,4 @@ export const aiCaptionStyleOf = (cap: { fontFamily?: unknown; color?: unknown })
 
 // Where an AI meme stands (the AI Meme top bar's steps): 0 with no picture, 1 with a meme to write
 // on, 2 once Generate has made it.
-export const aiStep = (t: { imageUrl?: unknown; aiPicked?: unknown } | null): 0 | 1 | 2 => (t?.aiPicked ? 2 : t?.imageUrl ? 1 : 0);
+export const aiStep = (t: { imageUrl?: unknown; aiPicked?: unknown } | null | undefined): 0 | 1 | 2 => (t?.aiPicked ? 2 : t?.imageUrl ? 1 : 0);

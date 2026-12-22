@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { fetchOpenSourceMemes } from '../../../services/memeService';
 import { isSocialCardCaption } from '../memeEditorUtils';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, type EditorTemplate } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { ensureFontLoaded } from './useCustomFonts';
 
 // Editor start-up: load the template (a social-card template starts with its card selected; the
 // card's Details form is already open, see buildInitialUi), start on the Text tab, and fetch the
 // online template list for the image-layer picker.
-export function useEditorSetup(template) {
+export function useEditorSetup(template: EditorTemplate | null | undefined) {
   const setActiveTemplate = useMemeEditorStore((s) => s.setActiveTemplate);
   const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
   const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
@@ -21,7 +21,7 @@ export function useEditorSetup(template) {
     setActiveTemplate(template);
     const socialCap = template?.defaultCaptions?.find((c) => isSocialCardCaption(c));
     if (socialCap && mode !== 'social') {
-      setActiveLayerId(socialCap.id);
+      setActiveLayerId(socialCap.id ?? null);
     } else if (!socialCap) {
       setActiveLayerId(null);
     }
@@ -29,7 +29,7 @@ export function useEditorSetup(template) {
     // A canvas doesn't make the page download a web font, so the fonts the template's captions
     // start in (Montserrat, Permanent Marker…) are asked for here and the meme redrawn once they
     // arrive, instead of showing a fallback until the next edit.
-    new Set((template?.defaultCaptions || []).map((c) => c.fontFamily).filter(Boolean)).forEach(ensureFontLoaded);
+    new Set((template?.defaultCaptions || []).map((c) => c.fontFamily).filter((f): f is string => Boolean(f))).forEach((f) => ensureFontLoaded(f));
     // The mode only matters as the session opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template, setActiveTemplate, setActiveLayerId, setActiveTab]);

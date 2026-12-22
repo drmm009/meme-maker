@@ -6,9 +6,10 @@ import type { Aspect } from '../canvasSizes';
 // The top bar's canvas size, for a tall canvas (where the pill bar above it would take the meme's
 // room) and always on a desktop: the shared size menu on the meme's aspect ratio.
 export default function SizeMenu({ align }: { align?: 'end' | 'center' }) {
-  const aspectRatio: Aspect = useMemeEditorStore((s: { aspectRatio: Aspect }) => s.aspectRatio) || 'original';
-  const setAspectRatio = useMemeEditorStore((s: { setAspectRatio: (v: Aspect) => void }) => s.setAspectRatio);
-  const pushHistoryDebounced = useMemeEditorStore((s: { pushHistoryDebounced: () => void }) => s.pushHistoryDebounced);
+  // (A saved meme may name a size this list no longer has; the menu then lights none.)
+  const aspectRatio = (useMemeEditorStore((s) => s.aspectRatio) || 'original') as Aspect;
+  const setAspectRatio = useMemeEditorStore((s) => s.setAspectRatio);
+  const pushHistoryDebounced = useMemeEditorStore((s) => s.pushHistoryDebounced);
   return (
     <SizeMenuView
       sizes={CANVAS_SIZES}

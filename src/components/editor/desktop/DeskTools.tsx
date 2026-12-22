@@ -3,8 +3,6 @@ import { Plus, ScanFace, Upload } from 'lucide-react';
 import useEscape from '../../useEscape';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
-import type { EditorMode } from '../editorModes';
-import type { MemeImageLayer } from '../../../model/memeDocument';
 import AiCaptionSheet from '../panels/AiCaptionSheet';
 import BackgroundSheet from '../panels/BackgroundSheet';
 import BubbleSheet from '../panels/BubbleSheet';
@@ -24,15 +22,6 @@ import { deskToolsOf, HISTORY_TOOL } from './toolList';
 import type { DeskTool, DeskToolItem } from './toolList';
 import { FACE_SWAP } from '../../../utils/features';
 
-interface UiState {
-  mode: EditorMode;
-  deskTool: DeskTool | null;
-  drawTool: string | null;
-  setDeskTool: (tool: DeskTool | null) => void;
-  showDockTab: (tab: string) => void;
-  pickDrawTool: (tool: string) => void;
-  closeSheet: () => void;
-}
 
 interface PanelProps { actions: EditorActions; onClose: () => void }
 
@@ -41,7 +30,7 @@ const PANEL_TITLES: Partial<Record<DeskTool, string>> = { text: 'Text', photos: 
 
 function TextPanel({ actions, onClose }: PanelProps) {
   // A sticker has no picture to lay a caption round, and takes no card.
-  const isSticker = useEditorUiStore((s: UiState) => s.mode) === 'sticker';
+  const isSticker = useEditorUiStore((s) => s.mode) === 'sticker';
   return (
     <>
       <div className="de-panel-lead">
@@ -57,9 +46,9 @@ function TextPanel({ actions, onClose }: PanelProps) {
 }
 
 function PhotosPanel({ actions, onClose }: PanelProps) {
-  const images: MemeImageLayer[] = useMemeEditorStore((s: { imageLayers: MemeImageLayer[] }) => s.imageLayers);
-  const activeLayerId: string | null = useMemeEditorStore((s: { activeLayerId: string | null }) => s.activeLayerId);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string) => void }) => s.setActiveLayerId);
+  const images = useMemeEditorStore((s) => s.imageLayers);
+  const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   return (
     <>
       <div className="de-panel-lead">
@@ -99,8 +88,8 @@ function PhotosPanel({ actions, onClose }: PanelProps) {
 }
 
 function DrawPanel({ actions, onClose }: PanelProps) {
-  const drawTool: string | null = useEditorUiStore((s: UiState) => s.drawTool);
-  const pickDrawTool = useEditorUiStore((s: UiState) => s.pickDrawTool);
+  const drawTool = useEditorUiStore((s) => s.drawTool);
+  const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
   return (
     <>
       <div className="de-panel-lead">
@@ -156,14 +145,14 @@ function panelFor(tool: DeskTool, props: PanelProps): ReactNode {
 // tool shuts the panel, so the meme gets its room. The libraries (Templates, Stickers, Emoji) stay open after a
 // pick, to add more. Draw starts with the brush; leaving it, or Escape, puts the tool down.
 export default function DeskTools({ actions }: { actions: EditorActions }) {
-  const mode: EditorMode = useEditorUiStore((s: UiState) => s.mode);
-  const tool: DeskTool | null = useEditorUiStore((s: UiState) => s.deskTool);
-  const drawTool: string | null = useEditorUiStore((s: UiState) => s.drawTool);
-  const setDeskTool = useEditorUiStore((s: UiState) => s.setDeskTool);
-  const showDockTab = useEditorUiStore((s: UiState) => s.showDockTab);
-  const pickDrawTool = useEditorUiStore((s: UiState) => s.pickDrawTool);
-  const closeSheet = useEditorUiStore((s: UiState) => s.closeSheet);
-  const setActiveLayerId = useMemeEditorStore((s: { setActiveLayerId: (id: string | null) => void }) => s.setActiveLayerId);
+  const mode = useEditorUiStore((s) => s.mode);
+  const tool = useEditorUiStore((s) => s.deskTool);
+  const drawTool = useEditorUiStore((s) => s.drawTool);
+  const setDeskTool = useEditorUiStore((s) => s.setDeskTool);
+  const showDockTab = useEditorUiStore((s) => s.showDockTab);
+  const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
 
   // showDockTab puts a draw tool down and forgets a start card's panel.
   const stopDrawing = () => showDockTab('text');

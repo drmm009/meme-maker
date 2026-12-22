@@ -85,7 +85,7 @@ export function StickerEditControls({ size, opacity, shadowSize = 0, shadowColor
 
 // The image editor's selected sticker, emoji or GIF (its floating bar's Edit).
 export default function StickerControls() {
-  const patchLayer = useMemeEditorStore((s: { patchLayer: (key: string, id: string, patch: object) => void }) => s.patchLayer);
+  const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   const { id, sticker } = useSelection();
 
   if (!sticker || !id) return null;

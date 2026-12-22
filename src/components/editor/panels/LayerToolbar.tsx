@@ -17,17 +17,16 @@ import { FACE_SWAP } from '../../../utils/features';
 // whole picture inside it; Fill: the panel covered exactly, the picture cropped; Stretch: the whole
 // picture pulled to the panel's shape; the last two lit) and a tap moves on to the next.
 
-type OpenSheet = (sheet: string, focus?: string | null, fromPill?: boolean) => void;
 
 export default function LayerToolbar({ actions }: { actions: EditorActions }) {
   const { id, kind, caption, sticker, image, drawing } = useSelection();
-  const mode: string = useEditorUiStore((s: { mode: string }) => s.mode);
-  const sheet: string | null = useEditorUiStore((s: { sheet: string | null }) => s.sheet);
-  const sheetFocus: string | null = useEditorUiStore((s: { sheetFocus: string | null }) => s.sheetFocus);
-  const openSheet: OpenSheet = useEditorUiStore((s: { openSheet: OpenSheet }) => s.openSheet);
-  const closeSheet = useEditorUiStore((s: { closeSheet: () => void }) => s.closeSheet);
-  const pickDrawTool = useEditorUiStore((s: { pickDrawTool: (tool: string) => void }) => s.pickDrawTool);
-  const openWriter = useEditorUiStore((s: { openWriter: (id: string) => void }) => s.openWriter);
+  const mode = useEditorUiStore((s) => s.mode);
+  const sheet = useEditorUiStore((s) => s.sheet);
+  const sheetFocus = useEditorUiStore((s) => s.sheetFocus);
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  const closeSheet = useEditorUiStore((s) => s.closeSheet);
+  const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
+  const openWriter = useEditorUiStore((s) => s.openWriter);
 
   if (!id || !kind) return null;
 
