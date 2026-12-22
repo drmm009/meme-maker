@@ -16,7 +16,8 @@ import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
 import { aspectLabel, fitCanvasToVideo, originalAspect } from './videoCanvas';
 import { offerLinkText, parseVideoLink } from '../../utils/videoLink';
 import { useEditorStore } from '../../store/useVideoEditorStore';
-import { exportVideoFFmpeg, cancelExport, type ExportResult } from '../../utils/ffmpegExport';
+// FFmpeg's code loads on the first export (and is then kept), not with the editor.
+import type { ExportResult } from '../../utils/ffmpegExport';
 import { ExportCancelledError, formatEta, type ExportPhase } from '../../utils/exportProgress';
 import SizeMenu, { type SizeOption } from '../ui/SizeMenu';
 import { useAudioPlaybackSync } from './useAudioPlaybackSync';
@@ -99,6 +100,11 @@ function Clock() {
     </div>
   );
 }
+
+// Cancel shows only while an export runs, so FFmpeg's code is loaded by then.
+const cancelRunningExport = () => {
+  void import('../../utils/ffmpegExport').then((m) => m.cancelExport());
+};
 
 const changeAspectRatio = (newRatio: number) => {
   const store = useEditorStore.getState();
@@ -321,6 +327,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     store.setExportProgress(0);
     try {
       const endMs = getContentEnd(store.items || [], store.duration || 7000);
+      const { exportVideoFFmpeg } = await import('../../utils/ffmpegExport');
       const result = await exportVideoFFmpeg(
         withWatermark(store.items || [], store.watermark, endMs, store.canvasAspectRatio || 16 / 9),
         endMs,
@@ -474,7 +481,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
               : exportFormat === 'gif' ? 'Making your GIF…' : 'Rendering your video…'}
           </p>
           <p className="vt-export-eta">{formatEta(exportInfo.etaSec) || ' '}</p>
-          <button type="button" className="vt-export-cancel" onClick={cancelExport}>Cancel</button>
+          <button type="button" className="vt-export-cancel" onClick={cancelRunningExport}>Cancel</button>
         </div>
       )}
     </>

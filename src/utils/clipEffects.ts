@@ -1,6 +1,5 @@
 // Browser-side jobs behind the meme effects: grab a still for a freeze frame, and pre-render a
 // clip's visible section reversed or as a boomerang with the app's FFmpeg.
-import { loadFFmpeg, runFFmpeg } from './ffmpegExport';
 
 const STILL_MAX_SIDE = 1280;
 // Reversing holds every frame in memory, so renders are capped in size and length.
@@ -57,6 +56,8 @@ export const effectArgs = (effect: RenderedEffect, { startSec, lengthSec, input 
 // Render the section [startMs, startMs + lengthMs) of the source at `url`. Resolves to { url, durationMs }.
 export async function renderClipEffect(url: string, effect: RenderedEffect, { startMs, lengthMs }: { startMs: number; lengthMs: number }): Promise<{ url: string; durationMs: number }> {
   const lengthSec = Math.min(EFFECT_MAX_SECONDS, lengthMs / 1000);
+  // FFmpeg's code loads here, the first time an effect is made, not with the video editor.
+  const { loadFFmpeg, runFFmpeg } = await import('./ffmpegExport');
   const ff = await loadFFmpeg();
   const input = 'fx_in.mp4';
   const output = 'fx_out.mp4';

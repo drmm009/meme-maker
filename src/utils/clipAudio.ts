@@ -62,8 +62,7 @@ const decodeWithWebAudio = async (url: string): Promise<AudioBuffer> => {
 
 // Some containers (WebM on Safari, for one) do not decode in Web Audio; FFmpeg reads them instead.
 const extractWithFFmpeg = async (item: SpeechClip, from: number, to: number): Promise<Float32Array> => {
-  const { loadFFmpeg, runFFmpeg } = await import('./ffmpegExport');
-  const { fetchFile } = await import('@ffmpeg/util');
+  const { loadFFmpeg, runFFmpeg, fetchFile } = await import('./ffmpegExport');
   const ff = await loadFFmpeg();
   const input = `speech_in_${Date.now()}`;
   const output = `${input}.pcm`;

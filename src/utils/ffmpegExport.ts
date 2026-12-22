@@ -1,5 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
+// For the modules that load this one on demand (clipAudio), so @ffmpeg/util comes in with it.
+export { fetchFile };
 import { generateGridImage } from './gridHelper';
 import { BANDS, bandsImage, bandsOn, underBands, withBands } from './videoBands';
 import { fitUnderFrame, frameFit } from './videoFrame';
