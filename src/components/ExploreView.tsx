@@ -33,24 +33,9 @@ import PullDownMenu from './pages/PullDownMenu';
 import CategoryChips from './pages/CategoryChips';
 import TemplateSources from './pages/TemplateSources';
 import './ExploreView.css';
+import type { AppTemplate } from '../app/appTemplate';
 
-interface Template {
-  id: string;
-  name?: string;
-  type?: string;
-  category?: string;
-  tag?: string;
-  tags?: string[];
-  trendingScore?: number;
-  imageUrl?: string;
-  // A livelier picture for its card here than the template's own (the social cards).
-  previewUrl?: string;
-  thumbnailUrl?: string;
-  videoUrl?: string;
-  durationMs?: number;
-  width?: number;
-  height?: number;
-}
+type Template = AppTemplate;
 
 interface ExploreViewProps {
   onSelectTemplate?: (template: Template) => void;
@@ -129,11 +114,11 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
 
   useEffect(() => {
     let isCancelled = false;
-    Promise.all([fetchOpenSourceMemes(), fetchVideoClips()]).then(([online, clips]: [Template[], Template[]]) => {
+    Promise.all([fetchOpenSourceMemes(), fetchVideoClips()]).then(([online, clips]) => {
       if (!isCancelled && online && online.length > 0) {
         // As Home: the whole list again, so the database's version of a template replaces the built-in
         // one; the database's video clips after the pictures.
-        setTemplatesList([...online, ...clips]);
+        setTemplatesList([...online, ...clips] as Template[]);
       }
     });
     return () => {

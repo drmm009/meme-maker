@@ -1,5 +1,3 @@
-import React from 'react';
-
 export const TEXT_EFFECTS = [
   {
     id: 'flat',

@@ -46,7 +46,7 @@
   --bg-dark: #090a0f;
   /* The colours at the top of the screen, for Safari to paint its status bar (and toolbar) to match:
      the header's (solid, as it looks over the glow) and, on a phone page without the header, the
-     glow's own at the very top (App.css's .top-edge, App.jsx's theme-color). */
+     glow's own at the very top (App.css's .top-edge, App.tsx's theme-color). */
   --top-edge-header: #24171b;
   --top-edge-bare: #75371e;
   /* Home's dark backdrop (the orange glow at the top), also behind the always-dark image editor. */

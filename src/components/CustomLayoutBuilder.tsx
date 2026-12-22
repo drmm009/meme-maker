@@ -22,8 +22,9 @@ import type { PanelLayout } from './canvas/layout/panels';
 import { safeGet, safeSet } from '../utils/storage';
 import './pages/iosLook.css';
 import './CustomLayoutBuilder.css';
+import type { AppTemplate } from '../app/appTemplate';
 
-type Template = Record<string, unknown>;
+type Template = AppTemplate;
 type Kind = 'image' | 'video';
 type CaptionType = 'header' | 'footer' | 'both';
 

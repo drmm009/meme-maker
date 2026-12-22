@@ -2409,7 +2409,7 @@ button.btn-primary:hover {
    ignores. So the header is solid, in the colour it shows over the glow (--top-edge-header, theme.css),
    over the older glass rules above. On a phone page that hides the header (Explore, Ideas, My Studio,
    Canvas Layout), .top-edge stands in: a thin strip along the top in the glow's top colour
-   (--top-edge-bare). App.jsx copies the strip's colour into <meta name="theme-color">, which older
+   (--top-edge-bare). App.tsx copies the strip's colour into <meta name="theme-color">, which older
    iPhones and Chrome on Android use instead. */
 .app-root .app-header.glass-card {
   background: var(--top-edge-header) !important;

@@ -193,7 +193,7 @@ export function useStudio() {
   }, []);
 
   // A save's full-size picture (an object URL, kept for the next time), else its thumbnail.
-  const fullImageOf = useCallback(async (meme: SavedMeme | null | undefined): Promise<string> => {
+  const fullImageOf = useCallback(async (meme: { id: string; thumbnailUrl?: string; imageUrl?: string } | null | undefined): Promise<string> => {
     if (!meme) return '';
     const cache = fullImages.current;
     const kept = cache.get(meme.id);

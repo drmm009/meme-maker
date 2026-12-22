@@ -2,7 +2,7 @@ import { Undo2, Redo2, Maximize2, Sticker, ScanFace, Wand2, History, Share } fro
 import { TopBar } from '../../ui';
 import { useMemeEditorStore, useMemeEditorHistory } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
-import { EDITOR_MODES } from '../editorModes';
+import { EDITOR_MODES, type EditorMode } from '../editorModes';
 import SizeMenu from './SizeMenu';
 
 // Back, undo/redo, the canvas size for a tall canvas (SizeMenu; a short one has the bar above it), History and
@@ -11,9 +11,9 @@ import SizeMenu from './SizeMenu';
 // editor, which switches to the full editor on the same meme. The Stickers, AI Meme and Face Swap
 // makers have their title with an icon, a line under it saying where the work stands, and only
 // undo/redo (Export is in their dock).
-const MAKER_ICONS = { sticker: Sticker, faceswap: ScanFace, ai: Wand2 };
+const MAKER_ICONS: Partial<Record<EditorMode, typeof Sticker>> = { sticker: Sticker, faceswap: ScanFace, ai: Wand2 };
 
-export default function EditorTopBar({ onBack }) {
+export default function EditorTopBar({ onBack }: { onBack: () => void }) {
   const handleUndo = useMemeEditorStore((s) => s.undo);
   const canUndo = useMemeEditorHistory((s) => s.pastStates.length > 0);
   const handleRedo = useMemeEditorStore((s) => s.redo);

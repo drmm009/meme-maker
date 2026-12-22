@@ -1,4 +1,4 @@
-// The app's pages (App.jsx's currentView) and the links that open them.
+// The app's pages (App.tsx's currentView) and the links that open them.
 import { GIF_MAKER_LINK } from '../components/gif-maker/gifPlan';
 import { linkOfTemplate } from '../components/editor/makers';
 

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import ModalPortal from './ModalPortal';
@@ -16,6 +16,18 @@ export default function BottomSheet({
   maxHeight = '82vh',
   className = '',
   contentStyle = {}
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title?: ReactNode;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  children?: ReactNode;
+  footer?: ReactNode;
+  height?: string | number;
+  maxHeight?: string | number;
+  className?: string;
+  contentStyle?: CSSProperties;
 }) {
   const dragControls = useDragControls();
 
@@ -31,7 +43,7 @@ export default function BottomSheet({
 
   // Handle escape key
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose();
       }
@@ -63,7 +75,7 @@ export default function BottomSheet({
               dragListener={false}
               dragConstraints={{ top: 0 }}
               dragElastic={{ top: 0, bottom: 0.25 }}
-              onDragEnd={(e, { offset, velocity }) => {
+              onDragEnd={(_e, { offset, velocity }) => {
                 if (offset.y > 80 || velocity.y > 300) {
                   onClose();
                 }

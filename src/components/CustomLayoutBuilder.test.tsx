@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import CustomLayoutBuilder from './CustomLayoutBuilder';
+import type { TemplateCaption } from '../data/templates';
 
 beforeEach(() => localStorage.removeItem('canvas_layout_aspect'));
 afterEach(() => {
@@ -10,7 +10,7 @@ afterEach(() => {
   localStorage.removeItem('canvas_layout_aspect');
 });
 
-const pick = (name) => fireEvent.click(screen.getByRole('button', { name }));
+const pick = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('CustomLayoutBuilder', () => {
   it('shows the title, the canvas shapes, Blank Canvas, then Grid layouts and Caption layouts', () => {
@@ -39,8 +39,8 @@ describe('CustomLayoutBuilder', () => {
   });
 
   it('lists the grids, Custom Grid first, leaving out for an image meme the ones Collages already have', () => {
-    const grids = () => [...screen.getByRole('heading', { name: 'Grid layouts' }).parentElement.querySelectorAll('.clb-card')]
-      .map((c) => `${c.querySelector('.clb-card-name').textContent} ${c.querySelector('.clb-card-detail').textContent}`);
+    const grids = () => [...screen.getByRole('heading', { name: 'Grid layouts' }).parentElement!.querySelectorAll('.clb-card')]
+      .map((c) => `${c.querySelector('.clb-card-name')!.textContent} ${c.querySelector('.clb-card-detail')!.textContent}`);
     const { unmount } = render(<CustomLayoutBuilder />);
     expect(grids()).toEqual(['Custom Grid Rows & columns', '3 Panels Stacked', '3 Panels Side by side', '3 Panels 1 top, 2 below']);
     unmount();
@@ -95,7 +95,7 @@ describe('CustomLayoutBuilder', () => {
     expect(template).toMatchObject({ type: 'video', videoLayout: 'header', width: 1080, height: 1080 });
     expect(template.videoHeader.enabled).toBe(true);
     expect(template.videoFooter.enabled).toBe(false);
-    expect(template.defaultCaptions.map((c) => c.text)).toEqual(['TOP TEXT']);
+    expect(template.defaultCaptions.map((c: TemplateCaption) => c.text)).toEqual(['TOP TEXT']);
   });
 
   it('opens a caption layout in the image editor for an image meme: the bars on, a caption in each', () => {
@@ -107,23 +107,23 @@ describe('CustomLayoutBuilder', () => {
     expect(template.aspectRatio).toBe('1:1');
     expect(template.canvasHeader.enabled).toBe(true);
     expect(template.canvasFooter.enabled).toBe(true);
-    expect(template.defaultCaptions.map((c) => [c.text, Boolean(c.isHeaderCaption), Boolean(c.isFooterCaption)])).toEqual([
+    expect(template.defaultCaptions.map((c: TemplateCaption) => [c.text, Boolean(c.isHeaderCaption), Boolean(c.isFooterCaption)])).toEqual([
       ['TOP TEXT', true, false],
       ['BOTTOM TEXT', false, true],
     ]);
     // Each caption's box hugs its words (no fixed width), so it stays on one line.
-    expect(template.defaultCaptions.every((c) => !c.hasCustomWidth && c.width === undefined)).toBe(true);
+    expect(template.defaultCaptions.every((c: TemplateCaption) => !c.hasCustomWidth && c.width === undefined)).toBe(true);
   });
 
   it('offers Meme formats and Collages for an image meme only, each preview showing the picture', () => {
     const { unmount } = render(<CustomLayoutBuilder />);
-    const cards = (heading) => [...screen.getByRole('heading', { name: heading }).parentElement.querySelectorAll('.clb-card-name')].map((n) => n.textContent);
+    const cards = (heading: string) => [...screen.getByRole('heading', { name: heading }).parentElement!.querySelectorAll('.clb-card-name')].map((n) => n.textContent);
     expect(cards('Meme formats')).toEqual(['Classic', 'Subtitle', 'Poster', 'Breaking news']);
     expect(cards('Collages')).toEqual(['Top & bottom', 'Then & now', 'Side by side', '2 × 2 + caption']);
     expect(document.querySelectorAll('.clb-photo').length).toBeGreaterThan(20);
     // Each section has its own animal characters: a shiba on the captions, a cat on the formats, and
     // the collages and grids a different animal in each panel.
-    const srcs = (heading) => new Set([...screen.getByRole('heading', { name: heading }).parentElement.querySelectorAll('.clb-photo')].map((i) => i.getAttribute('src')));
+    const srcs = (heading: string) => new Set([...screen.getByRole('heading', { name: heading }).parentElement!.querySelectorAll('.clb-photo')].map((i) => i.getAttribute('src')));
     expect(srcs('Caption layouts')).toEqual(new Set(['./images/layouts/shiba.svg']));
     expect(srcs('Meme formats')).toEqual(new Set(['./images/layouts/grumpy-cat.svg']));
     expect(srcs('Collages').size).toBeGreaterThanOrEqual(4);
@@ -151,11 +151,11 @@ describe('CustomLayoutBuilder', () => {
     pick(/^Breaking news/);
     const [classic, subtitle, poster, news] = handleSelect.mock.calls.map((c) => c[0]);
     expect(classic).toMatchObject({ canvasOnly: true, aspectRatio: '4:5' });
-    expect(classic.defaultCaptions.map((c) => [c.text, c.fontFamily])).toEqual([['TOP TEXT', 'Impact, sans-serif'], ['BOTTOM TEXT', 'Impact, sans-serif']]);
+    expect(classic.defaultCaptions.map((c: TemplateCaption) => [c.text, c.fontFamily])).toEqual([['TOP TEXT', 'Impact, sans-serif'], ['BOTTOM TEXT', 'Impact, sans-serif']]);
     expect(subtitle.defaultCaptions).toHaveLength(1);
     expect(subtitle.defaultCaptions[0]).toMatchObject({ text: 'Your text', y: 0.9 });
     expect(poster).toMatchObject({ canvasBgColor: '#000000', demotivational: { enabled: true, title: 'YOUR TEXT' } });
-    expect(poster.defaultCaptions.map((c) => Boolean(c.isDemotivationalTitle || c.isDemotivationalSubtitle))).toEqual([true, true]);
+    expect(poster.defaultCaptions.map((c: TemplateCaption) => Boolean(c.isDemotivationalTitle || c.isDemotivationalSubtitle))).toEqual([true, true]);
     expect(news.defaultCaptions[0]).toMatchObject({ isBreakingNews: true, text: 'YOUR HEADLINE HERE' });
   });
 
@@ -168,7 +168,7 @@ describe('CustomLayoutBuilder', () => {
     const [thenNow, side, quad] = handleSelect.mock.calls.map((c) => c[0]);
     expect(thenNow).toMatchObject({ layoutId: '2-vert', isNativeLayout: true, slotImages: [null, null] });
     // The labels don't hide the panels' start cards.
-    expect(thenNow.defaultCaptions.map((c) => [c.text, c.isPanelLabel])).toEqual([['HOW IT STARTED', true], ["HOW IT'S GOING", true]]);
+    expect(thenNow.defaultCaptions.map((c: TemplateCaption) => [c.text, c.isPanelLabel])).toEqual([['HOW IT STARTED', true], ["HOW IT'S GOING", true]]);
     expect(side).toMatchObject({ layoutId: '2-horiz', canvasFooter: { enabled: true, bgColor: '#ffffff' } });
     expect(side.defaultCaptions[0]).toMatchObject({ isFooterCaption: true, color: '#000000' });
     expect(quad).toMatchObject({ layoutId: '4-grid', canvasHeader: { enabled: true, bgColor: '#ffffff' } });

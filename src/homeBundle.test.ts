@@ -1,4 +1,4 @@
-// What the app loads before Home shows: every module main.jsx reaches through static imports (dynamic
+// What the app loads before Home shows: every module main.tsx reaches through static imports (dynamic
 // import() starts a chunk of its own, loaded later). The editors' data and drawing code stay out of it,
 // so Home doesn't wait for code only the editors use.
 import { describe, it, expect } from 'vitest';
@@ -49,10 +49,10 @@ function staticGraph(entry: string): Set<string> {
 }
 
 describe("Home's first load", () => {
-  const home = staticGraph('src/main.jsx');
+  const home = staticGraph('src/main.tsx');
 
   it('reaches the app itself', () => {
-    expect(home).toContain('src/App.jsx');
+    expect(home).toContain('src/App.tsx');
     expect(home).toContain('src/components/editor/makerStarts.ts');
   });
 

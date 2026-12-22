@@ -42,7 +42,7 @@ type LayerKind = 'caption' | 'sticker' | 'imageLayer';
 
 type Moved = { id: string; x: number; y: number };
 
-interface Options {
+export interface CanvasInteractionOptions {
   activeIsNativeLayout?: boolean;
   activeLayoutDef?: PanelLayout | null;
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -111,7 +111,7 @@ export function useCanvasInteraction({
   onMoveLayers, onPreviewStroke, onUpdateCaptionBounds, onUpdateDrawing, onUpdateImageLayerBounds, onUpdateSlotTransform,
   onUpdateStickerBounds, requestRedraw, snappingLines,
   totalCanvasH, wrapperRef
-}: Options): CanvasHandlers {
+}: CanvasInteractionOptions): CanvasHandlers {
   const isDrawingActive = useRef(false);
   const currentStroke = useRef<Stroke | null>(null);
   // A shape or censor region being dragged out, with the canvas as it was before the drag.

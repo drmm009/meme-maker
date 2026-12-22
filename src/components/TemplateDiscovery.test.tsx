@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
 import TemplateDiscovery from './TemplateDiscovery';
 import { templateNumericId } from '../utils/templateOrder';
@@ -18,13 +17,13 @@ function stubBrowserAPIs() {
       removeEventListener: () => {},
       addListener: () => {},
       removeListener: () => {},
-    });
+    }) as unknown as MediaQueryList;
   }
   if (!window.requestAnimationFrame) {
     window.requestAnimationFrame = (cb) => setTimeout(cb, 0);
     window.cancelAnimationFrame = (id) => clearTimeout(id);
   }
-  global.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+  globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
 }
 
 describe('TemplateDiscovery', () => {
@@ -69,7 +68,7 @@ describe('TemplateDiscovery', () => {
 
   it('puts the hero banner above the search field and keeps it while a search is typed', () => {
     const { container } = render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
-    const banner = container.querySelector('.hb-main');
+    const banner = container.querySelector('.hb-main')!;
     const search = screen.getByPlaceholderText(/search memes, templates/i);
     expect(banner.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.change(search, { target: { value: 'drake' } });
@@ -222,7 +221,7 @@ describe('TemplateDiscovery', () => {
     // Click AI meme maker tile: opens the AI Meme maker on an image meme (not a social card)
     fireEvent.click(within(makers).getByRole('button', { name: 'AI meme' }));
     expect(onSelectTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ editorMode: 'ai', aiPrompt: '' }));
-    expect(onSelectTemplate.mock.lastCall[0].category).not.toBe('social');
+    expect(onSelectTemplate.mock.lastCall?.[0].category).not.toBe('social');
     expect(onOpenAiGenerator).not.toHaveBeenCalled();
   });
 });

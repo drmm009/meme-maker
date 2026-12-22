@@ -1,5 +1,14 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, type MouseEvent, type PointerEvent, type RefObject, type TouchEvent } from 'react';
 import { Crosshair, Check, X, Plus, Minus, User } from 'lucide-react';
+
+// Where the face to swap is, as shares of the canvas (radius of its width).
+interface FaceTarget { x: number; y: number; radius: number }
+// A face the swap server found: its index, centre (shares of the picture) and a small picture of it.
+interface DetectedFace { index: number; center: [number, number]; thumb?: string }
+type DragEvent = PointerEvent | TouchEvent;
+
+// The point a drag is at: the first finger for a touch, else the pointer.
+const pointOf = (e: DragEvent) => ('touches' in e ? e.touches[0] : e);
 
 export default function FacePinpointOverlay({
   isOpen,
@@ -9,11 +18,19 @@ export default function FacePinpointOverlay({
   onCancel,
   canvasRef,
   templateImageUrl
+}: {
+  isOpen: boolean;
+  faceTarget: FaceTarget;
+  onUpdateTarget: (target: FaceTarget) => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+  canvasRef: RefObject<(HTMLCanvasElement & { getCanvas?: () => HTMLCanvasElement | null }) | null>;
+  templateImageUrl?: string | null;
 }) {
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const initialPosRef = useRef({ x: 0.5, y: 0.38 });
-  const [detectedFaces, setDetectedFaces] = useState([]);
+  const [detectedFaces, setDetectedFaces] = useState<DetectedFace[]>([]);
 
   // Auto-detect faces on the meme template
   useEffect(() => {
@@ -53,9 +70,10 @@ export default function FacePinpointOverlay({
 
   if (!isOpen) return null;
 
-  const handlePointerDown = (e) => {
+  const handlePointerDown = (e: DragEvent) => {
     // If clicking on the floating toolbar or any button, prevent dragging and stop propagation
-    if (e.target && (e.target.closest('[data-pinpoint-toolbar]') || e.target.closest('button'))) {
+    const target = e.target as Element | null;
+    if (target && (target.closest('[data-pinpoint-toolbar]') || target.closest('button'))) {
       e.stopPropagation();
       return;
     }
@@ -67,8 +85,7 @@ export default function FacePinpointOverlay({
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
 
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const { clientX, clientY } = pointOf(e);
 
     const normX = Math.max(0.05, Math.min(0.95, (clientX - rect.left) / rect.width));
     const normY = Math.max(0.05, Math.min(0.95, (clientY - rect.top) / rect.height));
@@ -83,7 +100,7 @@ export default function FacePinpointOverlay({
     });
   };
 
-  const handlePointerMove = (e) => {
+  const handlePointerMove = (e: DragEvent) => {
     if (!isDragging) return;
     e.stopPropagation();
     e.preventDefault();
@@ -92,8 +109,7 @@ export default function FacePinpointOverlay({
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
 
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const { clientX, clientY } = pointOf(e);
 
     const normX = Math.max(0.05, Math.min(0.95, (clientX - rect.left) / rect.width));
     const normY = Math.max(0.05, Math.min(0.95, (clientY - rect.top) / rect.height));
@@ -109,7 +125,7 @@ export default function FacePinpointOverlay({
     setIsDragging(false);
   };
 
-  const handleAdjustRadius = (delta, e) => {
+  const handleAdjustRadius = (delta: number, e?: MouseEvent) => {
     e?.stopPropagation();
     const newR = Math.max(0.06, Math.min(0.28, (faceTarget.radius || 0.14) + delta));
     onUpdateTarget({

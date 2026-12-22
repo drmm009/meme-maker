@@ -1,6 +1,12 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type CSSProperties, type SyntheticEvent } from 'react';
 import { ChevronLeft, Download, Redo2, Undo2 } from 'lucide-react';
-import { createMemeEditorStore, MemeEditorStoreContext, useMemeEditorStore, useMemeEditorHistory } from './editor/store/useMemeEditorStore';
+import { createMemeEditorStore, MemeEditorStoreContext, useMemeEditorStore, useMemeEditorHistory, type EditorTemplate, type MemeDocument } from './editor/store/useMemeEditorStore';
+import type { GallerySave } from './editor/hooks/useExport';
+import type { MemeDraftDocument } from '../utils/memeDraftStore';
+import type { EditorMode } from './editor/editorModes';
+import type { AiTemplate } from './editor/makerStarts';
+import type { MakerBarMode } from './editor/top-bar/makerTones';
+import type { EditorCanvas } from './canvas/render/sceneTypes';
 import { createEditorUiStore, EditorUiStoreContext, useEditorUiStore, useEditorUiStoreApi } from './editor/store/useEditorUiStore';
 import { useEditorSetup } from './editor/hooks/useEditorSetup';
 import { useActiveLayer } from './editor/hooks/useActiveLayer';
@@ -47,19 +53,46 @@ import './MemeEditor.css';
 // After every editor style: the desktop layout.
 import './editor/desktop/desk.css';
 
-export default function MemeEditor(props) {
+interface MemeEditorProps {
+  template: EditorTemplate | null | undefined;
+  onBack: () => void;
+  onSaveToGallery: (meme: GallerySave) => Promise<boolean | void> | boolean | void;
+}
+
+// One editing session: its template, the document it starts from (a restored draft or project), and
+// whether a maker's other meme started it.
+interface EditorSession {
+  id: number;
+  template: EditorTemplate | null | undefined;
+  document: MemeDraftDocument | null;
+  changed?: boolean;
+}
+
+// Restores a draft or project into a fresh session, in the mode it was made in.
+type RestoreDraft = (document: MemeDraftDocument, mode?: EditorMode) => void;
+// Starts a focused maker afresh on another template.
+type ChangeMeme = (template: EditorTemplate, mode: EditorMode) => void;
+
+interface SessionProps extends MemeEditorProps {
+  initialDocument: MemeDraftDocument | null;
+  changedMeme: boolean;
+  onRestoreDraft: RestoreDraft;
+  onChangeMeme: ChangeMeme;
+}
+
+export default function MemeEditor(props: MemeEditorProps) {
   // Restoring a draft starts a fresh editing session on the draft's template and document, in the
   // draft's mode (a saved project opens in the full editor).
-  const [session, setSession] = useState({ id: 0, template: props.template, document: null });
-  const restoreDraft = (document, mode = 'full') => setSession((s) => ({ id: s.id + 1, template: { ...(document.activeTemplate || s.template), editorMode: mode }, document }));
+  const [session, setSession] = useState<EditorSession>({ id: 0, template: props.template, document: null });
+  const restoreDraft: RestoreDraft = (document, mode = 'full') => setSession((s) => ({ id: s.id + 1, template: { ...((document.activeTemplate as EditorTemplate | undefined) || s.template), editorMode: mode }, document }));
   // A focused maker's other meme (Face Swap's Meme, Social Card's card type) starts it afresh on
   // that template, same mode, without offering back the meme just left.
-  const changeMeme = (template, mode) => setSession((s) => ({ id: s.id + 1, template: { ...template, editorMode: mode }, document: null, changed: true }));
+  const changeMeme: ChangeMeme = (template, mode) => setSession((s) => ({ id: s.id + 1, template: { ...template, editorMode: mode }, document: null, changed: true }));
   return <MemeEditorSession key={session.id} {...props} template={session.template} initialDocument={session.document} changedMeme={Boolean(session.changed)} onRestoreDraft={restoreDraft} onChangeMeme={changeMeme} />;
 }
 
-function MemeEditorSession({ initialDocument, changedMeme, onRestoreDraft, ...props }) {
-  const [store] = useState(() => createMemeEditorStore(props.template, initialDocument));
+function MemeEditorSession({ initialDocument, changedMeme, onRestoreDraft, ...props }: SessionProps) {
+  const [store] = useState(() => createMemeEditorStore(props.template, initialDocument as Partial<MemeDocument> | null));
   const [uiStore] = useState(() => createEditorUiStore(props.template));
   useEffect(() => () => store.getState().cancelPendingHistory(), [store]);
   return (
@@ -74,7 +107,7 @@ function MemeEditorSession({ initialDocument, changedMeme, onRestoreDraft, ...pr
 // Wires the editor's pieces together. Document state lives in editor/store/useMemeEditorStore.ts,
 // shared UI state in editor/store/useEditorUiStore.ts, edit handlers in editor/hooks/, and the
 // panels (dock, sheets, layer toolbar) in editor/panels/ on the shared UI kit (components/ui).
-function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, changedMeme, onRestoreDraft, onChangeMeme }) {
+function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, changedMeme, onRestoreDraft, onChangeMeme }: Omit<SessionProps, 'initialDocument'> & { restoredDraft: boolean }) {
   const activeLayerId = useMemeEditorStore((s) => s.activeLayerId);
   const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   const handleUndo = useMemeEditorStore((s) => s.undo);
@@ -87,7 +120,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   // Native Multi-Panel Layout Support
   const isNativeLayout = template?.isNativeLayout || false;
   const layoutDef = template?.layoutDef || null;
-  const imageFit = template?.imageFit || 'contain';
+  const imageFit = String(template?.imageFit || 'contain');
 
   useEditorSetup(template);
   const uiStore = useEditorUiStoreApi();
@@ -95,7 +128,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   useCustomFonts();
   const { activeCaption, activeSticker, activeImageLayer } = useActiveLayer();
 
-  const canvasRef = useRef(null);
+  const canvasRef = useRef<EditorCanvas>(null);
   const { memeName, canvasSize, exportBlob, exportMotion, motionLoops, saveToGallery } = useExport({ canvasRef, template, onSaveToGallery, imageFit, isNativeLayout, layoutDef });
   const { isRemovingBg, isBlurringBg, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur } = useBackgroundRemoval();
   const patchLayer = useMemeEditorStore((s) => s.patchLayer);
@@ -113,7 +146,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   const isMade = (isStickerMode && !isStickerPage) || isAiEdit || (mode === 'faceswap' && Boolean(activeTemplate?.faceSwap) && sheet !== 'faceSwap');
   const desk = useWideScreen() && (hasDeskLayout(mode) || isMade);
   useDeskRouting(desk);
-  const handleAroundCanvas = (e) => {
+  const handleAroundCanvas = (e: SyntheticEvent) => {
     // Only the workspace itself: presses inside CanvasStage's wrapper are its own.
     if (e.target !== e.currentTarget) return;
     const ui = uiStore.getState();
@@ -135,7 +168,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
     const layerWithOriginal = imageLayers.find((l) => Boolean(l.originalUrl));
     if (layerWithOriginal) {
       patchLayer('imageLayers', layerWithOriginal.id, {
-        url: layerWithOriginal.originalUrl,
+        url: layerWithOriginal.originalUrl as string,
         originalUrl: null,
       });
     } else if (onBack) {
@@ -181,13 +214,13 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
     handleFitImageToPanel, handleFlipActiveLayer, handleToggleDieCutSticker, handleSetDieCutColor,
     handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur, isRemovingBg, isBlurringBg, isNativeLayout, setShowFaceMorphModal, handleStartMorphFace,
     handleUpdateTemplateMorphProgress, handleChangeFace, handleRevertTemplateFace, handleFinalizeTemplateFace, setIsHoldingCanvasCompare,
-    handleChangeMeme: (t) => onChangeMeme(t, uiStore.getState().mode),
+    handleChangeMeme: (t: EditorTemplate) => onChangeMeme(t, uiStore.getState().mode),
     handleGenerateSticker, handleStickerDieCut, handleStickerStyle,
     memeName, canvasSize, exportBlob, exportMotion, motionLoops, saveToGallery,
   };
 
   // On a desktop, Back from a made sticker or AI meme goes to its maker's page, as the phone's header does.
-  const backFromDesk = isStickerMode ? handleStickerStepBack : isAiEdit ? () => actions.handleChangeMeme(aiRestart(activeTemplate)) : onBack;
+  const backFromDesk = isStickerMode ? handleStickerStepBack : isAiEdit ? () => actions.handleChangeMeme(aiRestart(activeTemplate as AiTemplate)) : onBack;
 
   useEditorShortcuts({
     activeLayerId,
@@ -195,7 +228,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
     onRedo: handleRedo,
     onDelete: () => handleDeleteLayer(),
     onDuplicate: () => handleDuplicateLayer(),
-    onNudge: (dx, dy) => nudgeLayer(activeLayerId, dx, dy),
+    onNudge: (dx, dy) => { if (activeLayerId) nudgeLayer(activeLayerId, dx, dy); },
     onMoveLayer: (action) => moveLayer(activeLayerId, action),
     onDeselect: () => setActiveLayerId(null),
     onPasteImage: (file) => media.addFile(file, 'Image pasted from clipboard!'),
@@ -205,7 +238,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   return (
     <div
       className={`meme-editor-container ui-theme animate-fade-in ${isStickerMode && !desk ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit && !desk ? 'meme-editor--ai-edit' : ''} ${hasMakerBar ? 'maker-glow' : ''} ${desk ? `meme-editor--desk meme-editor--desk-${mode}` : ''}`}
-      style={hasMakerBar ? { '--maker-tone': MAKER_TONES[mode] } : undefined}
+      style={hasMakerBar ? { '--maker-tone': MAKER_TONES[mode as MakerBarMode] } as CSSProperties : undefined}
     >
       {/* The AI Meme and Face Swap makers have their own top section, on a page that glows in their colour. Sticker mode is a unified single unit without top bar */}
       {desk ? <DeskTopBar onBack={backFromDesk} /> : showTopBar ? (
@@ -239,7 +272,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
           for screen readers only. */}
       {isAiEdit && !desk && (
         <header className="sst-header sst-header--edit aie-header">
-          <button type="button" className="sst-back" onClick={() => actions.handleChangeMeme(aiRestart(activeTemplate))} aria-label="Back" title="Back">
+          <button type="button" className="sst-back" onClick={() => actions.handleChangeMeme(aiRestart(activeTemplate as AiTemplate))} aria-label="Back" title="Back">
             <ChevronLeft size={22} strokeWidth={2.4} />
           </button>
           <div className="sst-history" role="group" aria-label="History">
@@ -261,7 +294,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
           title="Continue editing?"
           details={[draft.offer.name, timeAgo(draft.offer.savedAt)]}
           onRestore={() => draft.restore()}
-          older={draft.older.map((d) => ({ id: d.id, details: [d.name, timeAgo(d.savedAt)] }))}
+          older={draft.older.flatMap((d) => (d.id ? [{ id: d.id, details: [d.name, timeAgo(d.savedAt)] }] : []))}
           onRestoreOlder={(id) => draft.restore(id)}
           onDeleteOlder={(id) => draft.remove(id)}
           onDismiss={draft.dismiss}

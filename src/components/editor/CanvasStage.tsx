@@ -1,3 +1,4 @@
+import type { ChangeEvent, RefObject, SyntheticEvent } from 'react';
 import { Check, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CanvasEditor from '../CanvasEditor';
@@ -6,20 +7,33 @@ import ImageStartPrompt from './ImageStartPrompt';
 import ImagePanelPrompts from './ImagePanelPrompts';
 import { useMemeEditorStore } from './store/useMemeEditorStore';
 import { useEditorUiStore } from './store/useEditorUiStore';
+import type { CanvasEditorProps } from '../CanvasEditor';
+import type { EditorCanvas } from '../canvas/render/sceneTypes';
+import type { useFaceMorph } from './hooks/useFaceMorph';
 
 // Sheets that edit the selected layer, so they follow the selection.
-const LAYER_SHEETS = ['text', 'media'];
+const LAYER_SHEETS: readonly string[] = ['text', 'media'];
 
 // The canvas area: the meme canvas with its overlays (paste toast, background-removal spinner,
 // face pinpointing). Tapping the empty space around the canvas deselects.
 // A press on the canvas's surroundings: this wrapper or its viewport themselves, not
 // the canvas, its handles or a button laid over it.
-const isAroundCanvas = (e) => e.target === e.currentTarget || Boolean(e.target?.hasAttribute?.('data-canvas-room'));
+const isAroundCanvas = (e: SyntheticEvent) => e.target === e.currentTarget || Boolean((e.target as Element | null)?.hasAttribute?.('data-canvas-room'));
+
+interface CanvasStageProps extends Pick<CanvasEditorProps, 'imageFit' | 'isNativeLayout' | 'layoutDef' | 'onAddDrawing' | 'onDeleteLayer' | 'onDuplicateLayer' | 'onUpdateSlotTransform'> {
+  canvasRef: RefObject<EditorCanvas | null>;
+  isDrawingMode: boolean;
+  isRemovingBg?: boolean;
+  isBlurringBg?: boolean;
+  faceMorph: ReturnType<typeof useFaceMorph>;
+  onDropMedia?: (dataTransfer: DataTransfer | null | undefined) => void;
+  onAddPhoto?: (e: ChangeEvent<HTMLInputElement>) => void;
+}
 
 export default function CanvasStage({
   canvasRef, imageFit, isNativeLayout, layoutDef, isDrawingMode, isRemovingBg, isBlurringBg,
   onAddDrawing, onDeleteLayer, onDuplicateLayer, onUpdateSlotTransform, faceMorph, onDropMedia, onAddPhoto
-}) {
+}: CanvasStageProps) {
   const captions = useMemeEditorStore((s) => s.captions);
   const stickers = useMemeEditorStore((s) => s.stickers);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
@@ -44,7 +58,7 @@ export default function CanvasStage({
 
   // Tapping around the canvas (the room it sits in, not the canvas or anything on it) closes the open
   // sheet, or else deselects. MemeEditor does the same for the workspace around this wrapper.
-  const handleWrapperPointerDown = (e) => {
+  const handleWrapperPointerDown = (e: SyntheticEvent) => {
     if (!isAroundCanvas(e)) return;
     if (sheet) closeSheet();
     else if (activeLayerId) setActiveLayerId(null);
@@ -54,7 +68,7 @@ export default function CanvasStage({
   // sticker while editing text switches to the Media sheet); one opened from the layer tools pill
   // closes, leaving the new layer's pill. Other sheets (AI & Filters, brushes, background,
   // watermark) work whatever is selected, so they stay.
-  const handleSelectLayer = (id) => {
+  const handleSelectLayer = (id: string | null) => {
     setActiveLayerId(id || null);
     // Bubble styles are for the caption they opened on.
     if (sheet === 'bubble') closeSheet();
@@ -141,7 +155,7 @@ export default function CanvasStage({
               card, or a multi-panel layout's card in each empty panel. */}
           <div className="ie-image-area">
             {onAddPhoto && !isDrawingMode && <ImageStartPrompt onPhoto={onAddPhoto} />}
-            {isNativeLayout && <ImagePanelPrompts layoutDef={layoutDef} isDrawingMode={isDrawingMode} onPhoto={onAddPhoto} />}
+            {isNativeLayout && <ImagePanelPrompts layoutDef={layoutDef ?? null} isDrawingMode={isDrawingMode} onPhoto={onAddPhoto} />}
           </div>
         </CanvasEditor>
 

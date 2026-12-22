@@ -1,11 +1,22 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type MouseEvent } from 'react';
 import { RefreshCw, Check, Copy, ArrowRight, Type, PanelTop } from 'lucide-react';
 import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../data/aiMemeCaptions';
 import BottomSheet from './BottomSheet';
 
-export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templateName, initialPrompt = '' }) {
+// Where a picked caption goes: on the picture, or in a header bar above it.
+export type CaptionTarget = 'caption' | 'header';
+
+interface AiCaptionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onApplyCaption: (text: string, target: CaptionTarget) => void;
+  templateName?: string;
+  initialPrompt?: string;
+}
+
+export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templateName, initialPrompt = '' }: AiCaptionModalProps) {
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [targetMode, setTargetMode] = useState('caption'); // 'caption' | 'header'
+  const [targetMode, setTargetMode] = useState<CaptionTarget>('caption');
   const [customPrompt, setCustomPrompt] = useState(initialPrompt || '');
 
   useEffect(() => {
@@ -13,9 +24,9 @@ export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templa
       setCustomPrompt(initialPrompt);
     }
   }, [initialPrompt]);
-  const [captions, setCaptions] = useState([]);
+  const [captions, setCaptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [copiedIdx, setCopiedIdx] = useState(null);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const fetchIdeas = async () => {
     setLoading(true);
@@ -44,7 +55,7 @@ export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templa
     }
   }, [isOpen, selectedCategory]);
 
-  const handleCopy = (e, text, idx) => {
+  const handleCopy = (e: MouseEvent, text: string, idx: number) => {
     e.stopPropagation();
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
@@ -53,7 +64,7 @@ export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templa
     setTimeout(() => setCopiedIdx(null), 1800);
   };
 
-  const handleSelectCaption = (text) => {
+  const handleSelectCaption = (text: string) => {
     onApplyCaption(text, targetMode);
     onClose();
   };

@@ -32,7 +32,7 @@ export const linkOfTemplate = (template: { editorMode?: unknown; [key: string]: 
 // The template a maker opens on, from the app's templates (null when none suits): Stickers a blank
 // see-through square, AI Meme with no meme yet (its page asks for one; with `prompt`), Face Swap Drake,
 // Social Card the WhatsApp or tweet card.
-export function makerTemplate(maker: Maker, templates: Template[], prompt = '') {
+export function makerTemplate<T extends Template>(maker: Maker, templates: T[], prompt = '') {
   if (maker === 'sticker') return makeStickerTemplate();
   if (maker === 'ai') return aiBlankTemplate(prompt);
   if (maker === 'faceswap') {

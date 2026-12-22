@@ -3,17 +3,35 @@
 // CanvasEditor (Konva) is replaced by a stub that records the props MemeEditor
 // passes it, so these tests assert on editor state rather than pixels.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent, cleanup, act, within, waitFor } from '@testing-library/react';
+import type { CanvasEditorProps } from './CanvasEditor';
+import type { EditorTemplate, MemeEditorState } from './editor/store/useMemeEditorStore';
+import type { EditorUiState } from './editor/store/useEditorUiStore';
+
+// What the stub canvas last rendered with: the document and brush it reads from the stores, then
+// MemeEditor's own props (every callback given).
+type StubDoc = Pick<MemeEditorState, 'captions' | 'stickers' | 'imageLayers' | 'drawings' | 'activeLayerId' | 'canvasFlipX'
+  | 'canvasBgColor' | 'canvasHeader' | 'canvasFooter' | 'canvasBgGradient' | 'memeStyle' | 'demotivational' | 'aspectRatio' | 'imageFilters'>
+  & { template: MemeEditorState['activeTemplate']; drawTool: EditorUiState['drawTool'] };
+type StubProps = Omit<StubDoc, 'drawings'> & Omit<{ [K in keyof CanvasEditorProps]-?: NonNullable<CanvasEditorProps[K]> }, 'onDeleteLayer' | 'onAddDrawing'>
+  & {
+    // MemeEditor's handleDeleteLayer, which takes the layer to delete (else the selected one).
+    onDeleteLayer: (id?: string) => void;
+    // Some tests hand it a drawing in an older shape, to see the editor cope.
+    onAddDrawing: (drawing: object) => void;
+    // A drawing's fields whatever its kind (a shape's, a stroke's).
+    drawings: (MemeEditorState['drawings'][number] & { zIndex?: number; hidden?: boolean; shape?: string })[];
+  };
 
 // `animation` stands in for the moving layers' controls the real canvas carries (canvas/media).
-const canvas = { props: null, ui: null, animation: undefined };
+// props and ui are set on each render of the stub (null! before the first: each test renders first).
+const canvas: { props: StubProps; ui: EditorUiState; animation: unknown } = { props: null!, ui: null!, animation: undefined };
 
 vi.mock('./CanvasEditor', async () => {
   const React = await import('react');
   const { useMemeEditorStore } = await import('./editor/store/useMemeEditorStore');
   const { useEditorUiStore } = await import('./editor/store/useEditorUiStore');
-  const CanvasEditorStub = React.forwardRef(function CanvasEditorStub(ownProps, ref) {
+  const CanvasEditorStub = React.forwardRef<unknown, CanvasEditorProps>(function CanvasEditorStub(ownProps, ref) {
     // The real CanvasEditor reads the meme and drawing settings from the stores;
     // record them alongside its props so tests see everything it renders from.
     const doc = useMemeEditorStore((s) => s);
@@ -37,7 +55,7 @@ vi.mock('./CanvasEditor', async () => {
       drawTool: ui.drawTool,
       ...ownProps,
     };
-    canvas.props = props;
+    canvas.props = props as StubProps;
     canvas.ui = ui;
     // Like the real canvas, say whether it's tall (here: the portrait shapes, no bands).
     const tall = ['4:5', '9:16'].includes(doc.aspectRatio);
@@ -69,7 +87,7 @@ vi.mock('../utils/memeDraftStore', async (importOriginal) => ({ ...(await import
 import MemeEditor from './MemeEditor';
 import { aiBlankTemplate } from './editor/aiMeme';
 
-const TEMPLATE = {
+const TEMPLATE: EditorTemplate = {
   id: 'test-template',
   name: 'Test Template',
   imageUrl: '/images/creator-drake.jpg',
@@ -82,22 +100,22 @@ function stubBrowserAPIs() {
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
-  }));
+  }) as unknown as MediaQueryList);
   window.ResizeObserver = window.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
   Element.prototype.scrollTo = Element.prototype.scrollTo || (() => {});
-  global.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+  globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
 }
 
 const captionTexts = () => screen.queryAllByTestId('caption').map((el) => el.textContent);
 const deselect = () => act(() => canvas.props.onSelectLayer(null));
-const undoButton = () => screen.getByTitle('Undo');
-const redoButton = () => screen.getByTitle('Redo');
+const undoButton = () => screen.getByTitle<HTMLButtonElement>('Undo');
+const redoButton = () => screen.getByTitle<HTMLButtonElement>('Redo');
 // Each dock tab shows a strip of its tools above the dock; some tools open a sheet under the strip.
 const bar = () => screen.getByRole('navigation', { name: 'Editor tools' });
-const sheet = (name) => screen.getByRole('dialog', { name });
-const strip = (name) => screen.getByRole('toolbar', { name });
-const openSection = (title) => fireEvent.click(within(bar()).getByTitle(title));
+const sheet = (name: string) => screen.getByRole('dialog', { name });
+const strip = (name: string) => screen.getByRole('toolbar', { name });
+const openSection = (title: string) => fireEvent.click(within(bar()).getByTitle(title));
 // Sheets close from their handle (or a tap around the canvas).
 const closeSheet = () => fireEvent.click(screen.getByLabelText(/^Close /));
 // The Text strip, opening it from the dock unless it already shows.
@@ -111,7 +129,7 @@ const openTextSheet = () => act(() => canvas.ui.openSheet('text'));
 const canvasStrip = () => screen.getByRole('toolbar', { name: 'Canvas tools' });
 const layerToolbar = () => screen.getByLabelText('Layer tools');
 // A button on the selected layer's pill, by its name (a text's pill has icons only).
-const pill = (name) => within(layerToolbar()).getByRole('button', { name });
+const pill = (name: string | RegExp) => within(layerToolbar()).getByRole<HTMLButtonElement>('button', { name });
 
 function renderEditor(template = TEMPLATE, onSaveToGallery = vi.fn()) {
   return render(<MemeEditor template={template} onBack={vi.fn()} onSaveToGallery={onSaveToGallery} />);
@@ -123,8 +141,8 @@ describe('MemeEditor', () => {
     localStorage.clear();
     // The first-run tour has its own test; keep it out of the others' way.
     localStorage.setItem('meme-maker-editor-tour-v1', JSON.stringify('done'));
-    canvas.props = null;
-    canvas.ui = null;
+    canvas.props = null!;
+    canvas.ui = null!;
   });
 
   afterEach(() => {
@@ -157,7 +175,7 @@ describe('MemeEditor', () => {
     renderEditor();
     const [top] = canvas.props.captions;
     act(() => canvas.ui.openWriter(top.id));
-    fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'WHEN THE TESTS PASS' } });
+    fireEvent.change(screen.getByLabelText<HTMLTextAreaElement>('Words'), { target: { value: 'WHEN THE TESTS PASS' } });
     expect(captionTexts()[0]).toBe('WHEN THE TESTS PASS');
   }, 30000);
 
@@ -211,7 +229,7 @@ describe('MemeEditor', () => {
 
   it('every dock tab shows its tool strip; tapping the tab again keeps it', () => {
     renderEditor();
-    const strips = [
+    const strips: [string, string, string[]][] = [
       ['Photos, videos, stickers and emoji', 'Media tools', ['Photo', 'Templates', 'Stickers', 'Emoji']],
       ['AI tools and photo filters', 'AI and filter tools', ['Filters', 'Background', 'AI Caption', 'Face Swap']],
       ['Draw on the meme', 'Draw tools', ['Brush', 'Glow', 'Marker', 'Eraser', 'Shapes']],
@@ -232,16 +250,16 @@ describe('MemeEditor', () => {
     renderEditor();
     fireEvent.click(within(strip('Text tools')).getByText('Social Card'));
     expect(sheet('Social Cards')).toBeTruthy();
-    fireEvent.click(within(sheet('Social Cards')).getByRole('button', { name: /X card/i }));
+    fireEvent.click(within(sheet('Social Cards')).getByRole<HTMLButtonElement>('button', { name: /X card/i }));
 
-    const card = canvas.props.captions.find((c) => c.isTweetCard);
+    const card = canvas.props.captions.find((c) => c.isTweetCard)!;
     expect(card).toBeTruthy();
     expect(canvas.props.activeLayerId).toBe(card.id);
 
     fireEvent.click(within(layerToolbar()).getByText('Details'));
-    expect(within(layerToolbar()).getByText('Details').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(layerToolbar()).getByText('Details').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     fireEvent.change(within(sheet('Card details')).getByLabelText('Name'), { target: { value: 'Dhruv' } });
-    expect(canvas.props.captions.find((c) => c.id === card.id).tweetName).toBe('Dhruv');
+    expect(canvas.props.captions.find((c) => c.id === card.id)!.tweetName).toBe('Dhruv');
 
     fireEvent.click(within(layerToolbar()).getByText('Look'));
     expect(sheet('Card look')).toBeTruthy();
@@ -254,8 +272,8 @@ describe('MemeEditor', () => {
     act(() => canvas.props.onSelectLayer(null));
     fireEvent.click(within(strip('Text tools')).getByText('Social Card'));
     expect(sheet('Social Cards')).toBeTruthy();
-    fireEvent.click(within(sheet('Social Cards')).getByRole('button', { name: /WhatsApp card/i }));
-    const waCard = canvas.props.captions.find((c) => c.isWhatsAppCard);
+    fireEvent.click(within(sheet('Social Cards')).getByRole<HTMLButtonElement>('button', { name: /WhatsApp card/i }));
+    const waCard = canvas.props.captions.find((c) => c.isWhatsAppCard)!;
     expect(waCard).toBeTruthy();
     fireEvent.click(within(layerToolbar()).getByText('Details'));
     expect(within(sheet('Card details')).getByRole('heading', { name: 'WhatsApp' })).toBeTruthy();
@@ -278,7 +296,7 @@ describe('MemeEditor', () => {
   it('the Media pickers open full height over the meme, and close after a pick', () => {
     renderEditor();
     openSection('Photos, videos, stickers and emoji');
-    const tool = (name) => within(strip('Media tools')).getByText(name).closest('button');
+    const tool = (name: string) => within(strip('Media tools')).getByText(name).closest('button')!;
 
     // Stickers: a shelf per category; See all shows one as a grid, with a way back; a search
     // looks through all of them, then a pick adds it and closes.
@@ -288,7 +306,7 @@ describe('MemeEditor', () => {
     expect(document.querySelector('.bottom-sheet-panel')).toBeNull();
     expect(within(stickers).getByRole('region', { name: 'Bubbles' })).toBeTruthy();
     expect(within(stickers).queryByRole('toolbar', { name: 'Stickers categories' })).toBeNull();
-    fireEvent.click(within(stickers).getByRole('button', { name: 'See all bubbles' }));
+    fireEvent.click(within(stickers).getByRole<HTMLButtonElement>('button', { name: 'See all bubbles' }));
     expect(within(stickers).queryByRole('region', { name: 'Memes' })).toBeNull();
     fireEvent.click(within(stickers).getByText('All stickers'));
     expect(within(stickers).getByRole('region', { name: 'Memes' })).toBeTruthy();
@@ -318,7 +336,7 @@ describe('MemeEditor', () => {
   it('Templates opens full height with Explore-style shelves, search and its own close', () => {
     renderEditor();
     openSection('Photos, videos, stickers and emoji');
-    fireEvent.click(within(strip('Media tools')).getByText('Templates').closest('button'));
+    fireEvent.click(within(strip('Media tools')).getByText('Templates').closest('button')!);
     const templates = sheet('Templates');
     // Over the meme, without the strip; trending leads with memes, not social post cards.
     expect(screen.queryByRole('toolbar', { name: 'Media tools' })).toBeNull();
@@ -327,9 +345,9 @@ describe('MemeEditor', () => {
     expect(within(trending).queryByRole('button', { name: /Post Card/ })).toBeNull();
 
     // A shelf's See all shows that category as a grid, with a way back.
-    fireEvent.click(within(templates).getByRole('button', { name: 'See all reactions' }));
+    fireEvent.click(within(templates).getByRole<HTMLButtonElement>('button', { name: 'See all reactions' }));
     const chips = within(templates).getByRole('toolbar', { name: 'Templates categories' });
-    expect(within(chips).getByRole('button', { name: /^Reactions/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(chips).getByRole<HTMLButtonElement>('button', { name: /^Reactions/ }).getAttribute('aria-pressed')).toBe('true');
     expect(within(templates).queryByRole('region', { name: 'Trending now' })).toBeNull();
     fireEvent.click(within(templates).getByText('All templates'));
     expect(within(templates).getByRole('region', { name: 'Trending now' })).toBeTruthy();
@@ -338,9 +356,9 @@ describe('MemeEditor', () => {
     const starBtn = within(within(templates).getByRole('region', { name: 'Trending now' })).getAllByRole('button', { name: /^Star / })[0];
     fireEvent.click(starBtn);
     expect(starBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(JSON.parse(localStorage.getItem('meme_favorite_templates'))).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem('meme_favorite_templates') ?? 'null')).toHaveLength(1);
     fireEvent.click(starBtn);
-    expect(JSON.parse(localStorage.getItem('meme_favorite_templates'))).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem('meme_favorite_templates') ?? 'null')).toHaveLength(0);
 
     fireEvent.change(within(templates).getByLabelText('Search templates'), { target: { value: 'zzqx' } });
     expect(within(templates).getByText('Nothing matches “zzqx”')).toBeTruthy();
@@ -359,11 +377,11 @@ describe('MemeEditor', () => {
     // The styles dock under the Text strip; Remove button is visible but disabled before adding a bubble.
     const bubbles = sheet('Bubbles');
     expect(document.querySelector('.bottom-sheet-panel')).toBeNull();
-    const removeBtn = within(bubbles).getByRole('button', { name: 'Remove' });
+    const removeBtn = within(bubbles).getByRole<HTMLButtonElement>('button', { name: 'Remove' });
     expect(removeBtn.disabled).toBe(true);
 
     // Picking one adds the new bubble with that style; Remove button becomes enabled.
-    fireEvent.click(within(bubbles).getByText('WhatsApp Sent').closest('button'));
+    fireEvent.click(within(bubbles).getByText('WhatsApp Sent').closest('button')!);
     expect(canvas.props.captions.some((c) => c.bubbleStyle === 'whatsapp-send')).toBe(true);
     expect(removeBtn.disabled).toBe(false);
 
@@ -383,10 +401,10 @@ describe('MemeEditor', () => {
     fireEvent.click(within(bar).getByRole('radio', { name: '9:16' }));
     expect(canvas.props.aspectRatio).toBe('9:16');
     expect(screen.queryByRole('radiogroup', { name: 'Aspect ratio' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Canvas size: Reels & TikTok' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Canvas size: Reels & TikTok' }));
     const menu = screen.getByRole('menu', { name: 'Canvas size' });
     const items = within(menu).getAllByRole('menuitemradio');
-    expect(items.map((i) => i.querySelector('.ui-size-menu-name').textContent)).toEqual(['Original', 'Facebook', 'Instagram', 'Reels & TikTok', 'YouTube']);
+    expect(items.map((i) => i.querySelector('.ui-size-menu-name')!.textContent)).toEqual(['Original', 'Facebook', 'Instagram', 'Reels & TikTok', 'YouTube']);
     expect(items[3].getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(items[1]);
@@ -399,7 +417,7 @@ describe('MemeEditor', () => {
     renderEditor();
     addTextFromMenu();
     const writer = screen.getByRole('dialog', { name: 'Write text' });
-    const words = within(writer).getByLabelText('Words');
+    const words = within(writer).getByLabelText<HTMLTextAreaElement>('Words');
     expect(words.value).toBe('NEW TEXT');
     expect([words.selectionStart, words.selectionEnd]).toEqual([0, 8]);
 
@@ -407,51 +425,51 @@ describe('MemeEditor', () => {
     const added = () => canvas.props.captions[canvas.props.captions.length - 1];
     expect(added().text).toBe('When the code works');
     // Each tool opens its panel where the keyboard was; Keyboard brings the words back.
-    fireEvent.click(within(writer).getByRole('button', { name: 'Colour' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Colour' }));
     fireEvent.click(within(writer).getByLabelText('Colour #ffd60a'));
     expect(added().color).toBe('#ffd60a');
-    fireEvent.click(within(writer).getByRole('button', { name: 'Fonts' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Fonts' }));
     expect(within(writer).queryByLabelText('Colour #ffd60a')).toBeNull();
-    fireEvent.click(within(writer).getByRole('button', { name: 'Bangers' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Bangers' }));
     expect(added().fontFamily).toContain('Bangers');
-    fireEvent.click(within(writer).getByRole('button', { name: 'Box' }));
-    fireEvent.click(within(writer).getByRole('button', { name: 'Black box' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Box' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Black box' }));
     expect(added().bgColor).toBe('black');
-    fireEvent.click(within(writer).getByRole('button', { name: 'Outline and shadow' }));
-    fireEvent.click(within(writer).getByRole('button', { name: 'Outline #ffe600' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Outline and shadow' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Outline #ffe600' }));
     expect(added().stroke).toBe('#ffe600');
-    fireEvent.click(within(writer).getByRole('button', { name: 'Effects' }));
-    fireEvent.click(within(writer).getByRole('button', { name: 'Arch' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Effects' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Arch' }));
     expect(added().effect).toBe('arch');
     fireEvent.keyDown(within(writer).getByRole('slider', { name: 'Text size' }), { key: 'ArrowUp' });
     expect(added().fontSize).toBeGreaterThan(50);
-    fireEvent.click(within(writer).getByRole('button', { name: 'Keyboard' }));
-    expect(within(writer).getByRole('button', { name: 'Keyboard' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Keyboard' }));
+    expect(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Keyboard' }).getAttribute('aria-pressed')).toBe('true');
     // Style: bold, italic, underline, alignment and spacing.
-    fireEvent.click(within(writer).getByRole('button', { name: 'Style' }));
-    fireEvent.click(within(writer).getByRole('button', { name: 'Italic' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Style' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Italic' }));
     expect(added().italic).toBe(true);
     fireEvent.click(within(writer).getByRole('radio', { name: 'Align right' }));
     expect(added().align).toBe('right');
     // Colour has gradients (behind its Gradient switch) and opacity; Outline has the shadow, a
     // colour turning it on; Box more colours.
-    fireEvent.click(within(writer).getByRole('button', { name: 'Colour' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Colour' }));
     expect(within(writer).queryByRole('button', { name: 'Ocean gradient' })).toBeNull();
     fireEvent.click(within(writer).getByRole('radio', { name: 'Gradient' }));
-    fireEvent.click(within(writer).getByRole('button', { name: 'Ocean gradient' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Ocean gradient' }));
     expect(added().gradient).toEqual(['#00c6ff', '#0072ff']);
-    fireEvent.click(within(writer).getByRole('button', { name: 'Outline and shadow' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Outline and shadow' }));
     expect(within(writer).queryByLabelText('Size')).toBeNull();
-    fireEvent.click(within(writer).getByRole('button', { name: 'Shadow #0a84ff' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Shadow #0a84ff' }));
     expect(added()).toMatchObject({ shadowColor: '#0a84ff', shadowSize: 8 });
     fireEvent.change(within(writer).getByLabelText('Size'), { target: { value: '10' } });
     expect(added().shadowSize).toBe(10);
-    fireEvent.click(within(writer).getByRole('button', { name: 'Box' }));
-    fireEvent.click(within(writer).getByRole('button', { name: 'Box #0a84ff' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Box' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Box #0a84ff' }));
     expect(added().bgColor).toBe('#0a84ff');
-    expect(within(writer).getByRole('button', { name: 'No box' }).getAttribute('aria-pressed')).toBe('false');
+    expect(within(writer).getByRole<HTMLButtonElement>('button', { name: 'No box' }).getAttribute('aria-pressed')).toBe('false');
 
-    fireEvent.click(within(writer).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog', { name: 'Write text' })).toBeNull();
     expect(added().text).toBe('When the code works');
   });
@@ -460,7 +478,7 @@ describe('MemeEditor', () => {
     // A phone's keyboard, as the visual viewport shrinking under it.
     const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0 });
     Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
-    const keyboardTo = (px) => act(() => {
+    const keyboardTo = (px: number) => act(() => {
       viewport.height = window.innerHeight - px;
       viewport.dispatchEvent(new Event('resize'));
     });
@@ -468,35 +486,35 @@ describe('MemeEditor', () => {
       renderEditor();
       addTextFromMenu();
       const writer = screen.getByRole('dialog', { name: 'Write text' });
-      const pressed = (name) => within(writer).getByRole('button', { name }).getAttribute('aria-pressed');
+      const pressed = (name: string) => within(writer).getByRole<HTMLButtonElement>('button', { name }).getAttribute('aria-pressed');
       keyboardTo(300);
       expect(pressed('Keyboard')).toBe('true');
       keyboardTo(0);
       expect(pressed('Fonts')).toBe('true');
       expect(within(writer).getByRole('group', { name: 'Fonts' })).toBeDefined();
-      expect(document.activeElement).not.toBe(within(writer).getByLabelText('Words'));
+      expect(document.activeElement).not.toBe(within(writer).getByLabelText<HTMLTextAreaElement>('Words'));
       // A tap on the words brings the keyboard back.
-      fireEvent.focus(within(writer).getByLabelText('Words'));
+      fireEvent.focus(within(writer).getByLabelText<HTMLTextAreaElement>('Words'));
       expect(pressed('Keyboard')).toBe('true');
     } finally {
-      delete window.visualViewport;
+      delete (window as { visualViewport?: unknown }).visualViewport;
     }
   });
 
   it('opens a caption in the writing mode from Edit, and removes it when its words are cleared', () => {
     renderEditor();
     addTextFromMenu();
-    fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Hello' } });
+    fireEvent.change(screen.getByLabelText<HTMLTextAreaElement>('Words'), { target: { value: 'Hello' } });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Write text' })).toBeNull();
     const count = canvas.props.captions.length;
 
     fireEvent.click(pill('Edit'));
-    const words = within(screen.getByRole('dialog', { name: 'Write text' })).getByLabelText('Words');
+    const words = within(screen.getByRole('dialog', { name: 'Write text' })).getByLabelText<HTMLTextAreaElement>('Words');
     // An existing caption opens with the cursor at the end, not selected.
     expect([words.selectionStart, words.selectionEnd]).toEqual([5, 5]);
     fireEvent.change(words, { target: { value: '   ' } });
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Write text' })).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Write text' })).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
     expect(canvas.props.captions.length).toBe(count - 1);
   });
 
@@ -511,8 +529,8 @@ describe('MemeEditor', () => {
     // Edit opens the writer, its tools there.
     fireEvent.click(pill('Edit'));
     const writer = screen.getByRole('dialog', { name: 'Write text' });
-    expect(within(writer).getByRole('button', { name: 'Fonts' })).toBeTruthy();
-    fireEvent.click(within(writer).getByRole('button', { name: 'Done' }));
+    expect(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Fonts' })).toBeTruthy();
+    fireEvent.click(within(writer).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
 
     // There's no Done: a tap off the text deselects it, the dock's tools back.
     act(() => canvas.props.onSelectLayer(canvas.props.captions[2].id));
@@ -529,11 +547,11 @@ describe('MemeEditor', () => {
     const text = () => canvas.props.captions[2];
     fireEvent.click(pill('Bubble'));
     const bubbles = sheet('Bubbles');
-    fireEvent.click(within(bubbles).getByText('WhatsApp Sent').closest('button'));
+    fireEvent.click(within(bubbles).getByText('WhatsApp Sent').closest('button')!);
     expect(text()).toMatchObject({ text: 'NEW TEXT', bubbleStyle: 'whatsapp-send' });
     expect(canvas.props.captions).toHaveLength(count);
     // Remove: plain meme text again, not deleted.
-    fireEvent.click(within(bubbles).getByRole('button', { name: 'Remove' }));
+    fireEvent.click(within(bubbles).getByRole<HTMLButtonElement>('button', { name: 'Remove' }));
     expect(canvas.props.captions).toHaveLength(count);
     expect(text().bubbleStyle).toBeUndefined();
     expect(text()).toMatchObject({ text: 'NEW TEXT', color: '#ffffff', stroke: '#000000' });
@@ -558,19 +576,19 @@ describe('MemeEditor', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(pill('Layers'));
     const panel = sheet('Layers');
-    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick').textContent);
+    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick')!.textContent);
     expect(rows()).toEqual(['NEW TEXT', 'BOTTOM TEXT', 'TOP TEXT']);
 
     fireEvent.click(within(panel).getByLabelText('Send NEW TEXT backward'));
     expect(rows()).toEqual(['BOTTOM TEXT', 'NEW TEXT', 'TOP TEXT']);
 
     fireEvent.click(within(panel).getByLabelText('Hide TOP TEXT'));
-    expect(canvas.props.captions.find((c) => c.text === 'TOP TEXT').hidden).toBe(true);
+    expect(canvas.props.captions.find((c) => c.text === 'TOP TEXT')!.hidden).toBe(true);
     fireEvent.click(within(panel).getByLabelText('Lock BOTTOM TEXT'));
-    expect(canvas.props.captions.find((c) => c.text === 'BOTTOM TEXT').locked).toBe(true);
+    expect(canvas.props.captions.find((c) => c.text === 'BOTTOM TEXT')!.locked).toBe(true);
 
     fireEvent.click(within(panel).getByText('TOP TEXT'));
-    expect(canvas.props.activeLayerId).toBe(canvas.props.captions.find((c) => c.text === 'TOP TEXT').id);
+    expect(canvas.props.activeLayerId).toBe(canvas.props.captions.find((c) => c.text === 'TOP TEXT')!.id);
   }, 30000);
 
   it('Layers: a shape sits among the layers and moves under and over them', () => {
@@ -580,20 +598,20 @@ describe('MemeEditor', () => {
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
     fireEvent.click(pill('Layers'));
     const panel = sheet('Layers');
-    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick').textContent);
-    const arrow = () => canvas.props.drawings.find((d) => d.id === 'shape-a');
+    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick')!.textContent);
+    const arrow = () => canvas.props.drawings.find((d) => d.id === 'shape-a')!;
     // New, it is over every layer, so it can't go further up.
     expect(rows()).toEqual(['Arrow', 'BOTTOM TEXT', 'TOP TEXT']);
-    expect(within(panel).getByLabelText('Bring Arrow forward').disabled).toBe(true);
+    expect(within(panel).getByLabelText<HTMLButtonElement>('Bring Arrow forward').disabled).toBe(true);
 
     fireEvent.click(within(panel).getByLabelText('Send Arrow backward'));
     expect(rows()).toEqual(['BOTTOM TEXT', 'Arrow', 'TOP TEXT']);
     const [top, bottom] = canvas.props.captions;
-    expect(arrow().zIndex).toBeGreaterThan(top.zIndex);
-    expect(arrow().zIndex).toBeLessThan(bottom.zIndex);
+    expect(arrow().zIndex).toBeGreaterThan(top.zIndex!);
+    expect(arrow().zIndex).toBeLessThan(bottom.zIndex!);
     fireEvent.click(within(panel).getByLabelText('Send Arrow backward'));
     expect(rows()).toEqual(['BOTTOM TEXT', 'TOP TEXT', 'Arrow']);
-    expect(arrow().zIndex).toBeLessThan(canvas.props.captions[0].zIndex);
+    expect(arrow().zIndex).toBeLessThan(canvas.props.captions[0].zIndex!);
     // The freehand stroke stays where it was in the drawings.
     expect(canvas.props.drawings.map((d) => d.id)).toEqual(['pen-a', 'shape-a']);
 
@@ -614,7 +632,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(layersList).getByLabelText('Hide Arrow'));
     expect(canvas.props.drawings[0].hidden).toBe(true);
 
-    fireEvent.click(within(sheet('Layers')).getByRole('button', { name: 'Select' }));
+    fireEvent.click(within(sheet('Layers')).getByRole<HTMLButtonElement>('button', { name: 'Select' }));
     const list = screen.getByRole('list', { name: 'Layers' });
     expect(within(list).queryByText('Arrow')).toBeNull();
     fireEvent.click(within(list).getByText('TOP TEXT'));
@@ -622,7 +640,7 @@ describe('MemeEditor', () => {
     const bar = screen.getByRole('group', { name: 'Arrange chosen layers' });
     expect(within(bar).getByText('2 chosen')).toBeTruthy();
     // Spreading out needs three.
-    expect(within(bar).getByLabelText('Spread out across').disabled).toBe(true);
+    expect(within(bar).getByLabelText<HTMLButtonElement>('Spread out across').disabled).toBe(true);
     fireEvent.click(within(bar).getByText('Group'));
     const [top, bottom] = canvas.props.captions;
     expect(top.groupId).toBeTruthy();
@@ -640,11 +658,11 @@ describe('MemeEditor', () => {
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
     fireEvent.click(pill('Layers'));
     const panel = sheet('Layers');
-    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick').textContent);
+    const rows = () => within(screen.getByRole('list', { name: 'Layers' })).getAllByRole('listitem').map((li) => li.querySelector('.ie-layer-pick')!.textContent);
     expect(rows()).toContain('TOP TEXT');
 
     fireEvent.click(within(panel).getByLabelText('Rename TOP TEXT'));
-    const input = within(panel).getByLabelText('New name for TOP TEXT');
+    const input = within(panel).getByLabelText<HTMLInputElement>('New name for TOP TEXT');
     expect(input.value).toBe('TOP TEXT');
 
     fireEvent.change(input, { target: { value: 'Punchline' } });
@@ -673,7 +691,7 @@ describe('MemeEditor', () => {
     openTextSheet();
     const panel = () => sheet('Text');
     expect(within(panel()).queryByRole('switch', { name: 'Shrink to fit' })).toBeNull();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Italic' }));
+    fireEvent.click(within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Italic' }));
     fireEvent.click(within(panel()).getByText('Save this style'));
     expect(within(panel()).getByLabelText('Use saved style 1')).toBeTruthy();
     fireEvent.click(within(within(panel()).getByRole('group', { name: 'Captions' })).getByText('BOTTOM TEXT'));
@@ -688,7 +706,7 @@ describe('MemeEditor', () => {
     act(() => canvas.props.onAddDrawing({ points: [0, 0, 10, 10], color: '#fff', size: 4, tool: 'brush' }));
     addTextFromMenu();
     openSection('Canvas colour, bands and watermark');
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'History' }));
     const steps = () => within(screen.getByRole('list', { name: 'History' })).getAllByRole('button').map((b) => b.textContent);
     expect(steps()).toEqual(['Added textNow', 'Added drawing', 'Start']);
     fireEvent.click(within(screen.getByRole('list', { name: 'History' })).getByText('Start'));
@@ -722,7 +740,7 @@ describe('MemeEditor', () => {
     expect(strip('Text tools')).toBeTruthy();
     fireEvent.change(within(panel).getByLabelText('Caption text'), { target: { value: 'ME AT 3AM' } });
     expect(captionTexts()[0]).toBe('ME AT 3AM');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Italic' }));
+    fireEvent.click(within(panel).getByRole<HTMLButtonElement>('button', { name: 'Italic' }));
     expect(canvas.props.captions[0].italic).toBe(true);
     fireEvent.click(within(within(panel).getByRole('radiogroup', { name: 'Outline colour' })).getByRole('radio', { name: 'None' }));
     expect(canvas.props.captions[0].stroke).toBe('transparent');
@@ -740,7 +758,7 @@ describe('MemeEditor', () => {
     expect(within(panel).queryByRole('radiogroup', { name: 'Apply to' })).toBeNull();
     fireEvent.click(within(panel).getByRole('tab', { name: 'Adjust' }));
     expect(within(panel).getByRole('tab', { name: 'Adjust' }).getAttribute('aria-selected')).toBe('true');
-    expect(Number(within(panel).getByLabelText('Warmth').value)).toBe(0);
+    expect(Number(within(panel).getByLabelText<HTMLInputElement>('Warmth').value)).toBe(0);
     fireEvent.change(within(panel).getByLabelText('Warmth'), { target: { value: '40' } });
     fireEvent.change(within(panel).getByLabelText('Vignette'), { target: { value: '60' } });
     expect(canvas.props.imageFilters).toMatchObject({ warmth: 40, vignette: 60 });
@@ -751,14 +769,14 @@ describe('MemeEditor', () => {
     renderEditor();
     openSection('AI tools and photo filters');
     fireEvent.click(within(screen.getByRole('toolbar', { name: 'AI and filter tools' })).getByText('Filters'));
-    const deepFry = within(sheet('Filters')).getByText('Deep Fried 🔥').closest('button');
+    const deepFry = within(sheet('Filters')).getByText('Deep Fried 🔥').closest('button')!;
     expect(deepFry.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(deepFry);
-    expect(within(sheet('Filters')).getByText('Deep Fried 🔥').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(sheet('Filters')).getByText('Deep Fried 🔥').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     // Reset goes back to the untouched photo.
-    fireEvent.click(within(sheet('Filters')).getByRole('button', { name: 'Reset' }));
-    expect(within(sheet('Filters')).getByText('Original').closest('button').getAttribute('aria-pressed')).toBe('true');
-    expect(within(sheet('Filters')).getByRole('button', { name: 'Reset' }).disabled).toBe(true);
+    fireEvent.click(within(sheet('Filters')).getByRole<HTMLButtonElement>('button', { name: 'Reset' }));
+    expect(within(sheet('Filters')).getByText('Original').closest('button')!.getAttribute('aria-pressed')).toBe('true');
+    expect(within(sheet('Filters')).getByRole<HTMLButtonElement>('button', { name: 'Reset' }).disabled).toBe(true);
     closeSheet();
     openSection('Canvas colour, bands and watermark');
     fireEvent.click(within(canvasStrip()).getByText('Header & Footer'));
@@ -788,10 +806,10 @@ describe('MemeEditor', () => {
     expect(within(bar()).getByTitle('Draw on the meme').getAttribute('aria-pressed')).toBe('true');
     // With its settings closed the brush still draws, so its button stays on, marked live.
     const drawTools = () => screen.getByRole('toolbar', { name: 'Draw tools' });
-    const glow = within(drawTools()).getByText('Glow').closest('button');
+    const glow = within(drawTools()).getByText('Glow').closest('button')!;
     expect(glow.getAttribute('aria-pressed')).toBe('true');
     expect(glow.classList.contains('is-live')).toBe(true);
-    expect(within(drawTools()).getByText('Brush').closest('button').getAttribute('aria-pressed')).toBe('false');
+    expect(within(drawTools()).getByText('Brush').closest('button')!.getAttribute('aria-pressed')).toBe('false');
     // Clicking the active button while its settings are closed makes it inactive without opening the sheet.
     fireEvent.click(glow);
     expect(glow.getAttribute('aria-pressed')).toBe('false');
@@ -833,11 +851,11 @@ describe('MemeEditor', () => {
     for (const name of ['Arrow', 'Circle', 'Box', 'Line']) expect(within(shapes).getByText(name)).toBeTruthy();
     expect(within(shapes).queryByRole('switch', { name: 'Fill shape' })).toBeNull();
     fireEvent.click(within(shapes).getByText('Box'));
-    expect(within(sheet('Shapes')).getByText('Box').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(sheet('Shapes')).getByText('Box').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     expect(within(sheet('Shapes')).getByRole('switch', { name: 'Fill shape' })).toBeTruthy();
 
     // Censor is on the Canvas tab, and draws while that tab shows; another Canvas sheet stops it.
-    fireEvent.click(within(sheet('Shapes')).getByRole('button', { name: 'Close Shapes' }));
+    fireEvent.click(within(sheet('Shapes')).getByRole<HTMLButtonElement>('button', { name: 'Close Shapes' }));
     openSection('Canvas colour, bands and watermark');
     expect(canvas.props.isDrawingMode).toBe(false);
     fireEvent.click(within(strip('Canvas tools')).getByText('Censor'));
@@ -851,7 +869,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(censor).getByText('Pixelate'));
     expect(within(sheet('Censor')).getByLabelText('Censor strength')).toBeTruthy();
     expect(within(sheet('Censor')).getByText('Drag over the part you want to hide.')).toBeTruthy();
-    fireEvent.click(within(sheet('Censor')).getByRole('button', { name: 'Close Censor' }));
+    fireEvent.click(within(sheet('Censor')).getByRole<HTMLButtonElement>('button', { name: 'Close Censor' }));
     expect(canvas.props.isDrawingMode).toBe(true);
     // Clicking active Censor button when sheet is closed turns it inactive without opening sheet
     fireEvent.click(within(strip('Canvas tools')).getByText('Censor'));
@@ -890,7 +908,7 @@ describe('MemeEditor', () => {
     act(() => canvas.props.onSelectLayer('arrow-1'));
     fireEvent.click(within(layerToolbar()).getByText('Style'));
     expect(canvas.props.drawTool).toBe('shape');
-    expect(within(sheet('Shapes')).getByText('Arrow').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(sheet('Shapes')).getByText('Arrow').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(within(sheet('Shapes')).getByText('Box'));
     expect(canvas.props.drawings[0].shape).toBe('rect');
 
@@ -921,7 +939,7 @@ describe('MemeEditor', () => {
     const { unmount } = renderEditor();
     fireEvent.click(screen.getByLabelText('Export'));
     const panel = sheet('Export');
-    for (const name of ['Download', 'Share', 'Copy', 'Save to Gallery']) expect(within(panel).getByRole('button', { name })).toBeTruthy();
+    for (const name of ['Download', 'Share', 'Copy', 'Save to Gallery']) expect(within(panel).getByRole<HTMLButtonElement>('button', { name })).toBeTruthy();
     expect(within(panel).queryByLabelText('Quality')).toBeNull();
     expect(within(panel).getByRole('switch', { name: 'Transparent background' })).toBeTruthy();
     fireEvent.click(within(panel).getByRole('radio', { name: 'JPG' }));
@@ -935,22 +953,22 @@ describe('MemeEditor', () => {
   }, 30000);
 
   it('Copy starts the clipboard write inside the tap, with the picture to come (Safari needs that)', () => {
-    const items = [];
+    const items: Record<string, Promise<Blob>>[] = [];
     const write = vi.fn(() => Promise.resolve());
     const hadItem = 'ClipboardItem' in window;
-    window.ClipboardItem = class { constructor(data) { items.push(data); } };
+    window.ClipboardItem = class { constructor(data: Record<string, Promise<Blob>>) { items.push(data); } } as unknown as typeof ClipboardItem;
     Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
     try {
       renderEditor();
       fireEvent.click(screen.getByLabelText('Export'));
-      fireEvent.click(within(sheet('Export')).getByRole('button', { name: 'Copy' }));
+      fireEvent.click(within(sheet('Export')).getByRole<HTMLButtonElement>('button', { name: 'Copy' }));
       // Called during the click itself, not after the picture is made.
       expect(write).toHaveBeenCalledTimes(1);
       expect(items[0]['image/png']).toBeInstanceOf(Promise);
       items[0]['image/png'].catch(() => {});
     } finally {
-      if (!hadItem) delete window.ClipboardItem;
-      delete navigator.clipboard;
+      if (!hadItem) delete (window as { ClipboardItem?: unknown }).ClipboardItem;
+      delete (navigator as { clipboard?: unknown }).clipboard;
     }
   }, 30000);
 
@@ -986,8 +1004,8 @@ describe('MemeEditor', () => {
   it('Save to Gallery says so when the meme could not be stored', async () => {
     const onSave = vi.fn(async () => false);
     renderEditor(TEMPLATE, onSave);
-    fireEvent.click(screen.getByRole('button', { name: /Export/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save to Gallery' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: /Export/ }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Save to Gallery' }));
     expect(await screen.findByText(/Couldn't save to My Studio/)).toBeTruthy();
     expect(onSave).toHaveBeenCalledTimes(1);
   });
@@ -996,13 +1014,13 @@ describe('MemeEditor', () => {
     const onSave = vi.fn();
     renderEditor(TEMPLATE, onSave);
     fireEvent.click(screen.getByLabelText('Export'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save to Gallery' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Save to Gallery' }));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0][0]).toMatchObject({
       name: 'Test Template',
       imageUrl: 'data:image/png;base64,STUB',
     });
-    expect(onSave.mock.calls[0][0].captions.map((c) => c.text)).toEqual(['TOP TEXT', 'BOTTOM TEXT']);
+    expect(onSave.mock.calls[0][0].captions.map((c: { text: string }) => c.text)).toEqual(['TOP TEXT', 'BOTTOM TEXT']);
   }, 30000);
 
   it('flips the canvas from Canvas Style', () => {
@@ -1012,7 +1030,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(canvasStrip()).getByText('Canvas Style'));
     fireEvent.click(within(sheet('Canvas Style')).getByText('Mirror'));
     expect(canvas.props.canvasFlipX).toBe(true);
-    expect(within(sheet('Canvas Style')).getByText('Mirror').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(sheet('Canvas Style')).getByText('Mirror').closest('button')!.getAttribute('aria-pressed')).toBe('true');
   }, 30000);
 
   it('Meme Style lays the meme out in a style, its caption kept, and recolours its frame', () => {
@@ -1020,9 +1038,9 @@ describe('MemeEditor', () => {
     openSection('Canvas colour, bands and watermark');
     fireEvent.click(within(canvasStrip()).getByText('Meme Style'));
     const styles = () => screen.getByRole('radiogroup', { name: 'Meme styles' });
-    const names = () => within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name').textContent);
+    const names = () => within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name')!.textContent);
     expect(names()).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news']);
-    fireEvent.click(within(sheet('Meme style')).getByRole('button', { name: 'See all' }));
+    fireEvent.click(within(sheet('Meme style')).getByRole<HTMLButtonElement>('button', { name: 'See all' }));
     expect(names()).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news', 'Subtitle', 'Poster']);
 
     // TOP TEXT, the meme's top line, goes into a white header over a framed picture.
@@ -1034,9 +1052,9 @@ describe('MemeEditor', () => {
     expect(within(styles()).getByRole('radio', { name: /^Caption/ }).getAttribute('aria-checked')).toBe('true');
     // A purple frame: the header and the words follow.
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Frame colour' })).getByRole('radio', { name: '#8b5cf6' }));
-    expect(canvas.props.memeStyle.color).toBe('#8b5cf6');
+    expect(canvas.props.memeStyle?.color).toBe('#8b5cf6');
     expect(canvas.props.canvasHeader.bgColor).toBe('#8b5cf6');
-    expect(styled().color).toBe('#ffffff');
+    expect(styled()?.color).toBe('#ffffff');
 
     // Breaking news has no frame colours; the same caption becomes the news bar.
     fireEvent.click(within(styles()).getByRole('radio', { name: /^Breaking news/ }));
@@ -1045,7 +1063,7 @@ describe('MemeEditor', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Frame colour' })).toBeNull();
     expect(canvas.props.captions).toHaveLength(2);
 
-    fireEvent.click(within(sheet('Meme style')).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(sheet('Meme style')).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog', { name: 'Meme style' })).toBeNull();
   }, 30000);
 
@@ -1063,13 +1081,13 @@ describe('MemeEditor', () => {
     const wm = sheet('Watermark');
     expect(within(wm).getByRole('switch', { name: 'Watermark' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.change(within(wm).getByLabelText('Watermark name'), { target: { value: 'memelord' } });
-    expect(within(wm).getByLabelText('Watermark name').value).toBe('memelord');
+    expect(within(wm).getByLabelText<HTMLInputElement>('Watermark name').value).toBe('memelord');
 
     // Header & Footer: the header comes on with the sheet; the footer switches on there, and one
     // colour colours both bands. Tapping Canvas again closes the strip and its sheet (the first tap
     // deselects whatever layer is selected and shows the strip).
     fireEvent.click(within(canvasStrip()).getByText('Header & Footer'));
-    expect(within(canvasStrip()).getByText('Header & Footer').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(canvasStrip()).getByText('Header & Footer').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     const bands = sheet('Header & footer');
     expect(within(bands).getByRole('switch', { name: 'Header' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(within(bands).getByRole('switch', { name: 'Footer' }));
@@ -1101,7 +1119,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(sheet('Canvas Style')).getByText('Crop'));
     const cropper = screen.getByRole('dialog', { name: 'Crop photo' });
     for (const name of ['Free', '1:1', '4:5', '9:16', '16:9']) expect(within(cropper).getByText(name)).toBeTruthy();
-    fireEvent.click(within(cropper).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(cropper).getByRole<HTMLButtonElement>('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog', { name: 'Crop photo' })).toBeNull();
   }, 30000);
 
@@ -1119,9 +1137,9 @@ describe('MemeEditor', () => {
     const strip = screen.getByRole('toolbar', { name: 'AI and filter tools' });
     fireEvent.click(within(strip).getByText('AI Caption'));
     const ai = () => sheet('AI Caption');
-    expect(within(strip).getByText('AI Caption').closest('button').getAttribute('aria-pressed')).toBe('true');
-    const kicker = () => ai().querySelector('.ie-ai-caption-kicker').textContent;
-    const shown = () => ai().querySelector('.ie-ai-caption-text').textContent;
+    expect(within(strip).getByText('AI Caption').closest('button')!.getAttribute('aria-pressed')).toBe('true');
+    const kicker = () => ai().querySelector('.ie-ai-caption-kicker')!.textContent;
+    const shown = () => ai().querySelector('.ie-ai-caption-text')!.textContent;
     // The meme's AI caption as one: its boxes' lines in order.
     const onMeme = () => captionTexts().join('\n');
 
@@ -1136,7 +1154,7 @@ describe('MemeEditor', () => {
 
     // The arrow writes four, the first on the meme.
     fireEvent.change(within(ai()).getByRole('textbox', { name: "What's the meme about?" }), { target: { value: 'Mondays' } });
-    fireEvent.click(within(ai()).getByRole('button', { name: 'Write captions' }));
+    fireEvent.click(within(ai()).getByRole<HTMLButtonElement>('button', { name: 'Write captions' }));
     await waitFor(() => expect(kicker()).toBe('Caption 1 of 4'));
     expect(onMeme()).toBe(shown());
     const first = shown();
@@ -1145,25 +1163,25 @@ describe('MemeEditor', () => {
     expect(within(ai()).queryByRole('radiogroup')).toBeNull();
 
     // › and ‹ step through them on the meme.
-    expect(within(ai()).getByRole('button', { name: 'Previous caption' }).disabled).toBe(true);
-    fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
+    expect(within(ai()).getByRole<HTMLButtonElement>('button', { name: 'Previous caption' }).disabled).toBe(true);
+    fireEvent.click(within(ai()).getByRole<HTMLButtonElement>('button', { name: 'Next caption' }));
     expect(kicker()).toBe('Caption 2 of 4');
     expect(onMeme()).toBe(shown());
-    fireEvent.click(within(ai()).getByRole('button', { name: 'Previous caption' }));
+    fireEvent.click(within(ai()).getByRole<HTMLButtonElement>('button', { name: 'Previous caption' }));
     expect(kicker()).toBe('Caption 1 of 4');
     expect(shown()).toBe(first);
 
     // › past the last writes four more.
-    for (let i = 0; i < 3; i++) fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
+    for (let i = 0; i < 3; i++) fireEvent.click(within(ai()).getByRole<HTMLButtonElement>('button', { name: 'Next caption' }));
     expect(kicker()).toBe('Caption 4 of 4');
-    fireEvent.click(within(ai()).getByRole('button', { name: 'Next caption' }));
+    fireEvent.click(within(ai()).getByRole<HTMLButtonElement>('button', { name: 'Next caption' }));
     await waitFor(() => expect(kicker()).toBe('Caption 1 of 4'));
     expect(onMeme()).toBe(shown());
 
     // Regenerate goes back to the idea (kept) and vibes; the caption stays on the meme.
     const onIt = onMeme();
-    fireEvent.click(within(ai()).getByRole('button', { name: /Regenerate/ }));
-    expect(within(ai()).getByRole('textbox', { name: "What's the meme about?" }).value).toBe('Mondays');
+    fireEvent.click(within(ai()).getByRole<HTMLButtonElement>('button', { name: /Regenerate/ }));
+    expect(within(ai()).getByRole<HTMLInputElement>('textbox', { name: "What's the meme about?" }).value).toBe('Mondays');
     expect(ai().querySelector('.ie-ai-caption')).toBeNull();
     expect(onMeme()).toBe(onIt);
 
@@ -1177,7 +1195,7 @@ describe('MemeEditor', () => {
     const strip = () => screen.getByRole('toolbar', { name: 'AI and filter tools' });
     fireEvent.click(within(strip()).getByText('Filters'));
     expect(sheet('Filters')).toBeTruthy();
-    expect(within(strip()).getByText('Filters').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(strip()).getByText('Filters').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     closeSheet();
     expect(strip()).toBeTruthy();
     openSection('AI tools and photo filters');
@@ -1209,7 +1227,7 @@ describe('MemeEditor', () => {
   it('a tap around the canvas closes the open sheet, and then deselects', () => {
     const { container } = renderEditor();
     openTextSheet();
-    const wrapper = container.querySelector('.canvas-wrapper');
+    const wrapper = container.querySelector('.canvas-wrapper')!;
     fireEvent.pointerDown(wrapper);
     expect(screen.queryByRole('dialog', { name: 'Text' })).toBeNull();
     expect(canvas.props.activeLayerId).toBe(canvas.props.captions[0].id);
@@ -1244,7 +1262,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(sheet('Photo')).getByText('Crop'));
     const cropper = sheet('Crop');
     expect(within(cropper).getByRole('radiogroup', { name: 'Crop shape' })).toBeTruthy();
-    fireEvent.click(within(cropper).getByRole('button', { name: 'Close Crop' }));
+    fireEvent.click(within(cropper).getByRole<HTMLButtonElement>('button', { name: 'Close Crop' }));
     expect(screen.queryByRole('dialog', { name: 'Crop' })).toBeNull();
   }, 30000);
 
@@ -1267,8 +1285,8 @@ describe('MemeEditor', () => {
     fireEvent.click(within(tb).getByText('Background'));
     const bgSheet = sheet('Background');
     expect(bgSheet).toBeTruthy();
-    expect(within(bgSheet).getByRole('button', { name: 'Remove Background' })).toBeTruthy();
-    expect(within(bgSheet).getByRole('button', { name: 'Blur Background' })).toBeTruthy();
+    expect(within(bgSheet).getByRole<HTMLButtonElement>('button', { name: 'Remove Background' })).toBeTruthy();
+    expect(within(bgSheet).getByRole<HTMLButtonElement>('button', { name: 'Blur Background' })).toBeTruthy();
 
     // Tapping Background again closes the sheet
     fireEvent.click(within(tb).getByText('Background'));
@@ -1342,7 +1360,7 @@ describe('MemeEditor', () => {
     expect(within(kinds).getByRole('tab', { name: 'GIFs' }).getAttribute('aria-selected')).toBe('true');
     // Moods to browse need Giphy, so they only show with a key (.env isn't in CI).
     const moods = within(panel).queryByRole('toolbar', { name: 'Stickers categories' });
-    if (import.meta.env.VITE_GIPHY_API_KEY) expect(within(moods).getAllByRole('button')[0].textContent).toBe('Trending');
+    if (import.meta.env.VITE_GIPHY_API_KEY) expect(within(moods!).getAllByRole('button')[0].textContent).toBe('Trending');
     else expect(moods).toBeNull();
     expect(within(panel).queryByRole('region', { name: 'Memes' })).toBeNull();
   }, 30000);
@@ -1351,7 +1369,7 @@ describe('MemeEditor', () => {
     const { container } = renderEditor();
     const file = new File([new Uint8Array([1, 2, 3])], 'cat.png', { type: 'image/png' });
     await act(async () => {
-      fireEvent.drop(container.querySelector('.canvas-wrapper'), { dataTransfer: { files: [file], types: ['Files'], getData: () => '' } });
+      fireEvent.drop(container.querySelector('.canvas-wrapper')!, { dataTransfer: { files: [file], types: ['Files'], getData: () => '' } });
     });
     await vi.waitFor(() => expect(canvas.props.imageLayers).toHaveLength(1));
   }, 30000);
@@ -1385,7 +1403,7 @@ describe('MemeEditor', () => {
     // Another maker's top bar has Full editor.
     renderEditor({ ...TEMPLATE, editorMode: 'social' });
     const captions = canvas.props.captions;
-    fireEvent.click(screen.getByRole('button', { name: 'Full editor' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Full editor' }));
     expect(tabs()).toEqual(['Draw', 'Media', 'Text', 'AI', 'Canvas']);
     expect(screen.queryByText('Meme Editor')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Full editor' })).toBeNull();
@@ -1398,32 +1416,32 @@ describe('MemeEditor', () => {
     const page = screen.getByRole('region', { name: 'Make a sticker' });
     // The outline styles are on the page already, shown on a sample picture until there is a photo.
     expect(within(page).getByRole('radiogroup', { name: 'Sticker style' })).toBeTruthy();
-    expect(within(page).getByRole('button', { name: 'Generate sticker' }).disabled).toBe(true);
+    expect(within(page).getByRole<HTMLButtonElement>('button', { name: 'Generate sticker' }).disabled).toBe(true);
     // The photo card uploads; Upload, Camera and Templates are on the page too.
     expect(within(page).getByLabelText('Add your photo')).toBeTruthy();
     const sources = within(page).getByRole('group', { name: 'Add a photo' });
     expect(within(sources).getByLabelText('Upload a photo')).toBeTruthy();
     expect(within(sources).getByLabelText('Take a photo')).toBeTruthy();
     // Templates is the Templates browser; its pick becomes the photo.
-    fireEvent.click(within(sources).getByRole('button', { name: 'Templates' }));
+    fireEvent.click(within(sources).getByRole<HTMLButtonElement>('button', { name: 'Templates' }));
     expect(sheet('Pick a picture')).toBeTruthy();
   });
 
   it('with a photo the Stickers page is ready to generate, and the photo can be removed', () => {
     renderEditor({ ...TEMPLATE, editorMode: 'sticker', imageLayers: [{ id: 'p', url: 'photo.png', x: 0.5, y: 0.5 }] });
     const page = screen.getByRole('region', { name: 'Make a sticker' });
-    expect(within(page).getByRole('button', { name: 'Generate sticker' }).disabled).toBe(false);
+    expect(within(page).getByRole<HTMLButtonElement>('button', { name: 'Generate sticker' }).disabled).toBe(false);
     expect(within(page).getByRole('group', { name: 'Add a photo' })).toBeTruthy();
     // The styles to cut it in, each on the photo, Classic first and picked.
     const styles = within(page).getByRole('radiogroup', { name: 'Sticker style' });
-    expect(within(styles).getAllByRole('radio').map((b) => b.lastChild.textContent)).toEqual(['Classic', 'Bold', 'Comic', 'Pop', 'Clean', 'Retro']);
+    expect(within(styles).getAllByRole('radio').map((b) => b.lastChild?.textContent)).toEqual(['Classic', 'Bold', 'Comic', 'Pop', 'Clean', 'Retro']);
     expect(within(styles).getByRole('radio', { name: 'Classic' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(within(styles).getByRole('radio', { name: 'Pop' }));
     expect(within(styles).getByRole('radio', { name: 'Pop' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText('Ready to generate', { selector: '.ui-topbar-subtitle' })).toBeTruthy();
-    fireEvent.click(within(page).getByRole('button', { name: 'Remove the photo' }));
+    fireEvent.click(within(page).getByRole<HTMLButtonElement>('button', { name: 'Remove the photo' }));
     expect(canvas.props.imageLayers).toHaveLength(0);
-    expect(within(page).getByRole('button', { name: 'Generate sticker' }).disabled).toBe(true);
+    expect(within(page).getByRole<HTMLButtonElement>('button', { name: 'Generate sticker' }).disabled).toBe(true);
   });
 
   it('once the Stickers maker has cut its picture out, its dock has Die-cut, Style, Text, Crop and Effects, Style opens the outline styles, and Export is in its header', () => {
@@ -1431,30 +1449,30 @@ describe('MemeEditor', () => {
     expect(screen.queryByRole('region', { name: 'Make a sticker' })).toBeNull();
     // No other dock: the tools are the dock, Export and undo/redo are in the header.
     expect(screen.queryByRole('navigation', { name: 'Editor tools' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Redo' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Redo' })).toBeTruthy();
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export' }));
     expect(screen.getByRole('dialog', { name: 'Export' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export' }));
     expect(screen.getByText('Ready to export', { selector: '.ui-topbar-subtitle' })).toBeTruthy();
     expect([...screen.getByRole('navigation', { name: 'Sticker tools' }).children].map((b) => b.textContent)).toEqual(['Die-cut', 'Style', 'Text', 'Crop', 'Effects']);
     // Style opens the outline styles (the Filters sheet's tiles), each on the cut-out; a pick restyles
     // it, leaving nothing of the style before it.
     expect(screen.queryByRole('group', { name: 'Sticker style' })).toBeNull();
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole('button', { name: /^Style/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole<HTMLButtonElement>('button', { name: /^Style/ }));
     const styles = screen.getByRole('group', { name: 'Sticker style' });
-    expect(styles.querySelector('img').getAttribute('src')).toBe('cut.png');
+    expect(styles.querySelector('img')!.getAttribute('src')).toBe('cut.png');
     expect(within(styles).getAllByRole('button').map((b) => b.textContent)).toEqual(['Classic', 'Bold', 'Comic', 'Pop', 'Clean', 'Retro']);
-    fireEvent.click(within(styles).getByRole('button', { name: 'Pop' }));
+    fireEvent.click(within(styles).getByRole<HTMLButtonElement>('button', { name: 'Pop' }));
     expect(canvas.props.imageLayers[0]).toMatchObject({ dieCut: true, dieCutColor: '#ffd60a', dieCutWidth: 14 });
-    fireEvent.click(within(styles).getByRole('button', { name: 'Clean' }));
+    fireEvent.click(within(styles).getByRole<HTMLButtonElement>('button', { name: 'Clean' }));
     expect(canvas.props.imageLayers[0]).toMatchObject({ dieCut: false, shadowSize: 28 });
-    fireEvent.click(within(styles).getByRole('button', { name: 'Classic' }));
+    fireEvent.click(within(styles).getByRole<HTMLButtonElement>('button', { name: 'Classic' }));
     expect(canvas.props.imageLayers[0]).toMatchObject({ dieCut: true, dieCutColor: '#ffffff', dieCutWidth: 12, shadowSize: 0 });
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole('button', { name: /^Style/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole<HTMLButtonElement>('button', { name: /^Style/ }));
     expect(screen.queryByRole('group', { name: 'Sticker style' })).toBeNull();
     // Die-cut opens the DieCutSheet bottom sheet
-    const dieCut = within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole('button', { name: /Die-cut/ });
+    const dieCut = within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole<HTMLButtonElement>('button', { name: /Die-cut/ });
     expect(dieCut.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(dieCut);
     const diecut = sheet('Die-cut');
@@ -1475,9 +1493,9 @@ describe('MemeEditor', () => {
     fireEvent.click(cropTool);
     const cropSheet = sheet('Crop');
     expect(within(within(cropSheet).getByRole('radiogroup', { name: 'Crop shape' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Free', 'Original', '1:1', '4:5', '9:16', '16:9']);
-    expect(within(cropSheet).getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(within(cropSheet).getByRole<HTMLButtonElement>('button', { name: 'Cancel' })).toBeTruthy();
     expect(within(cropSheet).queryByRole('heading', { name: 'Crop' })).toBeNull();
-    expect(within(cropSheet).getByRole('button', { name: 'Done' })).toBeTruthy();
+    expect(within(cropSheet).getByRole<HTMLButtonElement>('button', { name: 'Done' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Crop photo' })).toBeNull();
     // Tapping Crop again closes it, the sticker as it was.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByText('Crop'));
@@ -1490,7 +1508,7 @@ describe('MemeEditor', () => {
     expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull();
 
     // Export, in the header, opens the Export sheet
-    const exportBtn = screen.getByRole('button', { name: 'Export' });
+    const exportBtn = screen.getByRole<HTMLButtonElement>('button', { name: 'Export' });
     fireEvent.click(exportBtn);
     expect(sheet('Export')).toBeTruthy();
     // A sticker's is compact: PNG or WebP (JPG has no see-through), 512 px or full size, then
@@ -1506,7 +1524,7 @@ describe('MemeEditor', () => {
     const stickerDock = () => screen.getByRole('navigation', { name: 'Sticker tools' });
     const textRow = () => screen.getByRole('toolbar', { name: 'Text tools' });
     expect(within(textRow()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Add Text', 'Bubble']);
-    expect(within(stickerDock()).getByText('Text').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(stickerDock()).getByText('Text').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(within(stickerDock()).getByText('Text'));
     expect(screen.queryByRole('toolbar', { name: 'Text tools' })).toBeNull();
     fireEvent.click(within(stickerDock()).getByText('Text'));
@@ -1520,13 +1538,13 @@ describe('MemeEditor', () => {
     fireEvent.click(within(textRow()).getByText('Add Text'));
     expect(canvas.props.captions).toHaveLength(initialCount + 1);
     // A selected caption's pill has no Layers here: Edit, Bubble and Delete.
-    act(() => canvas.props.onSelectLayer(canvas.props.captions.at(-1).id));
+    act(() => canvas.props.onSelectLayer(canvas.props.captions.at(-1)!.id));
     expect(within(layerToolbar()).queryByRole('button', { name: /Layers|Copy|Duplicate/ })).toBeNull();
     expect([...layerToolbar().querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Edit', 'Bubble', 'Delete']);
     // They show above the tools' dock, which stays; Export stays in the header.
     expect(screen.getByRole('navigation', { name: 'Sticker tools' })).toBeTruthy();
     expect(layerToolbar().compareDocumentPosition(screen.getByRole('navigation', { name: 'Sticker tools' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Export' })).toBeTruthy();
     act(() => canvas.props.onSelectLayer(null));
     expect(screen.getByRole('navigation', { name: 'Sticker tools' })).toBeTruthy();
   });
@@ -1535,9 +1553,9 @@ describe('MemeEditor', () => {
     renderEditor({ ...TEMPLATE, editorMode: 'sticker', imageLayers: [{ id: 'p', url: 'cut.png', originalUrl: 'photo.png', x: 0.5, y: 0.5 }] });
     const dock = () => screen.getByRole('navigation', { name: 'Sticker tools' });
     fireEvent.click(within(screen.getByRole('toolbar', { name: 'Text tools' })).getByText('Add Text'));
-    const textId = canvas.props.captions.at(-1).id;
+    const textId = canvas.props.captions.at(-1)!.id;
     act(() => canvas.props.onSelectLayer(null));
-    fireEvent.click(within(dock()).getByRole('button', { name: /^Style/ }));
+    fireEvent.click(within(dock()).getByRole<HTMLButtonElement>('button', { name: /^Style/ }));
     expect(screen.getByRole('group', { name: 'Sticker style' })).toBeTruthy();
     act(() => canvas.props.onSelectLayer(textId));
     expect(screen.queryByRole('group', { name: 'Sticker style' })).toBeNull();
@@ -1547,8 +1565,8 @@ describe('MemeEditor', () => {
 
   it('a press in the room around the canvas deselects, or first closes an open sheet', () => {
     renderEditor({ ...TEMPLATE, editorMode: 'sticker', imageLayers: [{ id: 'p', url: 'cut.png', originalUrl: 'photo.png', x: 0.5, y: 0.5 }] });
-    const workspace = document.querySelector('.editor-workspace');
-    const viewport = document.querySelector('.canvas-viewport');
+    const workspace = document.querySelector('.editor-workspace')!;
+    const viewport = document.querySelector('.canvas-viewport')!;
     act(() => canvas.props.onSelectLayer('p'));
     expect(canvas.props.activeLayerId).toBe('p');
     fireEvent.pointerDown(workspace);
@@ -1558,7 +1576,7 @@ describe('MemeEditor', () => {
     expect(canvas.props.activeLayerId).toBeNull();
     // With a sheet open, the press closes it and keeps the selection.
     act(() => canvas.props.onSelectLayer('p'));
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole('button', { name: /^Die-cut/ }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Sticker tools' })).getByRole<HTMLButtonElement>('button', { name: /^Die-cut/ }));
     expect(screen.getByRole('dialog', { name: 'Die-cut' })).toBeTruthy();
     fireEvent.pointerDown(workspace);
     expect(screen.queryByRole('dialog', { name: 'Die-cut' })).toBeNull();
@@ -1578,25 +1596,25 @@ describe('MemeEditor', () => {
       renderEditor({ ...TEMPLATE, editorMode: 'faceswap' });
       const page = screen.getByRole('region', { name: 'Face swap' });
       // Each box is one button, opening a sheet of where to get the picture.
-      fireEvent.click(within(page).getByRole('button', { name: 'Add your face' }));
+      fireEvent.click(within(page).getByRole<HTMLButtonElement>('button', { name: 'Add your face' }));
       const faceSheet = screen.getByRole('dialog', { name: 'Your face' });
       expect(within(faceSheet).getByLabelText('Upload your face')).toBeTruthy();
       expect(within(faceSheet).getByLabelText('Take a selfie')).toBeTruthy();
       fireEvent.click(within(within(faceSheet).getByRole('radiogroup', { name: 'Sample faces' })).getByRole('radio', { name: 'Drake' }));
       expect(screen.queryByRole('dialog', { name: 'Your face' })).toBeNull();
-      expect(within(page).getByRole('button', { name: 'Change your face' })).toBeTruthy();
+      expect(within(page).getByRole<HTMLButtonElement>('button', { name: 'Change your face' })).toBeTruthy();
       // The picture has a remove button on its corner.
-      fireEvent.click(within(page).getByRole('button', { name: 'Remove the picture' }));
+      fireEvent.click(within(page).getByRole<HTMLButtonElement>('button', { name: 'Remove the picture' }));
       expect(within(page).queryByRole('button', { name: 'Remove the picture' })).toBeNull();
-      fireEvent.click(within(page).getByRole('button', { name: 'Add a picture to swap into' }));
+      fireEvent.click(within(page).getByRole<HTMLButtonElement>('button', { name: 'Add a picture to swap into' }));
       const pictureSheet = screen.getByRole('dialog', { name: 'Swap into' });
       expect(within(pictureSheet).getByLabelText('Upload a picture to swap into')).toBeTruthy();
       expect(await within(page).findByText('Face swap is offline')).toBeTruthy();
-      expect(within(page).getByRole('button', { name: 'Swap faces' }).disabled).toBe(true);
+      expect(within(page).getByRole<HTMLButtonElement>('button', { name: 'Swap faces' }).disabled).toBe(true);
       expect(screen.getByText('Face Swap', { selector: '.ui-topbar-title *' })).toBeTruthy();
       expect(screen.getByText('Pick a face and a picture', { selector: '.ui-topbar-subtitle' })).toBeTruthy();
 
-      fireEvent.click(within(pictureSheet).getByRole('button', { name: 'Pick a meme' }));
+      fireEvent.click(within(pictureSheet).getByRole<HTMLButtonElement>('button', { name: 'Pick a meme' }));
       const picker = sheet('Pick a meme');
       fireEvent.click(within(picker).getAllByRole('button', { name: /distracted/i })[0]);
       expect(canvas.props.imageUrl).not.toBe(TEMPLATE.imageUrl);
@@ -1625,7 +1643,7 @@ describe('MemeEditor', () => {
       fireEvent.click(within(strip('Face swap tools')).getByText('Header & Footer'));
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Editor tools' })).getByText('Swap again'));
       const page = screen.getByRole('region', { name: 'Face swap' });
-      fireEvent.click(within(page).getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(within(page).getByRole<HTMLButtonElement>('button', { name: 'Cancel' }));
       expect(screen.queryByRole('region', { name: 'Face swap' })).toBeNull();
       // Move to editor carries the swapped meme into the full editor.
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Editor tools' })).getByText('Move to editor'));
@@ -1649,7 +1667,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(strip('Card tools')).getByText('Details'));
     const form = sheet('Card details');
     expect(within(form).getByRole('heading', { name: 'X post' })).toBeTruthy();
-    const card = () => canvas.props.captions.find((c) => c.isTweetCard || c.isWhatsAppCard);
+    const card = () => canvas.props.captions.find((c) => c.isTweetCard || c.isWhatsAppCard)!;
 
     fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Dhruv' } });
     fireEvent.change(within(form).getByLabelText('Post'), { target: { value: 'shipping on a friday' } });
@@ -1660,12 +1678,12 @@ describe('MemeEditor', () => {
     renderEditor({ ...MEME_TEMPLATES.find((t) => t.id === 'social-whatsapp-card'), editorMode: 'social' });
     const chat = sheet('Card details');
     expect(within(chat).getByRole('heading', { name: 'WhatsApp' })).toBeTruthy();
-    const count = card().waMessages.length;
+    const count = card().waMessages!.length;
     fireEvent.click(within(chat).getByText('Add message'));
     expect(card().waMessages).toHaveLength(count + 1);
     fireEvent.change(within(chat).getByLabelText('Message 1'), { target: { value: 'hi' } });
     expect(card()).toMatchObject({ text: 'hi' });
-    expect(card().waMessages[0].text).toBe('hi');
+    expect(card().waMessages![0].text).toBe('hi');
   }, 30000);
 
   it('the AI Meme maker opens with no meme: the stage asks for one, and a pick there waits for Generate', () => {
@@ -1674,41 +1692,41 @@ describe('MemeEditor', () => {
     expect(within(page()).getByText('Pick a meme to caption')).toBeTruthy();
     expect(screen.getByText('Pick a meme', { selector: '.ui-topbar-subtitle' })).toBeTruthy();
     // Templates on the stage picks one; then Generate is ready.
-    fireEvent.click(within(page()).getByRole('button', { name: 'Meme: none' }));
-    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'));
+    fireEvent.click(within(page()).getByRole<HTMLButtonElement>('button', { name: 'Meme: none' }));
+    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'))!;
     fireEvent.click(card);
     expect(within(page()).queryByText('Pick a meme to caption')).toBeNull();
-    expect(within(page()).getByRole('button', { name: 'Generate captions' }).disabled).toBe(false);
-    expect(within(page()).getByLabelText("What's it about?").value).toBe('mondays');
+    expect(within(page()).getByRole<HTMLButtonElement>('button', { name: 'Generate captions' }).disabled).toBe(false);
+    expect(within(page()).getByLabelText<HTMLInputElement>("What's it about?").value).toBe('mondays');
     expect(within(page()).queryByText(/Writing captions on/)).toBeNull();
   }, 30000);
 
   it('Generate with no meme yet opens Templates, then writes the captions for the meme picked', async () => {
     renderEditor(aiBlankTemplate());
     const page = () => screen.getByRole('region', { name: 'Make an AI meme' });
-    const generate = () => fireEvent.click(within(page()).getByRole('button', { name: 'Generate captions' }));
+    const generate = () => fireEvent.click(within(page()).getByRole<HTMLButtonElement>('button', { name: 'Generate captions' }));
     fireEvent.change(within(page()).getByLabelText("What's it about?"), { target: { value: 'my cat judging me' } });
     // Closed without a pick, nothing is written, not even for a meme picked later.
     generate();
-    fireEvent.click(within(sheet('Pick a meme')).getByRole('button', { name: 'Close Pick a meme' }));
+    fireEvent.click(within(sheet('Pick a meme')).getByRole<HTMLButtonElement>('button', { name: 'Close Pick a meme' }));
     expect(within(page()).getByText('Pick a meme to caption')).toBeTruthy();
-    expect(within(page()).getByLabelText("What's it about?").value).toBe('my cat judging me');
+    expect(within(page()).getByLabelText<HTMLInputElement>("What's it about?").value).toBe('my cat judging me');
 
     generate();
-    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'));
+    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'))!;
     const pickedName = card.getAttribute('aria-label');
     fireEvent.click(card);
     await screen.findByRole('navigation', { name: 'AI meme tools' });
     expect(canvas.props.template).toMatchObject({ name: pickedName, aiPrompt: 'my cat judging me', aiGo: false });
-    expect(canvas.props.template.aiIdeas).toHaveLength(4);
+    expect(canvas.props.template?.aiIdeas).toHaveLength(4);
     // A caption of two lines is two captions on the meme.
-    expect(captionTexts().join(' ')).toBe(canvas.props.template.aiIdeas[0].replaceAll('\n', ' '));
+    expect(captionTexts().join(' ')).toBe(canvas.props.template!.aiIdeas![0].replaceAll('\n', ' '));
   }, 30000);
 
   it('the AI Meme maker opens on its page (the meme on its stage, the question with the idea and idea chips, the vibes); sending makes the meme, whose caption card steps through the AI captions', async () => {
     renderEditor({ ...TEMPLATE, editorMode: 'ai', aiPrompt: 'mondays' });
     const page = () => screen.getByRole('region', { name: 'Make an AI meme' });
-    expect(within(page()).getByLabelText("What's it about?").value).toBe('mondays');
+    expect(within(page()).getByLabelText<HTMLInputElement>("What's it about?").value).toBe('mondays');
     expect(within(within(page()).getByRole('group', { name: 'Ideas' })).getAllByRole('button').length).toBeGreaterThan(3);
     expect(screen.getByText('Pick a meme and an idea', { selector: '.ui-topbar-subtitle' })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Editor tools' })).toBeNull();
@@ -1718,24 +1736,24 @@ describe('MemeEditor', () => {
     expect(within(page()).getByRole('heading', { name: 'AI Meme Studio' })).toBeTruthy();
     expect(within(page()).getByLabelText('Upload a photo')).toBeTruthy();
     // The meme opens the Templates browser; a pick keeps the idea.
-    fireEvent.click(within(page()).getByRole('button', { name: /^Meme: / }));
-    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'));
+    fireEvent.click(within(page()).getByRole<HTMLButtonElement>('button', { name: /^Meme: / }));
+    const card = within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'))!;
     const pickedName = card.getAttribute('aria-label');
     fireEvent.click(card);
-    expect(within(page()).getByRole('button', { name: `Meme: ${pickedName}` })).toBeTruthy();
-    expect(within(page()).getByLabelText("What's it about?").value).toBe('mondays');
+    expect(within(page()).getByRole<HTMLButtonElement>('button', { name: `Meme: ${pickedName}` })).toBeTruthy();
+    expect(within(page()).getByLabelText<HTMLInputElement>("What's it about?").value).toBe('mondays');
     // The vibes are tiles on the page, Anything picked to start.
-    const vibe = (name) => within(within(page()).getByRole('radiogroup', { name: 'Choose a vibe' })).getByRole('radio', { name });
+    const vibe = (name: string | RegExp) => within(within(page()).getByRole('radiogroup', { name: 'Choose a vibe' })).getByRole('radio', { name });
     expect(vibe(/Anything/).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(vibe(/Tech & Code/));
     expect(vibe(/Tech & Code/).getAttribute('aria-checked')).toBe('true');
 
     // Send: the first caption on the meme and the editing page; the caption card steps on through them.
-    fireEvent.click(within(page()).getByRole('button', { name: 'Generate captions' }));
+    fireEvent.click(within(page()).getByRole<HTMLButtonElement>('button', { name: 'Generate captions' }));
     const tools = await screen.findByRole('navigation', { name: 'AI meme tools' });
     expect(screen.queryByRole('region', { name: 'Make an AI meme' })).toBeNull();
-    expect(canvas.props.template.name).toBe(pickedName);
-    const ideas = canvas.props.template.aiIdeas;
+    expect(canvas.props.template?.name).toBe(pickedName);
+    const ideas = canvas.props.template!.aiIdeas!;
     expect(ideas).toHaveLength(4);
     expect(captionTexts()).toEqual([ideas[0]]);
     // The tools are the image editor's floating dock, as Sticker Studio's; Caption opens the caption card's sheet.
@@ -1743,19 +1761,19 @@ describe('MemeEditor', () => {
     expect(screen.queryByText('Caption 1 of 4')).toBeNull();
     fireEvent.click(within(tools).getByText('Caption'));
     expect(within(sheet('Caption')).getByText('Caption 1 of 4')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Previous caption' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous caption' }).disabled).toBe(true);
     for (const text of ideas.slice(1)) {
-      fireEvent.click(screen.getByRole('button', { name: 'Next caption' }));
+      fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Next caption' }));
       await waitFor(() => expect(captionTexts()).toEqual([text]));
     }
     expect(screen.getByText('Caption 4 of 4')).toBeTruthy();
     // Back one, then on to the last again.
-    fireEvent.click(screen.getByRole('button', { name: 'Previous caption' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous caption' }));
     await waitFor(() => expect(captionTexts()).toEqual([ideas[2]]));
-    fireEvent.click(screen.getByRole('button', { name: 'Next caption' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Next caption' }));
     await waitFor(() => expect(captionTexts()).toEqual([ideas[3]]));
     // Past the last, four new ones are written.
-    fireEvent.click(screen.getByRole('button', { name: 'Next caption' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Next caption' }));
     expect(screen.getByText('Writing new captions…')).toBeTruthy();
     await screen.findByText('Caption 1 of 4');
     expect(captionTexts()).toHaveLength(1);
@@ -1770,11 +1788,11 @@ describe('MemeEditor', () => {
     // No second dock: Export is in its header, as Sticker Studio's, with Back and undo and redo.
     expect(screen.queryByRole('navigation', { name: 'Editor tools' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'AI Meme Studio' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Move to editor' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export' }));
     expect(sheet('Export')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export' }));
     expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull();
     // Style opens its looks in a sheet; a pick restyles the caption.
     const aiTools = () => screen.getByRole('navigation', { name: 'AI meme tools' });
@@ -1808,16 +1826,16 @@ describe('MemeEditor', () => {
     act(() => canvas.props.onSelectLayer(null));
 
     // Back: the same meme, idea and vibe, back on the page.
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(within(page()).getByRole('button', { name: `Meme: ${pickedName}` })).toBeTruthy();
-    expect(within(page()).getByLabelText("What's it about?").value).toBe('mondays');
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Back' }));
+    expect(within(page()).getByRole<HTMLButtonElement>('button', { name: `Meme: ${pickedName}` })).toBeTruthy();
+    expect(within(page()).getByLabelText<HTMLInputElement>("What's it about?").value).toBe('mondays');
     expect(vibe(/Tech & Code/).getAttribute('aria-checked')).toBe('true');
     expect(captionTexts()).toEqual([]);
 
     // An idea sends itself, with its vibe.
-    fireEvent.click(within(within(page()).getByRole('group', { name: 'Ideas' })).getByRole('button', { name: /Mondays/ }));
+    fireEvent.click(within(within(page()).getByRole('group', { name: 'Ideas' })).getByRole<HTMLButtonElement>('button', { name: /Mondays/ }));
     await screen.findByRole('navigation', { name: 'AI meme tools' });
-    expect(canvas.props.template.aiIdeas).toHaveLength(4);
+    expect(canvas.props.template?.aiIdeas).toHaveLength(4);
     expect(canvas.props.template).toMatchObject({ aiPrompt: 'Mondays', aiCategory: 'work' });
   }, 30000);
 
@@ -1840,7 +1858,7 @@ describe('MemeEditor', () => {
     fireEvent.click(within(layerToolbar()).getByText('Edit'));
     expect(within(sheet('Sticker')).getByLabelText('Sticker size')).toBeTruthy();
     expect(screen.queryByRole('toolbar', { name: 'Media tools' })).toBeNull();
-    expect(within(layerToolbar()).getByText('Edit').closest('button').getAttribute('aria-pressed')).toBe('true');
+    expect(within(layerToolbar()).getByText('Edit').closest('button')!.getAttribute('aria-pressed')).toBe('true');
     // Tapping Edit again closes it.
     fireEvent.click(within(layerToolbar()).getByText('Edit'));
     expect(screen.queryByRole('dialog', { name: 'Media' })).toBeNull();
@@ -1854,15 +1872,15 @@ describe('MemeEditor', () => {
 
 // The desktop layout (editor/desktop): a rail and its panel, the stage, the inspector.
 describe('MemeEditor on a desktop', () => {
-  let phone;
+  let phone: typeof window.matchMedia;
   const rail = () => within(screen.getByRole('navigation', { name: 'Editor tools' }));
-  const tool = (name) => rail().getByRole('button', { name });
+  const tool = (name: string) => rail().getByRole<HTMLButtonElement>('button', { name });
   const inspector = () => screen.getByRole('complementary', { name: / settings$/ });
 
   beforeEach(() => {
     stubBrowserAPIs();
     phone = window.matchMedia;
-    window.matchMedia = (media) => ({ media, matches: media === '(min-width: 1024px)', addEventListener: () => {}, removeEventListener: () => {} });
+    window.matchMedia = (media) => ({ media, matches: media === '(min-width: 1024px)', addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
     localStorage.clear();
     localStorage.setItem('meme-maker-editor-tour-v1', JSON.stringify('done'));
   });
@@ -1890,15 +1908,15 @@ describe('MemeEditor on a desktop', () => {
     expect(within(inspector()).getByRole('heading', { name: 'Canvas' })).toBeTruthy();
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
     expect(within(inspector()).getByRole('heading', { name: 'Text' })).toBeTruthy();
-    expect(within(inspector()).getByRole('textbox', { name: 'Words' }).value).toBe(canvas.props.captions[0].text);
-    expect(within(inspector()).getByRole('button', { name: /Layers/ }).getAttribute('aria-expanded')).toBe('true');
+    expect(within(inspector()).getByRole<HTMLTextAreaElement>('textbox', { name: 'Words' }).value).toBe(canvas.props.captions[0].text);
+    expect(within(inspector()).getByRole<HTMLButtonElement>('button', { name: /Layers/ }).getAttribute('aria-expanded')).toBe('true');
   });
 
   it('types a new text’s words in the inspector, and drops it if left empty', () => {
     renderEditor();
     if (tool('Text').getAttribute('aria-expanded') !== 'true') fireEvent.click(tool('Text'));
     const before = canvas.props.captions.length;
-    fireEvent.click(screen.getByRole('button', { name: 'Add text' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Add text' }));
     const words = screen.getByRole('textbox', { name: 'Words' });
     expect(document.activeElement).toBe(words);
     fireEvent.change(words, { target: { value: 'desktop' } });
@@ -1914,19 +1932,19 @@ describe('MemeEditor on a desktop', () => {
     act(() => canvas.ui.openSheet('templates'));
     expect(tool('Templates').getAttribute('aria-expanded')).toBe('true');
     expect(canvas.ui.sheet).toBeNull();
-    const watermark = () => within(inspector()).getByRole('button', { name: 'Watermark' });
+    const watermark = () => within(inspector()).getByRole<HTMLButtonElement>('button', { name: 'Watermark' });
     expect(watermark().getAttribute('aria-expanded')).toBe('false');
     act(() => canvas.ui.openSheet('watermark'));
     expect(watermark().getAttribute('aria-expanded')).toBe('true');
     // Export still opens over the editor.
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export' }));
     expect(screen.getByRole('dialog', { name: 'Export' })).toBeTruthy();
   });
 
   it('undoes after a slider was used, though the slider still has the focus', () => {
     renderEditor();
     act(() => canvas.props.onSelectLayer(canvas.props.captions[0].id));
-    fireEvent.click(within(inspector()).getByRole('button', { name: 'Duplicate' }));
+    fireEvent.click(within(inspector()).getByRole<HTMLButtonElement>('button', { name: 'Duplicate' }));
     const count = canvas.props.captions.length;
     const slider = within(inspector()).getAllByRole('slider')[0];
     slider.focus();
@@ -1937,7 +1955,7 @@ describe('MemeEditor on a desktop', () => {
   it('keeps the Social Card maker to what goes on a card, led by the card', () => {
     renderEditor({ ...TEMPLATE, editorMode: 'social' });
     expect(rail().getAllByRole('button').map((b) => b.textContent)).toEqual(['Text', 'Photos', 'Stickers', 'Emoji', 'History']);
-    expect(screen.getByRole('button', { name: 'Full editor' })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Full editor' })).toBeTruthy();
   });
 
   it('edits a made sticker with the sticker’s tools and style', () => {
@@ -1951,11 +1969,11 @@ describe('MemeEditor on a desktop', () => {
   it('steps through an AI meme’s captions in the inspector', async () => {
     renderEditor({ ...TEMPLATE, editorMode: 'ai', aiPrompt: 'mondays' });
     const page = () => screen.getByRole('region', { name: 'Make an AI meme' });
-    fireEvent.click(within(page()).getByRole('button', { name: /^Meme: / }));
-    fireEvent.click(within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card')));
-    fireEvent.click(within(page()).getByRole('button', { name: 'Generate captions' }));
+    fireEvent.click(within(page()).getByRole<HTMLButtonElement>('button', { name: /^Meme: / }));
+    fireEvent.click(within(sheet('Pick a meme')).getAllByRole('button').find((b) => b.classList.contains('ie-card'))!);
+    fireEvent.click(within(page()).getByRole<HTMLButtonElement>('button', { name: 'Generate captions' }));
     const next = await screen.findByRole('button', { name: 'Next caption' }, { timeout: 8000 });
-    const ideas = canvas.props.template.aiIdeas;
+    const ideas = canvas.props.template!.aiIdeas!;
     // A two-line caption is two captions on the meme.
     expect(captionTexts().join('\n')).toBe(ideas[0]);
     expect(inspector().contains(next)).toBe(true);

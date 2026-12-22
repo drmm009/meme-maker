@@ -1,19 +1,29 @@
-import React from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { reportCrash } from '../utils/crashReport';
 
-export default class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
+interface ErrorBoundaryProps {
+  children?: ReactNode;
+  fallbackTitle?: string;
+  fallbackMessage?: string;
+  onReset?: () => void;
+  onBack?: () => void;
+}
 
-  static getDerivedStateFromError(error) {
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: unknown;
+}
+
+export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error, info) {
-    console.error('[ErrorBoundary] STACK TRACE:\n' + (error?.stack || error) + '\nCOMPONENT STACK:\n' + (info?.componentStack || ''));
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.error('[ErrorBoundary] STACK TRACE:\n' + ((error as Error | null)?.stack || error) + '\nCOMPONENT STACK:\n' + (info?.componentStack || ''));
     reportCrash(error, 'editor');
   }
 
@@ -80,7 +90,7 @@ export default class ErrorBoundary extends React.Component {
           </p>
         </div>
 
-        {import.meta.env?.DEV && this.state.error && (
+        {import.meta.env?.DEV && !!this.state.error && (
           <pre
             style={{
               fontSize: '0.72rem',
@@ -97,7 +107,7 @@ export default class ErrorBoundary extends React.Component {
               wordBreak: 'break-word',
             }}
           >
-            {this.state.error.toString()}
+            {String(this.state.error)}
           </pre>
         )}
 
