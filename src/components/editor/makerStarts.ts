@@ -37,7 +37,7 @@ export function makeStickerTemplate() {
     rawImageUrl: url,
     width: STICKER_SIZE,
     height: STICKER_SIZE,
-    aspectRatio: 1,
+    aspectRatio: '1:1',
     category: 'custom',
     canvasBgColor: 'transparent',
     defaultCaptions: [],

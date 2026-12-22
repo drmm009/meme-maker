@@ -391,6 +391,13 @@ describe('MemeEditor', () => {
     expect(removeBtn.disabled).toBe(true);
   }, 30000);
 
+  it('a sticker saved with its square as the number 1 opens with 1:1 picked', () => {
+    // My Studio opens a saved sticker in the full editor with the size it was saved with.
+    renderEditor({ ...TEMPLATE, aspectRatio: 1 } as unknown as EditorTemplate);
+    const bar = screen.getByRole('radiogroup', { name: 'Aspect ratio' });
+    expect(within(bar).getByRole('radio', { name: '1:1' }).getAttribute('aria-checked')).toBe('true');
+  });
+
   it('a short canvas has its shape in the bar above it, a tall one in the top bar size menu', () => {
     renderEditor();
     const bar = screen.getByRole('radiogroup', { name: 'Aspect ratio' });
