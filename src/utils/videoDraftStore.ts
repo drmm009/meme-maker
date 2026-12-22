@@ -329,21 +329,34 @@ export async function exportSavedVideos(): Promise<{ videos: SavedVideo[]; media
   return { videos, media };
 }
 
-// Puts videos from a backup back in My Studio, files first so no project points at a missing one.
-// A video with the same id as one already here replaces it.
+// Puts videos from a backup back in My Studio. A video with the same id as one already here
+// replaces it. The videos and their files go in one transaction: all of them, or none (when the
+// device runs out of space, say), so no project points at a missing file and none is left half in.
 export const importSavedVideos = (videos: SavedVideo[], media: { key: string; blob: Blob }[]): Promise<number> =>
   serially(() => writeImportedVideos(videos, media));
 
 async function writeImportedVideos(videos: SavedVideo[], media: { key: string; blob: Blob }[]): Promise<number> {
-  for (const { key, blob } of media) await run(MEDIA, 'readwrite', (s) => s.put(blob, key));
-  let added = 0;
-  for (const video of videos) {
-    if (!video?.id || !video.project) continue;
-    await run(PROJECTS, 'readwrite', (s) => s.put({ ...video, mediaKeys: video.mediaKeys || [] }));
-    added += 1;
-  }
+  const kept = videos.filter((video) => video?.id && video.project);
+  if (!kept.length) return 0;
+  // Only the files those videos use: any other would be dropped straight after, and takes room.
+  const used = new Set(kept.flatMap((video) => video.mediaKeys || []));
+  const db = await openDB();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction([MEDIA, PROJECTS], 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new DOMException('The write was cancelled', 'AbortError'));
+    try {
+      const files = t.objectStore(MEDIA);
+      for (const { key, blob } of media) if (used.has(key)) files.put(blob, key);
+      const projects = t.objectStore(PROJECTS);
+      for (const video of kept) projects.put({ ...video, mediaKeys: video.mediaKeys || [] });
+    } catch (e) {
+      reject(e);
+      t.abort();
+    }
+  });
   await dropUnusedMedia();
-  return added;
+  return kept.length;
 }
 
 export const deleteSavedVideo = (id: string): Promise<void> => serially(async () => {
