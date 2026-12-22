@@ -7,19 +7,12 @@ import { BAND_SWATCHES, MAX_BAND_HEIGHT, MIN_BAND_HEIGHT } from '../../utils/vid
 import type { VideoBand } from '../../utils/videoBands';
 import '../editor/panels/panels.css';
 
-type SetBand = (band: VideoBand | ((prev: VideoBand) => VideoBand)) => void;
-interface BandState {
-  videoHeader: VideoBand;
-  videoFooter: VideoBand;
-  setVideoHeader: SetBand;
-  setVideoFooter: SetBand;
-}
 
 export default function VideoBandsPanel() {
-  const header = useEditorStore((s: BandState) => s.videoHeader);
-  const footer = useEditorStore((s: BandState) => s.videoFooter);
-  const setHeader = useEditorStore((s: BandState) => s.setVideoHeader);
-  const setFooter = useEditorStore((s: BandState) => s.setVideoFooter);
+  const header = useEditorStore((s) => s.videoHeader);
+  const footer = useEditorStore((s) => s.videoFooter);
+  const setHeader = useEditorStore((s) => s.setVideoHeader);
+  const setFooter = useEditorStore((s) => s.setVideoFooter);
   const anyOn = header.enabled || footer.enabled;
   // The colour and height shown: the header's, or the footer's while only it is on.
   const shown = header.enabled || !footer.enabled ? header : footer;

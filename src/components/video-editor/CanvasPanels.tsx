@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Palette } from 'lucide-react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { DEFAULT_END_CARD, endCardClip, isEndCard, renderEndCard } from '../../utils/brandCard';
-import type { Clip, EndCardSettings } from '../../model/videoProject';
+import type { EndCardSettings } from '../../model/videoProject';
 
 const BACKGROUND_SWATCHES = ['#ffffff', '#000000', '#1a1d27', '#ff5e36', '#ec4899', '#facc15', '#22c55e', '#3b82f6'];
 
 // The canvas's own colour, behind every clip.
 export function BackgroundPanel() {
-  const color = useEditorStore((s: { backgroundColor?: string }) => s.backgroundColor || '#ffffff');
-  const setColor = useEditorStore((s: { setBackgroundColor: (c: string) => void }) => s.setBackgroundColor);
+  const color = useEditorStore((s) => s.backgroundColor || '#ffffff');
+  const setColor = useEditorStore((s) => s.setBackgroundColor);
   return (
     <div className="vt-swatch-row" role="radiogroup" aria-label="Background colour">
       {BACKGROUND_SWATCHES.map((c) => (
@@ -37,7 +37,7 @@ const END_CARD_SWATCHES = ['#111111', '#ffffff', '#ff5e36', '#ec4899', '#facc15'
 // A closing picture after everything else: a title, a line under it and a colour. Adding again
 // redraws it (and moves it back to the end).
 export function EndCardPanel() {
-  const current = useEditorStore((s: { items: Clip[] }) => s.items.find(isEndCard)) as (Clip & { endCard?: EndCardSettings }) | undefined;
+  const current = useEditorStore((s) => s.items.find(isEndCard));
   const [card, setCard] = useState<EndCardSettings>(() => current?.endCard || DEFAULT_END_CARD);
   const set = (patch: Partial<EndCardSettings>) => setCard((c) => ({ ...c, ...patch }));
   const place = () => {

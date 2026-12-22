@@ -9,8 +9,8 @@ export function usePlaybackLoop() {
   useEffect(() => {
     if (!isPlaying) return undefined;
     let last = performance.now();
-    let frame;
-    const tick = (now) => {
+    let frame = 0;
+    const tick = (now: number) => {
       const delta = now - last;
       last = now;
       useEditorStore.setState((state) => {

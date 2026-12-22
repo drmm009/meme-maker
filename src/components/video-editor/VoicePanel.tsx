@@ -22,7 +22,7 @@ export default function VoicePanel() {
     const { blob, type, durationMs } = await rec.stop();
     setState('idle');
     if (!blob.size || durationMs < 300) return;
-    const count = useEditorStore.getState().items.filter((i: { isVoiceover?: boolean }) => i.isVoiceover).length;
+    const count = useEditorStore.getState().items.filter((i) => i.type === 'audio' && i.isVoiceover).length;
     useEditorStore.getState().addItem({
       type: 'audio', url: URL.createObjectURL(blob), name: `Voiceover ${count + 1}`, icon: '🎙️',
       durationMs, startMs: startMsRef.current, mimeType: type, isVoiceover: true,

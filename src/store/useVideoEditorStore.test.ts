@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useEditorStore } from './useVideoEditorStore';
+import { useEditorStore, type VideoEditorState } from './useVideoEditorStore';
+import type { Clip, ClipFields, LayoutSlot } from '../model/videoProject';
 
-const store = () => useEditorStore.getState();
+// The store, its clips' fields readable whatever their kind (each test knows what it added).
+const store = () => useEditorStore.getState() as Omit<VideoEditorState, 'items'> & { items: (Clip & ClipFields)[] };
+// Two side-by-side panels; only their order matters here.
+const twoSlots = () => [{ x: 0 }, { x: 1 }] as LayoutSlot[];
 
 beforeEach(() => {
   store().clearItems();
@@ -40,7 +44,7 @@ describe('video editor store', () => {
   });
 
   it('plays layout-slot videos side by side from the playhead', () => {
-    store().setLayoutSlots([{ x: 0 }, { x: 1 }]);
+    store().setLayoutSlots(twoSlots());
     store().addItem({ type: 'video', url: 'a.mp4', durationMs: 3000 });
     store().addItem({ type: 'video', url: 'b.mp4', durationMs: 3000 });
     expect(store().items.map((i) => i.startMs)).toEqual([0, 0]);
@@ -118,7 +122,7 @@ describe('video editor store', () => {
     store().duplicateItem(text.id);
     const [, , videoCopy, textCopy] = store().items;
     expect(videoCopy).toMatchObject({ startMs: 2000, endMs: 4000, muted: true, playbackRate: 2 });
-    expect(textCopy).toMatchObject({ rotation: 45, x: text.x + 20, y: text.y + 20 });
+    expect(textCopy).toMatchObject({ rotation: 45, x: text.x! + 20, y: text.y! + 20 });
     expect(store().activeItemId).toBe(textCopy.id);
   });
 
@@ -142,7 +146,7 @@ describe('video editor store', () => {
     const [a, b] = store().items;
     expect(a.x).toBeGreaterThan(200);
     expect(a.x).toBeLessThanOrEqual(400);
-    expect(b.y).toBeGreaterThan(a.y);
+    expect(b.y).toBeGreaterThan(a.y!);
   });
 
   it('keeps new text between the header and footer bars', () => {
@@ -163,7 +167,7 @@ describe('video editor store', () => {
   });
 
   it('fills the first free layout slot with media', () => {
-    store().setLayoutSlots([{ x: 0 }, { x: 1 }]);
+    store().setLayoutSlots(twoSlots());
     store().addItem({ type: 'image', url: 'a.png' });
     store().addItem({ type: 'video', url: 'b.mp4', durationMs: 1000 });
     store().addItem({ type: 'text', text: 'T' });
@@ -197,13 +201,13 @@ describe('video editor store', () => {
   });
 
   it('replaces, restyles and removes auto captions in one step each', () => {
-    const s = () => useEditorStore.getState();
+    const s = store;
     s().addItem({ type: 'text', text: 'TOP' });
     s().setAutoCaptions([{ type: 'text', autoCaption: true, text: 'A', startMs: 0, endMs: 500 }, { type: 'text', autoCaption: true, text: 'B', startMs: 500, endMs: 900 }]);
     expect(s().items.filter((i) => i.autoCaption).map((i) => [i.text, i.startMs, i.endMs])).toEqual([['A', 0, 500], ['B', 500, 900]]);
     s().setAutoCaptions([{ type: 'text', autoCaption: true, text: 'C', startMs: 100, endMs: 600 }]);
     expect(s().items.map((i) => i.text)).toEqual(['TOP', 'C']);
-    s().restyleAutoCaptions((i) => ({ text: i.text.toLowerCase() }));
+    s().restyleAutoCaptions((i) => ({ text: (i.text ?? '').toLowerCase() }));
     expect(s().items.map((i) => i.text)).toEqual(['TOP', 'c']);
     s().removeAutoCaptions();
     expect(s().items.map((i) => i.text)).toEqual(['TOP']);

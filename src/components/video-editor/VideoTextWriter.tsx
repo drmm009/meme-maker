@@ -15,11 +15,10 @@ const SIZE_RANGE: [number, number] = [16, 300];
 // A new text (100) shows at 40px while it is written.
 const PREVIEW_SCALE = 0.4;
 
-type Clip = { id: string; type: string } & Record<string, unknown>;
 
 export default function VideoTextWriter() {
   const writingId = useVideoWriter((s) => s.writingId);
-  const item = useEditorStore((s: { items: Clip[] }) => s.items.find((i) => i.id === writingId && i.type === 'text')) || null;
+  const item = useEditorStore((s) => s.items.find((i) => i.id === writingId && i.type === 'text')) || null;
   const fonts = useVideoFonts((s) => s.fonts);
 
   // The writer closes if its text goes away (undo, delete).

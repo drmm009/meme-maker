@@ -1,5 +1,8 @@
 // The hidden <video> element a preview video clip draws from, kept in step with the editor store.
+import type { RefObject } from 'react';
+import type Konva from 'konva';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
+import type { VideoClip } from '../../../model/videoProject';
 import { clipGain } from '../../../utils/audioFades';
 import { applyMotion } from './nodeMotion';
 import { isOnScreen, videoSyncPlan, videoTimeSec } from './previewMath';
@@ -8,7 +11,17 @@ import { isOnScreen, videoSyncPlan, videoTimeSec } from './previewMath';
 // visibility and per-frame motion of the Konva node in imageRef) and returns a cleanup function.
 // onMetadata(width, height) fires once its size is known; drawEffects(video) re-processes the
 // current frame for green screen / filters before a redraw.
-export function attachPreviewVideo({ item, itemRef, imageRef, trRef, setImage, onMetadata, drawEffects }) {
+export interface PreviewVideoInput {
+  item: VideoClip;
+  itemRef: RefObject<VideoClip>;
+  imageRef: RefObject<Konva.Image | null>;
+  trRef: RefObject<Konva.Transformer | null>;
+  setImage: (video: HTMLVideoElement) => void;
+  onMetadata: (width: number, height: number) => void;
+  drawEffects: (video: HTMLVideoElement) => void;
+}
+
+export function attachPreviewVideo({ item, itemRef, imageRef, trRef, setImage, onMetadata, drawEffects }: PreviewVideoInput): () => void {
   const vid = document.createElement('video');
   const isBlob = item.url.startsWith('blob:');
   // The #id makes each clip's URL unique, so unmuting one of several clips sharing a file doesn't stall.
@@ -39,7 +52,7 @@ export function attachPreviewVideo({ item, itemRef, imageRef, trRef, setImage, o
 
   vid.currentTime = 0.001;
   // A play() still starting; seeking or pausing meanwhile would abort it.
-  let playPromise = null;
+  let playPromise: Promise<void> | null = null;
   const play = () => {
     playPromise = vid.play();
     playPromise?.then(() => { playPromise = null; }).catch(() => { playPromise = null; });
@@ -58,7 +71,7 @@ export function attachPreviewVideo({ item, itemRef, imageRef, trRef, setImage, o
   setImage(vid);
 
   // Redraw once per decoded frame (e.g. 30fps) rather than on a 60fps animation loop.
-  let rvfcId;
+  let rvfcId = 0;
   if (frameCallbacks) {
     const updateFrame = () => {
       if (imageRef.current && imageRef.current.visible()) {
@@ -71,7 +84,7 @@ export function attachPreviewVideo({ item, itemRef, imageRef, trRef, setImage, o
   }
 
   const unsub = useEditorStore.subscribe((state) => {
-    const latest = state.items.find((i) => i.id === itemRef.current.id) || itemRef.current;
+    const latest = state.items.find((i): i is VideoClip => i.id === itemRef.current.id && i.type === 'video') || itemRef.current;
     const target = videoTimeSec(latest, state.playhead);
 
     // Visibility and motion first: hiding a clip, or landing exactly on its first frame, changes

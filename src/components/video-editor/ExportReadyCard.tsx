@@ -1,20 +1,27 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Download, FolderHeart, Share2, X } from 'lucide-react';
 import { canShareFile, downloadBlob, shareFile } from '../../utils/shareFile';
 import { isNativeApp } from '../../utils/nativeFiles';
+import type { ExportResult } from '../../utils/ffmpegExport';
+
+interface ExportReadyCardProps {
+  result: ExportResult;
+  onClose: () => void;
+  onSaveToStudio?: () => void;
+}
 
 // Shown when an export finishes: a preview, then share (phones) or download, and save to My Studio
 // (the project and this file, to play, share or edit again later).
-export default function ExportReadyCard({ result, onClose, onSaveToStudio }) {
+export default function ExportReadyCard({ result, onClose, onSaveToStudio }: ExportReadyCardProps) {
   const { blob, fileName } = result;
   const isGif = blob.type === 'image/gif';
   const file = useMemo(() => new File([blob], fileName, { type: blob.type }), [blob, fileName]);
   const shareable = canShareFile(file);
-  const [note, setNote] = useState(null);
+  const [note, setNote] = useState<string | null>(null);
   const [inStudio, setInStudio] = useState(false);
 
   // The preview URL is made and revoked in one effect (React may run effects twice in development).
-  const [url, setUrl] = useState(null);
+  const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     const objectUrl = URL.createObjectURL(blob);
     setUrl(objectUrl);

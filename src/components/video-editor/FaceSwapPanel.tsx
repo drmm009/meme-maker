@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { CloudOff, Plus, RefreshCw, ScanFace } from 'lucide-react';
-import { useEditorStore, clipEffectBase } from '../../store/useVideoEditorStore';
+import { useEditorStore, clipEffectBase, type EffectSource } from '../../store/useVideoEditorStore';
+import type { Clip, ImageClip, VideoClip } from '../../model/videoProject';
 import { captureFrame } from '../../utils/clipEffects';
 import { FACE_SWAP_MAX_SECONDS, jobStatus, swapClipFaces } from '../../utils/videoFaceSwap';
 import type { SwapJob as Job, SwapQuality } from '../../utils/videoFaceSwap';
@@ -10,17 +11,11 @@ import {
 } from '../editor/faceSwap';
 import type { Picture, TargetFace } from '../editor/faceSwap';
 
-interface VideoClip {
-  id: string;
-  type?: string;
-  url: string;
-  // A photo's picture before its face swap.
-  faceSwapOf?: string | null;
-  startMs: number;
-  endMs: number;
-  playbackRate?: number;
-  effect?: string | null;
-}
+// A video clip, or a photo (its picture before a face swap is faceSwapOf).
+type SwapClip = VideoClip | ImageClip;
+const isSwapClip = (i: Clip): i is SwapClip => i.type === 'video' || i.type === 'image';
+// The picture a photo had before any swap, or a clip's own.
+const unswapped = (item: SwapClip) => (item.type === 'image' && item.faceSwapOf) || item.url;
 
 type Server = 'checking' | 'online' | 'offline';
 
@@ -31,7 +26,7 @@ const QUALITIES: { id: SwapQuality; label: string }[] = [
 
 // The section of the original footage the clip shows (before any reverse, boomerang or swap), and
 // where the playhead is in it.
-const clipSection = (item: VideoClip, playhead: number) => {
+const clipSection = (item: EffectSource & { startMs: number; playbackRate?: number }, playhead: number) => {
   const base = clipEffectBase(item);
   const rate = item.playbackRate || 1;
   const lengthMs = Math.min(FACE_SWAP_MAX_SECONDS * 1000, (base.endMs - item.startMs) * rate);
@@ -43,11 +38,11 @@ const clipSection = (item: VideoClip, playhead: number) => {
 // put in, which person (in a video, found in the frame at the playhead) or everyone, then the face
 // swap server swaps it: a video frame by frame in a job, its swapped clip replacing this one as its
 // effect; a photo in one go, as its picture. Remove puts the original back.
-export default function FaceSwapPanel({ item }: { item: VideoClip }) {
+export default function FaceSwapPanel({ item }: { item: SwapClip }) {
   const isPhoto = item.type === 'image';
   // The photo as it was before any swap: the one to swap into.
-  const photoBase = item.faceSwapOf || item.url;
-  const swapped = isPhoto ? Boolean(item.faceSwapOf) : item.effect === 'faceswap';
+  const photoBase = unswapped(item);
+  const swapped = item.type === 'image' ? Boolean(item.faceSwapOf) : item.effect === 'faceswap';
   const [server, setServer] = useState<Server>('checking');
   const [check, setCheck] = useState(0);
   const [face, setFace] = useState<Picture | null>(() => getRememberedFace() || SAMPLE_FACES[0]);
@@ -125,8 +120,8 @@ export default function FaceSwapPanel({ item }: { item: VideoClip }) {
       const [faceData, target] = await Promise.all([loadPicture(face.src), loadPicture(photoBase)]);
       const image = await swapFace({ face: faceData.src, target: target.src, faces: who, strength });
       const url = URL.createObjectURL(await (await fetch(image)).blob());
-      const latest = useEditorStore.getState().items.find((i: VideoClip) => i.id === item.id);
-      if (controller.signal.aborted || !latest || (latest.faceSwapOf || latest.url) !== photoBase) {
+      const latest = useEditorStore.getState().items.find((i): i is SwapClip => i.id === item.id && isSwapClip(i));
+      if (controller.signal.aborted || !latest || unswapped(latest) !== photoBase) {
         URL.revokeObjectURL(url);
         return;
       }
@@ -180,7 +175,7 @@ export default function FaceSwapPanel({ item }: { item: VideoClip }) {
         })),
       });
       // The clip may have gone, or changed footage, meanwhile.
-      const latest = useEditorStore.getState().items.find((i: VideoClip) => i.id === item.id);
+      const latest = useEditorStore.getState().items.find((i): i is SwapClip => i.id === item.id && isSwapClip(i));
       if (controller.signal.aborted || !latest || clipEffectBase(latest).url !== at.url) {
         URL.revokeObjectURL(rendered.url);
         return;

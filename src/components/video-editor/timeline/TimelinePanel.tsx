@@ -1,36 +1,42 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Plus, Film, SquarePlay, Image as ImageIcon, Type, Sticker, Music } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Plus, Film, SquarePlay, Image as ImageIcon, Type, Sticker, Music, type LucideIcon } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
 import { DEFAULT_PX_PER_SEC, clampZoom, getRulerMarks, msToPx, pxToMs, timelineSections } from './timelineMath';
 import TimelineClip from './TimelineClip';
+import type { ClipType, VideoClip } from '../../../model/videoProject';
 
 // A scroll counts as the user's (and scrubs) only shortly after they touched the timeline;
 // otherwise it is our own scroll following the playhead.
 const USER_SCROLL_WINDOW_MS = 1500;
 
-const SECTION_ICONS = { video: SquarePlay, image: ImageIcon, text: Type, sticker: Sticker, audio: Music };
+const SECTION_ICONS: Record<ClipType, LucideIcon> = { video: SquarePlay, image: ImageIcon, text: Type, sticker: Sticker, audio: Music };
 
 // Scrolling timeline with a fixed centre playhead: the tracks move under it. Scrolling scrubs,
 // playback scrolls, pinch or Ctrl+wheel zooms around the playhead. The tracks are five sections by
 // clip type (timelineSections), always all five, each with its icon just before the timeline's start,
 // scrolling with the clips. An empty section (bar Videos, which shows Add a video) keeps one empty row
 // and its icon is a button with a + badge that adds one (onAdd with the section's id).
-export default function TimelinePanel({ onAddVideo, onAdd }) {
+interface TimelinePanelProps {
+  onAddVideo: () => void;
+  onAdd?: (section: ClipType) => void;
+}
+
+export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps) {
   const { items, duration, activeItemId, selectedIds } = useEditorStore(
     useShallow((s) => ({ items: s.items, duration: s.duration, activeItemId: s.activeItemId, selectedIds: s.selectedIds }))
   );
   const [pxPerSec, setPxPerSec] = useState(DEFAULT_PX_PER_SEC);
   const [viewW, setViewW] = useState(360);
-  const [snapMs, setSnapMs] = useState(null);
-  const scrollRef = useRef(null);
+  const [snapMs, setSnapMs] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef(pxPerSec);
   const lastUserInput = useRef(0);
   zoomRef.current = pxPerSec;
 
   const pad = viewW / 2;
   const contentW = msToPx(duration, pxPerSec);
-  const x = (ms) => pad + msToPx(ms, pxPerSec);
+  const x = (ms: number) => pad + msToPx(ms, pxPerSec);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -51,7 +57,7 @@ export default function TimelinePanel({ onAddVideo, onAdd }) {
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
-    const follow = (ms) => {
+    const follow = (ms: number) => {
       const target = msToPx(ms, zoomRef.current);
       if (Math.abs(el.scrollLeft - target) > 0.5) el.scrollLeft = target;
     };
@@ -65,33 +71,33 @@ export default function TimelinePanel({ onAddVideo, onAdd }) {
     if (performance.now() - lastUserInput.current > USER_SCROLL_WINDOW_MS) return;
     const store = useEditorStore.getState();
     if (store.isPlaying) store.setIsPlaying(false);
-    store.setPlayhead(pxToMs(scrollRef.current.scrollLeft, zoomRef.current));
+    store.setPlayhead(pxToMs(scrollRef.current?.scrollLeft ?? 0, zoomRef.current));
   };
 
   // Ctrl/Cmd + wheel and two-finger pinch zoom. Wheel needs a non-passive listener to stop page zoom.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
-    const onWheel = (e) => {
+    const onWheel = (e: WheelEvent) => {
       markUserInput();
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       setPxPerSec((z) => clampZoom(z * (e.deltaY < 0 ? 1.12 : 0.89)));
     };
-    let pinch = null;
-    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    const onTouchStart = (e) => {
+    let pinch: { d: number; z: number } | null = null;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onTouchStart = (e: TouchEvent) => {
       markUserInput();
       if (e.touches.length === 2) pinch = { d: dist(e.touches), z: zoomRef.current };
     };
-    const onTouchMove = (e) => {
+    const onTouchMove = (e: TouchEvent) => {
       markUserInput();
       if (pinch && e.touches.length === 2) {
         e.preventDefault();
         setPxPerSec(clampZoom(pinch.z * (dist(e.touches) / pinch.d)));
       }
     };
-    const onTouchEnd = (e) => { markUserInput(); if (e.touches.length < 2) pinch = null; };
+    const onTouchEnd = (e: TouchEvent) => { markUserInput(); if (e.touches.length < 2) pinch = null; };
     el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -107,7 +113,7 @@ export default function TimelinePanel({ onAddVideo, onAdd }) {
   }, []);
 
   const sections = timelineSections(items);
-  const videos = items.filter((i) => i.type === 'video');
+  const videos = items.filter((i): i is VideoClip => i.type === 'video');
   const lastVideo = videos.length ? videos.reduce((a, b) => (b.endMs > a.endMs ? b : a)) : null;
 
   return (
@@ -160,7 +166,7 @@ export default function TimelinePanel({ onAddVideo, onAdd }) {
                             onSnap={setSnapMs}
                           />
                         ))}
-                        {line.includes(lastVideo) && (
+                        {lastVideo && line.includes(lastVideo) && (
                           <button
                             type="button"
                             className="vt-add-after"

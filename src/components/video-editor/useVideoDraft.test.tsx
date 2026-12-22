@@ -1,17 +1,20 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
+import type { DraftSession } from '../../utils/draftHistory';
+import type { VideoProject } from '../../model/videoProject';
+import type { NewClip } from '../../store/useVideoEditorStore';
 
 // The video draft's auto-save (useVideoDraft), its store (IndexedDB, not in tests) replaced. Other
 // test files load the store, so it is mocked for this file's own imports.
-const saveVideoDraft = vi.fn(() => Promise.resolve());
-let useVideoDraft;
-let useEditorStore;
+const saveVideoDraft = vi.fn((_state: Partial<VideoProject>, _session?: DraftSession) => Promise.resolve());
+let useVideoDraft: typeof import('./useVideoDraft').useVideoDraft;
+let useEditorStore: typeof import('../../store/useVideoEditorStore').useEditorStore;
 
 beforeAll(async () => {
   vi.resetModules();
   vi.doMock('../../utils/videoDraftStore', async (importOriginal) => ({
-    ...(await importOriginal()),
+    ...(await importOriginal<object>()),
     saveVideoDraft,
     loadVideoDraft: () => Promise.resolve(null),
     listRecentVideoDrafts: () => Promise.resolve([]),
@@ -32,7 +35,7 @@ afterEach(() => {
   saveVideoDraft.mockClear();
 });
 
-const clip = { type: 'image', url: 'https://example.test/a.png', name: 'A' };
+const clip: NewClip = { type: 'image', url: 'https://example.test/a.png', name: 'A' };
 
 describe('useVideoDraft', () => {
   it('saves a change the person made (an undo step), not one loaded with its history cleared', async () => {
@@ -43,7 +46,7 @@ describe('useVideoDraft', () => {
 
     // A video opened from My Studio or a restored draft: set, then its history cleared.
     act(() => {
-      useEditorStore.setState({ items: [{ ...clip, id: 'loaded', startMs: 0, endMs: 3000 }] });
+      useEditorStore.setState({ items: [{ type: 'image', url: 'https://example.test/a.png', name: 'A', id: 'loaded', startMs: 0, endMs: 3000 }] });
       useEditorStore.temporal.getState().clear();
     });
     await act(async () => { vi.advanceTimersByTime(1000); });

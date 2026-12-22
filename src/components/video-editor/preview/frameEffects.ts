@@ -41,7 +41,7 @@ export const effectsFor = (item: Clip): FrameEffects => ({
 
 export const hasEffects = (effects: FrameEffects): boolean => Boolean(effects.chromaKey || effects.cutout || effects.css || effects.fx);
 
-type FrameSource = HTMLVideoElement | HTMLImageElement | HTMLCanvasElement;
+export type FrameSource = HTMLVideoElement | HTMLImageElement | HTMLCanvasElement;
 
 // Draws the source's current frame with its effects into canvases.canvas. `ok` is false if there
 // is nothing to do or it couldn't (e.g. a cross-origin video that can't be read back). With a key

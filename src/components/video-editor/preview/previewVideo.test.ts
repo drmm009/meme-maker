@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type Konva from 'konva';
 import { attachPreviewVideo } from './previewVideo';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
+import type { VideoClip } from '../../../model/videoProject';
+
+// jsdom's media element with the state the stand-ins below keep.
+type FakeMedia = HTMLMediaElement & { _paused?: boolean; _t?: number };
 
 // jsdom's <video> can't play or seek: give it a working paused flag, currentTime, play and pause.
 beforeEach(() => {
   const proto = HTMLMediaElement.prototype;
-  vi.spyOn(proto, 'play').mockImplementation(function play() { this._paused = false; return Promise.resolve(); });
-  vi.spyOn(proto, 'pause').mockImplementation(function pause() { this._paused = true; });
+  vi.spyOn(proto, 'play').mockImplementation(function play(this: FakeMedia) { this._paused = false; return Promise.resolve(); });
+  vi.spyOn(proto, 'pause').mockImplementation(function pause(this: FakeMedia) { this._paused = true; });
   vi.spyOn(proto, 'load').mockImplementation(() => {});
-  Object.defineProperty(proto, 'paused', { configurable: true, get() { return this._paused ?? true; } });
-  Object.defineProperty(proto, 'currentTime', { configurable: true, get() { return this._t ?? 0; }, set(v) { this._t = v; } });
+  Object.defineProperty(proto, 'paused', { configurable: true, get(this: FakeMedia) { return this._paused ?? true; } });
+  Object.defineProperty(proto, 'currentTime', { configurable: true, get(this: FakeMedia) { return this._t ?? 0; }, set(this: FakeMedia, v: number) { this._t = v; } });
 });
 
-let cleanup = null;
+let cleanup: (() => void) | null = null;
 afterEach(() => {
   cleanup?.();
   cleanup = null;
@@ -27,9 +32,9 @@ const fakeNode = () => {
   return {
     a,
     layer,
-    visible: (v) => (v === undefined ? a.visible : (a.visible = v)),
-    opacity: (v) => (v === undefined ? a.opacity : (a.opacity = v)),
-    x: (v) => (v === undefined ? a.x : (a.x = v)),
+    visible: (v?: boolean) => (v === undefined ? a.visible : (a.visible = v)),
+    opacity: (v?: number) => (v === undefined ? a.opacity : (a.opacity = v)),
+    x: (v?: number) => (v === undefined ? a.x : (a.x = v)),
     getAttr: () => false,
     setAttr: () => {},
     image: () => null,
@@ -37,7 +42,7 @@ const fakeNode = () => {
   };
 };
 
-const clip = { id: 'v', type: 'video', url: 'blob:clip', startMs: 1000, endMs: 3000, trimStartMs: 500 };
+const clip: VideoClip = { id: 'v', type: 'video', url: 'blob:clip', startMs: 1000, endMs: 3000, trimStartMs: 500 };
 const S = () => useEditorStore.getState();
 
 // Attach a preview video for the clip, paused at the playhead, and settle the start-up play().
@@ -46,10 +51,10 @@ const attach = async (playhead = 0) => {
   const node = fakeNode();
   const itemRef = { current: clip };
   const onMetadata = vi.fn();
-  cleanup = attachPreviewVideo({ item: clip, itemRef, imageRef: { current: node }, trRef: { current: null }, setImage: vi.fn(), onMetadata, drawEffects: vi.fn() });
+  cleanup = attachPreviewVideo({ item: clip, itemRef, imageRef: { current: node as unknown as Konva.Image }, trRef: { current: null }, setImage: vi.fn(), onMetadata, drawEffects: vi.fn() });
   await Promise.resolve();
   await Promise.resolve();
-  const vid = document.querySelector('#video-sink video, body > video');
+  const vid = document.querySelector('#video-sink video, body > video') as HTMLVideoElement;
   return { node, vid, onMetadata };
 };
 
@@ -61,7 +66,7 @@ describe('attachPreviewVideo', () => {
     expect(vid.paused).toBe(true); // the start-up play() is undone while the editor is paused
     Object.defineProperty(vid, 'videoWidth', { value: 640 });
     Object.defineProperty(vid, 'videoHeight', { value: 360 });
-    vid.onloadedmetadata();
+    vid.onloadedmetadata?.(new Event('loadedmetadata'));
     expect(onMetadata).toHaveBeenCalledWith(640, 360);
   });
 
@@ -110,7 +115,7 @@ describe('attachPreviewVideo', () => {
 
   it('removes the video when detached', async () => {
     await attach();
-    cleanup();
+    cleanup?.();
     cleanup = null;
     expect(document.querySelector('video')).toBeNull();
   });

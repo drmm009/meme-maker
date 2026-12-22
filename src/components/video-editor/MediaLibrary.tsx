@@ -3,7 +3,7 @@ import StickersSheet from '../editor/panels/StickersSheet';
 import { TemplatesBrowser } from '../editor/panels/TemplatesSheet';
 import type { EditorActions } from '../editor/panels/selection';
 import { MEME_TEMPLATES } from '../../data/templates';
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { useEditorStore, type NewClip } from '../../store/useVideoEditorStore';
 import ClipsSheet from './ClipsSheet';
 import SoundsSheet from './SoundsSheet';
 import { canvasIsEmpty, fitCanvasToVideo } from './videoCanvas';
@@ -11,7 +11,7 @@ import type { LibraryKind } from './libraryKinds';
 // The libraries' look: Sticker Studio's Templates sheet (its `sst-templates` rules) in the editors' orange.
 import '../editor/panels/stickerStudioPage.css';
 
-const addItem = (item: Record<string, unknown>) => (useEditorStore.getState() as { addItem: (i: Record<string, unknown>) => void }).addItem(item);
+const addItem = (item: NewClip) => useEditorStore.getState().addItem(item);
 
 const emojiToDataUrl = (emoji: string): string => {
   const canvas = document.createElement('canvas');
@@ -40,7 +40,7 @@ export default function MediaLibrary({ kind, onClose, look, all = false }: { kin
     case 'gifs': return <StickersSheet actions={LIBRARY_ACTIONS} onClose={onClose} only="gifs" look={look} />;
     case 'emoji': return <EmojiSheet actions={LIBRARY_ACTIONS} onClose={onClose} look={look} />;
     case 'templates':
-      return <TemplatesBrowser templates={MEME_TEMPLATES} actions={LIBRARY_ACTIONS} onClose={onClose} className={look} onPick={(t) => addItem({ type: 'image', url: t.imageUrl, name: t.name })} />;
+      return <TemplatesBrowser templates={MEME_TEMPLATES} actions={LIBRARY_ACTIONS} onClose={onClose} className={look} onPick={(t) => t.imageUrl && addItem({ type: 'image', url: t.imageUrl, name: t.name })} />;
     case 'clips':
       return (
         <ClipsSheet

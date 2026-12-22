@@ -14,7 +14,6 @@ import StartPrompt from './StartPrompt';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { STAGE_WIDTH } from '../../model/videoProject';
 import { bandRects } from '../../utils/videoBands';
-import type { VideoBand } from '../../utils/videoBands';
 import { inkFor } from '../../utils/inkFor';
 import { usePanelDrag } from './preview/panelDrag';
 import { inSlot, itemCentre, pictureArea, slotTaken } from '../../utils/videoPanels';
@@ -24,16 +23,6 @@ import '../editor/imagePanelPrompts.css';
 type StartKind = 'video' | 'photo' | 'clips' | 'link';
 interface Item { type: string; slotIndex?: number; x?: number; y?: number; width?: number; height?: number; scaleX?: number; scaleY?: number; text?: string }
 interface Slot { x: number; y: number; width: number; height: number }
-interface State {
-  items: Item[];
-  layoutId?: string | null;
-  layoutSlots: Slot[];
-  canvasAspectRatio?: number;
-  backgroundColor?: string;
-  videoHeader: VideoBand;
-  videoFooter: VideoBand;
-  setTargetSlot: (index: number | null) => void;
-}
 
 // Grids with more panels than this start empty (their panels are too small for a card).
 const MAX_PROMPT_PANELS = 4;
@@ -44,14 +33,14 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const panelTaken = (i: number, slot: Slot, items: Item[], dragging: DragPoint | null) => inSlot(slot, dragging) || slotTaken(i, slot, items);
 
 export default function VideoStartArea({ open, onPick }: { open: boolean; onPick: (kind: StartKind) => void }) {
-  const items = useEditorStore((s: State) => s.items);
-  const layoutId = useEditorStore((s: State) => s.layoutId);
-  const slots = useEditorStore((s: State) => s.layoutSlots);
-  const aspect = useEditorStore((s: State) => s.canvasAspectRatio || 16 / 9);
-  const background = useEditorStore((s: State) => s.backgroundColor);
-  const header = useEditorStore((s: State) => s.videoHeader);
-  const footer = useEditorStore((s: State) => s.videoFooter);
-  const setTargetSlot = useEditorStore((s: State) => s.setTargetSlot);
+  const items = useEditorStore((s) => s.items);
+  const layoutId = useEditorStore((s) => s.layoutId);
+  const slots = useEditorStore((s) => s.layoutSlots);
+  const aspect = useEditorStore((s) => s.canvasAspectRatio || 16 / 9);
+  const background = useEditorStore((s) => s.backgroundColor);
+  const header = useEditorStore((s) => s.videoHeader);
+  const footer = useEditorStore((s) => s.videoFooter);
+  const setTargetSlot = useEditorStore((s) => s.setTargetSlot);
   const dragging = usePanelDrag((s) => s.point);
   if (!open) return null;
 

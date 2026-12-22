@@ -7,7 +7,7 @@ import '../editor/panels/panels.css';
 // A video clip's Background (Effects → Background): the switch beside the heading turns background
 // removal on or off (utils/personSegmenter keeps the people), the slider softens their edge.
 export function VideoBackgroundPanel({ item }: { item: VideoClip }) {
-  const loading = useEditorStore((s: { busy: string | null }) => s.busy === LOADING_CUTOUT);
+  const loading = useEditorStore((s) => s.busy === LOADING_CUTOUT);
   const cutout = item.bgRemoval;
   return (
     <div className="ie-panels--sheet vt-ie-look">

@@ -6,26 +6,13 @@ import { useEditorStore } from '../../store/useVideoEditorStore';
 import { applyVideoMemeStyle, VIDEO_MEME_STYLES, videoStyleTextIndex, STAGE_W } from '../../utils/videoMemeStyles';
 import type { VideoMemeStyleId } from '../../utils/videoMemeStyles';
 import { textBoxSize } from '../../utils/videoPanels';
-import type { VideoBand } from '../../utils/videoBands';
-import type { VideoFrame } from '../../utils/videoFrame';
+import type { ImageClip, TextClip, VideoClip } from '../../model/videoProject';
 
-type Clip = { id: string; type: string; text?: string; memeStyle?: string; thumbnailUrl?: string; url?: string } & Record<string, unknown>;
-interface Store {
-  items: Clip[];
-  videoHeader: VideoBand;
-  videoFooter: VideoBand;
-  canvasAspectRatio: number;
-  setVideoHeader: (b: VideoBand) => void;
-  setVideoFooter: (b: VideoBand) => void;
-  setVideoFrame: (f: VideoFrame | null) => void;
-  updateItem: (id: string, patch: Record<string, unknown>) => void;
-  addItem: (item: Record<string, unknown>) => void;
-}
 
 // Lays the video out in a style (utils/videoMemeStyles), the bars and the style's text together.
 function applyVideoStyle(id: VideoMemeStyleId, color: string): void {
-  const s = useEditorStore.getState() as unknown as Store;
-  const out = applyVideoMemeStyle(s, id, color, (text) => textBoxSize(text as never));
+  const s = useEditorStore.getState();
+  const out = applyVideoMemeStyle(s, id, color, (text) => textBoxSize(text));
   s.setVideoHeader(out.videoHeader);
   s.setVideoFooter(out.videoFooter);
   s.setVideoFrame(out.videoFrame);
@@ -38,17 +25,17 @@ function applyVideoStyle(id: VideoMemeStyleId, color: string): void {
 // Breaking news, Subtitle, Poster), then the frame or bar colours for a style that has them. A pick
 // applies at once.
 export default function VideoMemeStylePanel() {
-  const items = useEditorStore((s: Store) => s.items);
-  const header = useEditorStore((s: Store) => s.videoHeader);
-  const footer = useEditorStore((s: Store) => s.videoFooter);
-  const aspect = useEditorStore((s: Store) => s.canvasAspectRatio);
+  const items = useEditorStore((s) => s.items);
+  const header = useEditorStore((s) => s.videoHeader);
+  const footer = useEditorStore((s) => s.videoFooter);
+  const aspect = useEditorStore((s) => s.canvasAspectRatio);
   const at = videoStyleTextIndex(items, STAGE_W / (aspect || 16 / 9));
-  const textClip = at >= 0 ? items[at] : null;
+  const textClip = at >= 0 ? items[at] as TextClip : null;
   const words = (textClip && String(textClip.text || '').trim()) || STYLE_PLACEHOLDER;
   const current = styleDef(textClip?.memeStyle) as MemeStyleDef | null;
   const color = current?.framed ? (current.id === 'polaroid' ? footer.bgColor : header.bgColor) : FRAME_COLORS[0];
-  const pictureClip = items.find((i) => (i.type === 'video' && i.thumbnailUrl) || (i.type === 'image' && i.url));
-  const picture = (pictureClip?.thumbnailUrl || pictureClip?.url || null) as string | null;
+  const pictureClip = items.find((i): i is VideoClip | ImageClip => (i.type === 'video' && Boolean(i.thumbnailUrl)) || (i.type === 'image' && Boolean(i.url)));
+  const picture = (pictureClip?.type === 'video' ? pictureClip.thumbnailUrl : pictureClip?.url) || null;
   const defs = VIDEO_MEME_STYLES.map((id) => styleDef(id)).filter(Boolean) as MemeStyleDef[];
 
   return (

@@ -1,18 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { applyVideoMemeStyle, STYLE_TEXT, videoStyleTextIndex } from './videoMemeStyles';
+import type { Clip } from '../model/videoProject';
 
 const band = { enabled: false, bgColor: '#000000', height: 120 };
 // A square stage (800 x 800) and a box 400 x 60 for any text.
-const doc = (items: { id: string; type: string; [k: string]: unknown }[]) => ({ items, videoHeader: { ...band }, videoFooter: { ...band }, canvasAspectRatio: 1 });
+// Clips with only the fields these tests need.
+const clips = (list: object[]) => list as Clip[];
+const doc = (items: object[]) => ({ items: clips(items), videoHeader: { ...band }, videoFooter: { ...band }, canvasAspectRatio: 1 });
 const measure = () => ({ width: 400, height: 60 });
 
 describe('videoStyleTextIndex', () => {
   it('takes the styled text, else the only text, else a top line, else none; auto captions are left alone', () => {
-    expect(videoStyleTextIndex([{ id: 'v', type: 'video' }, { id: 't', type: 'text', y: 500 }], 800)).toBe(1);
-    expect(videoStyleTextIndex([{ id: 'a', type: 'text', y: 50 }, { id: 'b', type: 'text', memeStyle: 'caption' }], 800)).toBe(1);
-    expect(videoStyleTextIndex([{ id: 'low', type: 'text', y: 700 }, { id: 'top', type: 'text', y: 40 }], 800)).toBe(1);
-    expect(videoStyleTextIndex([{ id: 'a', type: 'text', y: 400 }, { id: 'b', type: 'text', y: 500 }], 800)).toBe(-1);
-    expect(videoStyleTextIndex([{ id: 'c', type: 'text', y: 10, autoCaption: true }], 800)).toBe(-1);
+    expect(videoStyleTextIndex(clips([{ id: 'v', type: 'video' }, { id: 't', type: 'text', y: 500 }]), 800)).toBe(1);
+    expect(videoStyleTextIndex(clips([{ id: 'a', type: 'text', y: 50 }, { id: 'b', type: 'text', memeStyle: 'caption' }]), 800)).toBe(1);
+    expect(videoStyleTextIndex(clips([{ id: 'low', type: 'text', y: 700 }, { id: 'top', type: 'text', y: 40 }]), 800)).toBe(1);
+    expect(videoStyleTextIndex(clips([{ id: 'a', type: 'text', y: 400 }, { id: 'b', type: 'text', y: 500 }]), 800)).toBe(-1);
+    expect(videoStyleTextIndex(clips([{ id: 'c', type: 'text', y: 10, autoCaption: true }]), 800)).toBe(-1);
   });
 });
 

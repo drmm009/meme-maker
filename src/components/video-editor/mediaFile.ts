@@ -1,9 +1,9 @@
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { useEditorStore, type NewClip } from '../../store/useVideoEditorStore';
 import { canvasIsEmpty, fitCanvasToVideo } from './videoCanvas';
 
-type MediaType = 'image' | 'video' | 'audio';
+export type MediaType = 'image' | 'video' | 'audio';
 
-const addItem = (item: Record<string, unknown>) => (useEditorStore.getState() as { addItem: (i: Record<string, unknown>) => void }).addItem(item);
+const addItem = (item: NewClip) => useEditorStore.getState().addItem(item);
 
 // One frame from ~1s in, used as the clip's filmstrip on the timeline.
 export const generateThumbnail = (url: string): Promise<string | null> => new Promise((resolve) => {

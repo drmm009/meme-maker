@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle, useMemo } from 'react';
+import { useEffect, useRef, useState, forwardRef, useImperativeHandle, useMemo, type ReactNode } from 'react';
+import type Konva from 'konva';
 import { Stage, Layer, Rect, Group, Shape, Image as KonvaImage } from 'react-konva';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -6,12 +7,12 @@ import { drawOrder } from '../../utils/layerOrder';
 import { MAX_TIMELINE_MS } from '../../utils/clipGroup';
 import { watermarkClip, watermarkLogoClip } from '../../utils/brandCard';
 import CanvasMedia from './preview/CanvasMedia';
-import CanvasText from './preview/CanvasText';
+import CanvasText, { type ClipTap } from './preview/CanvasText';
 import GridOverlay from './preview/GridOverlay';
 import { BANDS, bandRects, bandsOn, withBands } from '../../utils/videoBands';
 import { frameFit, frameHole, paintVideoFrame } from '../../utils/videoFrame';
 import CanvasFlash from './preview/CanvasFlash';
-import { STAGE_WIDTH } from '../../model/videoProject';
+import { STAGE_WIDTH, type Clip, type StickerClip } from '../../model/videoProject';
 import { useStageFit } from './preview/useStageFit';
 import { openVideoWriter } from './videoWriter';
 
@@ -22,8 +23,8 @@ const INITIAL_SIZE = { width: 800, height: 450 };
 // the export, in 800-wide stage units scaled to fit its container. Clips keep themselves in step
 // with the playhead (see preview/).
 // The watermark's logo, as the export draws it (a sticker clip from watermarkLogoClip).
-function WatermarkLogo({ clip }) {
-  const [image, setImage] = useState(null);
+function WatermarkLogo({ clip }: { clip: StickerClip }) {
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     const img = new window.Image();
     let live = true;
@@ -35,7 +36,9 @@ function WatermarkLogo({ clip }) {
   return <KonvaImage image={image} x={clip.x} y={clip.y} width={clip.width} height={clip.height} opacity={clip.opacity} />;
 }
 
-const CanvasPreview = forwardRef((props, ref) => {
+export interface CanvasPreviewHandle { getStream: () => MediaStream | null }
+
+const CanvasPreview = forwardRef<CanvasPreviewHandle, { children?: ReactNode }>((props, ref) => {
   const { items, activeItemId, setActiveItem, updateItem, canvasAspectRatio, backgroundColor, layoutId, watermark, videoHeader, videoFooter, videoFrame } = useEditorStore(
     useShallow(state => ({
       items: state.items,
@@ -51,8 +54,8 @@ const CanvasPreview = forwardRef((props, ref) => {
       videoFrame: state.videoFrame
     }))
   );
-  const containerRef = useRef(null);
-  const stageRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
   const stageHeight = STAGE_WIDTH / canvasAspectRatio;
   const logicalDimensions = useMemo(() => ({ width: STAGE_WIDTH, height: STAGE_WIDTH / canvasAspectRatio }), [canvasAspectRatio]);
   // The watermark sits over everything for the whole video; it can't be picked or dragged.
@@ -68,14 +71,14 @@ const CanvasPreview = forwardRef((props, ref) => {
     }
   }));
 
-  const select = (id) => (e) => {
+  const select = (id: string) => (e: ClipTap) => {
     e.cancelBubble = true;
     setActiveItem(id);
   };
 
   // One entry of the draw order as its Konva node: the bars' layer (the header and footer bars and a
   // meme style's frame), a text, or a photo, video or sticker.
-  const renderClip = (item) => (item === BANDS ? (
+  const renderClip = (item: Clip | typeof BANDS) => (item === BANDS ? (
     <Group key="video-bands" listening={false}>
       {bandRects(videoHeader, videoFooter, STAGE_WIDTH, stageHeight).map((r, i) => <Rect key={i} {...r} listening={false} />)}
       {videoFrame && (
@@ -98,8 +101,8 @@ const CanvasPreview = forwardRef((props, ref) => {
       onChange={(newAttrs) => updateItem(item.id, newAttrs)}
       canvasDimensions={logicalDimensions}
     />
-  ) : (
-    // Photo, video or sticker
+  ) : item.type === 'audio' ? null : (
+    // Photo, video or sticker (sounds aren't in the draw order)
     <CanvasMedia
       key={item.id}
       item={item}
@@ -152,7 +155,7 @@ const CanvasPreview = forwardRef((props, ref) => {
               const ordered = withBands(drawOrder(items), bandsOn(videoHeader, videoFooter, videoFrame));
               const fit = frameFit(videoFrame, videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
               const cut = fit ? ordered.indexOf(BANDS) : -1;
-              if (cut <= 0) return ordered.map(renderClip);
+              if (!fit || cut <= 0) return ordered.map(renderClip);
               return [
                 <Group key="framed-clips" x={fit.x} y={fit.y} scaleX={fit.scale} scaleY={fit.scale}>
                   {ordered.slice(0, cut).map(renderClip)}

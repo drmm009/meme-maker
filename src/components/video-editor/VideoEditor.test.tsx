@@ -2,16 +2,17 @@
 // Smoke tests for the video editor shell: what the tool rail, timeline and modes do to the store.
 // The Konva preview, FFmpeg export and the meme API are replaced; everything else is real.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import React from 'react';
+import type { ReactNode } from 'react';
 import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
-import VideoEditor from './VideoEditor';
+import VideoEditor, { type VideoEditorTemplate } from './VideoEditor';
+import type { Clip, ClipFields } from '../../model/videoProject';
 
 const closeSheet = () => fireEvent.click(screen.getByLabelText(/^Close /));
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { useEditorStore, type VideoEditorState } from '../../store/useVideoEditorStore';
 import { useVideoWriter } from './videoWriter';
 import { exportVideoFFmpeg } from '../../utils/ffmpegExport';
 
-vi.mock('./CanvasPreview', () => ({ default: ({ children }) => <div data-testid="canvas-preview">{children}</div> }));
+vi.mock('./CanvasPreview', () => ({ default: ({ children }: { children?: ReactNode }) => <div data-testid="canvas-preview">{children}</div> }));
 vi.mock('../../utils/ffmpegExport', () => ({
   exportVideoFFmpeg: vi.fn(() => Promise.resolve({ blob: new Blob(['x'], { type: 'video/mp4' }), fileName: 'meme-studio-1.mp4' })),
   cancelExport: vi.fn(),
@@ -38,25 +39,29 @@ vi.mock('../../utils/personSegmenter', async (importOriginal) => ({
 }));
 vi.mock('../../services/memeService', () => ({ fetchOpenSourceMemes: () => Promise.resolve([]), fetchVideoClips: () => Promise.resolve([]) }));
 
-const store = () => useEditorStore.getState();
-const clips = (container) => [...container.querySelectorAll('.vt-clip')];
+// The store, its clips' fields readable whatever their kind (each test knows what it added).
+type AnyClip = Clip & ClipFields;
+const store = () => useEditorStore.getState() as Omit<VideoEditorState, 'items'> & { items: AnyClip[] };
+// exportVideoFFmpeg as mocked above.
+const exportMock = () => vi.mocked(exportVideoFFmpeg);
+const clips = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.vt-clip')];
 // The add tools are one row in the bottom bar; some open a sheet of tiles for where to add from.
-const labels = (el, selector = 'button') => [...el.querySelectorAll(selector)].map((b) => b.textContent);
-const addTool = (label) => fireEvent.click(within(screen.getByRole('toolbar', { name: 'Add tools' })).getByText(label));
-const addFrom = (label, tile) => {
+const labels = (el: HTMLElement, selector = 'button') => [...el.querySelectorAll(selector)].map((b) => b.textContent);
+const addTool = (label: string) => fireEvent.click(within(screen.getByRole('toolbar', { name: 'Add tools' })).getByText(label));
+const addFrom = (label: string, tile: string) => {
   addTool(label);
   fireEvent.click(within(screen.getByRole('dialog')).getByText(tile));
 };
 // Add Text opens the writing mode on the new text; Done leaves it as it is.
-const writer = () => screen.queryByRole('dialog', { name: 'Write text' });
+const writer = () => screen.queryByRole('dialog', { name: 'Write text' }) as HTMLElement;
 const addTextFromRail = () => {
   addTool('Text');
-  fireEvent.click(within(writer()).getByRole('button', { name: 'Done' }));
+  fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
 };
 // A tool in the bottom bar's clip tools, or in one of its tile sheets (a video's Effects and
 // Adjust; Arrange's layer moves), opened first. An open sheet is closed.
-const pill = () => document.querySelector('.vt-deckbar[role="toolbar"]');
-const clipTool = (text) => {
+const pill = () => document.querySelector('.vt-deckbar[role="toolbar"]') as HTMLElement;
+const clipTool = (text: string) => {
   if (!pill()) closeSheet();
   const direct = within(pill()).queryByText(text);
   if (direct) return direct;
@@ -95,7 +100,7 @@ describe('VideoEditor', () => {
     fireEvent.click(screen.getByText('Done'));
     expect(container.querySelector('.vt-top-actions .vt-history')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Start your video' })).toBeTruthy();
-    expect(container.querySelector('.vt-timeline-wrap').textContent).toContain('Add a video');
+    expect(container.querySelector('.vt-timeline-wrap')!.textContent).toContain('Add a video');
     // Every add tool on one row, no Back.
     const dock = screen.getByRole('toolbar', { name: 'Add tools' });
     expect(labels(dock)).toEqual(['Video', 'Photo', 'Text', 'Stickers', 'Sounds', 'Voice', 'Subtitles', 'Canvas']);
@@ -112,7 +117,7 @@ describe('VideoEditor', () => {
 
   it('opens a caption layout with its bars on and its captions as text clips', () => {
     const band = { enabled: true, bgColor: '#000000', height: 120 };
-    const template = { id: 'cap-1', type: 'video', category: 'custom', width: 1080, height: 1080,
+    const template: VideoEditorTemplate = { id: 'cap-1', type: 'video', category: 'custom', width: 1080, height: 1080,
       videoHeader: band, videoFooter: { ...band, enabled: false },
       defaultCaptions: [{ id: 'v-cap-top', text: 'TOP TEXT', fontSize: 60, y: 0.1, align: 'center', color: '#ffffff' }] };
     render(<VideoEditor template={template} onBack={() => {}} />);
@@ -128,10 +133,10 @@ describe('VideoEditor', () => {
   it('stops the clock at the video’s end when the playhead runs past it', () => {
     const { container } = render(<VideoEditor onBack={() => {}} />);
     act(() => store().setPlayhead(1500));
-    expect(container.querySelector('.vt-clock').textContent).toBe('0:00 / 0:00');
+    expect(container.querySelector('.vt-clock')!.textContent).toBe('0:00 / 0:00');
     act(() => { store().addItem({ type: 'video', url: 'a.mp4', startMs: 0, durationMs: 2000 }); store().setPlayhead(4000); });
     expect(store().playhead).toBe(4000);
-    expect(container.querySelector('.vt-clock').textContent).toBe('0:02 / 0:02');
+    expect(container.querySelector('.vt-clock')!.textContent).toBe('0:02 / 0:02');
   });
 
   it('opens a sheet of tiles from an add tool, and a setting from a tile', () => {
@@ -187,11 +192,11 @@ describe('VideoEditor', () => {
     const tall = { id: 'tall', type: 'video', videoUrl: 'tall.mp4', name: 'Tall', width: 720, height: 1280, durationMs: 3000 };
     const { rerender } = render(<VideoEditor template={tall} onBack={() => {}} />);
     expect(store().canvasAspectRatio).toBe(9 / 16);
-    expect(screen.getByRole('button', { name: 'Canvas size: Reels & TikTok' })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Canvas size: Reels & TikTok' })).toBeTruthy();
 
     rerender(<VideoEditor template={{ ...tall, id: 'portrait', width: 1080, height: 1350 }} onBack={() => {}} />);
     expect(store().canvasAspectRatio).toBe(4 / 5);
-    fireEvent.click(screen.getByRole('button', { name: 'Canvas size: Original' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Canvas size: Original' }));
     expect(within(screen.getByRole('menu', { name: 'Canvas size' })).getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Original')]),
     );
@@ -202,10 +207,10 @@ describe('VideoEditor', () => {
     addTool('Video');
     fireEvent.click(screen.getByRole('dialog', { name: 'Add video' }).querySelectorAll('.vt-source')[1]);
     const sheet = screen.getByRole('dialog', { name: 'Video from a link' });
-    expect(within(sheet).getByRole('button', { name: 'Get video' }).disabled).toBe(true);
+    expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: 'Get video' }).disabled).toBe(true);
     fireEvent.change(within(sheet).getByLabelText('Video link'), { target: { value: 'https://www.instagram.com/reel/abc/' } });
     expect(within(sheet).getByText('Instagram link')).toBeTruthy();
-    expect(within(sheet).getByRole('button', { name: 'Get video' }).disabled).toBe(false);
+    expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: 'Get video' }).disabled).toBe(false);
     closeSheet();
 
     // A paste with no link in it does nothing.
@@ -230,7 +235,7 @@ describe('VideoEditor', () => {
     render(<VideoEditor onBack={() => {}} />);
     addFrom('Photo', 'Templates');
     expect(screen.getByRole('dialog', { name: 'Templates' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('dialog').querySelector('.ie-shelf-card .ie-card'));
+    fireEvent.click(screen.getByRole('dialog').querySelector('.ie-shelf-card .ie-card')!);
     expect(store().items[0]).toMatchObject({ type: 'image' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -276,9 +281,9 @@ describe('VideoEditor', () => {
     fireEvent.click(screen.getByText('Mute'));
     expect(store().items[0].muted).toBe(true);
     closeSheet();
-    expect(within(pill()).getByText('Effects').closest('button').className).not.toContain('is-on');
+    expect(within(pill()).getByText('Effects').closest('button')!.className).not.toContain('is-on');
     act(() => store().updateItem(store().items[0].id, { punches: [500] }));
-    expect(within(pill()).getByText('Effects').closest('button').className).toContain('is-on');
+    expect(within(pill()).getByText('Effects').closest('button')!.className).toContain('is-on');
   });
 
   it('duplicates and deletes the selected clip', () => {
@@ -316,7 +321,7 @@ describe('VideoEditor', () => {
     expect(starts[1] - starts[0]).toBe(4000 - store().items[0].startMs);
 
     // Dragging one picked clip moves both.
-    const copy = clips(container).find((c) => c.dataset.clipId === copies[0].id);
+    const copy = clips(container).find((c) => c.dataset.clipId === copies[0].id)!;
     fireEvent.pointerDown(copy, { clientX: 100, button: 0 });
     fireEvent.pointerMove(window, { clientX: 150 });
     fireEvent.pointerUp(window, { clientX: 150 });
@@ -338,8 +343,8 @@ describe('VideoEditor', () => {
       store().setActiveItem(store().items[0].id);
     });
     const { container } = render(<VideoEditor onBack={() => {}} />);
-    const sections = [...container.querySelectorAll('.vt-section')];
-    expect(sections.map((s) => s.className.match(/vt-section--(\w+)/)[1])).toEqual(['video', 'image', 'text', 'sticker', 'audio']);
+    const sections = [...container.querySelectorAll<HTMLElement>('.vt-section')];
+    expect(sections.map((s) => s.className.match(/vt-section--(\w+)/)?.[1])).toEqual(['video', 'image', 'text', 'sticker', 'audio']);
     // The two stickers overlap, so they take two lines of the Stickers section.
     expect(sections[3].querySelectorAll('.vt-row')).toHaveLength(2);
     // Empty Photos and Sounds keep a row each, their icon a button there that lets go of the clip and adds one.
@@ -424,23 +429,23 @@ describe('VideoEditor', () => {
     // New text opens straight in the writer, selected.
     const id = store().items[0].id;
     expect(store().activeItemId).toBe(id);
-    const words = within(writer()).getByLabelText('Words');
+    const words = within(writer()).getByLabelText<HTMLTextAreaElement>('Words');
     expect(words.value).toBe('NEW TEXT');
     fireEvent.change(words, { target: { value: 'WHEN IT WORKS' } });
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Fonts' }));
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Comic Sans' }));
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Style' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Fonts' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Comic Sans' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Style' }));
     fireEvent.click(within(writer()).getByRole('radio', { name: 'Align right' }));
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Italic' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Italic' }));
     fireEvent.keyDown(within(writer()).getByRole('slider', { name: 'Text size' }), { key: 'ArrowUp', shiftKey: true });
     // Video text has no full-width banner.
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Box' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Box' }));
     expect(within(writer()).queryByRole('button', { name: 'Banner' })).toBeNull();
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Black box' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Black box' }));
     // Space and Delete don't play or delete while the writer is open.
     fireEvent.keyDown(window, { key: 'Delete' });
     expect(store().items).toHaveLength(1);
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
     expect(writer()).toBeNull();
     expect(store().items[0]).toMatchObject({ text: 'WHEN IT WORKS', fontSize: 110, align: 'right', italic: true, bgColor: 'black' });
     expect(store().items[0].fontFamily).toMatch(/^"Comic Sans MS"/);
@@ -448,10 +453,10 @@ describe('VideoEditor', () => {
     // The text's Edit opens it again.
     fireEvent.click(clips(container)[0]);
     fireEvent.click(clipTool('Edit'));
-    expect(within(writer()).getByLabelText('Words').value).toBe('WHEN IT WORKS');
+    expect(within(writer()).getByLabelText<HTMLTextAreaElement>('Words').value).toBe('WHEN IT WORKS');
     // Words left empty remove the text.
-    fireEvent.change(within(writer()).getByLabelText('Words'), { target: { value: '  ' } });
-    fireEvent.click(within(writer()).getByRole('button', { name: 'Done' }));
+    fireEvent.change(within(writer()).getByLabelText<HTMLTextAreaElement>('Words'), { target: { value: '  ' } });
+    fireEvent.click(within(writer()).getByRole<HTMLButtonElement>('button', { name: 'Done' }));
     expect(store().items).toHaveLength(0);
   });
 
@@ -471,7 +476,7 @@ describe('VideoEditor', () => {
     const sticker = store().items[0];
     expect(sticker).toMatchObject({ shadowSize: 12, flipX: true, dieCut: true, dieCutColor: '#ffd60a' });
     // A quarter of the stage's width, about its centre (150, 150).
-    expect(sticker.width * sticker.scaleX).toBeCloseTo(200);
+    expect(sticker.width! * sticker.scaleX!).toBeCloseTo(200);
     expect(sticker.x).toBeCloseTo(50);
     fireEvent.click(screen.getByRole('switch', { name: 'Die-cut border' }));
     expect(store().items[0].dieCut).toBe(false);
@@ -486,22 +491,22 @@ describe('VideoEditor', () => {
       .toEqual(['Back', 'Split', 'Filters', 'Background', 'Motion', 'Face swap', 'More', 'Duplicate', 'Select', 'Arrange', 'Delete']);
 
     fireEvent.click(clipTool('Filters'));
-    fireEvent.click(screen.getByRole('button', { name: '90s Vintage' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: '90s Vintage' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Adjust' }));
     fireEvent.change(screen.getByRole('slider', { name: 'Warmth' }), { target: { value: '40' } });
     expect(store().items[0]).toMatchObject({ filterId: 'vintage', filters: { sepia: 35, warmth: 40 } });
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Reset' }));
     expect(store().items[0]).toMatchObject({ filterId: null, filters: null });
     closeSheet();
 
-    fireEvent.click(within(pill()).getByRole('button', { name: /^More/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mirror' }));
+    fireEvent.click(within(pill()).getByRole<HTMLButtonElement>('button', { name: /^More/ }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Mirror' }));
     fireEvent.change(screen.getByRole('slider', { name: 'Corner rounding' }), { target: { value: '0.5' } });
     fireEvent.change(screen.getByRole('slider', { name: 'Border width' }), { target: { value: '8' } });
     fireEvent.click(screen.getByRole('radio', { name: '#000000' }));
     expect(store().items[0]).toMatchObject({ flipX: true, cornerRadius: 0.5, borderWidth: 8, borderColor: '#000000' });
     // Crop opens the clip's crop sheet.
-    fireEvent.click(screen.getByRole('button', { name: 'Crop' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Crop' }));
     expect(screen.getByRole('dialog', { name: 'Crop' })).toBeTruthy();
   });
 
@@ -534,8 +539,8 @@ describe('VideoEditor', () => {
   });
 
   it('picks a text animation and previews it', () => {
-    const previews = [];
-    const onPreview = (e) => previews.push(e.detail.id);
+    const previews: string[] = [];
+    const onPreview = (e: Event) => previews.push((e as CustomEvent<{ id: string }>).detail.id);
     window.addEventListener('vt-preview-text-animation', onPreview);
     const { container } = render(<VideoEditor onBack={() => {}} />);
     addTextFromRail();
@@ -561,8 +566,8 @@ describe('VideoEditor', () => {
   it('adds a watermark to the export and an end card after the last clip', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:test');
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-      fillRect: vi.fn(), fillText: vi.fn(), measureText: (s) => ({ width: s.length * 20 }),
-    });
+      fillRect: vi.fn(), fillText: vi.fn(), measureText: (s: string) => ({ width: s.length * 20 }),
+    } as unknown as CanvasRenderingContext2D);
     const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,card');
     try {
       act(() => store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 }));
@@ -592,10 +597,10 @@ describe('VideoEditor', () => {
       expect(store().items.find((i) => i.endCard)).toMatchObject({ startMs: 6000, endMs: 8500 });
 
       fireEvent.click(screen.getByLabelText('Export'));
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export video' })); });
-      const [items, endMs] = exportVideoFFmpeg.mock.calls.at(-1);
+      await act(async () => { fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export video' })); });
+      const [items, endMs] = exportMock().mock.calls.at(-1)!;
       expect(endMs).toBe(8500);
-      expect(items.at(-1)).toMatchObject({ type: 'text', text: '@memer', startMs: 0, endMs: 8500, align: 'left' });
+      expect(items?.at(-1)).toMatchObject({ type: 'text', text: '@memer', startMs: 0, endMs: 8500, align: 'left' });
       expect(store().items.some((i) => i.text === '@memer')).toBe(false);
     } finally {
       getContext.mockRestore();
@@ -610,8 +615,8 @@ describe('VideoEditor', () => {
     act(() => store().addItem({ type: 'video', url: 'a.mp4', durationMs: 2000 }));
     render(<VideoEditor onBack={() => {}} />);
     fireEvent.click(screen.getByLabelText('Export'));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export video' })); });
-    expect(exportVideoFFmpeg.mock.calls.at(-1)[6]).toMatchObject({ format: 'mp4', resolution: 720, download: false, backgroundColor: '#ffffff' });
+    await act(async () => { fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Export video' })); });
+    expect(exportMock().mock.calls.at(-1)![6]).toMatchObject({ format: 'mp4', resolution: 720, download: false, backgroundColor: '#ffffff' });
     // Generous wait: under a parallel build the ready card can take over a second to show.
     expect(await screen.findByText('Your video is ready', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText('Download')).toBeTruthy();
@@ -626,17 +631,17 @@ describe('VideoEditor', () => {
     fireEvent.click(screen.getByLabelText('Export'));
     const panel = screen.getByRole('dialog', { name: 'Export' });
     expect(within(panel).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Video', 'GIF', '720p', '1080p HD']);
-    for (const name of ['Export video', 'Save to My Studio', 'Copy this frame']) expect(within(panel).getByRole('button', { name })).toBeTruthy();
+    for (const name of ['Export video', 'Save to My Studio', 'Copy this frame']) expect(within(panel).getByRole<HTMLButtonElement>('button', { name })).toBeTruthy();
     // GIF has no quality to pick.
     fireEvent.click(within(panel).getByRole('radio', { name: 'GIF' }));
     expect(within(panel).queryByRole('radio', { name: '720p' })).toBeNull();
-    await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Export GIF' })); });
-    expect(exportVideoFFmpeg.mock.calls.at(-1)[6]).toMatchObject({ format: 'gif' });
+    await act(async () => { fireEvent.click(within(panel).getByRole<HTMLButtonElement>('button', { name: 'Export GIF' })); });
+    expect(exportMock().mock.calls.at(-1)![6]).toMatchObject({ format: 'gif' });
     expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull();
     // The dim closes it.
     fireEvent.click(screen.getByLabelText('Export'));
     expect(screen.getByRole('dialog', { name: 'Export' })).toBeTruthy();
-    fireEvent.click(container.querySelector('.vt-export-dim'));
+    fireEvent.click(container.querySelector('.vt-export-dim')!);
     expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull();
   });
 
@@ -646,7 +651,7 @@ describe('VideoEditor', () => {
     render(<VideoEditor onBack={() => {}} />);
     addFrom('Canvas', 'Meme style');
     const styles = () => screen.getByRole('radiogroup', { name: 'Meme styles' });
-    expect(within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name').textContent)).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news', 'Subtitle', 'Poster']);
+    expect(within(styles()).getAllByRole('radio').map((b) => b.querySelector('.ms-name')!.textContent)).toEqual(['Caption', 'Polaroid', 'Classic', 'Black bars', 'Breaking news', 'Subtitle', 'Poster']);
     fireEvent.click(within(styles()).getByRole('radio', { name: /^Caption/ }));
     const text = () => store().items.find((i) => i.type === 'text');
     expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'caption', align: 'left', color: '#111111' });
@@ -657,7 +662,7 @@ describe('VideoEditor', () => {
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Frame colour' })).getByRole('radio', { name: '#8b5cf6' }));
     expect(store().videoHeader.bgColor).toBe('#8b5cf6');
     expect(store().videoFrame).toEqual({ id: 'caption', color: '#8b5cf6' });
-    expect(text().color).toBe('#ffffff');
+    expect(text()?.color).toBe('#ffffff');
     // Breaking news: the text becomes the news bar's headline, no bars or frame.
     fireEvent.click(within(styles()).getByRole('radio', { name: /^Breaking news/ }));
     expect(text()).toMatchObject({ text: 'WHEN IT WORKS', memeStyle: 'news', isBreakingNews: true });
@@ -698,11 +703,11 @@ describe('VideoEditor', () => {
     fireEvent.click(clips(container)[0]);
     fireEvent.click(clipTool('Bubble'));
     const sheet = screen.getByRole('dialog', { name: 'Bubbles' });
-    fireEvent.click(within(sheet).getByRole('button', { name: /WhatsApp Sent/ }));
+    fireEvent.click(within(sheet).getByRole<HTMLButtonElement>('button', { name: /WhatsApp Sent/ }));
     expect(store().items[0]).toMatchObject({ text: 'NEW TEXT', bubbleStyle: 'whatsapp-send', stroke: 'transparent' });
     expect(store().items[0].width).toBeGreaterThan(0);
     // The one it has, again: plain meme text, its words kept.
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Bubbles' })).getByRole('button', { name: /WhatsApp Sent/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Bubbles' })).getByRole<HTMLButtonElement>('button', { name: /WhatsApp Sent/ }));
     expect(store().items[0]).toMatchObject({ text: 'NEW TEXT', color: '#ffffff', stroke: '#000000', fontFamily: 'Impact, sans-serif' });
     expect(store().items[0].bubbleStyle).toBeUndefined();
   });
@@ -764,7 +769,7 @@ describe('VideoEditor', () => {
     fireEvent.click(screen.getByText('Punch at playhead'));
     expect(store().items[0].punches).toEqual([1200, 2500]);
     expect(container.querySelectorAll('.vt-punch-mark')).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove the punch at 2.5s' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Remove the punch at 2.5s' }));
     expect(store().items[0].punches).toEqual([1200]);
     fireEvent.click(screen.getByText(/Clear all/));
     expect(store().items[0].punches).toEqual([]);
@@ -778,7 +783,7 @@ describe('VideoEditor', () => {
     });
     const { container } = render(<VideoEditor onBack={() => {}} />);
     expect(drawOrder(store().items).map((i) => i.type)).toEqual(['sticker', 'text']);
-    fireEvent.click(clips(container).find((c) => c.className.includes('vt-clip--sticker')));
+    fireEvent.click(clips(container).find((c) => c.className.includes('vt-clip--sticker'))!);
     fireEvent.click(clipTool('Bring forward'));
     expect(drawOrder(store().items).map((i) => i.type)).toEqual(['text', 'sticker']);
   });
@@ -797,7 +802,7 @@ describe('VideoEditor', () => {
     // The pill's Filters button now says which preset is on; Reset in the sheet's heading clears it.
     expect(pill().textContent).toContain('Vintage');
     fireEvent.click(clipTool('Vintage'));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Reset' }));
     expect(store().items[0].filter).toBe(null);
   });
 
@@ -808,14 +813,14 @@ describe('VideoEditor', () => {
     fireEvent.click(clipTool('Crop'));
     // The video's frame (captureFrame, stood in for) arrives, then its picture loads.
     await act(async () => {});
-    const img = container.ownerDocument.querySelector('.vt-crop-frame img');
+    const img = container.ownerDocument.querySelector('.vt-crop-frame img')!;
     Object.defineProperty(img, 'naturalWidth', { value: 400 });
     Object.defineProperty(img, 'naturalHeight', { value: 300 });
     fireEvent.load(img);
-    expect(screen.getByRole('button', { name: 'Reset' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Reset' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: '1:1' }));
     expect(store().items[0].crop).toMatchObject({ width: 0.75, height: 1 });
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Reset' }));
     expect(store().items[0].crop ?? null).toBe(null);
     expect(screen.getByRole('radio', { name: 'Free' }).getAttribute('aria-checked')).toBe('true');
   });
@@ -827,9 +832,9 @@ describe('VideoEditor', () => {
     fireEvent.click(screen.getByText('Adjust'));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Adjust' })).getByText('Opacity'));
     expect(screen.getByRole('dialog', { name: 'Opacity' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close Opacity' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Close Opacity' }));
     expect(screen.getByRole('dialog', { name: 'Adjust' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close Adjust' }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Close Adjust' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('toolbar', { name: 'Clip tools' })).toBeTruthy();
   });
@@ -848,7 +853,7 @@ describe('VideoEditor', () => {
     expect(screen.getByRole('radio', { name: /^Fit/ }).getAttribute('aria-checked')).toBe('false');
     closeSheet();
     fireEvent.click(clipTool('Flip'));
-    fireEvent.click(screen.getByRole('button', { name: /^Upside down/ }));
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: /^Upside down/ }));
     expect(store().items[0].flipY).toBe(true);
     closeSheet();
     // A clip that already has background removal keeps a Background tile, to turn it off.
@@ -917,9 +922,9 @@ describe('VideoEditor', () => {
     fireEvent.click(screen.getByText('Edit'));
     expect(container.querySelector('.ui-size-menu')).toBeNull();
     fireEvent.click(screen.getByText('Done'));
-    const actions = container.querySelector('.vt-top-actions');
+    const actions = container.querySelector('.vt-top-actions')!;
     expect(actions.querySelector('.ui-size-menu')).toBeTruthy();
-    expect(actions.lastElementChild.textContent).toContain('Export');
+    expect(actions.lastElementChild?.textContent).toContain('Export');
     fireEvent.click(screen.getByText('Edit'));
     expect(container.querySelector('.ui-size-menu')).toBeNull();
   });

@@ -66,8 +66,8 @@ describe('caption layouts and the canvas shape', () => {
       { id: 'b', type: 'text', text: 'BOTTOM', x: 300, y: 700 },
       { id: 'm', type: 'text', text: 'MIDDLE', x: 300, y: 300 },
     ] } as never);
-    (useEditorStore.getState() as unknown as { setCanvasAspectRatio: (r: number) => void }).setCanvasAspectRatio(9 / 16);
-    const ys = (useEditorStore.getState() as unknown as { items: { y: number }[] }).items.map((i) => Math.round(i.y));
+    useEditorStore.getState().setCanvasAspectRatio(9 / 16);
+    const ys = useEditorStore.getState().items.map((i) => Math.round((i as { y: number }).y));
     expect(ys).toEqual([700 + Math.round(800 / (9 / 16)) - 800, 300]);
   });
 });
