@@ -19,6 +19,9 @@ export interface ShapeDrawing {
   fill?: boolean;
   points: [Point, Point];
   layerName?: string;
+  // Set in the Layers sheet.
+  locked?: boolean;
+  hidden?: boolean;
 }
 
 export interface CensorDrawing {
@@ -29,6 +32,9 @@ export interface CensorDrawing {
   strength: number;
   points: [Point, Point];
   layerName?: string;
+  // Set in the Layers sheet.
+  locked?: boolean;
+  hidden?: boolean;
 }
 
 export type DragDrawing = ShapeDrawing | CensorDrawing;

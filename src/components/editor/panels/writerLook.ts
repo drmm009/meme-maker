@@ -1,5 +1,5 @@
 // How the writing mode (TextWriter.tsx) shows a caption's words: the caption's look as CSS on the
-// big words, its effect included, as the canvas draws it (canvas/draw/text.js,
+// big words, its effect included, as the canvas draws it (canvas/draw/text.ts,
 // drawTextLineWithEffect): Shadow a dark drop shadow, Glow a cyan glow, Glitch pink and cyan copies
 // either side, 3D a stack of orange (blue on dark text) copies ending in black, Hollow the letters'
 // outline only. Arch and Smile bend the words along an arc, which a text field can't: `curve` says

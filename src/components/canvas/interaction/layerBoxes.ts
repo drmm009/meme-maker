@@ -92,10 +92,11 @@ export const getCaptionBox = (
   if (cap.isBreakingNews) {
     boxWidth = Math.max(300, (cap.width || 0.94) * canvasWidth);
     boxHeight = getBreakingNewsHeight(cap);
-  } else if (cap.isTweetCard) {
+  // (Tweet and Instagram cards measure their text, so need a canvas.)
+  } else if (cap.isTweetCard && ctx) {
     boxWidth = Math.max(180, (cap.width || 0.88) * canvasWidth);
     boxHeight = getTweetCardHeight(ctx, cap, boxWidth);
-  } else if (cap.isInstagramCard) {
+  } else if (cap.isInstagramCard && ctx) {
     boxWidth = Math.max(180, (cap.width || 0.88) * canvasWidth);
     boxHeight = getInstagramCardHeight(ctx, cap, boxWidth);
   } else if (cap.isWhatsAppCard) {

@@ -3,34 +3,34 @@ import { Section, Row, ChipRow, Chip, Switch, SegmentedControl } from '../../ui'
 import { TWEET_TREND_PRESETS } from '../../canvas/draw/socialCards/tweet';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import type { EditorActions } from './selection';
-import type { MemeCaption } from '../../../model/memeDocument';
+import type { CardTheme, MemeCaption, TweetTheme, TweetTrend } from '../../../model/memeDocument';
 
 type Caption = MemeCaption & Record<string, any>;
 
-const TRENDS = [
+const TRENDS: { value: TweetTrend; label: string }[] = [
   { value: 'viral', label: '#1 Trending' },
   { value: 'tech', label: 'Technology' },
   { value: 'meme', label: 'Memes' },
   { value: 'casual', label: 'Casual' },
 ];
 // Each card's themes with the colours it draws them in, for the theme picker's previews.
-interface ThemeOption { value: string; label: string; bg: string; fg: string }
-const TWEET_THEMES: ThemeOption[] = [
+interface ThemeOption<T extends string> { value: T; label: string; bg: string; fg: string }
+const TWEET_THEMES: ThemeOption<TweetTheme>[] = [
   { value: 'dark', label: 'Dark', bg: '#000000', fg: '#e7e9ea' },
   { value: 'dim', label: 'Dim', bg: '#15202b', fg: '#f7f9f9' },
   { value: 'light', label: 'Light', bg: '#ffffff', fg: '#0f1419' },
 ];
-const IG_THEMES: ThemeOption[] = [
+const IG_THEMES: ThemeOption<CardTheme>[] = [
   { value: 'dark', label: 'Dark', bg: '#000000', fg: '#f5f5f5' },
   { value: 'light', label: 'Light', bg: '#ffffff', fg: '#262626' },
 ];
-const WA_THEMES: ThemeOption[] = [
+const WA_THEMES: ThemeOption<CardTheme>[] = [
   { value: 'dark', label: 'Dark', bg: '#0b141a', fg: '#005c4b' },
   { value: 'light', label: 'Light', bg: '#efeae2', fg: '#d9fdd3' },
 ];
 
 // The card's theme as small previews of the card in each one; the picked one ringed in orange.
-function ThemePicker({ ariaLabel, options, value, onChange }: { ariaLabel: string; options: ThemeOption[]; value: string; onChange: (v: string) => void }) {
+function ThemePicker<T extends string>({ ariaLabel, options, value, onChange }: { ariaLabel: string; options: ThemeOption<T>[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="ie-card-themes" role="radiogroup" aria-label={ariaLabel}>
       {options.map((o) => (
@@ -95,7 +95,7 @@ export default function CardControls({
             <Row label="Trend">
               <ChipRow ariaLabel="Trend">
                 {TRENDS.map((t) => {
-                  const preset = (TWEET_TREND_PRESETS as unknown as Record<string, { text: string; topic: string | null }>)[t.value];
+                  const preset = TWEET_TREND_PRESETS[t.value];
                   return (
                     <Chip
                       key={t.value}

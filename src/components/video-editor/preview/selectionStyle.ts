@@ -1,7 +1,7 @@
 import Konva from 'konva';
 
 // How a selected layer's box looks on the preview (every Transformer in the video editor), as the
-// image editor's (canvas/render/handles.js): a rounded orange frame (radius 10) with a soft shadow,
+// image editor's (canvas/render/handles.ts): a rounded orange frame (radius 10) with a soft shadow,
 // fitted to a text's box and 6px clear of a picture; one resize dot on the bottom-right corner, white
 // ringed in orange; slim white bars ringed in orange on the sides (a text's and a sticker's left and
 // right, a photo's or video's all four); and a

@@ -61,7 +61,7 @@ describe("Home's first load", () => {
     ['the emoji list', 'src/data/stickers.ts'],
     ['the media pickers', 'src/components/editor/panels/mediaPickers.ts'],
     ['the caption layout', 'src/components/canvas/layout/canvasLayout.ts'],
-    ['the WhatsApp card drawing', 'src/components/canvas/draw/socialCards/whatsapp.js'],
+    ['the WhatsApp card drawing', 'src/components/canvas/draw/socialCards/whatsapp.ts'],
     ['the Stickers maker', 'src/components/editor/stickerMaker.ts'],
     ['the AI Meme maker', 'src/components/editor/aiMeme.ts'],
     ['the photo filters', 'src/data/photoFilters.ts'],
