@@ -3,7 +3,10 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Crop as CropIcon, Crosshair, RotateCcw } from 'lucide-react';
 import { Sheet } from '../../ui';
 import { useSelection } from './selection';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { stageNow } from '../store/reshape';
+import { isVideoUrl } from '../memeEditorUtils';
+import { cropPlacement } from '../../canvas/interaction/layerBoxes';
 import type { MemeImageLayer } from '../../../model/memeDocument';
 import { aspectCrop, clipCrop, isCropped, moveCrop, resizeCrop, FULL_CROP } from '../../../utils/clipCrop';
 import type { Corner } from '../../../utils/clipCrop';
@@ -37,6 +40,7 @@ function ShapeGlyph({ aspect }: { aspect: number | null }) {
 export default function CropSheet({ onClose }: { onClose: () => void }) {
   const { id, image } = useSelection();
   const imageLayers: MemeImageLayer[] = useMemeEditorStore((s) => s.imageLayers || []);
+  const store = useMemeEditorStoreApi();
   const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   const pushHistory = useMemeEditorStore((s) => s.pushHistory);
   const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
@@ -77,27 +81,12 @@ export default function CropSheet({ onClose }: { onClose: () => void }) {
 
   const commit = (next: ClipCrop) => {
     setDraft(next);
-    if (!id || !target) return;
-    const cropped = isCropped(next);
-    const naturalW = natural?.w || 200;
-    const naturalH = natural?.h || 200;
-
-    const cropW = (cropped ? next.width : 1) * naturalW;
-    const cropH = (cropped ? next.height : 1) * naturalH;
-    const cropAspect = cropW / cropH;
-
-    const fitScale = Math.min(320 / naturalW, 320 / naturalH);
-    const baseWidth = target.boxWidth || target.width || Math.round(naturalW * fitScale * (target.scale || 1.0));
-    const newW = Math.round(baseWidth);
-    const newH = Math.round(baseWidth / cropAspect);
-
+    if (!id || !target || !natural) return;
+    const stage = stageNow(store);
     patchLayer('imageLayers', id, {
-      crop: cropped ? { ...next } : undefined,
+      crop: isCropped(next) ? { ...next } : undefined,
       uncroppedUrl: target.uncroppedUrl || target.url,
-      width: newW,
-      height: newH,
-      boxWidth: newW,
-      boxHeight: newH,
+      ...cropPlacement(target, natural, saved, next, stage && { w: stage.w, h: stage.area.h }),
     });
     pushHistory();
   };
@@ -185,12 +174,22 @@ export default function CropSheet({ onClose }: { onClose: () => void }) {
         <div className="vt-crop-host" ref={hostRef}>
           {src ? (
             <div className="vt-crop-frame" style={size ?? { visibility: 'hidden' }}>
-              <img
-                src={src}
-                alt=""
-                draggable={false}
-                onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-              />
+              {isVideoUrl(src) ? (
+                <video
+                  src={src}
+                  muted
+                  playsInline
+                  preload="auto"
+                  onLoadedMetadata={(e) => setNatural({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
+                />
+              ) : (
+                <img
+                  src={src}
+                  alt=""
+                  draggable={false}
+                  onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                />
+              )}
               <div
                 className="vt-crop-box"
                 role="group"

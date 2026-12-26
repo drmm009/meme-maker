@@ -29,3 +29,10 @@ describe('history list', () => {
     ]);
   });
 });
+
+it('names a change to the whole meme by what was done, not by what moved along with it', () => {
+  const moved = { captions: [{ id: 'a', x: 0.2 }] };
+  expect(historyLabel({ captions: caps, aspectRatio: 'original' }, { ...moved, aspectRatio: '1:1' })).toBe('Changed the size');
+  expect(historyLabel({ captions: caps, canvasFlipX: false }, { ...moved, canvasFlipX: true })).toBe('Mirrored');
+  expect(historyLabel({ canvasBgColor: '#fff', canvasHeader: { bgColor: '#fff' } }, { canvasBgColor: '#000', canvasHeader: { bgColor: '#000' } })).toBe('Changed the background');
+});

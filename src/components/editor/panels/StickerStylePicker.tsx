@@ -1,50 +1,40 @@
-// The Stickers maker's outline styles (styled in stickerStudioPage.css, the outline looks
-// .ie-stk-look--* in stickerStudio.css): a header, a green palette and Style, the picked one's name in a small green
-// pill, then a row of six tiles, each the picture in that outline on the see-through checkerboard
-// (as the sticker will show) over its name, the picked one ringed in green. On the sticker page
-// (StickerStudio) before Generate, and on the editing screen (StickerStrip) after it, where a pick
-// restyles the cut-out.
-import { Palette } from 'lucide-react';
+// The Stickers maker's outline styles, on its page (StickerStudio) before Generate: Style and the picked one's name,
+// then a tile for each, a finished sticker in that outline on the see-through checkerboard over its name, the picked
+// one ringed in the maker's green. The tiles show one of our stickers, not the photo, which has no outline of its own
+// until it is cut out. Styled in stickerStudioPage.css; the outline looks are .ie-stk-look--* in stickerStudio.css.
 import { useEditorUiStore, type StickerStyleId } from '../store/useEditorUiStore';
 import { STICKER_STYLES } from '../stickerMaker';
 
-export default function StickerStylePicker({ previewUrl, disabled = false, onPick }: {
-  /** The picture each style is shown on. */
-  previewUrl: string;
-  disabled?: boolean;
-  onPick: (id: StickerStyleId) => void;
-}) {
+const SAMPLE_URL = './images/hero/bento-shiba.webp';
+
+export default function StickerStylePicker({ disabled = false, onPick }: { disabled?: boolean; onPick: (id: StickerStyleId) => void }) {
   const style = useEditorUiStore((s) => s.stickerStyle);
   const picked = STICKER_STYLES.find((s) => s.id === style)?.label || 'Classic';
   return (
-    <div className="ssp">
-      <div className="ssp-head">
-        <span className="ssp-title"><Palette size={17} strokeWidth={2.3} aria-hidden="true" />Style</span>
-        <span className="ssp-picked" aria-hidden="true">{picked}</span>
+    <>
+      <div className="maker-box-head">
+        <h2 className="maker-box-title">Outline</h2>
+        <span className="maker-box-value" aria-hidden="true">{picked}</span>
       </div>
-
       <div className="ssp-row" role="radiogroup" aria-label="Sticker style">
-        {STICKER_STYLES.map((s) => {
-          const isOn = style === s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={isOn}
-              aria-label={s.label}
-              className={`ssp-style${isOn ? ' is-on' : ''}`}
-              disabled={disabled}
-              onClick={() => onPick(s.id)}
-            >
-              <span className="ssp-tile" aria-hidden="true">
-                <img className={`ie-stk-look--${s.id}`} src={previewUrl} alt="" draggable={false} />
-              </span>
-              <span className="ssp-name">{s.label}</span>
-            </button>
-          );
-        })}
+        {STICKER_STYLES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="radio"
+            aria-checked={style === s.id}
+            aria-label={s.label}
+            className={`ssp-style${style === s.id ? ' is-on' : ''}`}
+            disabled={disabled}
+            onClick={() => onPick(s.id)}
+          >
+            <span className="ssp-tile" aria-hidden="true">
+              <img className={`ie-stk-look--${s.id}`} src={SAMPLE_URL} alt="" draggable={false} />
+            </span>
+            <span className="ssp-name">{s.label}</span>
+          </button>
+        ))}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-/* The makers' sheets on a desktop (1024px and up, as ui/useWideScreen.ts). Their pages are in makerPages.css, and
+/* The makers' sheets on a desktop (1024px and up, as ui/useWideScreen.ts). Their pages are in makers/makerPage.css, and
    editing is in a layout of its own (editor/desktop).
    Loaded after every other editor style. */
 

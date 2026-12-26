@@ -1,6 +1,7 @@
 import { HeaderFooterIcon } from './editorIcons';
 import { Sheet, Section, Row, Slider, Switch, SwatchRow } from '../../ui';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { reshape } from '../store/reshape';
 import type { MemeCaption } from '../../../model/memeDocument';
 import { isColorDark } from '../../../utils/captionLayout';
 import { bandColor } from '../../canvas/layout/canvasLayout';
@@ -24,6 +25,7 @@ export default function BandsSheet({ onClose }: { actions?: EditorActions; onClo
   const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
   const captions = useMemeEditorStore((s) => s.captions);
   const setCaptions = useMemeEditorStore((s) => s.setCaptions);
+  const store = useMemeEditorStoreApi();
 
   const isBandCap = (c: MemeCaption) => Boolean(c.isHeaderCaption || c.isFooterCaption);
   const anyOn = Boolean(header.enabled || footer.enabled);
@@ -34,13 +36,15 @@ export default function BandsSheet({ onClose }: { actions?: EditorActions; onClo
   const toggle = (which: 'header' | 'footer', on: boolean) => {
     const other = which === 'header' ? footer : header;
     const match = on && other.enabled ? { bgColor: other.bgColor, ownColor: other.ownColor } : {};
-    (which === 'header' ? setCanvasHeader : setCanvasFooter)((prev) => ({ ...prev, enabled: on, ...match }));
+    reshape(store, () => (which === 'header' ? setCanvasHeader : setCanvasFooter)((prev) => ({ ...prev, enabled: on, ...match })));
     pushHistory();
   };
 
   const setHeight = (h: number) => {
-    setCanvasHeader((prev) => ({ ...prev, height: h }));
-    setCanvasFooter((prev) => ({ ...prev, height: h }));
+    reshape(store, () => {
+      setCanvasHeader((prev) => ({ ...prev, height: h }));
+      setCanvasFooter((prev) => ({ ...prev, height: h }));
+    });
     pushHistoryDebounced();
   };
 

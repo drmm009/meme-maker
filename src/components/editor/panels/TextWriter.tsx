@@ -1,7 +1,7 @@
 // The writing mode, where a caption's words are typed: the words large over the dimmed canvas with a
 // size slider at the right, and a dock above the keyboard. The dock's pill holds Keyboard and the
 // text's six tools (TextTools.tsx, shared with the editor's selected-text toolbar), with a round
-// orange Done beside them. Picking a tool puts its panel where the keyboard was (as tall as the
+// Done beside them. Picking a tool puts its panel where the keyboard was (as tall as the
 // keyboard last was); Keyboard, or a tap on the words, brings the keyboard back. The canvas behind updates as
 // you go. New text ("NEW TEXT") opens selected, so the first letter replaces it. Done, Escape or a tap
 // on the dimmed space closes it; words left empty remove the caption.
@@ -17,6 +17,9 @@ import { Check, Keyboard } from 'lucide-react';
 import ModalPortal from '../../ModalPortal';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import { EDITOR_MODES } from '../editorModes';
+import { isSampleText } from '../sampleText';
+import type { MakerId } from '../../makers/MakerArt';
 import type { TextCaption } from './TextControls';
 import { TextToolButtons, TextToolPanel } from './TextTools';
 import type { TextTool } from './textToolNames';
@@ -180,6 +183,8 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
   const pushHistory = useMemeEditorStore((s) => s.pushHistory);
   const customFonts = useEditorUiStore((s) => s.customFonts);
   const setCustomFonts = useEditorUiStore((s) => s.setCustomFonts);
+  const { maker } = EDITOR_MODES[useEditorUiStore((s) => s.mode)];
+  const template = useMemeEditorStore((s) => s.activeTemplate);
 
   // The writer closes if its caption goes away (undo, delete elsewhere).
   useEffect(() => {
@@ -198,6 +203,8 @@ export default function TextWriter({ actions }: { actions: EditorActions }) {
         else pushHistory();
       }}
       fonts={{ list: customFonts, onChange: setCustomFonts }}
+      maker={maker}
+      typeOver={Boolean(caption && isSampleText(caption.text, template))}
     />
   );
 }
@@ -216,10 +223,15 @@ export interface WritingModeProps {
   fonts: { list: CustomFont[]; onChange: (fonts: CustomFont[]) => void };
   // Whether the Box tool offers the full-width banner.
   banner?: boolean;
+  // The maker whose colour it is in (it is drawn over the page, outside the editor), else the app's orange.
+  maker?: MakerId;
+  // The words are only a sample (TOP TEXT, a template's own): it opens with them selected, for the first letter to
+  // replace. A tap puts the cursor among them instead.
+  typeOver?: boolean;
 }
 
 // The writing mode itself, for either editor's text: its words through onText, its look onSet.
-export function WritingMode({ caption, onText, onSet, onDone, sizeRange = SIZE_RANGE, previewScale = PREVIEW_SCALE, fonts, banner = true }: WritingModeProps) {
+export function WritingMode({ caption, onText, onSet, onDone, sizeRange = SIZE_RANGE, previewScale = PREVIEW_SCALE, fonts, banner = true, maker, typeOver = false }: WritingModeProps) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const open = Boolean(caption);
   const writingId = caption?.id ?? null;
@@ -242,7 +254,9 @@ export function WritingMode({ caption, onText, onSet, onDone, sizeRange = SIZE_R
     }
   }, [keyboard, open, panel]);
 
-  // Focus the words as the writer opens: new text all selected, else the cursor at the end.
+  const typeOverNow = useRef(typeOver);
+  typeOverNow.current = typeOver;
+  // Focus the words as the writer opens: new or sample text all selected, else the cursor at the end.
   useLayoutEffect(() => {
     if (!open) return;
     setPanel('keyboard');
@@ -250,7 +264,7 @@ export function WritingMode({ caption, onText, onSet, onDone, sizeRange = SIZE_R
     if (!el) return;
     try {
       el.focus({ preventScroll: true });
-      if (el.value === PLACEHOLDER) el.select();
+      if (el.value === PLACEHOLDER || typeOverNow.current) el.select();
       else el.setSelectionRange(el.value.length, el.value.length);
     } catch {
       // Focus fallback
@@ -318,6 +332,7 @@ export function WritingMode({ caption, onText, onSet, onDone, sizeRange = SIZE_R
       {primer}
       <div
         className="tw"
+        data-maker={maker}
         role="dialog"
         aria-modal="true"
         aria-label="Write text"

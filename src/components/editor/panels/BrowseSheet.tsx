@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Sheet } from '../../ui';
 import './browseSheet.css';
+import './libraryLook.css';
 
 export interface BrowseChip {
   id: string;
@@ -58,7 +59,7 @@ export default function BrowseSheet({ title, Icon, total, onClose, className, se
   }, [active]);
 
   return (
-    <Sheet className={`ie-browse-sheet${className ? ` ${className}` : ''}`} title={title} Icon={Icon} hideTitle onClose={onClose}>
+    <Sheet className={`ie-browse-sheet${className ? ` ${className}` : ''}`} title={title} Icon={Icon} hideTitle hideCloseHandle onClose={onClose}>
       <header className="ie-browse-head" data-sheet-drag>
         <h2 className="ie-browse-title">
           {Icon && (

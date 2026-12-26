@@ -1,129 +1,293 @@
-/* The AI Meme maker's editing page (after Generate), as Sticker Studio's (stickerStudioPage.css)
-   in the AI maker's violet (#a78bfa, its colour in the Creator sheet): its header (MemeEditor) is
-   Sticker Studio's, Back, undo and redo in a capsule, and Export; the meme on a rounded dark board;
-   the image editor's floating dock of tools (AiStrip), Caption opening the caption card in a sheet;
-   violet for everything lit. Its page before that (AiMemeStudio) is aiMemePage.css. */
+/* The AI Meme maker's editing page, after Generate (the frame it shares with Sticker Studio's, the header, the room,
+   the dock and the row over it, is in stickerStudioPage.css): the meme on its board with the four captions the AI
+   wrote right under it, and the caption's looks. Then the caption card the image editor's AI Caption sheet uses. */
 
-/* ════════ The screen's violet ════════
-   The header's pieces read --sst-green (stickerStudioPage.css), the panels and sheets --ui-accent
-   (ui.css); here both are the violet, with dark ink on it. The canvas's selection frame and
-   snapping guides follow (canvas/render/handles.ts accentOf). */
-.meme-editor--ai-edit,
-.meme-editor--ai-edit .ui-theme {
-  --sst-green: var(--lt-violet, #a78bfa);
-  --sst-green-ink: var(--lt-on-violet, #1b1036);
-  --sst-card: var(--lt-float, rgb(255 255 255 / 0.06));
-  --sst-line: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  --ui-accent: var(--lt-violet, #a78bfa);
-  --ui-accent-hover: var(--lt-violet-strong, #b9a2fc);
-  --ui-accent-soft: rgba(167, 139, 250, 0.16);
-  --ui-accent-text: var(--lt-violet-strong, #c4b5fd);
-  --ui-accent-tint: var(--lt-violet-tint, #2a2142);
-  --ui-accent-edge: var(--lt-violet, #9575f5);
-  --ui-on-accent: #ffffff;
-}
-.meme-editor-container.meme-editor--ai-edit { gap: 0; }
-.meme-editor--ai-edit .aie-header .sst-export { box-shadow: 0 8px 18px -8px rgba(167, 139, 250, 0.7); }
-.meme-editor--ai-edit .ui-dock-item.is-on svg,
-.meme-editor--ai-edit .ui-dock-item.is-on span { color: var(--lt-on-violet, #1b1036); }
-
-/* ════════ The board ════════
-   The meme on a rounded dark board that hugs it (at most 380px wide), centred in the room. The
-   room keeps 76px free at the bottom: Text's row (or a selected caption's tools) floats there,
-   just above the dock, instead of taking room from it, so the board stays put. */
 .meme-editor-container.meme-editor--ai-edit .editor-workspace {
+  --row: 128px;
   position: relative;
-  padding: 10px 12px 76px;
+  padding: 8px 16px var(--row) !important;
+  transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
+
 .meme-editor-container.meme-editor--ai-edit .canvas-wrapper {
-  padding: 0 !important;
   width: 100%;
   height: 100%;
-  max-width: 380px;
+  max-width: 460px;
   max-height: 100% !important;
   margin: 0 auto;
-  background: transparent !important;
+  padding: 0 !important;
   border: none;
+  background: transparent !important;
   box-shadow: none;
 }
+
 .meme-editor-container.meme-editor--ai-edit .canvas-interactive-wrapper {
+  position: relative;
   width: auto;
   height: auto;
   overflow: hidden;
   border: none;
-  border-radius: 22px !important;
-  background: var(--lt-surface, #16171b);
-  box-shadow: 0 16px 34px -14px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1))), inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.08);
+  border-radius: 24px !important;
+  background: var(--mk-box);
+  box-shadow: none;
 }
-.meme-editor-container.meme-editor--ai-edit .meme-canvas { border-radius: 22px !important; }
-/* A light ring drawn over the board's edge (an inset shadow would sit under the canvas): black
-   header and footer bands, or a dark meme, still show where the meme ends against the dark page. */
-.meme-editor-container.meme-editor--ai-edit .canvas-interactive-wrapper { position: relative; }
+
+.meme-editor-container.meme-editor--ai-edit .meme-canvas {
+  border-radius: 24px !important;
+}
+
+/* A light ring over the board's edge (an inset shadow would sit under the canvas): black bands or a dark meme still
+   show where the meme ends against the dark page. */
 .meme-editor-container.meme-editor--ai-edit .canvas-interactive-wrapper::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 5;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1.5px rgb(var(--lt-ink, 255 255 255) / 0.3);
+  box-shadow: inset 0 0 0 1.5px var(--mk-line);
   pointer-events: none;
 }
 
-/* ════════ The panels: the dock, and what floats above it ════════ */
-.meme-editor-container.meme-editor--ai-edit .ie-panels:not(.ie-panels--full):not(.ie-panels--over) {
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 0 0 calc(12px + env(safe-area-inset-bottom, 0px));
-  box-sizing: border-box;
-  background: transparent;
-}
-.meme-editor-container.meme-editor--ai-edit .ie-panels:not(.ie-panels--full):not(.ie-panels--over):not(.ie-panels--sheet) {
-  position: relative;
-}
-.meme-editor-container.meme-editor--ai-edit .ie-panels > .ui-dock { margin: 0 16px; }
-/* With a sheet open the dock goes: nothing sits above the sheet. The sheet closes by its handle
-   (a tap or a drag down), Escape, or a tap in the room around the meme; the dock then comes back. */
-.meme-editor-container.meme-editor--ai-edit .ie-panels--sheet > .ui-dock { display: none; }
-.meme-editor-container.meme-editor--ai-edit .ie-panels:not(.ie-panels--sheet) > .ie-ai-float,
-.meme-editor-container.meme-editor--ai-edit .ie-panels:not(.ie-panels--sheet) > .ie-layer-dock {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: calc(100% + 6px);
-  z-index: 62;
-}
-.ie-ai-float { display: flex; flex-direction: column; gap: 8px; }
-/* Text's row: Add Text and Bubble centred, as Sticker Studio's. */
-.ie-ai-text-tools { align-items: stretch; }
-.ie-ai-text-tools > .ui-strip { padding: 0; }
-/* With a sheet open nothing floats above the dock, so the room gives up the space it kept for
-   that: the board shrinks only by the sheet's own height. Only the live panel counts, not the
-   closing sheet's fading copy (Sheet's leaveGhost wraps it in the panel's old classes, aria-hidden),
-   and the room eases back with the panel's glide (useSmoothHeight), so the board grows once, smoothly. */
-.meme-editor-container.meme-editor--ai-edit .editor-workspace {
-  transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.meme-editor-container.meme-editor--ai-edit:has(.ie-panels--sheet:not([aria-hidden])) .editor-workspace {
-  padding-bottom: 10px;
-}
-/* The aspect bar is gone while a sheet is open (AspectBar); back as the sheet closes, it opens out
-   with the panel's glide instead of arriving whole, so the board isn't pushed down at once. */
+/* The aspect bar is gone while a sheet is open (AspectBar); back as the sheet closes, it opens out with the panel's
+   glide instead of arriving whole, so the board isn't pushed down at once. */
 .meme-editor-container.meme-editor--ai-edit .ie-aspect-bar {
   overflow: hidden;
   animation: aie-bar-in 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
+
 @keyframes aie-bar-in {
-  from { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
-  to { max-height: 48px; opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .meme-editor-container.meme-editor--ai-edit .ie-aspect-bar { animation: none; }
-  .meme-editor-container.meme-editor--ai-edit .editor-workspace { transition: none; }
+  from {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
+
+  to {
+    max-height: 48px;
+    opacity: 1;
+  }
 }
 
-/* The caption card, in Caption's sheet: which caption over the caption itself, the arrows beside
-   them. */
+/* The dock's buttons as wide as their names, sharing what's left. */
+.meme-editor-container.meme-editor--ai-edit .ui-dock .ui-dock-item {
+  flex: 1 1 auto;
+}
+
+.meme-editor-container.meme-editor--ai-edit .ie-export-sheet :is(.ui-seg-btn.is-on, .ie-export-btn-primary) {
+  box-shadow: none;
+}
+
+/* ---- The four captions: a row of cards that scrolls, the one on the meme filled ---- */
+
+/* Over them, when the AI didn't write them. */
+.aic-ready {
+  margin: 0;
+  padding: 4px 20px 2px;
+  color: var(--mk-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.aic-ready--column {
+  padding: 0 0 8px;
+}
+
+.aic-picks {
+  display: flex;
+  gap: 10px;
+  padding: 4px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+
+.aic-picks::-webkit-scrollbar {
+  display: none;
+}
+
+.aic-list {
+  display: contents;
+}
+
+.aic-pick {
+  display: grid;
+  flex: none;
+  align-content: center;
+  width: min(66vw, 250px);
+  height: 96px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 24px !important;
+  background: var(--mk-box);
+  color: var(--mk-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, scale 0.16s ease;
+}
+
+.aic-pick-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  white-space: pre-line;
+}
+
+.aic-pick.is-on {
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
+}
+
+.aic-pick:active:not(:disabled) {
+  scale: 0.97;
+}
+
+.aic-pick:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.aic-more {
+  justify-items: center;
+  gap: 8px;
+  width: 104px;
+  padding: 0;
+  color: var(--mk-text);
+}
+
+.aic-more svg {
+  color: var(--mk-accent);
+}
+
+/* In the desktop's inspector: one over the other, whole. */
+.aic-picks--column {
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  overflow: visible;
+}
+
+.aic-picks--column .aic-pick {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 11px 13px;
+  border-radius: 12px !important;
+  background: var(--de-control);
+}
+
+.aic-picks--column .aic-pick.is-on {
+  background: var(--mk-accent);
+}
+
+.aic-picks--column .aic-pick-words {
+  -webkit-line-clamp: 6;
+}
+
+.aic-picks--column .aic-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (hover: hover) {
+  .aic-pick:hover:not(:disabled, .is-on) {
+    background: var(--mk-box-2);
+  }
+
+  .aic-picks--column .aic-pick:hover:not(:disabled, .is-on) {
+    background: var(--de-control-hover);
+  }
+}
+
+/* ---- The looks for the caption: four tiles ---- */
+
+.ie-ai-choices {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+}
+
+.maker-row--looks {
+  padding: 4px 16px;
+}
+
+.ie-ai-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 96px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 24px;
+  background: var(--mk-box);
+  color: var(--mk-text-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.meme-editor--desk .ie-ai-choice {
+  height: 84px;
+  border-radius: 12px;
+  background: var(--de-control);
+}
+
+/* The picked one's ring, laid over it (global button rules strip outlines). */
+.ie-ai-choice::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.ie-ai-choice.is-on {
+  color: var(--mk-text);
+}
+
+.ie-ai-choice.is-on::after {
+  box-shadow: inset 0 0 0 3px var(--mk-accent);
+}
+
+.ie-ai-choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Aa in each look. */
+.ie-ai-look {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 42px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #5b6474, #2c313c);
+  font-size: 21px; /* type-scale: art */
+  line-height: 1;
+}
+.ie-ai-look--classic { color: #fff; font-family: Impact, sans-serif; -webkit-text-stroke: 1px #000; }
+.ie-ai-look--modern { color: #fff; font-family: Montserrat, sans-serif; font-weight: 900; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9); }
+/* Aa on a white box, over the little meme. */
+.ie-ai-look--label { color: #000; font-family: Arial, sans-serif; font-size: 16px; /* type-scale: art */ font-weight: 700; background: linear-gradient(#fff, #fff) center / 34px 24px no-repeat, linear-gradient(160deg, #5b6474, #2c313c); }
+.ie-ai-look--comic { color: #ffd400; font-family: Bangers, Impact, sans-serif; -webkit-text-stroke: 1px #000; }
+
+/* ---- The caption card: which caption, the words, and arrows to step through (AiCaptionSheet) ---- */
+
 .ie-ai-caption {
   display: flex;
   align-items: center;
@@ -132,15 +296,15 @@
   padding: 12px 10px 12px 16px;
   border-radius: 22px;
   background: rgb(var(--lt-ink, 255 255 255) / 0.06);
-  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.22);
+  box-shadow: inset 0 0 0 1px var(--ui-accent-soft);
 }
 .ie-ai-caption-main { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
 .ie-ai-caption-kicker {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--lt-violet, #a78bfa);
-  font-size: 11.5px;
+  color: var(--ui-accent);
+  font-size: var(--fs-xs);
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -152,7 +316,7 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   color: var(--lt-text, #ffffff);
-  font-size: 14.5px;
+  font-size: var(--fs-base);
   font-weight: 700;
   line-height: 1.35;
 }
@@ -172,79 +336,33 @@
 }
 .ie-ai-caption-nav button:active:not(:disabled) { transform: scale(0.92); }
 .ie-ai-caption-nav button:disabled { opacity: 0.35; cursor: default; }
-.ie-ai-caption-nav .ie-ai-caption-next { background: var(--lt-violet, #a78bfa); color: var(--lt-on-violet, #1b1036); box-shadow: 0 6px 14px -6px rgba(167, 139, 250, 0.8); }
+.ie-ai-caption-nav .ie-ai-caption-next { background: var(--ui-accent); color: var(--ui-on-accent, #ffffff); }
 @media (hover: hover) {
   .ie-ai-caption-nav button:hover:not(:disabled) { background: rgb(var(--lt-ink, 255 255 255) / 0.16); }
-  .ie-ai-caption-nav .ie-ai-caption-next:hover:not(:disabled) { background: var(--lt-violet-strong, #b9a2fc); }
+  .ie-ai-caption-nav .ie-ai-caption-next:hover:not(:disabled) { background: var(--ui-accent-hover); }
 }
-.ie-ai-caption-nav button:focus-visible { outline: 2px solid var(--lt-violet, #a78bfa); outline-offset: 2px; }
+.ie-ai-caption-nav button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .ie-ai-caption.is-turning .ie-ai-caption-text { animation: ie-ai-turn 0.35s ease; }
 @keyframes ie-ai-turn { from { opacity: 0; transform: translateX(10px); } }
 
-/* Style's looks: four tiles in its sheet. */
-.ie-ai-choices {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 8px;
-  padding: 2px 0;
-}
-.ie-ai-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 9px 4px 8px;
-  border: none;
-  border-radius: 16px;
-  background: rgb(var(--lt-ink, 255 255 255) / 0.06);
-  color: rgb(var(--lt-ink, 235 235 245) / 0.75);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-/* The picked one's ring, laid over it (global button rules strip outlines). */
-.ie-ai-choice::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.ie-ai-choice.is-on { color: var(--lt-text, #ffffff); }
-.ie-ai-choice.is-on::after { box-shadow: inset 0 0 0 2px var(--lt-violet, #a78bfa); }
-.ie-ai-choice:disabled { opacity: 0.5; cursor: default; }
-.ie-ai-choice:focus-visible { outline: 2px solid var(--lt-violet, #a78bfa); outline-offset: 2px; }
-/* Aa in each look. */
-.ie-ai-look {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 42px;
-  border-radius: 10px;
-  background: linear-gradient(160deg, #5b6474, #2c313c);
-  font-size: 21px;
-  line-height: 1;
-}
-.ie-ai-look--classic { color: #fff; font-family: Impact, sans-serif; -webkit-text-stroke: 1px #000; }
-.ie-ai-look--modern { color: #fff; font-family: Montserrat, sans-serif; font-weight: 900; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9); }
-/* Aa on a white box, over the little meme. */
-.ie-ai-look--label { color: #000; font-family: Arial, sans-serif; font-size: 16px; font-weight: 700; background: linear-gradient(#fff, #fff) center / 34px 24px no-repeat, linear-gradient(160deg, #5b6474, #2c313c); }
-.ie-ai-look--comic { color: #ffd400; font-family: Bangers, Impact, sans-serif; -webkit-text-stroke: 1px #000; }
-
-/* A short phone: a slimmer card. */
 @media (max-height: 700px) {
   .ie-ai-caption { min-height: 70px; padding: 10px 8px 10px 14px; }
-  .ie-ai-caption-text { -webkit-line-clamp: 2; font-size: 14px; }
+  .ie-ai-caption-text { -webkit-line-clamp: 2; font-size: var(--fs-base); }
   .ie-ai-caption-nav button { width: 34px; height: 34px; }
+}
+@media (max-width: 359.98px) {
+  .meme-editor-container.meme-editor--ai-edit .ui-dock { padding-inline: 6px; }
+  .meme-editor-container.meme-editor--ai-edit .ui-dock .ui-dock-item { font-size: var(--fs-xs); letter-spacing: 0; }
+}
+@media (max-height: 720px) {
+  .meme-editor-container.meme-editor--ai-edit .editor-workspace { --row: 112px; }
+  .aic-pick, .ie-ai-choice { height: 84px; }
+  .aic-pick-words { -webkit-line-clamp: 3; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ie-ai-caption.is-turning .ie-ai-caption-text { animation: none; }
+  .meme-editor-container.meme-editor--ai-edit .ie-aspect-bar { animation: none; }
+  .meme-editor-container.meme-editor--ai-edit .editor-workspace { transition: none; }
+  .aic-pick { transition: none; }
 }
 
-/* The Export sheet on the AI Meme maker's editing page: the picked format and size without the
-   coloured glow under them, and Download in the screen's dark ink, as Export in the header. */
-.meme-editor-container.meme-editor--ai-edit .ie-export-sheet .ui-seg-btn.is-on { box-shadow: none; }
-.meme-editor--ai-edit .ie-export-sheet .ie-export-btn-primary { color: var(--lt-on-violet, #1b1036); }
-
-
-/* The dock's buttons as wide as their names (then sharing what's left), so Meme Style's two words
-   fit beside Effects. */
-.meme-editor-container.meme-editor--ai-edit .ui-dock .ui-dock-item { flex: 1 1 auto; }

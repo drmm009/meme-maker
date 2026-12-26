@@ -1,0 +1,324 @@
+/* The tools' pictures (toolArt.tsx): each fills the box it is in (.ui-strip-art in ui/ui.css, .de-draw-tool on a
+   desktop), whose corners it takes. Words drawn here (Aa, @you) are part of the picture, not text to read. */
+.ta {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.ta-pic {
+  background-position: 50% 35%;
+  background-size: cover;
+}
+
+.ta :is(.ta-pic, .ta-look) {
+  position: absolute;
+  inset: 0;
+}
+
+.ta::before,
+.ta::after {
+  position: absolute;
+  z-index: 1;
+}
+
+.ta-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ta-line {
+  stroke: color-mix(in srgb, var(--ui-text, #f5f5f7) 32%, transparent);
+}
+
+.ta-glow {
+  filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 7px var(--c));
+}
+
+/* Censor: a face in blocks. */
+.ta-mosaic {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+/* Filters: half as it is, half deep fried. */
+.ta .ta-fried {
+  filter: contrast(1.65) saturate(2.7) brightness(1.08);
+  clip-path: inset(0 0 0 50%);
+}
+
+.ta-pic:has(> .ta-fried)::after {
+  content: '';
+  inset: 0 auto 0 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+}
+
+/* Background: sharp in the middle, soft round it. */
+.ta .ta-blurred {
+  inset: -5px;
+  filter: blur(3px) brightness(0.86);
+}
+
+.ta .ta-subject {
+  -webkit-mask-image: radial-gradient(ellipse 29% 46% at 50% 52%, #000 90%, transparent);
+  mask-image: radial-gradient(ellipse 29% 46% at 50% 52%, #000 90%, transparent);
+}
+
+/* AI caption: two lines written on the picture. */
+.ta-captioned::before {
+  content: '';
+  inset: 0;
+  background: linear-gradient(transparent 30%, rgba(0, 0, 0, 0.6));
+}
+
+.ta-captioned::after {
+  content: '';
+  right: 13px;
+  bottom: 8px;
+  left: 13px;
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 -9px 0 #ffffff;
+}
+
+/* Face swap. */
+.ta-faces img {
+  position: absolute;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ta-faces img:first-child {
+  left: 5px;
+}
+
+.ta-faces img:last-child {
+  top: 13px;
+  right: 5px;
+}
+
+/* Meme style: the meme on a white card. */
+.ta .ta-card-words {
+  position: absolute;
+  top: 5px;
+  right: 9px;
+  left: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: #17191f;
+  box-shadow: -4px 5.5px 0 -0.5px #17191f;
+}
+
+.ta-card {
+  overflow: visible;
+  width: 37px;
+  height: 40px;
+  margin: 5px auto 0;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.3);
+  rotate: -5deg;
+}
+
+.ta-card .ta-pic {
+  inset: 16px 4px 4px;
+  border-radius: 3px;
+}
+
+/* The canvas's colour. */
+.ta-colour span {
+  position: absolute;
+  inset: 0;
+  width: 28px;
+  height: 28px;
+  margin: auto;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--ui-text, #f5f5f7) 26%, transparent);
+}
+
+.ta-bars::before,
+.ta-bars::after {
+  content: '';
+  right: 0;
+  left: 0;
+  height: 11px;
+  background: #000000;
+}
+
+.ta-bars::before {
+  top: 0;
+}
+
+.ta-bars::after {
+  bottom: 0;
+}
+
+.ta-mark::before {
+  content: '';
+  inset: 0;
+  background: linear-gradient(transparent 40%, rgba(0, 0, 0, 0.6));
+}
+
+.ta-mark::after {
+  content: '@you';
+  right: 6px;
+  bottom: 5px;
+  color: #ffffff;
+  font-size: 11px; /* type-scale: art */
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Templates: two of them, as prints. */
+.ta-stack .ta-pic {
+  width: 29px;
+  height: 31px;
+  border: 2px solid #ffffff;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.ta-stack .ta-pic:first-child {
+  inset: 6px auto auto 7px;
+  rotate: -8deg;
+}
+
+.ta-stack .ta-pic:last-child {
+  inset: auto 7px 6px auto;
+  rotate: 7deg;
+}
+
+.ta-emoji::before {
+  content: '😂';
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 28px; /* type-scale: art */
+  line-height: 1;
+}
+
+.ta-sticker img {
+  position: absolute;
+  inset: 6px 9px;
+  width: calc(100% - 18px);
+  height: calc(100% - 12px);
+  object-fit: contain;
+}
+
+/* Add Text: the one that stands out, as it is what most memes need. */
+.ta-add {
+  background: var(--ui-text, #f5f5f7);
+  color: var(--ui-surface, #17191f);
+}
+
+.ta-add::before {
+  content: 'T';
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 26px; /* type-scale: art */
+  font-weight: 850;
+  line-height: 1;
+}
+
+.ta-add::after {
+  content: '+';
+  top: 6px;
+  right: 10px;
+  font-size: 17px; /* type-scale: art */
+  font-weight: 800;
+  line-height: 0.8;
+}
+
+/* ---- Text looks: Aa in each, on the picture ---- */
+
+.ta-looked::before {
+  content: '';
+  inset: 0;
+  background: rgba(8, 10, 16, 0.42);
+}
+
+.ta-look {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.ta-look::before {
+  content: 'Aa';
+  color: #ffffff;
+  font-size: 23px; /* type-scale: art */
+  font-weight: 700;
+  line-height: 1;
+  paint-order: stroke fill;
+}
+
+.ta-look--classic::before {
+  font-family: Impact, Anton, sans-serif;
+  font-weight: 400;
+  -webkit-text-stroke: 3.5px #000000;
+}
+
+.ta-look--modern::before {
+  font-family: Montserrat, sans-serif;
+  font-weight: 900;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, 0.95);
+}
+
+.ta-look--label::before {
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #000000;
+  font-family: Arial, sans-serif;
+  font-size: 18px; /* type-scale: art */
+}
+
+.ta-look--comic::before {
+  color: #ffd400;
+  font-family: Bangers, Impact, sans-serif;
+  font-size: 26px; /* type-scale: art */
+  font-weight: 400;
+  -webkit-text-stroke: 3px #000000;
+}
+
+.ta-look--subtitle::before {
+  color: #ffe14d;
+  font-family: Arial, sans-serif;
+  font-size: 19px; /* type-scale: art */
+  -webkit-text-stroke: 3px #000000;
+}
+
+.ta-look--neon::before {
+  font-family: Montserrat, sans-serif;
+  font-weight: 900;
+  text-shadow: 0 0 4px #00f0ff, 0 0 9px #00f0ff, 0 0 14px #00f0ff;
+}
+
+.ta-look--marker::before {
+  font-family: 'Permanent Marker', 'Comic Sans MS', cursive;
+  font-weight: 400;
+  -webkit-text-stroke: 2.5px #000000;
+}
+
+.ta-look--typed::before {
+  padding: 4px 5px;
+  border-radius: 3px;
+  background: #000000;
+  font-family: 'Courier New', monospace;
+  font-size: 18px; /* type-scale: art */
+}

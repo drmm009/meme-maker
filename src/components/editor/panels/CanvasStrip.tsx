@@ -1,17 +1,19 @@
-import { AtSign, LayoutTemplate } from 'lucide-react';
-import { HeaderFooterIcon } from './editorIcons';
 import { CENSOR_TOOL } from './drawTools';
 import { ToolStrip } from '../../ui';
 import type { StripItem } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import { BarsArt, CanvasColourArt, CensorArt, MemeStyleArt, WatermarkArt } from '../tools/toolArt';
+import { useMemePicture } from '../tools/memePicture';
 import type { EditorActions } from './selection';
 
 // The Canvas tab's strip: Meme Style (ready-made layouts of the caption and picture: MemeStyleSheet),
-// Canvas Style (background colour, mirror, crop) and Watermark open their sheets; Header & Footer opens the bands' sheet (switching the header on if neither band is); Censor
-// picks the censor draw tool, dragging out regions while this tab shows (its settings in the draw sheet).
+// Canvas Style (background colour, mirror, crop) and Watermark open their sheets; Bars opens the header and footer
+// bands' sheet (switching the header on if neither band is); Censor picks the censor draw tool, dragging out regions
+// while this tab shows (its settings in the draw sheet). Each is shown on the meme's own picture.
 export default function CanvasStrip({ actions }: { actions: EditorActions }) {
   const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
+  const gradient = useMemeEditorStore((s) => s.canvasBgGradient);
   const headerOn = useMemeEditorStore((s) => Boolean(s.canvasHeader?.enabled));
   const footerOn = useMemeEditorStore((s) => Boolean(s.canvasFooter?.enabled));
   const sheet = useEditorUiStore((s) => s.sheet);
@@ -22,19 +24,15 @@ export default function CanvasStrip({ actions }: { actions: EditorActions }) {
   const drawTool = useEditorUiStore((s) => s.drawTool);
   const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
   const censoring = drawTool === 'censor';
+  const picture = useMemePicture();
+  const colour = gradient ? `linear-gradient(135deg, ${gradient.join(', ')})` : canvasBgColor === 'transparent' ? 'repeating-conic-gradient(#888 0 25%, #ddd 0 50%) 0 0 / 8px 8px' : canvasBgColor || '#ffffff';
 
-  const swatch = (
-    <span
-      className="ie-strip-swatch"
-      style={{ background: canvasBgColor === 'transparent' ? 'repeating-conic-gradient(#888 0 25%, #ddd 0 50%) 0 0 / 8px 8px' : canvasBgColor || '#ffffff' }}
-    />
-  );
   const items: StripItem[] = [
-    { id: 'memeStyle', label: 'Meme Style', title: 'Caption, Polaroid, Classic, bars and more', Icon: LayoutTemplate, active: sheet === 'memeStyle', className: 'ie-strip-btn--two-line' },
-    { id: 'style', label: 'Canvas Style', title: 'Background colour, mirror and crop', icon: swatch, active: sheet === 'canvasColor', className: 'ie-strip-btn--two-line' },
-    { id: 'bands', label: 'Header & Footer', title: 'Bands above and below the meme', Icon: HeaderFooterIcon, active: sheet === 'bands', className: 'ie-strip-btn--two-line' },
-    { ...CENSOR_TOOL, active: censoring && sheet === 'draw' },
-    { id: 'watermark', label: 'Watermark', title: 'Watermark Settings', Icon: AtSign, active: sheet === 'watermark' },
+    { id: 'memeStyle', label: 'Meme Style', title: 'Caption, Polaroid, Classic, bars and more', icon: <MemeStyleArt picture={picture} />, active: sheet === 'memeStyle' },
+    { id: 'style', label: 'Canvas Style', title: 'Background colour, mirror and crop', icon: <CanvasColourArt colour={colour} />, active: sheet === 'canvasColor' },
+    { id: 'bands', label: 'Bars', title: 'Header and footer: bars above and below the meme', icon: <BarsArt picture={picture} />, active: sheet === 'bands' },
+    { ...CENSOR_TOOL, icon: <CensorArt />, active: censoring && sheet === 'draw' },
+    { id: 'watermark', label: 'Watermark', title: 'Watermark Settings', icon: <WatermarkArt picture={picture} />, active: sheet === 'watermark' },
   ];
 
   const onSelect = (id: string) => {

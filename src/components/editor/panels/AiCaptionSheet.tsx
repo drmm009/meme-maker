@@ -5,7 +5,9 @@ import { ArrowUp, ChevronLeft, ChevronRight, RefreshCw, Sparkles, X } from 'luci
 import { Sheet } from '../../ui';
 import { useMemeEditorStore, useMemeEditorStoreApi, type EditorTemplate } from '../store/useMemeEditorStore';
 import type { MemeCaption } from '../../../model/memeDocument';
-import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../../../data/aiMemeCaptions';
+import { AI_MEME_CATEGORIES, READY_MADE, generateMemeCaptions } from '../../../data/aiMemeCaptions';
+import { showNote } from '../note';
+import { useEditorUiStoreApi } from '../store/useEditorUiStore';
 import { AI_CAPTION_PREFIX, aiCaptionAbout, aiCaptionBoxes, aiCaptionText, fillWithAiCaption } from '../aiMeme';
 import type { EditorActions } from './selection';
 import './aiMemeStudio.css';
@@ -30,6 +32,7 @@ const memeOf = (t: EditorTemplate | null | undefined) => String(t?.id ?? t?.name
 // box, in the meme's places); text you typed stays.
 export default function AiCaptionSheet({ onClose }: { actions: EditorActions; onClose: () => void }) {
   const store = useMemeEditorStoreApi();
+  const ui = useEditorUiStoreApi();
   const captions = useMemeEditorStore((s) => s.captions);
   const [meme] = useState(() => memeOf(store.getState().activeTemplate));
   const [last] = useState(() => (kept?.meme === meme ? kept : null));
@@ -71,13 +74,14 @@ export default function AiCaptionSheet({ onClose }: { actions: EditorActions; on
     setBusy(true);
     setAsking(false);
     const t = store.getState().activeTemplate;
-    const fresh: string[] = await generateMemeCaptions({ prompt: idea.trim(), templateName: t?.name || '', category: vibe, count: COUNT, boxes: aiCaptionBoxes(t), about: aiCaptionAbout(t) }).catch(() => []);
+    const { captions: fresh, written } = await generateMemeCaptions({ prompt: idea.trim(), templateName: t?.name || '', category: vibe, count: COUNT, boxes: aiCaptionBoxes(t), about: aiCaptionAbout(t) }).catch(() => ({ captions: [], written: false }));
     if (id !== asked.current) return;
     setBusy(false);
     if (!fresh.length) {
       setAsking(true);
       return;
     }
+    if (!written) showNote(ui, READY_MADE);
     setList(fresh);
     apply(fresh[0], 0);
   };

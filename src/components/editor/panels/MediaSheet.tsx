@@ -3,6 +3,7 @@ import { Sheet, Section, ChipRow, Chip } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useSelection } from './selection';
+import { isVideoUrl } from '../memeEditorUtils';
 import type { EditorActions } from './selection';
 import type { MemeImageLayer } from '../../../model/memeDocument';
 import StickerControls, { StickerFlip } from './StickerControls';
@@ -25,7 +26,7 @@ export default function MediaSheet({ actions, onClose }: { actions: EditorAction
   return (
     <Sheet Icon={image ? ImageIcon : sticker ? Sticker : Images}
       className={`ie-media-sheet${sticker ? ' ie-sticker-sheet ie-tool-sheet' : ''}${image ? ' ie-photo-sheet ie-tool-sheet' : ''}`}
-      title={image ? 'Photo' : sticker ? 'Sticker' : 'Media'}
+      title={image ? (isVideoUrl(image.url) ? 'Clip' : 'Photo') : sticker ? 'Sticker' : 'Media'}
       hideTitle={!image && !sticker}
       aside={sticker ? <StickerFlip actions={actions} /> : undefined}
       onClose={onClose}

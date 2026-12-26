@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { FocusEvent } from 'react';
 import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical,
-  BringToFront, Copy, RotateCw, ScanFace, SendToBack, Trash2,
+  BringToFront, Copy, Lock, LockOpen, RotateCw, ScanFace, SendToBack, Trash2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Row, SegmentedControl, Sheet } from '../../ui';
@@ -12,6 +12,8 @@ import { useSelection } from '../panels/selection';
 import type { EditorActions, LayerKind } from '../panels/selection';
 import type { EditorMode } from '../editorModes';
 import { redrawCanvas } from '../hooks/useCustomFonts';
+import { useUnlock } from '../hooks/useUnlock';
+import { isVideoUrl } from '../memeEditorUtils';
 import BackgroundSheet from '../panels/BackgroundSheet';
 import BandsSheet from '../panels/BandsSheet';
 import BubbleSheet from '../panels/BubbleSheet';
@@ -26,7 +28,7 @@ import MediaSheet from '../panels/MediaSheet';
 import TextControls from '../panels/TextControls';
 import type { TextCaption, TextSection } from '../panels/TextControls';
 import WatermarkSheet from '../panels/WatermarkSheet';
-import { AiCaptionCardSheet, AiCaptionStyleSheet } from '../panels/AiCaptionSheets';
+import { AiCaptionPicksSheet, AiCaptionStyleSheet } from '../panels/AiCaptionSheets';
 import { useAiCaptions } from '../panels/useAiCaptions';
 import { StickerStyleSheet } from '../panels/StickerStrip';
 import { AI_CAPTION_PREFIX } from '../aiMeme';
@@ -171,6 +173,8 @@ const SIZINGS: { value: Sizing; label: string; title: string }[] = [
 
 function PhotoInspector({ image, actions }: { image: MemeImageLayer; actions: EditorActions }) {
   const sizing: Sizing = !image.boxWidth ? 'fit' : image.crop ? 'fill' : 'stretch';
+  // (A clip has no one picture to swap a face in or cut a subject out of.)
+  const clip = isVideoUrl(image.url);
   return (
     <>
       <DeskSection id="media"><MediaSheet actions={actions} onClose={noop} /></DeskSection>
@@ -180,13 +184,13 @@ function PhotoInspector({ image, actions }: { image: MemeImageLayer; actions: Ed
             <SegmentedControl ariaLabel="In its panel" variant="fill" value={sizing} options={SIZINGS} onChange={(v) => actions.handleFitImageToPanel(v)} />
           </Row>
         )}
-        {FACE_SWAP && (
+        {FACE_SWAP && !clip && (
           <button type="button" className="de-wide-btn" onClick={() => actions.handleStartMorphFace(image)}>
             <ScanFace size={17} strokeWidth={2.1} aria-hidden="true" />Swap the face
           </button>
         )}
       </div>
-      <DeskSection id="background"><BackgroundSheet actions={actions} onClose={noop} /></DeskSection>
+      {!clip && <DeskSection id="background"><BackgroundSheet actions={actions} onClose={noop} /></DeskSection>}
       <DeskSection id="filters"><FiltersSheet actions={actions} onClose={noop} /></DeskSection>
     </>
   );
@@ -237,8 +241,10 @@ export default function Inspector({ actions }: { actions: EditorActions }) {
   const faceMorph = useMemeEditorStore((s) => s.templateFaceMorph);
   const mode = useEditorUiStore((s) => s.mode);
   const isSticker = mode === 'sticker';
-  const title = kind === 'shape' && drawing?.type === 'censor' ? 'Censor' : kind && !(isSticker && kind === 'image') ? TITLES[kind] : MODE_TITLES[mode] ?? 'Canvas';
+  const title = kind === 'shape' && drawing?.type === 'censor' ? 'Censor' : isVideoUrl(image?.url) ? 'Clip' : kind && !(isSticker && kind === 'image') ? TITLES[kind] : MODE_TITLES[mode] ?? 'Canvas';
   const openSheet = useEditorUiStore((s) => s.openSheet);
+  const unlock = useUnlock();
+  const locked = Boolean((caption || sticker || image || drawing)?.locked);
   // Held here, over the sections that come and go, so the captions written last.
   const ai = useAiCaptions(actions);
   const aiCard = mode === 'ai' && (!kind || Boolean(caption?.id?.startsWith(AI_CAPTION_PREFIX)));
@@ -255,7 +261,7 @@ export default function Inspector({ actions }: { actions: EditorActions }) {
     <aside className="de-inspector ie-panels--sheet" aria-label={`${title} settings`}>
       <header className="de-inspector-head">
         <h2 className="de-panel-title">{title}</h2>
-        {id && kind && (
+        {id && kind && !locked && (
           <div className="de-inspector-actions">
             {kind !== 'shape' && <IconButton label="Rotate 90°" Icon={RotateCw} onClick={() => actions.handleRotateLayer()} />}
             <IconButton label="Duplicate" title="Duplicate (Ctrl+D)" Icon={Copy} onClick={() => actions.handleDuplicateLayer(id)} />
@@ -263,9 +269,17 @@ export default function Inspector({ actions }: { actions: EditorActions }) {
           </div>
         )}
       </header>
+      {/* A locked layer (the list below) has the one thing to do first. */}
+      {id && locked && (
+        <div className="de-locked">
+          <span className="de-locked-icon" aria-hidden="true"><Lock size={17} strokeWidth={2.2} /></span>
+          <p>This layer is locked, so it can’t be moved or changed.</p>
+          <button type="button" className="de-wide-btn" onClick={() => unlock(id)}><LockOpen size={16} strokeWidth={2.2} aria-hidden="true" />Unlock</button>
+        </div>
+      )}
       {/* Another kind of layer starts at the top of its settings. */}
-      <div className="de-inspector-body" key={kind || 'canvas'}>
-        {aiCard && <DeskSection id="ai-caption-card" fixed><AiCaptionCardSheet ai={ai} onClose={noop} /></DeskSection>}
+      <div className="de-inspector-body" key={kind || 'canvas'} hidden={locked}>
+        {aiCard && <DeskSection id="ai-caption-card" fixed><AiCaptionPicksSheet ai={ai} onClose={noop} /></DeskSection>}
         {mode === 'ai' && !kind && <DeskSection id="ai-caption-style"><AiCaptionStyleSheet ai={ai} onClose={noop} /></DeskSection>}
         {mode === 'faceswap' && !kind && (
           <div className="de-block">

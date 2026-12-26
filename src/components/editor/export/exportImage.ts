@@ -31,7 +31,12 @@ export function outputSize(w: number, h: number, width: ExportWidth): { w: numbe
   return { w: width, h: Math.max(1, Math.round((h * width) / w)) };
 }
 
-export const fileNameFor = (base: string, mime: string) => `${base}-${Date.now()}.${EXTENSION[mime] || 'png'}`;
+// The file a meme is saved as: its name as typed, without what a file's can't have, and the type the browser wrote.
+// (A name already there is the browser's, or nativeFiles', to number.)
+export const fileNameFor = (name: string, mime: string) => {
+  const base = [...name.normalize('NFC')].map((c) => (c < ' ' || '\\/:*?"<>|'.includes(c) ? ' ' : c)).join('').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80).trim();
+  return `${base || 'meme'}.${EXTENSION[mime] || 'png'}`;
+};
 
 export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`);
 

@@ -32,8 +32,10 @@ let continuing: number | null = null;
 // step. `restored` skips the offer in a session that is itself a restored draft; `onRestore`
 // receives the restored document and its mode. Each editor mode has its own draft: `getMode` is
 // the mode now (read on load, and again on every save, as Full editor can change it).
-export function useMemeDraft({ restored, onRestore, getMode = () => 'full' }: {
+export function useMemeDraft({ restored, made = false, onRestore, getMode = () => 'full' }: {
   restored: boolean;
+  /** The session opens on something just made (an AI's captions, a face swap): that is kept at once. */
+  made?: boolean;
   onRestore: (doc: MemeDraftDocument, mode: EditorMode) => void;
   getMode?: () => EditorMode;
 }) {
@@ -82,6 +84,7 @@ export function useMemeDraft({ restored, onRestore, getMode = () => 'full' }: {
         .catch(() => {});
     }
 
+    if (made) timer = setTimeout(save, SAVE_DELAY_MS);
     const changed = () => {
       const { pastStates, futureStates } = store.temporal.getState();
       if (!pastStates.length && !futureStates.length) return;
@@ -111,7 +114,7 @@ export function useMemeDraft({ restored, onRestore, getMode = () => 'full' }: {
         save();
       }
     };
-  }, [store, restored]);
+  }, [store, restored, made]);
 
   // The draft on offer, or (`id`) one of the recent ones: that one carries on as the current draft
   // (a recent one swapped with the current one first, promoteRecentDraft), so the restored session's

@@ -27,11 +27,13 @@ type ShortcutKey = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey
 // Maps a keydown to an editor command, or null if the key isn't a shortcut.
 export function getShortcutCommand(e: ShortcutKey, { isMac, hasSelection }: { isMac: boolean; hasSelection: boolean }): ShortcutCommand | null {
   const ctrl = isMac ? e.metaKey : e.ctrlKey;
+  // (A letter comes as a capital with Shift held or Caps Lock on.)
+  const letter = e.key.toLowerCase();
 
-  if (ctrl && !e.shiftKey && e.key === 'z') return { type: 'undo' };
-  if (ctrl && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) return { type: 'redo' };
+  if (ctrl && !e.shiftKey && letter === 'z') return { type: 'undo' };
+  if (ctrl && (letter === 'y' || (e.shiftKey && letter === 'z'))) return { type: 'redo' };
   if ((e.key === 'Delete' || e.key === 'Backspace') && hasSelection) return { type: 'delete' };
-  if (ctrl && e.key === 'd' && hasSelection) return { type: 'duplicate' };
+  if (ctrl && letter === 'd' && hasSelection) return { type: 'duplicate' };
   if (ARROW_KEYS.includes(e.key) && hasSelection) {
     const step = e.shiftKey ? NUDGE_STEP_LARGE : NUDGE_STEP;
     const dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
@@ -91,7 +93,8 @@ export function useEditorShortcuts(handlers: ShortcutHandlers) {
         case 'duplicate': h.onDuplicate(); break;
         case 'nudge': h.onNudge(command.dx, command.dy); break;
         case 'order': h.onMoveLayer(command.action); break;
-        case 'deselect': h.onDeselect(); break;
+        // Escape puts away one thing at a time: an open sheet first (it closes itself), then the selection.
+        case 'deselect': if (!uiStoreRef.current?.getState().sheet) h.onDeselect(); break;
         case 'help':
           if (uiStoreRef.current) {
             uiStoreRef.current.getState().setLibraryTab('shortcuts');

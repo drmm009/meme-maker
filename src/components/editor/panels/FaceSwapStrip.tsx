@@ -1,14 +1,14 @@
-import { Type, Sparkles } from 'lucide-react';
-import { HeaderFooterIcon } from './editorIcons';
 import { ToolStrip } from '../../ui';
 import type { StripItem } from '../../ui';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
 import { useEditorUiStore } from '../store/useEditorUiStore';
+import { AddTextArt, BarsArt, CanvasColourArt, FiltersArt } from '../tools/toolArt';
+import { useMemePicture } from '../tools/memePicture';
 import type { EditorActions } from './selection';
 
 // The Face Swap maker's strip, above its dock (Swap face, then Swap again, Move to editor and Export, in
 // EditorPanels; the swap itself is on its page, FaceSwapStudio): Text adds a caption, Effects opens
-// the photo filters, Header & Footer opens the bands' sheet (as on the Canvas strip), Canvas opens
+// the photo filters, Bars opens the header and footer bands' sheet (as on the Canvas strip), Canvas opens
 // the canvas colour.
 export default function FaceSwapStrip({ actions }: { actions: EditorActions }) {
   const sheet = useEditorUiStore((s) => s.sheet);
@@ -18,17 +18,13 @@ export default function FaceSwapStrip({ actions }: { actions: EditorActions }) {
   const headerOn = useMemeEditorStore((s) => Boolean(s.canvasHeader?.enabled));
   const footerOn = useMemeEditorStore((s) => Boolean(s.canvasFooter?.enabled));
 
-  const swatch = (
-    <span
-      className="ie-strip-swatch"
-      style={{ background: canvasBgColor === 'transparent' ? 'repeating-conic-gradient(#888 0 25%, #ddd 0 50%) 0 0 / 8px 8px' : canvasBgColor || '#ffffff' }}
-    />
-  );
+  const picture = useMemePicture();
+  const colour = canvasBgColor === 'transparent' ? 'repeating-conic-gradient(#888 0 25%, #ddd 0 50%) 0 0 / 8px 8px' : canvasBgColor || '#ffffff';
   const items: StripItem[] = [
-    { id: 'text', label: 'Text', title: 'Add a caption', Icon: Type },
-    { id: 'effects', label: 'Effects', title: 'Photo effects and filters', Icon: Sparkles, active: sheet === 'filters' },
-    { id: 'bands', label: 'Header & Footer', title: 'Bands above and below the meme', Icon: HeaderFooterIcon, active: sheet === 'bands', className: 'ie-strip-btn--two-line' },
-    { id: 'canvas', label: 'Canvas', title: 'Canvas colour', icon: swatch, active: sheet === 'canvasColor' },
+    { id: 'text', label: 'Text', title: 'Add a caption', icon: <AddTextArt /> },
+    { id: 'effects', label: 'Effects', title: 'Photo effects and filters', icon: <FiltersArt picture={picture} />, active: sheet === 'filters' },
+    { id: 'bands', label: 'Bars', title: 'Header and footer: bars above and below the meme', icon: <BarsArt picture={picture} />, active: sheet === 'bands' },
+    { id: 'canvas', label: 'Canvas', title: 'Canvas colour', icon: <CanvasColourArt colour={colour} />, active: sheet === 'canvasColor' },
   ];
 
   // The sheet each button opens; tapping it again closes it.

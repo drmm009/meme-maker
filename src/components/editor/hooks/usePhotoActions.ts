@@ -1,11 +1,12 @@
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
-import { readImageFile as readFile } from '../readImageFile';
 import type { FileInputEvent } from '../readImageFile';
+import { usePickedPhoto } from './usePickedPhoto';
 
 // The main photo and photo layers swapped or cropped in place: every layer, and the layer's own
 // position, size and look, stay as they were. Each is an undo step.
 export function usePhotoActions() {
   const store = useMemeEditorStoreApi();
+  const open = usePickedPhoto();
 
   // A new main photo. `keepUncropped` remembers the photo before the first crop, to go back to.
   const setMainPhoto = (url: string, { keepUncropped = false } = {}) => {
@@ -31,7 +32,7 @@ export function usePhotoActions() {
   // The selected photo layer gets a new picture, fitted to its own shape (its old size and crop
   // were for the old picture).
   const handleReplaceImageLayer = async (e: FileInputEvent) => {
-    const url = await readFile(e);
+    const url = (await open(e))?.url;
     if (!url) return;
     const s = store.getState();
     const id = s.activeLayerId;

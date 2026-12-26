@@ -10,6 +10,13 @@
   pointer-events: none;
 }
 
+/* A blank canvas's start card (ImageStartPrompt), filling the image area. */
+.ie-start {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
 /* A multi-panel layout's start cards (ImagePanelPrompts): each panel's box places a small copy of
    the blank canvas's start card (ui/canvasStartPrompt.css), which fills it. */
 /* Taps go through to the canvas (the layers on it), except on a card's buttons. */

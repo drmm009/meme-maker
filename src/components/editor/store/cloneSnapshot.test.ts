@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cloneSnapshot } from './cloneSnapshot';
+import { cloneSnapshot, sameSnapshot } from './cloneSnapshot';
 
 const PHOTO = `data:image/jpeg;base64,${'A'.repeat(1000)}`;
 
@@ -73,5 +73,25 @@ describe('cloneSnapshot', () => {
     expect(Object.getPrototypeOf(step)).toBe(null);
     expect(step.a).toEqual({ b: 1 });
     expect(step.a).not.toBe(bag.a);
+  });
+});
+
+describe('sameSnapshot', () => {
+  const step = () => ({ captions: [{ id: 'a', text: 'hi', x: 0.5, gradient: ['#fff', '#000'] }], template: null, picture: 'data:image/png;base64,AAAA' });
+
+  it('finds a copy the same, and a key set to undefined as good as none', () => {
+    expect(sameSnapshot(step(), cloneSnapshot(step()))).toBe(true);
+    expect(sameSnapshot(step(), { ...step(), stroke: undefined })).toBe(true);
+    expect(sameSnapshot(NaN, NaN)).toBe(true);
+  });
+
+  it('finds any change, however deep', () => {
+    const other = step();
+    other.captions[0].gradient[1] = '#111';
+    expect(sameSnapshot(step(), other)).toBe(false);
+    expect(sameSnapshot(step(), { ...step(), captions: [] })).toBe(false);
+    expect(sameSnapshot(step(), { ...step(), template: {} })).toBe(false);
+    expect(sameSnapshot([], {})).toBe(false);
+    expect(sameSnapshot(new Date(0), new Date(0))).toBe(false);
   });
 });

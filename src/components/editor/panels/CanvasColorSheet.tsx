@@ -23,13 +23,15 @@ const same = (a: [string, string] | null, b: [string, string]) => Boolean(a && a
 
 // The Canvas strip's Canvas Style: Mirror flips the whole meme, Crop opens the main photo's cropper
 // (only when the meme has one photo), and the background behind the meme, its bands and any empty
-// space, as a solid colour or (behind the meme) a gradient.
+// space, as a solid colour or (behind the meme) a gradient. A line says so while the photo covers it all.
 export default function CanvasColorSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
   const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
   const gradient = useMemeEditorStore((s) => s.canvasBgGradient);
   const canvasFlipX = useMemeEditorStore((s) => s.canvasFlipX);
   const hasPhoto = useMemeEditorStore((s) => Boolean(s.activeTemplate && !s.activeTemplate.canvasOnly && (s.activeTemplate.rawImageUrl || s.activeTemplate.imageUrl))) && !actions.isNativeLayout;
   const setShowPhotoCrop = useEditorUiStore((s) => s.setShowPhotoCrop);
+  // A photo at its own size fills the canvas: the colour has nowhere to show but bars and a style's frame.
+  const covered = useMemeEditorStore((s) => s.aspectRatio === 'original' && !s.canvasHeader.enabled && !s.canvasFooter.enabled && !s.memeStyle && !s.demotivational.enabled) && hasPhoto;
   return (
     <Sheet Icon={Palette} className="ie-canvas-color-sheet ie-tool-sheet" title="Canvas Style" onClose={onClose}>
       <Section>
@@ -59,6 +61,7 @@ export default function CanvasColorSheet({ actions, onClose }: { actions: Editor
             ))}
           </div>
         </Row>
+        {covered && <p className="ie-sheet-hint">The color shows around your photo. Pick another size, like 1:1, to see it.</p>}
       </Section>
     </Sheet>
   );

@@ -4,7 +4,7 @@ import { temporal, type TemporalState } from 'zundo';
 import { isSocialCardCaption } from '../memeEditorUtils';
 import { panelRects, type PanelLayout } from '../../canvas/layout/panels';
 import { canvasAspectOf } from '../../canvas/layout/canvasSize';
-import { cloneSnapshot } from './cloneSnapshot';
+import { cloneSnapshot, sameSnapshot } from './cloneSnapshot';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
 import type { TemplateCaption } from '../../../data/templates';
 import type { FilterValues } from '../../../data/photoFilters';
@@ -244,18 +244,18 @@ function buildInitialCaptions(template: EditorTemplate | null | undefined): Meme
         const cy = r.y + r.height / 2;
         initialCaps.push({
           text: 'ADD TEXT', x: cx, y: cy, fontSize: 45, color: '#000000', stroke: 'transparent', align: 'center', fontFamily: 'Impact, sans-serif',
-          rotation: 0, width: r.width * 0.4, hasCustomWidth: true, id: `cap-slot-${idx}-${Date.now()}`,
+          rotation: 0, width: r.width * 0.9, id: `cap-slot-${idx}-${Date.now()}`,
           zIndex: baseZ + initialCaps.length
         });
       }
     });
   } else {
-    // Each box is wide enough to tap and type into easily (the text still wraps in it).
+    // As wide as their words, wrapping near the picture's sides (hooks/newLayerPosition's TEXT_WRAP).
     initialCaps = [
       { text: 'TOP TEXT', x: 0.5, y: 0.15, fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif',
-        rotation: 0, width: 0.25, hasCustomWidth: true, id: `cap-top-${Date.now()}`, zIndex: baseZ },
+        rotation: 0, width: 0.9, id: `cap-top-${Date.now()}`, zIndex: baseZ },
       { text: 'BOTTOM TEXT', x: 0.5, y: 0.85, fontSize: 50, color: '#ffffff', stroke: '#000000', align: 'center', fontFamily: 'Impact, sans-serif',
-        rotation: 0, width: 0.25, hasCustomWidth: true, id: `cap-bot-${Date.now()}`, zIndex: baseZ + 1 }
+        rotation: 0, width: 0.9, id: `cap-bot-${Date.now()}`, zIndex: baseZ + 1 }
     ];
   }
   return initialCaps;
@@ -419,11 +419,11 @@ export function createMemeEditorStore(
             get().pushHistoryDebounced();
           },
 
-          // Move a caption, sticker or image layer by (dx, dy), e.g. from arrow keys.
+          // Move a caption, sticker or image layer by (dx, dy), e.g. from arrow keys. Not a locked one.
           nudgeLayer: (id, dx, dy) => {
             for (const key of ['captions', 'stickers', 'imageLayers'] as const) {
               const layers: AnyLayer[] = get()[key];
-              if (layers.some((layer) => layer.id === id)) {
+              if (layers.some((layer) => layer.id === id && !layer.locked)) {
                 set({ [key]: layers.map((layer) => (layer.id === id ? { ...layer, x: layer.x + dx, y: layer.y + dy } : layer)) } as Partial<MemeEditorState>);
                 get().pushHistoryDebounced();
                 return;
@@ -431,9 +431,11 @@ export function createMemeEditorStore(
             }
           },
 
-          // Record the current document as an undo step.
+          // Record the current document as an undo step, if anything changed since the last one (a style picked twice
+          // changes nothing, and undoing nothing looks broken).
           pushHistory: () => {
             cancelPendingHistory();
+            if (sameSnapshot(committed, pickHistoryFields(get()))) return;
             const { pastStates } = store.temporal.getState();
             store.temporal.setState({
               pastStates: [...pastStates, committed ?? {}].slice(-HISTORY_LIMIT),
@@ -448,14 +450,16 @@ export function createMemeEditorStore(
             debounceTimer = setTimeout(() => get().pushHistory(), HISTORY_DEBOUNCE_MS);
           },
 
+          // A change still waiting to be recorded (a drag or typing a moment ago) is a step of its own: without it, undo
+          // would take back that change and the one before, both at once.
           undo: () => {
-            cancelPendingHistory();
+            if (debounceTimer) get().pushHistory();
             store.temporal.getState().undo();
             syncCommitted();
           },
 
           redo: () => {
-            cancelPendingHistory();
+            if (debounceTimer) get().pushHistory();
             store.temporal.getState().redo();
             syncCommitted();
           },

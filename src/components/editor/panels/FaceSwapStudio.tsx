@@ -1,29 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { ArrowRight, Camera, Check, CloudOff, ImagePlus, LayoutTemplate, Pencil, RefreshCw, ScanFace, SlidersHorizontal, UserRound, X } from 'lucide-react';
+import { ArrowRightLeft, Camera, CloudOff, ImagePlus, LayoutTemplate, RefreshCw, UserRound } from 'lucide-react';
+import FileInput from '../../makers/FileInput';
+import MakerHeader from '../../makers/MakerHeader';
+import MakerPicks from '../../makers/MakerPicks';
+import { MakerSticker } from '../../makers/MakerStart';
+import PickerSheet from '../../makers/PickerSheet';
 import { Slider } from '../../ui';
+import { useWideScreen } from '../../ui/useWideScreen';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { useMemeEditorStore, type EditorTemplate } from '../store/useMemeEditorStore';
+import { usePickedPhoto } from '../hooks/usePickedPhoto';
 import {
-  SAMPLE_FACES, detectFaces, faceSwapTemplate, getRememberedFace, loadPicture, pictureSize, readFile, rememberFace, serverReady, swapFace,
+  SAMPLE_FACES, detectFaces, faceSwapTemplate, getRememberedFace, loadPicture, pictureSize, rememberFace, serverReady, swapFace,
 } from '../faceSwap';
 import type { Picture, TargetFace } from '../faceSwap';
 import type { EditorActions } from './selection';
-import { EmptyTile, PickerSheet } from './MakerPage';
 import './faceSwap.css';
 
 type Server = 'checking' | 'online' | 'offline';
-type Picker = 'face' | 'target';
 
 // The meme the maker opened on, as the picture to swap into.
 const targetOf = (t: EditorTemplate | null | undefined): Picture | null => (t?.faceSwap?.target
   ?? (t?.imageUrl ? { src: t.imageUrl, name: t.name || 'Meme', width: t.width, height: t.height, captions: t.defaultCaptions } : null));
 
-// The Face Swap maker's page, over the meme: your face and the picture to swap it into side by side
-// (each a button opening a sheet of where to get one; the picture has a remove button), which faces
-// to swap and how strongly, then Swap faces, whose result becomes the meme straight away (the
-// editing page, with Hold to compare in CanvasStage). Needs face_swap_server.py running.
-export default function FaceSwapStudio({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
+// The Face Swap maker's page (makers/makerPage.css; its own parts in faceSwap.css), over the meme: the Face swap card
+// from Home grown large, with the picture as a print stuck to it (a tap picks another: a photo, or a meme) and the face
+// to put on it as a round sticker on the print's corner, empty until there is one. Whose face goes on it: a photo of
+// yours, a selfie, or one of the sample faces in the row under the card. Then which faces to swap, when the picture has
+// several, how strongly, and Swap faces, whose result becomes the meme straight away (the editing page). On a desktop the picture has the stage at the left, the rest a column at the right. Needs
+// face_swap_server.py running.
+export default function FaceSwapStudio({ actions, onClose, onBack }: { actions: EditorActions; onClose: () => void; onBack?: () => void }) {
   const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
   const openSheet = useEditorUiStore((s) => s.openSheet);
   const swapped = Boolean(activeTemplate?.faceSwap);
@@ -36,7 +43,9 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
   const [strength, setStrength] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<Picker | null>(null);
+  const [picking, setPicking] = useState(false);
+  const wide = useWideScreen();
+  const open = usePickedPhoto();
   // The target as sent to the server (scaled data URL), with its size.
   const sent = useRef<{ src: string; width?: number; height?: number } | null>(null);
 
@@ -47,7 +56,7 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
     setFaceState(next);
     changed();
   };
-  const setTarget = (next: Picture | null) => {
+  const setTarget = (next: Picture) => {
     sent.current = null;
     setTargetState(next);
     setTargetFaces(null);
@@ -70,10 +79,15 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
     setTargetFaces(null);
     loadPicture(target.src).then(async (picture) => {
       sent.current = picture;
-      const found = await detectFaces(picture.src).catch(() => []);
-      if (!alive) return;
-      setTargetFaces(found);
-      setFaces(found.length === 1 ? 0 : 'all');
+      try {
+        const found = await detectFaces(picture.src);
+        if (!alive) return;
+        setTargetFaces(found);
+        setFaces(found.length === 1 ? 0 : 'all');
+      } catch {
+        // The server has gone, which is not the same as a picture with no faces.
+        if (alive) setServer('offline');
+      }
     });
     return () => {
       alive = false;
@@ -81,13 +95,10 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
   }, [server, target]);
 
   const pickFile = (apply: (p: Picture) => void, name: string) => async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    setPicker(null);
-    if (!file) return;
-    const src = await readFile(file);
-    const size = await loadPicture(src);
-    apply({ src, name, width: size.width, height: size.height });
+    const picked = open(e);
+    setPicking(false);
+    const photo = await picked;
+    if (photo) apply({ src: photo.url, name, width: photo.width, height: photo.height });
   };
 
   const noFaces = targetFaces !== null && targetFaces.length === 0;
@@ -109,186 +120,184 @@ export default function FaceSwapStudio({ actions, onClose }: { actions: EditorAc
     }
   };
 
-  // (While swapping, the overlay on the pictures says so; this says how long.)
+  // (While swapping, a chip on the picture says so; this says how long.)
   const status = busy ? 'This can take up to a minute'
+    : server === 'offline' ? null
     : server === 'checking' ? 'Connecting to the face swap server…'
-    : !face ? 'Add your face to start'
-    : !target ? 'Pick a picture to swap into'
+    : !face ? 'Add a face to start'
+    : !target ? 'Pick a picture to put it on'
     : targetFaces === null ? 'Finding faces…'
     : noFaces ? 'No faces found in that picture. Try another.'
-    : null;
+    : 'Ready to swap';
 
-  return (
-    <section className="ie-swap fsw mk" aria-label="Face swap">
-      <div className="ie-swap-scroll">
-        {server === 'offline' && (
-          <div className="ie-swap-offline" role="status">
-            <CloudOff size={20} aria-hidden="true" />
-            <div>
-              {/* The face swap server runs beside the dev server; anyone else gets a plain note. */}
-              <p className="ie-swap-offline-title">{import.meta.env.DEV ? 'Face swap is offline' : "Face swap isn't available yet"}</p>
-              <p className="ie-swap-offline-body">
-                {import.meta.env.DEV
-                  ? 'Start face_swap_server.py on this computer, then try again.'
-                  : "It's coming in a later version. Every other maker works as usual."}
-              </p>
-            </div>
-            <button type="button" className="ie-swap-chip" onClick={() => setCheck((n) => n + 1)}>
-              <RefreshCw size={14} aria-hidden="true" /> Retry
+  const samples = SAMPLE_FACES.map((f) => ({ id: f.src, name: f.name, src: f.src }));
+  const picture = (
+    <>
+      {target ? (
+        <div className="fsw-figure">
+          <button type="button" className="fsw-print" aria-label="Change the picture" title="Change the picture" disabled={busy} onClick={() => setPicking(true)}>
+            <img src={target.src} alt="" draggable={false} />
+            {busy && <span className="fsw-sweep" aria-hidden="true" />}
+          </button>
+          <span className={`fsw-face${face ? '' : ' is-empty'}`} aria-hidden="true">
+            {face ? <img src={face.src} alt="" draggable={false} /> : <UserRound size={34} strokeWidth={2} />}
+            <span className="maker-chip maker-chip--round is-still fsw-swap"><ArrowRightLeft size={17} strokeWidth={2.6} /></span>
+          </span>
+        </div>
+      ) : (
+        <MakerSticker maker="faceswap" />
+      )}
+      {busy && <span className="maker-chip is-still fsw-busy" role="status"><span className="maker-spinner" aria-hidden="true" />Swapping faces…</span>}
+    </>
+  );
+  // Until there is a face, a photo of yours is the one big button; then it's a quieter way to change it.
+  const yours = (className: string) => (
+    <label className={className}>
+      <ImagePlus size={className === 'maker-go' ? 20 : 18} strokeWidth={2.3} aria-hidden="true" />
+      {face ? 'Another photo' : 'Upload a photo'}
+      <FileInput accept="image/*" label="Upload your face" disabled={busy} onFile={pickFile(setFace, 'Your photo')} />
+    </label>
+  );
+  const selfie = (
+    <label className="maker-more-btn maker-more-btn--camera">
+      <Camera size={18} strokeWidth={2.3} aria-hidden="true" />
+      Selfie
+      <FileInput accept="image/*" capture="user" label="Take a selfie" disabled={busy} onFile={pickFile(setFace, 'Selfie')} />
+    </label>
+  );
+  const change = (
+    <button type="button" className="maker-more-btn" disabled={busy} onClick={() => setPicking(true)}>
+      <LayoutTemplate size={18} strokeWidth={2.3} aria-hidden="true" />
+      {target ? 'Other picture' : 'Pick a picture'}
+    </button>
+  );
+  const faceRow = (
+    <MakerPicks
+      title="Or borrow one of these"
+      shape="round"
+      oneRow
+      picks={samples}
+      picked={face?.src ?? null}
+      disabled={busy}
+      onPick={(id) => { const sample = SAMPLE_FACES.find((f) => f.src === id); if (sample) setFace(sample); }}
+    />
+  );
+  const offline = server === 'offline' && (
+    <div className="fsw-offline" role="status">
+      <CloudOff size={20} strokeWidth={2.2} aria-hidden="true" />
+      <p>
+        {/* The face swap server runs beside the dev server; anyone else gets a plain note. */}
+        <b>{import.meta.env.DEV ? 'Face swap is offline' : "Face swap isn't available yet"}</b>
+        {import.meta.env.DEV ? 'Start face_swap_server.py on this computer, then try again.' : "It's coming in a later version. Every other maker works as usual."}
+      </p>
+      <button type="button" className="fsw-retry" onClick={() => setCheck((n) => n + 1)}>
+        <RefreshCw size={15} strokeWidth={2.5} aria-hidden="true" /> Retry
+      </button>
+    </div>
+  );
+  const settings = (
+    <div className="maker-box fsw-settings">
+      {targetFaces && targetFaces.length > 1 && (
+        <div className="fsw-setting">
+          <span className="maker-box-title">Swap</span>
+          <div className="fsw-faces" role="radiogroup" aria-label="Faces to swap">
+            <button type="button" role="radio" aria-checked={faces === 'all'} className={`fsw-all${faces === 'all' ? ' is-on' : ''}`} onClick={() => { setFaces('all'); changed(); }}>
+              All {targetFaces.length}
             </button>
-          </div>
-        )}
-
-        <div className="ie-swap-stage">
-          <div className="ie-swap-inputs">
-            <div className="ie-swap-slot">
-              <button type="button" className={`ie-swap-tile${face ? '' : ' is-empty'}`} aria-label={face ? 'Change your face' : 'Add your face'} onClick={() => setPicker('face')}>
-                {face ? (
-                  <>
-                    <img src={face.src} alt="" />
-                    <span className="ie-swap-tile-label"><Pencil size={11} strokeWidth={2.6} aria-hidden="true" />Your face</span>
-                  </>
-                ) : (
-                  <EmptyTile step={1} Icon={UserRound} title="Your face" hint="A clear, front-facing photo" />
-                )}
+            {targetFaces.map((f) => (
+              <button key={f.index} type="button" role="radio" aria-checked={faces === f.index} aria-label={`Face ${f.index + 1}`} className={`fsw-one${faces === f.index ? ' is-on' : ''}`} onClick={() => { setFaces(f.index); changed(); }}>
+                <img src={f.thumb} alt="" />
               </button>
-            </div>
-            <div className="ie-swap-slot">
-              <button type="button" className={`ie-swap-tile${target ? '' : ' is-empty'}`} aria-label={target ? 'Change the picture' : 'Add a picture to swap into'} onClick={() => setPicker('target')}>
-                {target ? (
-                  <>
-                    <img src={target.src} alt="" />
-                    <span className="ie-swap-tile-label"><Pencil size={11} strokeWidth={2.6} aria-hidden="true" />Swap into</span>
-                  </>
-                ) : (
-                  <EmptyTile step={2} Icon={ImagePlus} title="Swap into" hint="A meme or any photo with faces" />
-                )}
-              </button>
-              {target && (
-                <button type="button" className="ie-swap-remove" aria-label="Remove the picture" onClick={() => setTarget(null)}>
-                  <X size={14} strokeWidth={2.6} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <span className="ie-swap-arrow" aria-hidden="true"><ArrowRight size={18} strokeWidth={2.6} /></span>
-          </div>
-          {busy && (
-            <div className="ie-swap-busy" role="status">
-              <span className="ie-swap-spinner" aria-hidden="true" />
-              Swapping faces…
-            </div>
-          )}
-        </div>
-
-        {/* On a desktop the settings are a panel at the side of the stage (makerPages.css). */}
-        <div className="mk-side">
-          <p className={`ie-swap-note${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined} aria-live={error ? undefined : 'polite'}>
-            {error || status || 'Ready to swap'}
-          </p>
-
-          {/* The choices, together in one card above the button. */}
-          <div className="ie-swap-panel">
-            <div className="ie-swap-panel-row">
-              <span className="ie-swap-panel-label"><ScanFace size={16} aria-hidden="true" /> Faces</span>
-              {targetFaces && targetFaces.length > 1 ? (
-                <div className="ie-swap-row" role="radiogroup" aria-label="Faces to swap">
-                  <button type="button" role="radio" aria-checked={faces === 'all'} className={`ie-swap-chip${faces === 'all' ? ' is-on' : ''}`} onClick={() => { setFaces('all'); changed(); }}>
-                    All {targetFaces.length}
-                  </button>
-                  {targetFaces.map((f) => (
-                    <button key={f.index} type="button" role="radio" aria-checked={faces === f.index} aria-label={`Face ${f.index + 1}`} className={`ie-swap-face${faces === f.index ? ' is-on' : ''}`} onClick={() => { setFaces(f.index); changed(); }}>
-                      <img src={f.thumb} alt="" />
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <span className="ie-swap-panel-value">
-                  {!target ? 'Add a picture first' : targetFaces === null ? (server === 'online' ? 'Finding…' : '—') : noFaces ? 'None found' : '1 face'}
-                </span>
-              )}
-            </div>
-            <div className="ie-swap-panel-row ie-swap-panel-row--slider">
-              <span className="ie-swap-panel-label"><SlidersHorizontal size={16} aria-hidden="true" /> Strength</span>
-              <div className="ie-swap-strength">
-                <Slider label="Swap strength" min={0.5} max={1} step={0.05} value={strength} onChange={(v) => { setStrength(v); changed(); }} />
-              </div>
-              <span className="ie-swap-value">{Math.round(strength * 100)}%</span>
-            </div>
+            ))}
           </div>
         </div>
+      )}
+      <div className="fsw-setting">
+        <span className="maker-box-title">Strength</span>
+        <Slider label="Swap strength" min={0.5} max={1} step={0.05} value={strength} onChange={(v) => { setStrength(v); changed(); }} />
+        <span className="maker-box-value">{Math.round(strength * 100)}%</span>
       </div>
-
-      <div className="ie-swap-actions">
-        {swapped && <button type="button" className="ie-swap-btn" onClick={onClose}>Cancel</button>}
-        <button type="button" className="ie-swap-btn ie-swap-btn--primary" disabled={!ready} onClick={swap}>
+    </div>
+  );
+  const header = <MakerHeader title="Face Swap" status="Pick a face and a picture" onBack={swapped ? onClose : onBack ?? onClose} />;
+  const foot = (
+    <div className="maker-foot">
+      <div className="fsw-go">
+        {swapped && <button type="button" className="fsw-cancel" disabled={busy} onClick={onClose}>Cancel</button>}
+        <button type="button" className="maker-main" disabled={!ready} onClick={() => void swap()}>
+          <ArrowRightLeft size={20} strokeWidth={2.4} aria-hidden="true" />
           {busy ? 'Swapping…' : 'Swap faces'}
         </button>
       </div>
+      {(error || status) && <p className={`maker-note${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined} aria-live={error ? undefined : 'polite'}>{error || status}</p>}
+    </div>
+  );
+  const pictureSheet = picking && (
+    <PickerSheet title="The picture" onClose={() => setPicking(false)}>
+      <div className="maker-sheet-ways">
+        <label className="maker-sheet-way">
+          <ImagePlus size={26} strokeWidth={2.1} aria-hidden="true" />
+          Upload a photo
+          <FileInput accept="image/*" label="Upload a picture to swap into" onFile={pickFile(setTarget, 'Picture')} />
+        </label>
+        <button type="button" className="maker-sheet-way" onClick={() => { setPicking(false); openSheet('memes'); }}>
+          <LayoutTemplate size={26} strokeWidth={2.1} aria-hidden="true" />
+          Pick a meme
+        </button>
+      </div>
+    </PickerSheet>
+  );
 
-      {picker === 'face' && (
-        <PickerSheet title="Your face" onClose={() => setPicker(null)}>
-          <div className="ie-swap-sources">
-            <label className="ie-swap-source">
-              <ImagePlus size={22} aria-hidden="true" />
-              Upload photo
-              <input type="file" accept="image/*" aria-label="Upload your face" onChange={pickFile(setFace, 'Your photo')} hidden />
-            </label>
-            <label className="ie-swap-source ie-swap-source--camera">
-              <Camera size={22} aria-hidden="true" />
-              Take a selfie
-              <input type="file" accept="image/*" capture="user" aria-label="Take a selfie" onChange={pickFile(setFace, 'Selfie')} hidden />
-            </label>
-          </div>
-          <p className="ie-swap-label">Or try a sample</p>
-          <div className="ie-swap-samples" role="radiogroup" aria-label="Sample faces">
-            {SAMPLE_FACES.map((sample) => {
-              const on = face?.src === sample.src;
-              return (
-                <button
-                  key={sample.src}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  className={`ie-swap-sample${on ? ' is-on' : ''}`}
-                  onClick={() => {
-                    setFace(sample);
-                    setPicker(null);
-                  }}
-                >
-                  <span className="ie-swap-sample-pic">
-                    <img src={sample.src} alt="" />
-                    {on && <span className="ie-swap-sample-tick" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-                  </span>
-                  {sample.name}
-                </button>
-              );
-            })}
-          </div>
-        </PickerSheet>
-      )}
-
-      {picker === 'target' && (
-        <PickerSheet title="Swap into" onClose={() => setPicker(null)}>
-          <div className="ie-swap-sources">
-            <label className="ie-swap-source">
-              <ImagePlus size={22} aria-hidden="true" />
-              Upload photo
-              <input type="file" accept="image/*" aria-label="Upload a picture to swap into" onChange={pickFile(setTarget, 'Picture')} hidden />
-            </label>
-            <button
-              type="button"
-              className="ie-swap-source"
-              onClick={() => {
-                setPicker(null);
-                openSheet('memes');
-              }}
-            >
-              <LayoutTemplate size={22} aria-hidden="true" />
-              Pick a meme
+  if (wide) {
+    return (
+      <section className="maker-page maker-page--work fsw" data-maker="faceswap" aria-label="Face swap">
+        {header}
+        <div className="maker-body">
+          <div className="maker-stage fsw-stage">
+            {picture}
+            <button type="button" className="maker-chip fsw-change" disabled={busy} onClick={() => setPicking(true)}>
+              <RefreshCw size={15} strokeWidth={2.6} aria-hidden="true" />
+              {target ? 'Change' : 'Pick a picture'}
             </button>
           </div>
-        </PickerSheet>
-      )}
+          <div className="maker-side maker-boxes">
+            {offline}
+            <div className="maker-box fsw-whose">
+              <h2 className="maker-box-title">Whose face goes on it?</h2>
+              {yours(`fsw-upload${face ? ' is-quiet' : ''}`)}
+              {faceRow}
+            </div>
+            {settings}
+          </div>
+        </div>
+        {foot}
+        {pictureSheet}
+      </section>
+    );
+  }
+
+  return (
+    <section className="maker-page fsw" data-maker="faceswap" aria-label="Face swap">
+      {header}
+      <div className="maker-body">
+        {offline}
+        <div className="maker-start">
+          <div className="maker-start-in">
+            {target ? <div className="maker-sticker fsw-pair">{picture}</div> : picture}
+            <h2 className="maker-start-title">Whose face goes on it?</h2>
+            {!face && <p className="maker-start-hint">A clear photo, looking at the camera</p>}
+            {!face && yours('maker-go')}
+            <div className="maker-more">
+              {face ? yours('maker-more-btn') : selfie}
+              {change}
+            </div>
+          </div>
+        </div>
+        {faceRow}
+        {face && settings}
+      </div>
+      {foot}
+      {pictureSheet}
     </section>
   );
 }

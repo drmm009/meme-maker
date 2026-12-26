@@ -1,7 +1,7 @@
 import type { ChangeEvent } from 'react';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { isSocialCardCaption } from '../memeEditorUtils';
-import { readCardImage } from '../readImageFile';
+import { usePickedPhoto } from '../hooks/usePickedPhoto';
 import type { CardImage, MemeCaption, WhatsAppMessage } from '../../../model/memeDocument';
 
 export type Caption = MemeCaption & Record<string, any>;
@@ -26,9 +26,10 @@ export const waMessagesOf = (c: Caption): WhatsAppMessage[] => (c.waMessages?.le
 // and the card as it is once the picture has been read (it may have changed meanwhile).
 export function usePickCardPhoto(card: Caption | null) {
   const store = useMemeEditorStoreApi();
+  const open = usePickedPhoto();
   return async (e: ChangeEvent<HTMLInputElement>, toPatch: (image: CardImage, current: Caption) => Partial<Caption>) => {
     if (!card) return;
-    const image = await readCardImage(e);
+    const image = await open(e);
     if (!image) return;
     const s = store.getState();
     const current = s.captions.find((c) => c.id === card.id);

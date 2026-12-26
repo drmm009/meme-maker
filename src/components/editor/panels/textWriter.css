@@ -1,11 +1,16 @@
 /* The writing mode (TextWriter.tsx): the canvas dimmed behind, the words in the middle with the size
-   slider at the right, and the dock at the foot: a pill of tools with a round orange Done beside it,
+   slider at the right, and the dock at the foot: a pill of tools with a round Done beside it,
    floating on the keyboard while it is up (--tw-keyboard), or, with the picked tool's panel under
    them, a sheet with a grabber. The panel is as tall as the keyboard last was but at most 240px or
    a third of the screen (--tw-panel-h), its contents compact. Dark in both themes, as it lies over the meme. No
-   glass: solid surfaces. */
+   glass: solid surfaces. The caret, the open tool and Done are the app's orange, or in a maker its lit colour. */
 
 .tw {
+  /* The editors' greys in the dark theme (makers/makerColours.css), as it is dark in both. */
+  --tw-box: #17191f;
+  --tw-box-2: #23262e;
+  --tw-lit: var(--mk-lit, #ff5a36);
+  --tw-ink: var(--mk-dark, var(--on-orange, #fff));
   position: fixed;
   inset: 0;
   z-index: 6000;
@@ -25,7 +30,7 @@
 }
 
 .tw :focus-visible {
-  outline: 2px solid #ff5a36;
+  outline: 2px solid var(--tw-lit);
   outline-offset: 2px;
 }
 
@@ -55,7 +60,7 @@
   background: transparent;
   line-height: 1.15;
   paint-order: stroke fill;
-  caret-color: #ff5a36;
+  caret-color: var(--tw-lit);
   text-wrap: balance;
   transition: font-size 0.12s ease;
 }
@@ -84,7 +89,7 @@
 }
 
 .tw .tw-field::selection {
-  background: rgba(255, 90, 54, 0.45);
+  background: color-mix(in srgb, var(--tw-lit) 45%, transparent);
 }
 
 /* A wedge standing at the right, thin at the foot and wide at the top, with a white knob. */
@@ -124,7 +129,7 @@
   flex: none;
   padding: 8px 12px 10px;
   border-radius: 28px 28px 0 0;
-  background: #1c1c1e;
+  background: var(--tw-box);
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
   transition: background-color 0.22s ease, box-shadow 0.22s ease;
 }
@@ -171,7 +176,7 @@
   min-width: 0;
   padding: 4px;
   border-radius: 999px;
-  background: #000;
+  background: var(--tw-box-2);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -199,8 +204,8 @@
 }
 
 .tw-tool[aria-pressed='true'] {
-  background: #ff5a36;
-  color: var(--on-orange, #fff);
+  background: var(--tw-lit);
+  color: var(--tw-ink);
 }
 
 .tw-ico-aa {
@@ -241,7 +246,7 @@
 }
 
 .tw-tool[aria-pressed='true'] .tw-ico-outline {
-  -webkit-text-stroke-color: var(--on-orange, #fff);
+  -webkit-text-stroke-color: var(--tw-ink);
 }
 
 .tw-done {
@@ -253,10 +258,10 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #ff5a36;
-  color: var(--on-orange, #fff);
+  background: var(--tw-lit);
+  color: var(--tw-ink);
   cursor: pointer;
-  box-shadow: 0 6px 18px -6px rgba(255, 90, 54, 0.7);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--tw-lit) 70%, transparent);
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -267,7 +272,7 @@
 /* ---- A tool's panel, where the keyboard was ----
    One system for all six: groups under small grey headings, colours in one 9-column grid of rings,
    previews on dark cards, iOS sliders. What's picked is white: a white chip (fonts, segments) or a
-   white ring with a dark gap (colours, cards). Orange stays for the pill and Done. */
+   white ring with a dark gap (colours, cards). The lit colour stays for the pill and Done. */
 
 .tw-panel {
   box-sizing: border-box;
@@ -338,7 +343,7 @@
   padding: 6px 8px 8px;
   border: 0;
   border-radius: 14px;
-  background: #2c2c2e;
+  background: var(--tw-box-2);
   color: #fff;
   font: inherit;
   cursor: pointer;
@@ -400,7 +405,7 @@
   height: 40px;
   border: 0;
   border-radius: 12px;
-  background: #2c2c2e;
+  background: var(--tw-box-2);
   font-size: var(--fs-lg);
   cursor: pointer;
 }
@@ -414,9 +419,9 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 2px solid #1c1c1e;
+  border: 2px solid var(--tw-box);
   border-radius: 50%;
-  background: #636366;
+  background: #4a4f5c;
   color: #fff;
   cursor: pointer;
 }
@@ -452,7 +457,7 @@
   min-width: 140px;
   padding: 3px;
   border-radius: 13px;
-  background: #2c2c2e;
+  background: var(--tw-box-2);
 }
 
 .tw-seg-btn {
@@ -515,7 +520,7 @@
 }
 
 .tw-swatch[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 0 2.5px #1c1c1e, 0 0 0 4.5px #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 0 2.5px var(--tw-box), 0 0 0 4.5px #fff;
 }
 
 .tw-swatch--any {
@@ -528,7 +533,7 @@
   position: absolute;
   inset: 9px;
   border-radius: 50%;
-  background: #1c1c1e;
+  background: var(--tw-box);
   pointer-events: none;
 }
 
@@ -543,7 +548,7 @@
 
 /* None: a dark disc with a red slash. */
 .tw-swatch--none {
-  background: linear-gradient(135deg, transparent 45%, #ff453a 45%, #ff453a 55%, transparent 55%), #2c2c2e;
+  background: linear-gradient(135deg, transparent 45%, #ff453a 45%, #ff453a 55%, transparent 55%), var(--tw-box-2);
 }
 
 /* Gradients: wide chips, each named on its own colours. */
@@ -585,7 +590,7 @@
   place-items: center;
   height: 56px;
   border-radius: 14px;
-  background: #2c2c2e;
+  background: var(--tw-box-2);
   overflow: hidden;
   transition: box-shadow 0.18s ease;
 }
@@ -599,7 +604,7 @@
 
 .tw-card[aria-pressed='true'] .tw-card-stage,
 .tw-gradient[aria-pressed='true'] {
-  box-shadow: 0 0 0 2.5px #1c1c1e, 0 0 0 4.5px #fff;
+  box-shadow: 0 0 0 2.5px var(--tw-box), 0 0 0 4.5px #fff;
 }
 
 .tw-card[aria-pressed='true'] .tw-card-name {

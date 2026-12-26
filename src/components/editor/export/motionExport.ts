@@ -1,8 +1,9 @@
 // A meme with moving layers (GIFs, videos) exported as a GIF or an MP4: the meme is drawn frame by
 // frame (each moving layer seeked to the frame's time through canvas.animation, see
 // canvas/media/useAnimatedLayers) and the frames encoded. MP4s use the browser's encoder
-// (WebCodecs) where it can, else FFmpeg; GIFs use FFmpeg's palette GIF. Neither has sound.
-import { GIF_FPS, GIF_MAX_SIDE, gifPaletteFilter } from '../../../utils/gif';
+// (WebCodecs) where it can, else FFmpeg; GIFs are written as they are drawn (utils/gifEncoder).
+// Neither has sound.
+import { GIF_FPS, GIF_MAX_SIDE } from '../../../utils/gif';
 import { outputSize } from './exportImage';
 import type { ExportWidth } from './exportImage';
 import type { CanvasAnimation } from '../../canvas/media/useAnimatedLayers';
@@ -70,13 +71,27 @@ const toPng = (canvas: HTMLCanvasElement) => new Promise<Uint8Array>((resolve, r
   }, 'image/png');
 });
 
-// Frames go to FFmpeg as PNGs: a palette GIF, or an H.264 MP4 where WebCodecs can't.
-async function encodeWithFFmpeg(format: MotionFormat, fps: number, total: number, size: { w: number; h: number },
+// Each frame into the GIF as it's drawn.
+async function encodeGif(fps: number, total: number, size: { w: number; h: number }, ctx: CanvasRenderingContext2D,
   drawFrame: (i: number) => Promise<HTMLCanvasElement>, step: (done: number) => void, isCancelled?: () => boolean): Promise<Blob> {
+  const { createGifEncoder } = await import('../../../utils/gifEncoder');
+  const check = () => { if (isCancelled?.()) throw new MotionCancelledError(); };
+  const gif = createGifEncoder(size.w, size.h, check);
+  for (let i = 0; i < total; i++) {
+    check();
+    await drawFrame(i);
+    await gif.add(ctx.getImageData(0, 0, size.w, size.h).data, 1000 / fps);
+    step((i + 1) / total);
+  }
+  return new Blob([await gif.finish()], { type: 'image/gif' });
+}
+
+// An H.264 MP4 where WebCodecs can't make one: the frames go to FFmpeg as PNGs.
+async function encodeWithFFmpeg(fps: number, total: number, drawFrame: (i: number) => Promise<HTMLCanvasElement>, step: (done: number) => void, isCancelled?: () => boolean): Promise<Blob> {
   const { loadFFmpeg, runFFmpeg, cancelExport } = await import('../../../utils/ffmpegExport');
   const ff = await loadFFmpeg();
   const names: string[] = [];
-  const out = format === 'gif' ? 'motion.gif' : 'motion.mp4';
+  const out = 'motion.mp4';
   try {
     for (let i = 0; i < total; i++) {
       if (isCancelled?.()) throw new MotionCancelledError();
@@ -85,10 +100,7 @@ async function encodeWithFFmpeg(format: MotionFormat, fps: number, total: number
       names.push(name);
       step((i + 1) / total);
     }
-    const input = ['-framerate', String(fps), '-i', 'motion_%04d.png'];
-    const args = format === 'gif'
-      ? [...input, '-filter_complex', gifPaletteFilter('[0:v]', size.w, size.h, '[gif]'), '-map', '[gif]', '-loop', '0', out]
-      : [...input, '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out];
+    const args = ['-framerate', String(fps), '-i', 'motion_%04d.png', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out];
     // Cancelling while FFmpeg encodes stops FFmpeg.
     const watch = setInterval(() => { if (isCancelled?.()) cancelExport(); }, 250);
     let code: number;
@@ -100,9 +112,9 @@ async function encodeWithFFmpeg(format: MotionFormat, fps: number, total: number
       clearInterval(watch);
     }
     if (isCancelled?.()) throw new MotionCancelledError();
-    if (code !== 0) throw new Error(`FFmpeg could not make the ${format.toUpperCase()}`);
+    if (code !== 0) throw new Error('FFmpeg could not make the MP4');
     const data = await ff.readFile(out);
-    return new Blob([new Uint8Array(data as Uint8Array)], { type: format === 'gif' ? 'image/gif' : 'video/mp4' });
+    return new Blob([new Uint8Array(data as Uint8Array)], { type: 'video/mp4' });
   } finally {
     for (const name of [...names, out]) await ff.deleteFile(name).catch(() => {});
   }
@@ -143,27 +155,23 @@ export async function renderMotion(canvas: MotionCanvas, { format, width, onProg
   const frame = document.createElement('canvas');
   frame.width = size.w;
   frame.height = size.h;
-  const ctx = frame.getContext('2d');
+  const ctx = frame.getContext('2d', { willReadFrequently: format === 'gif' });
+  if (!ctx) throw new Error('This browser cannot draw the meme');
   const drawFrame = async (i: number) => {
     await animation.seek((i * 1000) / fps);
     const clean = canvas.exportCleanCanvas({ transparent: false });
-    if (ctx) {
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(clean, 0, 0, size.w, size.h);
-    }
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(clean, 0, 0, size.w, size.h);
     return frame;
   };
-  // Drawing the frames is most of the work; encoding the GIF afterwards is the rest.
-  const share = format === 'gif' ? 0.85 : 1;
-  const step = (done: number) => onProgress?.(done * share);
+  const step = (done: number) => onProgress?.(done);
 
   animation.pause();
   try {
-    if (format === 'mp4') {
-      const { canEncodeMp4 } = await import('../../../utils/webCodecsExport');
-      if (await canEncodeMp4(size.w, size.h)) return await encodeWithWebCodecs(fps, total, frame, drawFrame, step, isCancelled);
-    }
-    return await encodeWithFFmpeg(format, fps, total, size, drawFrame, step, isCancelled);
+    if (format === 'gif') return await encodeGif(fps, total, size, ctx, drawFrame, step, isCancelled);
+    const { canEncodeMp4 } = await import('../../../utils/webCodecsExport');
+    if (await canEncodeMp4(size.w, size.h)) return await encodeWithWebCodecs(fps, total, frame, drawFrame, step, isCancelled);
+    return await encodeWithFFmpeg(fps, total, drawFrame, step, isCancelled);
   } finally {
     animation.resume();
     onProgress?.(1);

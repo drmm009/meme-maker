@@ -1,6 +1,5 @@
-import type { ChangeEvent, RefObject, SyntheticEvent } from 'react';
-import { Check, RefreshCw } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import type { ChangeEvent, PointerEvent, RefObject, SyntheticEvent } from 'react';
+import { RefreshCw } from 'lucide-react';
 import CanvasEditor from '../CanvasEditor';
 import FacePinpointOverlay from '../FacePinpointOverlay';
 import ImageStartPrompt from './ImageStartPrompt';
@@ -14,8 +13,8 @@ import type { useFaceMorph } from './hooks/useFaceMorph';
 // Sheets that edit the selected layer, so they follow the selection.
 const LAYER_SHEETS: readonly string[] = ['text', 'media'];
 
-// The canvas area: the meme canvas with its overlays (paste toast, background-removal spinner,
-// face pinpointing). Tapping the empty space around the canvas deselects.
+// The canvas area: the meme canvas with its overlays (background-removal spinner, face pinpointing).
+// Tapping the empty space around the canvas deselects.
 // A press on the canvas's surroundings: this wrapper or its viewport themselves, not
 // the canvas, its handles or a button laid over it.
 const isAroundCanvas = (e: SyntheticEvent) => e.target === e.currentTarget || Boolean((e.target as Element | null)?.hasAttribute?.('data-canvas-room'));
@@ -44,7 +43,6 @@ export default function CanvasStage({
   const templateFaceMorph = useMemeEditorStore((s) => s.templateFaceMorph);
   const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   const placeLayers = useMemeEditorStore((s) => s.placeLayers);
-  const pasteToast = useEditorUiStore((s) => s.pasteToast);
   const sheet = useEditorUiStore((s) => s.sheet);
   const openSheet = useEditorUiStore((s) => s.openSheet);
   const closeSheet = useEditorUiStore((s) => s.closeSheet);
@@ -57,9 +55,10 @@ export default function CanvasStage({
   } = faceMorph;
 
   // Tapping around the canvas (the room it sits in, not the canvas or anything on it) closes the open
-  // sheet, or else deselects. MemeEditor does the same for the workspace around this wrapper.
-  const handleWrapperPointerDown = (e: SyntheticEvent) => {
-    if (!isAroundCanvas(e)) return;
+  // sheet, or else deselects; just off the canvas, on a handle at its edge, it takes hold of that. MemeEditor does the same
+  // for the workspace around this wrapper.
+  const handleWrapperPointerDown = (e: PointerEvent) => {
+    if (!isAroundCanvas(e) || canvasRef.current?.grabHandle?.(e)) return;
     if (sheet) closeSheet();
     else if (activeLayerId) setActiveLayerId(null);
   };
@@ -100,39 +99,6 @@ export default function CanvasStage({
       }}
     >
       <div className="canvas-viewport" data-canvas-room="">
-        <AnimatePresence>
-          {pasteToast && (
-            <motion.div
-              initial={{ opacity: 0, y: -16, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -16, scale: 0.95 }}
-              transition={{ duration: 0.2 }}
-              role="status"
-              style={{
-                position: 'absolute',
-                top: '14px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 9999,
-                maxWidth: 'calc(100% - 32px)',
-                background: pasteToast.error ? 'rgba(220, 38, 38, 0.95)' : 'rgba(16, 185, 129, 0.95)',
-                color: '#ffffff',
-                padding: '8px 18px',
-                borderRadius: '24px',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                pointerEvents: 'none'
-              }}
-            >
-              {!pasteToast.error && <Check size={16} />} {pasteToast.text || 'Image pasted from clipboard!'}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         <CanvasEditor
           ref={canvasRef}
           imageUrl={isHoldingCanvasCompare ? (templateFaceMorph?.cleanOriginalUrl || activeTemplate?.originalUrl) : (activeTemplate?.rawImageUrl || activeTemplate?.imageUrl)}
@@ -187,13 +153,13 @@ export default function CanvasStage({
                 width: 52,
                 height: 52,
                 borderRadius: '50%',
-                background: 'rgba(255, 90, 54, 0.12)',
-                border: '1.5px solid rgba(255, 90, 54, 0.35)',
+                background: 'color-mix(in srgb, var(--ui-accent, #ff5a36) 12%, transparent)',
+                border: '1.5px solid color-mix(in srgb, var(--ui-accent, #ff5a36) 35%, transparent)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: '12px',
-                boxShadow: '0 0 20px rgba(255, 90, 54, 0.25)'
+                boxShadow: '0 0 20px color-mix(in srgb, var(--ui-accent, #ff5a36) 25%, transparent)'
               }}
             >
               <RefreshCw

@@ -12,9 +12,9 @@ describe('exportImage', () => {
   });
 
   it('names the file after the type the browser actually wrote', () => {
-    expect(fileNameFor('meme-drake', 'image/jpeg')).toMatch(/^meme-drake-\d+\.jpg$/);
-    expect(fileNameFor('m', 'image/webp')).toMatch(/\.webp$/);
-    expect(fileNameFor('m', 'image/png')).toMatch(/\.png$/);
+    expect(fileNameFor('meme-drake', 'image/jpeg')).toBe('meme-drake.jpg');
+    expect(fileNameFor('m', 'image/webp')).toBe('m.webp');
+    expect(fileNameFor('m', 'image/png')).toBe('m.png');
   });
 
   it('prints sizes for people', () => {
@@ -50,4 +50,12 @@ describe('exportImage', () => {
     expect(blob.type).toBe('image/jpeg');
     expect(source.toBlob).not.toHaveBeenCalled();
   });
+});
+
+it('names a file as its meme was, without what a file name can’t have', () => {
+  const named = (name: string) => fileNameFor(name, 'image/png');
+  expect(named('Distracted Boyfriend!')).toBe('Distracted Boyfriend!.png');
+  expect(named('नमस्ते दोस्त 2')).toBe('नमस्ते दोस्त 2.png');
+  expect(named('  me: "why?" / 100% ')).toBe('me why 100%.png');
+  expect(named(' .. ')).toBe('meme.png');
 });

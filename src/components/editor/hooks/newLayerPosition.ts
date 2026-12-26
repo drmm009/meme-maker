@@ -36,6 +36,11 @@ export function emptyPanelOf(doc: LayerDoc): PanelRect | null {
   return rects.length > 1 ? firstEmptyPanel(rects, panelLayers(doc), doc.slotImages) : null;
 }
 
+/** How wide new text may get before it wraps, as a share of the canvas: nearly all of it, or of the empty panel it goes
+    in. (It is only as wide as its words until a side handle gives it a width.) */
+export const TEXT_WRAP = 0.9;
+export const newTextWidth = (doc: LayerDoc): number => TEXT_WRAP * (emptyPanelOf(doc)?.width ?? 1);
+
 export function newLayerPosition(kind: 'caption' | 'phrase' | 'sticker' | 'image', doc: LayerDoc): { x: number; y: number } {
   const panel = emptyPanelOf(doc);
   if (panel) return { x: panel.x + panel.width / 2, y: panel.y + panel.height / 2 };

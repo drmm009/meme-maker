@@ -1,9 +1,11 @@
 import { cleanTemplateName } from '../memeEditorUtils';
+import { isPlaceholder } from '../sampleText';
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { useEditorUiStoreApi } from '../store/useEditorUiStore';
 import { renderExport, wantsTransparency } from '../export/exportImage';
 import { renderMotion } from '../export/motionExport';
 import { recordTemplateEvent } from '../../../services/backend/catalog';
+import { showNote } from '../note';
 import type { RefObject } from 'react';
 import type { EditorTemplate } from '../store/useMemeEditorStore';
 import type { EditorCanvas } from '../../canvas/render/sceneTypes';
@@ -30,7 +32,8 @@ export const triggerConfetti = () => {
     confetti({
       particleCount: 60,
       spread: 70,
-      origin: { y: 0.6 }
+      origin: { y: 0.6 },
+      disableForReducedMotion: true
     });
   }).catch(() => {
     // No confetti: nothing else depends on it.
@@ -52,7 +55,7 @@ export function useExport({ canvasRef, template, onSaveToGallery, imageFit, isNa
   const memeName = () => {
     const { captions } = store.getState();
     const cleaned = cleanTemplateName(template?.name);
-    return cleaned || (captions[0]?.text && captions[0].text !== 'TOP TEXT' ? captions[0].text : '') || 'My Meme';
+    return cleaned || captions.find((c) => c.text && !isPlaceholder(c))?.text || 'My Meme';
   };
 
   const canvasSize = () => ({ w: canvasRef.current?.width || 0, h: canvasRef.current?.height || 0 });
@@ -96,9 +99,7 @@ export function useExport({ canvasRef, template, onSaveToGallery, imageFit, isNa
       createdAt: new Date().toISOString()
     });
     if (saved === false) {
-      const ui = uiStore.getState();
-      ui.setPasteToast({ text: "Couldn't save to My Studio. Your device may be out of space. Download it instead.", error: true });
-      setTimeout(() => uiStore.getState().setPasteToast(false), 5000);
+      showNote(uiStore, "Couldn't save to My Studio. Your device may be out of space. Download it instead.", true);
       return;
     }
     recordTemplateEvent(template?.id, 'save');

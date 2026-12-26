@@ -10,6 +10,21 @@ export function cloneSnapshot<T>(value: T): T {
   return copy(value) as T;
 }
 
+/** Whether two copies hold the same meme. A picture's string is the same one in both, so comparing it is quick. What
+    isn't a plain object or array counts as different unless it is the very same one. */
+export function sameSnapshot(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameSnapshot(v, b[i]));
+  }
+  const plain = (o: object) => { const proto = Object.getPrototypeOf(o); return proto === Object.prototype || proto === null; };
+  if (!plain(a) || !plain(b)) return false;
+  const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  // (A key set to undefined is as good as none.)
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((key) => sameSnapshot(x[key], y[key]));
+}
+
 function copy(value: unknown): unknown {
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map(copy);

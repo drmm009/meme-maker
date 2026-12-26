@@ -1,0 +1,143 @@
+/* The look of the big libraries (`sst-templates`): Templates, Pick a meme and Pick a picture, and the Stickers, Emoji,
+   Clips and Sounds of either editor. The title large, the count in a pill, a round close, the search a soft pill; the
+   picked chip, the shelves' marks, See all and the top three's rank tags in the maker's colour (makers/makerColours.css),
+   or in the editors' orange (`ie-tpl-orange`, templatesSheet.css); the pictures as big rounded cards, each name over
+   a dark fade at the bottom, the kind and the star on dark pills. */
+.sst-templates {
+  --sst-lit: var(--mk-accent, var(--lt-accent, #ff5a36));
+  --sst-ink: var(--mk-on-accent, var(--on-orange, #000000));
+  background: var(--bg-dark, #0c0d11);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 28px 28px 0 0;
+}
+.sst-templates .ie-browse-head { padding: 4px 14px 14px 20px; }
+.sst-templates .ie-browse-title { gap: 9px; font-size: var(--fs-xl); font-weight: 850; letter-spacing: -0.03em; }
+.sst-templates .ie-browse-title-icon { width: auto; height: auto; padding: 0; background: none; box-shadow: none; color: var(--sst-lit); }
+.sst-templates .ie-browse-title-icon svg { width: 23px; height: 23px; }
+.sst-templates .ie-browse-total {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
+  color: var(--lt-muted, rgb(235 235 245 / 0.6));
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.sst-templates .ie-browse-close { width: 40px; height: 40px; background: rgb(var(--lt-ink, 255 255 255) / 0.08); color: var(--lt-text, #ffffff); }
+.sst-templates .ie-browse-search { margin: 0 14px 12px; }
+.sst-templates .ie-browse-search input {
+  height: 46px;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.06);
+}
+.sst-templates .ie-browse-search input:focus { border-color: transparent; background: rgb(var(--lt-ink, 255 255 255) / 0.09); box-shadow: inset 0 0 0 1.5px var(--sst-lit); }
+.sst-templates .ie-browse-chips { padding-left: 14px; padding-right: 14px; }
+.sst-templates .ie-browse-chip { height: 36px; background: rgb(var(--lt-ink, 255 255 255) / 0.07); color: rgb(var(--lt-ink, 235 235 245) / 0.85); font-weight: 650; }
+.sst-templates .ie-browse-chip svg { color: var(--sst-lit) !important; }
+.sst-templates .ie-browse-chip .ie-browse-chip-count { background: rgb(var(--lt-ink, 255 255 255) / 0.1); color: rgb(var(--lt-ink, 235 235 245) / 0.7); }
+.sst-templates .ie-browse-chip.is-on { background: var(--sst-lit); color: var(--sst-ink); }
+.sst-templates .ie-browse-chip.is-on svg { color: var(--sst-ink) !important; }
+.sst-templates .ie-browse-chip.is-on .ie-browse-chip-count { background: color-mix(in srgb, var(--sst-ink) 16%, transparent); color: var(--sst-ink); }
+
+/* Shelves: the cards a little bigger. */
+.sst-templates .ie-shelf-icon svg { color: var(--sst-lit) !important; }
+.sst-templates .ie-shelf-title { font-size: var(--fs-lg); font-weight: 800; letter-spacing: -0.015em; }
+.sst-templates .ie-shelf-see-all { color: var(--sst-lit); font-weight: 700; }
+.sst-templates .ie-shelf-rail { gap: 12px; padding-left: 14px; padding-right: 14px; }
+.sst-templates .ie-shelf-card { flex-basis: 156px; width: 156px; }
+.sst-templates .ie-card-grid { gap: 12px; padding: 0 14px; }
+.sst-templates .ie-tpl-rank {
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  background: var(--sst-lit);
+  color: var(--sst-ink);
+  font-weight: 850;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* A picture: filling a big rounded card, its name over a dark fade at the bottom. */
+.sst-templates .ie-card.ie-browse-item {
+  position: relative;
+  border-radius: 20px;
+  background: var(--lt-surface, #1c1d22);
+  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.06);
+}
+.sst-templates .ie-card-media { aspect-ratio: 1; }
+.sst-templates .ie-browse-thumb.is-loading,
+.sst-templates .ie-browse-thumb.is-failed {
+  background: var(--lt-fill, #21242c);
+  animation: none;
+}
+.sst-templates .ie-card.ie-browse-item::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.78));
+  pointer-events: none;
+}
+.sst-templates .ie-card-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 0 12px 11px;
+  color: #ffffff;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+.sst-templates .ie-tpl-badge { top: 8px; left: 8px; border: none !important; background: rgba(16, 17, 20, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.sst-templates .ie-tpl-star { width: 30px; height: 30px; background: rgba(16, 17, 20, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.sst-templates .ie-results-head button { color: var(--sst-lit); }
+.sst-templates .ie-browse-empty-btn { background: var(--sst-lit); color: var(--sst-ink); }
+
+/* The editor's full-height sheet rules (browseSheet.css, sheetLook.css) are more specific than the lines above, so
+   these name the sheet more closely: solid (no blur), the chips soft white on a faint grey, an icon only on All; the
+   search with no ring; See all as big as the shelf's text. The GIF maker's Pick a clip (gifMaker.css .gm-clips) matches. */
+:is(.ie-panels, .vt-library) .ui-sheet.sst-templates {
+  background: var(--bg-dark, #0c0d11);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none !important;
+  border-top: none;
+}
+/* (browseSheet.css gives every browse sheet's chips and search a faint border, and the search an
+   orange ring on focus, all !important.) */
+:is(.meme-editor-container, .vt-editor) .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip { border: none !important; font-size: var(--fs-sm); font-weight: 650; }
+:is(.meme-editor-container, .vt-editor) .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip:not(.is-on) { background: rgb(var(--lt-ink, 255 255 255) / 0.06) !important; color: rgb(var(--lt-ink, 235 235 245) / 0.85); }
+:is(.meme-editor-container, .vt-editor) .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip:not(:first-child) svg { display: none; }
+:is(.meme-editor-container, .vt-editor) .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-chip.is-on { background: var(--sst-lit); color: var(--sst-ink); }
+:is(.meme-editor-container, .vt-editor) .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-search input {
+  border: none !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.07) !important;
+  box-shadow: none !important;
+}
+:is(.meme-editor-container, .vt-editor) .ui-sheet.ie-browse-sheet.sst-templates .ie-browse-search input:focus {
+  border: none !important;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.1) !important;
+  box-shadow: none !important;
+}
+:is(.ie-panels, .vt-library) .ui-sheet.sst-templates .ie-shelf-see-all { font-size: var(--fs-base); }
+
+/* ---- On a desktop ---- */
+
+@media (min-width: 1024px) {
+  /* The makers' (Pick a meme, Pick a clip): a centred page, every shelf one full row. */
+  .ie-panels--full > .ui-sheet:is(.sst-templates, .gm-clips) { border-radius: 0 !important; }
+  .ie-panels--full > .ui-sheet:is(.sst-templates, .gm-clips) .ui-sheet-handle { display: none; }
+  .ie-panels--full > .ui-sheet:is(.sst-templates, .gm-clips) { padding-inline: max(24px, calc((100% - 1240px) / 2)); padding-top: 20px; }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-shelf-rail:not(.ie-shelf-rail--two-row) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 14px;
+    overflow: visible;
+  }
+  .ie-panels--full .gm-clips .ie-shelf-rail:not(.ie-shelf-rail--two-row) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-shelf-rail:not(.ie-shelf-rail--two-row) > * { width: auto; }
+  .ie-panels--full .sst-templates .ie-shelf-rail:not(.ie-shelf-rail--two-row) > :nth-child(n + 8) { display: none; }
+  .ie-panels--full .gm-clips .ie-shelf-rail:not(.ie-shelf-rail--two-row) > :nth-child(n + 6) { display: none; }
+  .ie-panels--full :is(.sst-templates, .gm-clips) .ie-browse-search { max-width: 480px; }
+}

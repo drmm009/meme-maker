@@ -72,7 +72,7 @@ export interface EditorUi {
   pendingVideoLayer: string | null;
   showPhotoCrop: boolean;
   cropLayerId: string | null;
-  pasteToast: false | { text?: string; error?: boolean };
+  pasteToast: false | { text: string; error?: boolean };
   drawTool: DrawToolId | null;
   shapeKind: ShapeKind;
   shapeFill: boolean;
@@ -112,6 +112,9 @@ export interface EditorUiActions {
 
 export type EditorUiState = EditorUi & EditorUiSetters & EditorUiActions;
 export type EditorUiStore = StoreApi<EditorUiState>;
+
+// The tool a computer's editor opens on: the templates beside a canvas with nothing on it, to start from one; else Text.
+const startsEmpty = (t: EditorTemplate | null | undefined) => Boolean(t?.canvasOnly && !t.isNativeLayout && (t.defaultCaptions || t.captions)?.length === 0);
 
 export function buildInitialUi(template: EditorTemplate | null | undefined): EditorUi {
   const mode = editorModeOf(template);
@@ -165,7 +168,7 @@ export function buildInitialUi(template: EditorTemplate | null | undefined): Edi
     exportPrefs: mode === 'sticker' ? stickerExportPrefs(loadExportPrefs()) : loadExportPrefs(), // { format: 'png' | 'jpeg' | 'webp', quality: 0.5..1, width: 'full' | 720 | 480 }
     libraryTab: 'history', // 'history' | 'saved' | 'shortcuts'
     canvasTall: false, // the canvas is taller than wide: its size shows in the top bar, not the bar above it
-    deskTool: typeof window !== 'undefined' && window.innerWidth >= 1200 ? 'text' : null, // the desktop rail's open tool (editor/desktop/toolList.ts), or null with its panel shut
+    deskTool: typeof window === 'undefined' || window.innerWidth < 1200 ? null : mode === 'full' && startsEmpty(template) ? 'templates' : 'text', // the desktop rail's open tool (editor/desktop/toolList.ts), or null with its panel shut
     deskSections: {}, // the desktop panels' sections opened or shut by hand: { [id]: boolean }
     panelTarget: null, // the panel (index) a panel's start card opened Templates for: the pick fills it (ImagePanelPrompts)
   };

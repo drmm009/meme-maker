@@ -27,8 +27,8 @@ describe('buildInitialDocument', () => {
   it('gives a plain template TOP/BOTTOM captions at font size 50', () => {
     const doc = buildInitialDocument(TEMPLATE);
     expect(doc.captions.map((c) => [c.text, c.fontSize])).toEqual([['TOP TEXT', 50], ['BOTTOM TEXT', 50]]);
-    // Their boxes are wide enough to tap and type into easily.
-    expect(doc.captions.map((c) => [c.width, c.hasCustomWidth])).toEqual([[0.25, true], [0.25, true]]);
+    // As wide as their words, wrapping near the picture's sides: a sentence isn't a thin column.
+    expect(doc.captions.map((c) => [c.width, Boolean(c.hasCustomWidth)])).toEqual([[0.9, false], [0.9, false]]);
     expect(doc.activeTemplate).toBe(TEMPLATE);
     // Bands start black, their own colour, as the video editor's bars.
     expect(doc.canvasHeader).toEqual({ enabled: false, bgColor: '#000000', ownColor: true, height: 140 });
@@ -200,13 +200,38 @@ describe('createMemeEditorStore', () => {
     expect(texts(store)[0]).toBe('TOP TEXT');
   });
 
-  it('undo cancels a pending debounced checkpoint so redo survives', () => {
+  it('undo takes back a change not yet recorded and nothing before it, and redo brings it back', () => {
     vi.useFakeTimers();
     addCaption(store, 'A');
     store.getState().setCaptions((caps) => caps.map((c, i) => (i === 0 ? { ...c, text: 'typing' } : c)));
     store.getState().pushHistoryDebounced();
     store.getState().undo();
+    expect(texts(store)).toEqual(['TOP TEXT', 'BOTTOM TEXT', 'A']);
+    // Nothing is left waiting to clear what can be redone.
     vi.advanceTimersByTime(HISTORY_DEBOUNCE_MS * 2);
+    expect(canRedo(store)).toBe(true);
+    store.getState().redo();
+    expect(texts(store)).toEqual(['typing', 'BOTTOM TEXT', 'A']);
+  });
+
+  it('a change made after undoing is the last there is: redo has nothing to bring back over it', () => {
+    vi.useFakeTimers();
+    addCaption(store, 'A');
+    store.getState().undo();
+    store.getState().setCaptions((caps) => caps.map((c, i) => (i === 0 ? { ...c, text: 'typing' } : c)));
+    store.getState().pushHistoryDebounced();
+    store.getState().redo();
+    expect(texts(store)).toEqual(['typing', 'BOTTOM TEXT']);
+    expect(canRedo(store)).toBe(false);
+  });
+
+  it('records no step for a change that changes nothing, and keeps what can be redone', () => {
+    addCaption(store, 'A');
+    addCaption(store, 'B');
+    store.getState().undo();
+    store.getState().setCaptions((caps) => caps.map((c) => ({ ...c, strokeWidth: undefined })));
+    store.getState().pushHistory();
+    expect(store.temporal.getState().pastStates).toHaveLength(1);
     expect(canRedo(store)).toBe(true);
   });
 

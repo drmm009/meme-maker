@@ -8,6 +8,7 @@ import { drawingStack, layersTop, stackNumbers } from '../../canvas/interaction/
 import { fitLayerScale, panelPlacement } from '../../canvas/interaction/layerBoxes';
 import { inPanel, panelRects } from '../../canvas/layout/panels';
 import { emptyPanelOf, newLayerPosition } from './newLayerPosition';
+import { usePickedPhoto } from './usePickedPhoto';
 import type { ChangeEvent, RefObject } from 'react';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
 import type { Drawing, EditorCanvas, SlotTransform } from '../../canvas/render/sceneTypes';
@@ -33,12 +34,21 @@ export interface LayerActionsInput {
   canvasRef: RefObject<EditorCanvas | null>;
 }
 
-// A picture's natural size, or null if it can't be read (a video, a broken link) within a moment.
+// A picture's or clip's natural size, or null if it can't be read (a broken link) within a moment.
 const naturalSize = (src: string) => new Promise<{ w: number; h: number } | null>((resolve) => {
   if (typeof Image === 'undefined') { resolve(null); return; }
-  const img = new Image();
   const done = (v: { w: number; h: number } | null) => { clearTimeout(timer); resolve(v); };
   const timer = setTimeout(() => done(null), 4000);
+  if (isVideoUrl(src)) {
+    const clip = document.createElement('video');
+    clip.preload = 'metadata';
+    clip.muted = true;
+    clip.onloadedmetadata = () => done(clip.videoWidth && clip.videoHeight ? { w: clip.videoWidth, h: clip.videoHeight } : null);
+    clip.onerror = () => done(null);
+    clip.src = src;
+    return;
+  }
+  const img = new Image();
   img.onload = () => done(img.naturalWidth && img.naturalHeight ? { w: img.naturalWidth, h: img.naturalHeight } : null);
   img.onerror = () => done(null);
   img.src = src;
@@ -66,6 +76,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   // Read at the moment of adding (a panel's card sets the target just before).
   const uiApi = useEditorUiStoreApi();
   const docApi = useMemeEditorStoreApi();
+  const openPicked = usePickedPhoto();
 
   // Horizontal Flip / Mirror for Stickers & Media Overlays
   const handleFlipActiveLayer = () => {
@@ -163,11 +174,15 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
   const handleFileUploadImageLayer = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      const photo = await openPicked(e);
+      if (photo) handleAddImageLayer(photo.url);
+      return;
+    }
     try {
-      const url = await blobToDataURL(file);
-      handleAddImageLayer(url);
+      handleAddImageLayer(await blobToDataURL(file));
     } catch (err) {
-      console.error('Failed to read image file:', err);
+      console.error('Failed to read the clip:', err);
     } finally {
       e.target.value = '';
     }
@@ -296,6 +311,7 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
       const newId = `${drawing.type}-${Date.now()}`;
       const copy = duplicateDrawing(drawing, newId);
       delete copy.zIndex;
+      delete copy.locked;
       setDrawings([...drawings, copy]);
       setActiveLayerId(newId);
       pushHistory();
@@ -312,7 +328,8 @@ export function useLayerActions({ activeCaption, activeImageLayer, activeSticker
       ...source,
       id: newId,
       x: Math.min(0.9, (at.x || 0.5) + 0.04),
-      y: Math.min(0.9, (at.y || 0.5) + 0.04)
+      y: Math.min(0.9, (at.y || 0.5) + 0.04),
+      locked: undefined
     } as StackItem;
 
     list.splice(idx + 1, 0, clone);
