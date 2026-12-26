@@ -1,7 +1,7 @@
-/* Notifications (NotificationsModal.tsx), in the pages' iOS look (pages/iosLook.css), as the sign-in
-   sheet: frosted glass from the bottom (centred on a wide screen), no border. A large title over how
-   many are new, Mark all read and a round close button, kept in view as the list scrolls under it; the
-   list in two groups (New, Earlier), each a rounded panel of rows parted by hairlines. A row: its kind's
+/* Notifications (NotificationsModal.tsx), in the pages' shared look (pages/iosLook.css), as the sign-in
+   sheet: solid, from the bottom (centred on a wide screen). A large title over how many are new, Mark
+   all read and a round close button, kept in view as the list scrolls under it; the list in two groups
+   (New, Earlier), each a rounded panel of rows parted by hairlines. A row: its kind's
    icon on a tile in the kind's colour (flame amber, sparkles orange, bot violet, shield green), an
    orange dot on the tile while unread; the title and how long ago; the message; its action in orange. */
 
@@ -12,7 +12,7 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  background: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 0, 0, 0.62);
   animation: nt-fade 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -21,14 +21,11 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 460px;
-  max-height: 88dvh;
+  max-width: 480px;
+  max-height: 90dvh;
   padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in srgb, var(--ios-surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 32px 32px 0 0;
+  background: var(--ios-surface);
   overflow: hidden;
   outline: none;
   transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -47,10 +44,10 @@
 }
 
 .nt-grabber {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: var(--ios-label-3);
+  background: var(--ios-fill-strong);
 }
 
 /* ---- Heading ---- */
@@ -60,7 +57,7 @@
   flex: none;
   align-items: center;
   gap: 8px;
-  padding: 4px 4px 14px;
+  padding: 6px 4px 18px;
 }
 
 .nt-head-words {
@@ -70,10 +67,10 @@
 
 .nt-heading {
   margin: 0;
-  font-size: var(--fs-xl);
+  font-size: clamp(22px, 7.4vw, 34px);
   font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
   color: var(--ios-label);
 }
 
@@ -86,12 +83,12 @@
 
 .nt-read-all {
   flex: none;
-  height: 34px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ios-accent) 14%, transparent);
-  color: var(--ios-accent-text);
+  background: var(--ios-surface-2);
+  color: var(--ios-label);
   font-size: var(--fs-sm);
   font-weight: 750;
   white-space: nowrap;
@@ -103,13 +100,13 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ios-fill);
-  color: var(--ios-label-2);
+  background: var(--ios-surface-2);
+  color: var(--ios-label);
   cursor: pointer;
   transition: background-color 0.18s var(--ios-ease), transform 0.16s var(--ios-ease);
 }
@@ -128,10 +125,8 @@
 
 .nt-group-title {
   margin: 0 0 8px 4px;
-  font-size: var(--fs-xs);
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
+  font-weight: 700;
   color: var(--ios-label-2);
 }
 
@@ -139,8 +134,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: 20px;
-  background: var(--ios-fill);
+  border-radius: 26px;
+  background: var(--ios-surface-2);
   overflow: hidden;
 }
 
@@ -150,7 +145,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  left: 70px;
+  left: 76px;
   height: 1px;
   background: var(--ios-separator);
 }
@@ -158,11 +153,11 @@
 .nt-row {
   position: relative;
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 1fr);
   gap: 14px;
   align-items: start;
   width: 100%;
-  padding: 14px 16px 14px 14px;
+  padding: 16px 18px 16px 14px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -181,10 +176,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: color-mix(in srgb, var(--nt-c) 18%, transparent);
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--nt-c) 20%, transparent);
   color: var(--nt-c);
 }
 
@@ -204,10 +199,10 @@
   position: absolute;
   top: -3px;
   right: -3px;
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   box-sizing: border-box;
-  border: 2px solid var(--ios-surface);
+  border: 2px solid var(--ios-surface-2);
   border-radius: 50%;
   background: var(--ios-accent);
 }
@@ -228,13 +223,14 @@
 .nt-title {
   min-width: 0;
   font-size: var(--fs-base);
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.3;
+  letter-spacing: -0.01em;
   color: var(--ios-label);
 }
 
 .nt-row.is-new .nt-title {
-  font-weight: 800;
+  font-weight: 850;
 }
 
 .nt-message {
@@ -310,12 +306,9 @@
     transform: translateX(3px);
   }
 
-  .nt-read-all:hover {
-    background: color-mix(in srgb, var(--ios-accent) 22%, transparent);
-  }
-
+  .nt-read-all:hover,
   .nt-close:hover {
-    background: var(--ios-fill-strong);
+    background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2));
   }
 }
 
@@ -348,8 +341,7 @@
   .nt-sheet {
     max-height: min(680px, 88dvh);
     padding-top: 18px;
-    border-radius: 28px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    border-radius: 32px;
     animation-name: nt-in;
     animation-duration: 0.3s;
   }
@@ -362,39 +354,34 @@
   .nt-backdrop {
     align-items: start;
     justify-items: end;
-    padding: 68px max(24px, calc((100% - 1280px) / 2)) 24px;
+    padding: 76px max(24px, calc((100% - 1280px) / 2)) 24px;
     background: transparent;
   }
 
   .nt-sheet {
     max-width: 400px;
-    max-height: min(600px, calc(100dvh - 92px));
-    padding: 16px 8px 8px;
-    border-radius: 14px;
-    background: var(--ios-surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    max-height: min(600px, calc(100dvh - 100px));
+    padding: 18px 8px 8px;
+    border-radius: 28px;
     box-shadow: 0 0 0 1px var(--ios-separator), 0 24px 60px -12px rgba(0, 0, 0, 0.55);
     animation-name: nt-drop;
     animation-duration: 0.18s;
   }
 
-  .nt-head { padding: 0 8px 12px 12px; }
-  .nt-heading { font-size: var(--fs-lg); font-weight: 750; }
+  .nt-head { padding: 0 8px 14px 14px; }
+  .nt-heading { font-size: var(--fs-xl); letter-spacing: -0.03em; }
   .nt-sub { display: none; }
-  .nt-read-all { height: 32px; padding: 0 10px; border-radius: 8px; background: transparent; font-weight: 650; }
+  .nt-read-all { height: 36px; padding: 0 14px; }
   .nt-close { display: none; }
   .nt-groups { gap: 12px; margin: 0; padding: 0; scrollbar-width: thin; }
-  .nt-group-title { margin-left: 12px; letter-spacing: 0; text-transform: none; }
+  .nt-group-title { margin-left: 14px; }
   .nt-list { border-radius: 0; background: none; }
   .nt-list > li + li .nt-row::before { display: none; }
-  .nt-row { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 10px 12px; border-radius: 10px; }
-  .nt-row:hover { background: var(--ios-fill); }
-  .nt-tile { width: 36px; height: 36px; border-radius: 10px; }
-  .nt-tile svg { width: 18px; height: 18px; }
-  .nt-title { font-size: var(--fs-sm); }
-  .nt-row.is-new .nt-title { font-weight: 700; }
-  .nt-action { font-weight: 650; }
+  .nt-row { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 20px; }
+  .nt-row:hover { background: var(--ios-surface-2); }
+  .nt-tile { width: 42px; height: 42px; border-radius: 14px; }
+  .nt-tile svg { width: 20px; height: 20px; }
+  .nt-row.is-new .nt-tile::after { border-color: var(--ios-surface); }
 }
 
 @keyframes nt-drop {

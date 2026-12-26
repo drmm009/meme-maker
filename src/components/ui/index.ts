@@ -1,7 +1,6 @@
 // Shared editor UI kit (dark chrome, one orange accent). Wrap the editor in `.ui-theme`.
 import './ui.css';
 
-export { default as TopBar } from './TopBar';
 export { default as SegmentedControl } from './SegmentedControl';
 export type { SegmentOption } from './SegmentedControl';
 export { default as ToolDock } from './ToolDock';

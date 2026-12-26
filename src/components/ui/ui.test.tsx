@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Type, Sticker } from 'lucide-react';
-import { TopBar, SegmentedControl, ToolDock, ToolStrip, FloatingToolbar, Sheet, SwatchRow, Slider, Switch, Tile, Toggle } from './index';
+import { SegmentedControl, ToolDock, ToolStrip, FloatingToolbar, Sheet, SwatchRow, Slider, Switch, Tile, Toggle } from './index';
+import { StripPick } from './ToolStrip';
 
 afterEach(cleanup);
 
@@ -18,15 +19,6 @@ describe('UI kit', () => {
     modal.remove();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('TopBar: title, back and actions', () => {
-    const onBack = vi.fn();
-    render(<TopBar title="Meme Editor" onBack={onBack}><button type="button">Export</button></TopBar>);
-    expect(screen.getByRole('heading', { name: 'Meme Editor' })).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('Back'));
-    expect(onBack).toHaveBeenCalled();
-    expect(screen.getByText('Export')).toBeTruthy();
   });
 
   it('SegmentedControl: an option with an icon keeps its label as its name', () => {
@@ -61,6 +53,22 @@ describe('UI kit', () => {
     expect(onSelect).toHaveBeenCalledWith('brush');
   });
 
+  it('ToolStrip: stacked, each tool is its picture over its name, and what is ready to add comes after a rule', () => {
+    const onSelect = vi.fn();
+    const onPick = vi.fn();
+    const { container } = render(
+      <ToolStrip ariaLabel="Text tools" layout="stacked" active="bubble" onSelect={onSelect} items={[{ id: 'add', label: 'Add Text', icon: <i data-testid="art" /> }, { id: 'bubble', label: 'Bubble', Icon: Type }]}>
+        <StripPick label="Neon" title="Add text: Neon" onPick={onPick}><i /></StripPick>
+      </ToolStrip>,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Add Text', 'Bubble', 'Neon']);
+    expect(screen.getByTestId('art').parentElement?.className).toBe('ui-strip-art');
+    expect(container.querySelector('.ui-strip-rule')?.nextElementSibling).toBe(screen.getByRole('button', { name: 'Neon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Neon' }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('FloatingToolbar: labelled tools with active state', () => {
     const onBold = vi.fn();
     render(<FloatingToolbar ariaLabel="Layer tools" items={[{ id: 'bold', label: 'Bold', active: true, onClick: onBold }]} />);
@@ -68,6 +76,14 @@ describe('UI kit', () => {
     expect(bold.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(bold);
     expect(onBold).toHaveBeenCalled();
+  });
+
+  it('FloatingToolbar: the tools every layer shares come after one divider, with their names', () => {
+    const tool = (id: string, shared = false) => ({ id, label: id, shared, onClick: () => {} });
+    const { container } = render(<FloatingToolbar ariaLabel="Layer tools" items={[tool('Edit'), tool('Layers', true), tool('Delete', true)]} />);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Edit', 'Layers', 'Delete']);
+    expect(container.querySelectorAll('.ui-float-divider')).toHaveLength(1);
+    expect(container.querySelector('.ui-float-divider')?.nextElementSibling?.textContent).toBe('Layers');
   });
 
   it('Sheet: header action, and closing from the handle', () => {
@@ -80,6 +96,26 @@ describe('UI kit', () => {
     expect(onAdd).toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText('Close Text'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Sheet: a mouse can close it from the handle, which a small drag that springs back does not', () => {
+    // jsdom has no pointer capture; what holds the pointer is what a mouse's click goes to.
+    const held: Element[] = [];
+    Object.assign(HTMLElement.prototype, { setPointerCapture(this: HTMLElement) { held.push(this); } });
+    const onClose = vi.fn();
+    render(<Sheet title="Text" onClose={onClose}><p>body</p></Sheet>);
+    const handle = screen.getByLabelText('Close Text');
+    fireEvent.pointerDown(handle, { clientY: 10 });
+    fireEvent.pointerMove(handle, { clientY: 40 });
+    fireEvent.pointerUp(handle, { clientY: 40 });
+    fireEvent.click(handle, { detail: 1 });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(handle, { clientY: 10 });
+    fireEvent.pointerUp(handle, { clientY: 10 });
+    fireEvent.click(handle, { detail: 1 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(held).toEqual([handle, handle]);
+    Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
   });
 
   it('Sheet: hideTitle drops the heading but keeps the name and the action', () => {

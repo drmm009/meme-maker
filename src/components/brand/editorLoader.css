@@ -1,6 +1,5 @@
-/* The editors' loader (EditorLoader.tsx): the slice looping in the middle of Home's backdrop (the
-   orange glow at the top, as behind the image editor), what's loading under it. In both themes
-   the slice's pith stays black. */
+/* The editors' loader (EditorLoader.tsx): the slice looping in the middle of the pages' plain background, as the
+   editors' own, what's loading under it. In both themes the slice's pith stays black. */
 .editor-loader {
   position: fixed;
   inset: 0;
@@ -10,7 +9,7 @@
   align-items: center;
   justify-content: center;
   gap: 26px;
-  background: var(--lt-backdrop, var(--bg-gradient-editor)), var(--lt-stage, var(--bg-dark, #090a0f));
+  background: var(--bg-dark, #0c0d11);
   color: var(--lt-muted, rgb(255 255 255 / 0.62));
   font-size: var(--fs-base, 15px);
   font-weight: 600;

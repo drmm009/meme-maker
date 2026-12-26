@@ -30,7 +30,6 @@ const ON_SCALE = [
   'src/components/home/homeTools.css',
   'src/components/ExploreView.css',
   'src/components/pages/categoryChips.css',
-  'src/components/MemeIdeas.css',
   'src/components/MyGallery.css',
   'src/components/studioAccountCard.css',
   'src/components/studioBackupSheet.css',
@@ -45,6 +44,18 @@ const ON_SCALE = [
   'src/components/CreditsModal.css',
   'src/components/editor/panels/textWriter.css',
   'src/components/BottomSheet.css',
+  'src/components/makers/makerPage.css',
+  'src/components/makers/makerArt.css',
+  'src/components/makers/pickerSheet.css',
+  'src/components/gif-maker/gifMaker.css',
+  'src/components/editor/panels/aiMemePage.css',
+  'src/components/editor/panels/aiMemeStudio.css',
+  'src/components/editor/panels/faceSwap.css',
+  'src/components/editor/panels/stickerStudioPage.css',
+  'src/components/editor/panels/libraryLook.css',
+  'src/components/editor/tools/toolArt.css',
+  'src/components/editor/tools/memeWords.css',
+  'src/components/ui/canvasStartPrompt.css',
 ];
 
 const KEYWORDS = new Set(['inherit', 'initial', 'unset', '0', '1em', '100%']);

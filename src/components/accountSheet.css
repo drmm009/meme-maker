@@ -1,5 +1,5 @@
-/* The sign-in sheet (AccountSheet.tsx), in the pages' iOS look (pages/iosLook.css): frosted glass from
-   the bottom (centred on a wide screen), no border. The app's mark and a large title; Google and
+/* The sign-in sheet (AccountSheet.tsx), in the pages' shared look (pages/iosLook.css): from the bottom
+   (centred on a wide screen), solid. The app's mark and a large title; Google and
    email as white buttons (greyed out with a Soon tag until they work), an amber line that saves stay on
    this device, and the foot. Signed in: the user's initial in an orange circle, their name and email,
    Sign Out in red and a quiet Delete account, which asks again in a red-tinted box. Problems show as a
@@ -12,7 +12,7 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  background: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 0, 0, 0.62);
   animation: acc-fade 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -20,15 +20,13 @@
   --acc-amber: #ffcc33;
   box-sizing: border-box;
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
   max-height: 94dvh;
   padding: 0 20px calc(14px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in srgb, var(--ios-surface) 78%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 32px 32px 0 0;
+  background: var(--ios-surface);
   overflow-y: auto;
+  scrollbar-width: none;
   outline: none;
   transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
   animation: acc-up 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -49,10 +47,10 @@
 }
 
 .acc-grabber {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: var(--ios-label-3);
+  background: var(--ios-fill-strong);
 }
 
 /* ---- Heading ---- */
@@ -67,22 +65,22 @@
 .acc-mark {
   display: inline-flex;
   margin-top: 6px;
-  filter: drop-shadow(0 3px 10px rgba(255, 94, 54, 0.3));
 }
 
 .acc-title {
-  margin: 12px 0 0;
-  font-size: var(--fs-xl);
+  margin: 14px 0 0;
+  font-size: clamp(22px, 8.4vw, 34px);
   font-weight: 850;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
   color: var(--ios-label);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .acc-sub {
   max-width: 30ch;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: var(--fs-base);
   font-weight: 500;
   line-height: 1.4;
@@ -97,12 +95,13 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 52px;
-  padding: 0 16px;
+  height: 56px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   font-size: var(--fs-lg);
-  font-weight: 750;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   cursor: pointer;
   transition: transform 0.16s var(--ios-ease), opacity 0.2s var(--ios-ease), background-color 0.2s var(--ios-ease);
 }
@@ -119,9 +118,9 @@
 .acc-btn--provider {
   justify-content: flex-start;
   gap: 12px;
-  padding: 0 12px 0 18px;
-  background: var(--ios-label);
-  color: var(--ios-surface);
+  padding: 0 14px 0 22px;
+  background: var(--ios-key);
+  color: var(--ios-key-ink);
   white-space: nowrap;
 }
 
@@ -158,11 +157,11 @@
 .acc-input {
   box-sizing: border-box;
   width: 100%;
-  height: 52px;
-  padding: 0 16px;
+  height: 56px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 16px;
-  background: var(--ios-fill);
+  border-radius: 20px;
+  background: var(--ios-surface-2);
   color: var(--ios-label);
   font: inherit;
   font-size: var(--fs-lg);
@@ -176,7 +175,7 @@
 
 /* The code: big, spaced digits, centred. */
 .acc-input--code {
-  height: 60px;
+  height: 66px;
   text-align: center;
   font-size: var(--fs-2xl);
   font-weight: 800;
@@ -186,8 +185,7 @@
 
 .acc-btn--primary {
   background: var(--ios-accent);
-  color: #000000;
-  font-weight: 800;
+  color: var(--on-accent);
 }
 
 .acc-btn--primary:disabled {
@@ -239,12 +237,12 @@
 .acc-avatar {
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 76px;
+  width: 84px;
+  height: 84px;
   margin-top: 8px;
   border-radius: 50%;
   background: var(--ios-accent);
-  color: #000000;
+  color: var(--on-accent);
   font-size: var(--fs-2xl);
   font-weight: 850;
 }
@@ -261,7 +259,7 @@
 .acc-btn--admin {
   margin-top: 18px;
   gap: 8px;
-  background: var(--ios-fill);
+  background: var(--ios-surface-2);
   color: var(--ios-label);
 }
 
@@ -269,7 +267,7 @@
 
 .acc-btn--signout {
   margin-top: 18px;
-  background: var(--ios-fill);
+  background: var(--ios-surface-2);
   color: var(--ios-red);
 }
 
@@ -300,8 +298,8 @@
   gap: 10px;
   width: 100%;
   margin-top: 18px;
-  padding: 16px;
-  border-radius: 18px;
+  padding: 18px 16px 16px;
+  border-radius: 28px;
   background: color-mix(in srgb, var(--ios-red) 12%, transparent);
   text-align: center;
 }
@@ -327,7 +325,7 @@
 }
 
 .acc-btn--quiet {
-  background: var(--ios-fill);
+  background: var(--ios-surface-2);
   color: var(--ios-label);
 }
 
@@ -449,9 +447,8 @@
   }
 
   .acc-sheet {
-    padding-top: 8px;
-    border-radius: 28px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    padding-top: 24px;
+    border-radius: 32px;
     animation-name: acc-pop;
     animation-duration: 0.28s;
   }

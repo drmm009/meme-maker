@@ -19,7 +19,7 @@
   cursor: pointer;
 }
 .ui-size-menu-btn:hover { background: var(--lt-float-hover, rgb(255 255 255 / 0.12)); }
-.ui-size-menu-btn[aria-expanded='true'] { background: rgba(255, 90, 54, 0.18); color: var(--ui-accent, #ff5a36); }
+.ui-size-menu-btn[aria-expanded='true'] { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 18%, transparent); color: var(--ui-accent, #ff5a36); }
 .ui-size-menu-btn:focus-visible { outline: 2px solid var(--ui-accent, #ff5a36); outline-offset: 2px; }
 .ui-size-menu-btn svg { color: var(--ui-muted, #a5a6ad); }
 .ui-size-menu-btn[aria-expanded='true'] svg { color: inherit; }

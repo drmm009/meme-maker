@@ -82,12 +82,8 @@ h1, h2, h3, h4, h5, h6 {
   padding: 10px 20px;
   font-size: var(--fs-base);
   font-weight: 700;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   display: inline-flex;
-  will-change: transform, box-shadow;
-}
-.btn:focus {
-  outline: none;
 }
 .btn:active {
   outline: none !important;
@@ -95,8 +91,8 @@ h1, h2, h3, h4, h5, h6 {
   -webkit-tap-highlight-color: transparent !important;
 }
 .btn-primary {
-  background: var(--primary-gradient);
-  color: #0d0e12 !important;
+  background: var(--accent);
+  color: var(--on-accent) !important;
   font-weight: 700;
   border: 1px solid transparent;
   box-shadow: none;
@@ -146,6 +142,7 @@ h1, h2, h3, h4, h5, h6 {
 .btn-ghost:hover {
   color: #ffffff;
   background: rgba(255,255,255,0.08);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 [data-theme='light'] .btn-primary {
@@ -189,7 +186,6 @@ h1, h2, h3, h4, h5, h6 {
   animation: 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards fadeIn;
 }
 .animate-scale-up {
-  will-change: transform, opacity;
   animation: 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards scaleUp;
   transform: translateZ(0);
 }
@@ -213,19 +209,6 @@ h1, h2, h3, h4, h5, h6 {
     transform: none;
   }
 }
-
-/* Heading Subtitles Global Rules */
-
-.hero-tagline,
-.empty-state p {
-  color: #ffffff !important;
-}
-
-[data-theme='light'] .hero-tagline,
-[data-theme='light'] .empty-state p {
-  color: #475569 !important;
-}
-
 /* On a desktop only the page scrolls: html and body both scrolling gave it two scrollbars (a phone's
    take no room), put the page off centre under the header and kept anything from being sticky. */
 @media (min-width: 1024px) {
