@@ -1,7 +1,7 @@
-/* My Studio (MyGallery.tsx) on the shared iOS look (pages/iosLook.css): the large title with a round
-   Search button, a row of kind chips that filters the page (each kind's dot in its maker's
-   colour), the latest save as a wide card with Share on it, one collage of the saves, a save's sheet
-   with action tiles, and Delete's confirmation. */
+/* My Studio (MyGallery.tsx) on the shared look (pages/iosLook.css): the large title with a round Search
+   button, a row of kind chips that filters the page (each kind's dot in its maker's colour), the latest
+   save as a wide card with Share on it, one collage of the saves, a save's sheet with action tiles, and
+   Delete's confirmation. */
 
 .mg {
   /* Each kind's ink: its maker's colour, darker on the light theme (at least 4.5:1 on its ground). */
@@ -27,6 +27,9 @@
 
 /* ---- Title, Search and Backup ---- */
 
+/* None on a desktop, where the search field is always there: then the title has the whole column. */
+.mg-nav-actions:empty { display: none; }
+
 .mg-nav-actions {
   display: flex;
   flex: none;
@@ -34,16 +37,17 @@
   gap: 8px;
 }
 
-/* A round grey button: Search (pressed while the field shows). */
+/* A round button: Search (pressed while the field shows). */
 .mg-round-btn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ios-fill);
+  background: var(--ios-field);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
   color: var(--ios-label);
   cursor: pointer;
   transition: background-color 0.2s var(--ios-ease), color 0.2s var(--ios-ease), transform 0.16s var(--ios-ease);
@@ -52,19 +56,18 @@
 .mg-round-btn:active { transform: scale(0.92); }
 
 .mg-round-btn[aria-pressed='true'] {
-  background: var(--ios-label);
-  color: var(--ios-surface);
+  background: var(--ios-key);
+  color: var(--ios-key-ink);
 }
 
 @media (hover: hover) {
-  .mg-round-btn:not([aria-pressed='true']):hover { background: var(--ios-fill-strong); }
+  .mg-round-btn:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-field)); }
 }
 
 /* ---- Kind chips ----
    One row under the account card, scrolling sideways on a narrow phone: All, Memes, Stickers, GIFs,
-   Videos, each with its count, a kind's with a dot in its maker's colour. As Explore's chips: frosted
-   glass in the grey of the round Search button, and a black key that slides behind the picked one
-   (pages/useSlidingKey.ts), its words white. */
+   Videos, each with its count, a kind's with a dot in its maker's colour. As Explore's chips
+   (pages/categoryChips.css): the page's opposite slides behind the picked one (pages/useSlidingKey.ts). */
 
 .mg-chips {
   position: relative;
@@ -83,10 +86,9 @@
   top: 2px;
   left: 0;
   width: var(--ios-key-w, 0);
-  height: 34px;
+  height: 42px;
   border-radius: 999px;
   background: var(--ios-key);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   transform: translateX(var(--ios-key-x, 0));
   transition: transform 0.34s var(--ios-ease), width 0.34s var(--ios-ease);
   pointer-events: none;
@@ -102,17 +104,17 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 14px;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--ios-fill);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
+  background: var(--ios-field);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
   color: var(--ios-label);
   font-size: var(--fs-base);
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.22s var(--ios-ease), color 0.22s var(--ios-ease), transform 0.16s var(--ios-ease);
@@ -132,22 +134,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The picked chip lets the black key behind it show, its words white. */
+/* The picked chip lets the key behind it show, its words in the key's own ink. */
 .mg-chip[aria-pressed='true'] {
   background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  color: #ffffff;
+  box-shadow: none;
+  color: var(--ios-key-ink);
 }
 
 .mg-chip[aria-pressed='true'] .mg-chip-count {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--ios-key-ink-2);
 }
 
 .mg-chip:active { transform: scale(0.96); }
 
 @media (hover: hover) {
-  .mg-chip:not([aria-pressed='true']):hover { background: var(--ios-fill-strong); }
+  .mg-chip:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-field)); }
 }
 
 /* ---- Shared bits of a picture ---- */
@@ -161,29 +162,23 @@
   color: var(--ios-label-3);
 }
 
-/* A video's length, a frosted chip on its picture. */
+/* A video's length, a dark chip on its picture. */
 .mg-time {
   position: absolute;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.mg-time {
   z-index: 1;
   right: 8px;
   bottom: 8px;
-  height: 22px;
-  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(12, 13, 17, 0.74);
+  color: #ffffff;
   font-size: var(--fs-xs);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Read out with the button, not shown. */
@@ -197,28 +192,18 @@
 }
 
 /* ---- The latest save ----
-   Full width at the picture's own shape (so it fills the card), a dark fade at the foot with its name and "Meme · Today, 9:12 pm", and the actions
-   beside them: Share in orange with a round frosted Download, or Download alone where the browser
-   can't share files. The whole card is one button that opens the save; the bar sits over it. */
+   Full width at the picture's own shape (so it fills the card), a dark fade at the foot with its name
+   and "Meme · Today, 9:12 pm", and the actions beside them: Share in orange with a round Download, or
+   Download alone where the browser can't share files. The whole card is one button that opens the save;
+   the bar sits over it. */
 
 .mg-latest {
   position: relative;
   margin-top: 18px;
-  border-radius: 26px;
+  border-radius: 32px;
   background: #0d0d0f;
   overflow: hidden;
   isolation: isolate;
-  box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.6);
-}
-
-.mg-latest::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
-  pointer-events: none;
 }
 
 /* The card takes the picture's own shape, so the meme fills it edge to edge; only a very wide or
@@ -293,7 +278,7 @@
 
 .mg-latest-bar {
   position: absolute;
-  left: 16px;
+  left: 20px;
   right: 14px;
   bottom: 14px;
   z-index: 2;
@@ -305,22 +290,29 @@
   pointer-events: none;
 }
 
+/* A narrow phone: the name over Share, not squeezed beside it. */
+@media (max-width: 359px) {
+  .mg-latest-bar { grid-template-columns: minmax(0, 1fr); }
+}
+
 .mg-latest-text {
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding-bottom: 1px;
+  padding-bottom: 4px;
 }
 
 .mg-latest-name {
+  /* As .mg-sheet-name. */
+  margin-bottom: -0.08em;
+  padding-bottom: 0.08em;
   overflow: hidden;
   font-size: var(--fs-xl);
   font-weight: 850;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
 }
 
 .mg-latest-when {
@@ -330,6 +322,15 @@
   color: rgba(255, 255, 255, 0.78);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mg-latest-kind { display: none; }
+
+/* What kind it is where there is room for it beside Share: on a wider phone, or with nothing beside it. */
+.mg-latest-text:only-child .mg-latest-kind { display: inline; }
+
+@media (min-width: 480px) {
+  .mg-latest-kind { display: inline; }
 }
 
 .mg-latest-actions {
@@ -342,34 +343,31 @@
 .mg-latest-send {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 44px;
-  padding: 0 18px 0 16px;
+  gap: 8px;
+  height: 52px;
+  padding: 0 22px 0 19px;
   border: 0;
   border-radius: 999px;
   background: var(--ios-accent);
-  color: #000000;
-  font-size: var(--fs-base);
+  color: var(--on-accent);
+  font-size: var(--fs-lg);
   font-weight: 800;
+  letter-spacing: -0.015em;
   cursor: pointer;
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
   transition: transform 0.16s var(--ios-ease);
 }
 
-/* Download beside Share: a round frosted button on the picture. */
+/* Download beside Share: round, white on whatever the picture is. */
 .mg-latest-download {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: #ffffff;
+  color: #0c0d11;
   cursor: pointer;
   transition: transform 0.16s var(--ios-ease), background-color 0.2s var(--ios-ease);
 }
@@ -381,16 +379,17 @@
 .mg-latest-download:focus-visible { outline-color: #ffffff; }
 
 @media (hover: hover) {
-  .mg-latest-download:hover { background: rgba(255, 255, 255, 0.26); }
+  .mg-latest-send:hover { background: var(--accent-press); }
+  .mg-latest-download:hover { background: #e4e4ea; }
 }
 
 /* ---- Collage ----
    Each picture at its own shape, in columns (MyGallery.tsx deals the saves across them in turn, and
    useCollageColumns.ts picks how many: two on a phone, three from 720px, four from 1000px, five from
-   1400px), with a thin gap; the More button sits on the picture's top right corner. */
+   1400px); the More button sits on the picture's top right corner. */
 
 .mg-grid {
-  --mg-gap: 6px;
+  --mg-gap: 10px;
   display: flex;
   align-items: flex-start;
   gap: var(--mg-gap);
@@ -427,7 +426,7 @@
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 22px;
   background: none;
   color: inherit;
   text-align: left;
@@ -439,13 +438,13 @@
   display: block;
   /* Holds a place while the picture loads. */
   min-height: 96px;
-  border-radius: 14px;
-  background: var(--ios-surface);
+  border-radius: 22px;
+  background: var(--placeholder);
   overflow: hidden;
   transition: transform 0.18s var(--ios-ease);
 }
 
-/* A hairline, so a dark picture still has an edge on the black page. */
+/* A hairline, so a dark picture still has an edge on the page. */
 .mg-tile-pic::after {
   content: '';
   position: absolute;
@@ -499,40 +498,36 @@
 }
 
 
-
-
-
 .mg-tile .ios-menu-wrap {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
 }
 
-/* The More button, frosted on the picture: a 28px circle with a 44px place to tap. */
+/* The More button, dark on the picture as a template card's star: a 34px circle with a 44px place to
+   tap. */
 .mg-tile .mg-tile-more {
   position: relative;
-  width: 28px;
-  height: 28px;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  width: 34px;
+  height: 34px;
+  background: rgba(12, 13, 17, 0.74);
   color: #fff;
 }
 
 .mg-tile .mg-tile-more::before {
   content: '';
   position: absolute;
-  inset: -8px;
+  inset: -5px;
 }
 
 .mg-tile .ios-menu-wrap.is-open .mg-tile-more {
-  background: rgba(0, 0, 0, 0.72);
+  background: #0c0d11;
   color: #fff;
 }
 
 @media (hover: hover) {
   .mg-tile .mg-tile-more:hover {
-    background: rgba(0, 0, 0, 0.68);
+    background: #0c0d11;
     color: #fff;
   }
 }
@@ -557,10 +552,9 @@
 }
 
 /* ---- A save's sheet (StudioSaveSheet.tsx) ----
-   Frosted glass from the bottom (centred on a wide screen), no border: the grabber, the picture large
-   with no box behind it and a frosted Edit pill on its corner, its name and "Meme · Today, 9:12 pm" on
-   the left and round icon buttons on the right: Share grey, Download in orange with black, Delete's
-   red. */
+   From the bottom (centred on a wide screen): the grabber, the picture large with no box behind it and a
+   dark Edit pill on its corner, its name large over "Meme · Today, 9:12 pm", then the actions as three
+   named tiles across the sheet: Share, Download in orange, Delete's words red. */
 
 .mg-sheet-backdrop {
   position: fixed;
@@ -569,7 +563,7 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  background: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 0, 0, 0.62);
   animation: mg-fade-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -578,13 +572,11 @@
   width: 100%;
   max-width: 520px;
   max-height: 94dvh;
-  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in srgb, var(--ios-surface) 70%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 32px 32px 0 0;
+  background: var(--ios-surface);
   overflow-y: auto;
+  scrollbar-width: none;
   outline: none;
   transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
   animation: mg-sheet-up 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -603,10 +595,10 @@
 }
 
 .mg-sheet-grabber {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: var(--ios-label-3);
+  background: var(--ios-fill-strong);
 }
 
 .mg-sheet-pic {
@@ -622,25 +614,22 @@
   line-height: 0;
 }
 
-/* Edit: a frosted pill on the picture's top right corner. */
+/* Edit: a dark pill on the picture's top right corner. */
 .mg-sheet-edit {
   position: absolute;
   top: 10px;
   right: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px 0 10px;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px 0 15px;
   border: 0;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.25);
+  background: rgba(12, 13, 17, 0.78);
   color: #ffffff;
-  font-size: var(--fs-sm);
-  font-weight: 750;
+  font-size: var(--fs-base);
+  font-weight: 800;
   line-height: 1;
   cursor: pointer;
   transition: transform 0.16s var(--ios-ease), background-color 0.2s var(--ios-ease);
@@ -649,7 +638,7 @@
 .mg-sheet-edit:active { transform: scale(0.94); }
 
 @media (hover: hover) {
-  .mg-sheet-edit:hover { background: rgba(0, 0, 0, 0.68); }
+  .mg-sheet-edit:hover { background: #0c0d11; }
 }
 
 .mg-sheet-edit:focus-visible { outline-color: #ffffff; }
@@ -663,8 +652,8 @@
 .mg-sheet-media {
   display: block;
   max-width: 100%;
-  max-height: 46dvh;
-  border-radius: 18px;
+  max-height: 50dvh;
+  border-radius: 24px;
   object-fit: contain;
 }
 
@@ -682,30 +671,32 @@
   color: var(--ios-label-3);
 }
 
-/* The name and when on the left, the round action buttons on the right. */
+/* The name and when, then the actions. */
 .mg-sheet-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 2px 0;
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
   min-width: 0;
 }
 
-.mg-sheet-text {
-  flex: 1;
-  min-width: 0;
-}
+.mg-sheet-text { min-width: 0; }
 
 .mg-sheet-name {
-  margin: 0;
+  display: -webkit-box;
+  /* The padding is room for a g's or y's tail, which the line is too short for; the margin takes it back. */
+  margin: 0 0 -0.12em;
+  padding-bottom: 0.12em;
   overflow: hidden;
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: clamp(22px, 7.6vw, 34px);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
   color: var(--ios-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .mg-sheet-when {
@@ -725,37 +716,49 @@
   color: var(--ios-label-2);
 }
 
-/* The actions: round 42px icon buttons in a row, each named for screen readers and on hover. */
+/* The actions: as many tiles as it has (Delete alone until a video is exported), sharing the width, the
+   icon over its name. */
 .mg-sheet-tiles {
-  display: flex;
-  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
 .mg-sheet-tile {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 78px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--ios-fill);
+  border-radius: 24px;
+  background: var(--ios-surface-2);
   color: var(--ios-label);
+  font-size: var(--fs-sm);
+  font-weight: 750;
   cursor: pointer;
   transition: transform 0.16s var(--ios-ease), background-color 0.2s var(--ios-ease);
 }
 
-.mg-sheet-tile:active { transform: scale(0.92); }
+.mg-sheet-tile svg {
+  width: 23px;
+  height: 23px;
+}
+
+.mg-sheet-tile:active { transform: scale(0.95); }
 
 @media (hover: hover) {
-  .mg-sheet-tile:not(.mg-sheet-tile--primary):not(.is-done):hover { background: var(--ios-fill-strong); }
+  .mg-sheet-tile:not(.mg-sheet-tile--primary):not(.is-done):hover { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2)); }
+  .mg-sheet-tile--primary:hover { background: var(--accent-press); }
 }
 
 .mg-sheet-tile--primary {
   background: var(--ios-accent);
-  color: #000000;
+  color: var(--on-accent);
 }
 
 /* Share's tick after copying to the clipboard. */
@@ -775,16 +778,15 @@
   }
 
   .mg-sheet {
-    border-radius: 28px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    border-radius: 32px;
     animation-name: mg-sheet-pop;
     animation-duration: 0.28s;
   }
 }
 
 /* ---- Delete's confirmation (an iOS action sheet) ----
-   Over the save's sheet: a frosted group with the question, a line on why it can't come back and a
-   red Delete, then Cancel on its own, bold. From the bottom on a phone, centred on a wide screen. */
+   Over the save's sheet: a group with the question, a line on why it can't come back and a red Delete,
+   then Cancel on its own, bold. From the bottom on a phone, centred on a wide screen. */
 
 .mg-confirm-backdrop {
   position: fixed;
@@ -806,31 +808,29 @@
   animation: mg-sheet-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-.mg-confirm-group,
-.mg-confirm-cancel {
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ios-surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
+.mg-confirm-group {
+  border-radius: 28px;
+  background: var(--ios-surface-2);
   overflow: hidden;
 }
 
 .mg-confirm-message {
-  padding: 16px 18px 14px;
+  padding: 24px 22px 20px;
   text-align: center;
 }
 
 .mg-confirm-title {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--fs-base);
-  font-weight: 750;
-  line-height: 1.3;
+  font-size: var(--fs-xl);
+  font-weight: 850;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   color: var(--ios-label);
 }
 
 .mg-confirm-text {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--ios-label-2);
@@ -839,23 +839,24 @@
 .mg-confirm-btn {
   display: block;
   width: 100%;
-  min-height: 56px;
+  min-height: 60px;
   padding: 0 16px;
   border: 0;
   background: none;
   font-size: var(--fs-lg);
+  font-weight: 800;
   cursor: pointer;
 }
 
 .mg-confirm-btn--delete {
   border-top: 1px solid var(--ios-separator);
   color: var(--ios-red);
-  font-weight: 600;
 }
 
 .mg-confirm-cancel {
+  border-radius: 28px;
+  background: var(--ios-surface-2);
   color: var(--ios-label);
-  font-weight: 750;
 }
 
 .mg-confirm-btn:active { background: var(--ios-press); }
@@ -869,7 +870,7 @@
   }
 
   .mg-confirm {
-    max-width: 320px;
+    max-width: 380px;
     animation-name: mg-sheet-pop;
     animation-duration: 0.24s;
   }
@@ -879,7 +880,7 @@
 
 @media (min-width: 720px) {
   .mg-grid {
-    --mg-gap: 8px;
+    --mg-gap: 12px;
     margin-top: 24px;
   }
 
@@ -915,7 +916,7 @@
 @media (min-width: 1024px) {
   .mg.ios-page {
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
     column-gap: 48px;
     align-items: start;
   }
@@ -925,11 +926,7 @@
     top: 96px;
   }
 
-  .mg-nav .ios-search {
-    height: 40px;
-    margin-top: 20px;
-    border-radius: 10px;
-  }
+  .mg-nav .ios-search { margin-top: 22px; }
 
   .mg-chips {
     flex-direction: column;
@@ -944,35 +941,26 @@
   .mg-chip {
     gap: 10px;
     width: 100%;
-    height: 38px;
-    padding: 0 12px;
-    border-radius: 8px;
+    height: 44px;
     background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    box-shadow: none;
     color: var(--ios-label-2);
   }
 
-  .mg-chip--all { padding-left: 30px; }
-  .mg-chip:active { transform: none; }
+  .mg-chip--all { padding-left: 34px; }
   .mg-chip:not([aria-pressed='true']):hover { background: var(--ios-press); color: var(--ios-label); }
 
   .mg-chip[aria-pressed='true'] {
-    background: var(--ios-fill-strong);
-    color: var(--ios-label);
+    background: var(--ios-key);
+    color: var(--ios-key-ink);
   }
 
   .mg-chip-count { margin-left: auto; }
-  .mg-chip[aria-pressed='true'] .mg-chip-count { color: var(--ios-label-2); }
 
   .mg-grid {
     --mg-gap: 16px;
     margin-top: 4px;
   }
-
-  .mg-tile-open,
-  .mg-tile-pic { border-radius: 12px; }
-  .mg-tile-open:active .mg-tile-pic { transform: none; }
 
   .mg-tile-text {
     display: grid;
@@ -983,9 +971,9 @@
     box-sizing: border-box;
     width: auto;
     height: auto;
-    padding: 32px 14px 12px;
+    padding: 36px 16px 14px;
     clip-path: none;
-    border-radius: 0 0 11px 11px;
+    border-radius: 0 0 21px 21px;
     background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
     color: #fff;
     opacity: 0;
@@ -1024,46 +1012,45 @@
   .mg-tile .ios-menu-wrap.is-open,
   .mg-tile .ios-menu-wrap:focus-within { opacity: 1; }
 
-  .mg-tile .mg-tile-more {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-  }
-
   .mg-main > .ios-empty {
     align-content: center;
-    min-height: min(560px, calc(100vh - 200px));
+    min-height: min(620px, calc(100vh - 160px));
+    min-height: min(620px, calc(100dvh - 160px));
     margin-top: 4px;
     padding: 40px;
-    border: 1px solid var(--ios-separator);
-    border-radius: 16px;
+    border-radius: 36px;
+    background: var(--ios-surface);
+    box-shadow: inset 0 0 0 1px var(--ios-hairline);
   }
 
   .mg-makes {
     display: grid;
-    grid-template-columns: repeat(4, 148px);
+    grid-template-columns: repeat(4, 156px);
     gap: 12px;
-    margin-top: 28px;
+    margin-top: 32px;
   }
 
   .mg-make {
     display: grid;
-    gap: 12px;
+    gap: 14px;
     justify-items: center;
-    padding: 22px 8px 18px;
+    padding: 26px 8px 22px;
     border: 0;
-    border-radius: 12px;
-    background: var(--ios-fill);
+    border-radius: 26px;
+    background: var(--ios-surface-2);
     color: var(--ios-label);
     font: inherit;
     font-size: var(--fs-base);
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.01em;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease, transform 0.16s var(--ios-ease);
   }
 
-  .mg-make:hover { background: var(--ios-fill-strong); }
-  .mg-make:focus-visible { outline: 2px solid var(--ios-accent); outline-offset: 2px; }
+  .mg-make svg { width: 28px; height: 28px; }
+  .mg-make:hover { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2)); }
+  .mg-make:active { transform: scale(0.97); }
+  .mg-make:focus-visible { outline: 3px solid var(--ios-accent); outline-offset: 2px; }
   .mg-make--meme svg { color: var(--mg-ink-meme); }
   .mg-make--sticker svg { color: var(--mg-ink-sticker); }
   .mg-make--gif svg { color: var(--mg-ink-gif); }
@@ -1073,17 +1060,13 @@
   .mg-sheet {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 240px;
-    gap: 0 28px;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 0 32px;
     width: auto;
-    min-width: 680px;
-    max-width: min(1000px, 92vw);
+    min-width: 720px;
+    max-width: min(1040px, 92vw);
     max-height: 88vh;
     padding: 24px;
-    border-radius: 16px;
-    background: var(--ios-surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 
   .mg-sheet-grab { display: none; }
@@ -1095,49 +1078,37 @@
 
   .mg-sheet-media {
     max-height: calc(88vh - 48px);
-    border-radius: 8px;
+    border-radius: 20px;
   }
 
   .mg-sheet--sticker .mg-sheet-media { width: 340px; }
 
   .mg-sheet-head {
     grid-column: 2;
-    flex-direction: column;
-    align-items: stretch;
+    align-content: start;
     gap: 24px;
     margin: 0;
   }
 
-  .mg-sheet-text { flex: none; padding-right: 40px; }
-  .mg-sheet-name { white-space: normal; overflow-wrap: anywhere; }
+  .mg-sheet-text { padding: 6px 52px 0 0; }
+  .mg-sheet-name { display: block; font-size: var(--fs-xl); }
   .mg-sheet-when { margin-top: 4px; white-space: normal; }
   .mg-sheet-note { grid-column: 2; margin: 16px 0 0; }
 
-  .mg-sheet-tiles { flex-direction: column; }
+  .mg-sheet-tiles { grid-auto-flow: row; }
 
   .mg-sheet-tile {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    height: 42px;
-    padding: 0 14px;
-    border-radius: 10px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 50px;
+    padding: 0 20px;
+    border-radius: 999px;
     font-size: var(--fs-base);
-    font-weight: 700;
   }
 
-  .mg-sheet-tile:active { transform: none; }
-  .mg-sheet-tile--primary { order: -1; background: #d8401c; color: var(--on-orange, #fff); }
-  .mg-sheet-tile--primary:hover { background: #c53815; }
-  [data-theme='dark'] .mg-sheet-tile--primary:hover { background: #e8542f; }
-
-  .mg-sheet-tile .mg-sr {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-  }
+  .mg-sheet-tile svg { width: 20px; height: 20px; }
+  .mg-sheet-tile--primary { order: -1; }
 
   .mg-sheet-close {
     position: absolute;
@@ -1146,20 +1117,138 @@
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--ios-label-2);
+    border-radius: 50%;
+    background: var(--ios-surface-2);
+    color: var(--ios-label);
     cursor: pointer;
   }
 
-  .mg-sheet-close:hover { background: var(--ios-fill); color: var(--ios-label); }
+  .mg-sheet-close:hover { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2)); }
 }
 
 @media (min-width: 1024px) and (max-width: 1179px) {
   .mg.ios-page { column-gap: 32px; }
   .mg-makes { grid-template-columns: repeat(2, 160px); }
+}
+
+/* ---- Nothing saved yet ----
+   What saves will look like, in place of an icon: three sample tiles fanned out, a meme and a video
+   either side and a sticker in front on the checkerboard, each named on a dark tag, in the white edges of
+   the hero's cards on Home. They settle in from a slightly tighter fan as the page opens. */
+.mg-empty-fan {
+  /* The fan's size: a tile is 5 of its 11 parts wide. */
+  --mg-fan: min(82vw, 330px);
+  position: relative;
+  width: var(--mg-fan);
+  height: calc(var(--mg-fan) * 0.58);
+}
+
+.mg-empty-tile {
+  position: absolute;
+  top: 8%;
+  box-sizing: border-box;
+  width: 45%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 4px solid #ffffff;
+  border-radius: 26px;
+  background: var(--placeholder);
+  box-shadow: 0 14px 26px -8px rgba(0, 0, 0, 0.45);
+  animation: mg-fan-in 0.6s var(--ios-ease) both;
+}
+
+.mg-empty-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mg-empty-tile--meme {
+  left: 0;
+  --mg-tilt: -9deg;
+  transform: rotate(var(--mg-tilt));
+}
+
+.mg-empty-tile--video {
+  right: 0;
+  --mg-tilt: 9deg;
+  transform: rotate(var(--mg-tilt));
+}
+
+.mg-empty-tile--sticker {
+  --mg-check: rgba(255, 255, 255, 0.06);
+  top: 0;
+  left: 25.5%;
+  width: 49%;
+  z-index: 1;
+  --mg-tilt: 0deg;
+  background-color: var(--ios-surface);
+  background-image: conic-gradient(var(--mg-check) 25%, transparent 0 50%, var(--mg-check) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+
+[data-theme='light'] .mg-empty-tile--sticker {
+  --mg-check: rgba(0, 0, 0, 0.05);
+}
+
+.mg-empty-tile--sticker img {
+  box-sizing: border-box;
+  padding: 14px 12px 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+}
+
+.mg-empty-kind {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(12, 13, 17, 0.78);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.mg-empty-play {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(12, 13, 17, 0.78);
+  color: #fff;
+}
+
+/* On a phone, close under the account card, so the button is clear of the dock. */
+.ios-empty:has(> .mg-empty-fan) { padding: 40px 16px 32px; }
+
+.mg-empty-fan + .ios-empty-title {
+  margin-top: 28px;
+  font-size: clamp(22px, 8.2vw, 34px);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+@keyframes mg-fan-in {
+  from {
+    opacity: 0;
+    transform: rotate(calc(var(--mg-tilt) * 0.4)) translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-empty-tile {
+    animation: none;
+  }
 }

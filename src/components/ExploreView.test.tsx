@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ExploreView from './ExploreView';
+import { REMIX_MEMES } from '../data/remixMemes';
 import * as memeService from '../services/memeService';
 
 afterEach(() => {
@@ -98,6 +99,29 @@ describe('ExploreView', () => {
     expect(onPreviewTemplate).toHaveBeenCalledWith(expect.objectContaining({ id: 'social-tweet-card' }), expect.any(Array));
     expect(onPreviewTemplate.mock.calls[0][1].length).toBeGreaterThan(1);
     expect(onSelectTemplate).not.toHaveBeenCalled();
+  });
+
+  it('has our finished memes under Remix, in their own order: a tap opens one with no preview', () => {
+    const onRemix = vi.fn();
+    const onPreviewTemplate = vi.fn();
+    render(<ExploreView onSelectTemplate={() => {}} onPreviewTemplate={onPreviewTemplate} onRemix={onRemix} />);
+    const row = screen.getByRole('region', { name: 'Remix a meme' });
+    expect(row.querySelectorAll('article')).toHaveLength(10);
+    fireEvent.click(screen.getByRole('button', { name: 'See all Remix a meme' }));
+    expect(screen.getByRole('tab', { name: 'Remix' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText(`${REMIX_MEMES.length} memes`)).toBeTruthy();
+    const cards = screen.getAllByRole('button', { name: /^Remix / });
+    expect(new Set(cards.map((c) => c.querySelector('.ex-card-name')!.textContent))).toEqual(new Set(REMIX_MEMES.map((m) => m.title)));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Remix ${REMIX_MEMES[0].title}:`) }));
+    expect(onRemix).toHaveBeenCalledWith(REMIX_MEMES[0]);
+    expect(onPreviewTemplate).not.toHaveBeenCalled();
+  });
+
+  it('finds a finished meme by the words on it', async () => {
+    render(<ExploreView onSelectTemplate={() => {}} />);
+    fireEvent.change(screen.getByPlaceholderText(/search templates/i), { target: { value: 'like it owes me money' } });
+    expect(await screen.findByRole('button', { name: /^Remix Snooze button/ })).toBeTruthy();
+    expect(screen.getByText('1 meme')).toBeTruthy();
   });
 
   it('sorts from the Sort menu, ticking the picked order', () => {

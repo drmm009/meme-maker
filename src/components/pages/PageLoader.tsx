@@ -1,96 +1,111 @@
-// What a page shows while its code loads (App's Suspense fallbacks), in the pages' iOS look
-// (pageLoader.css): the page's own large title straight away, where the page will put it, and under
-// it a faint shimmering outline of that page (Explore's search, chips and shelves; Ideas' search
-// and pictures; My Studio's account card, chips and collage; Canvas Layout's picker and shapes). The
-// outline fades in only after a moment, so a page that loads quickly just shows its title.
+// What a page shows while its code loads (App's Suspense fallbacks), in the pages' shared look
+// (pageLoader.css): the page's own large title straight away, where the page will put it, and a faint
+// shimmering outline of the rest in two parts: what is under the title on a phone and at the side on a
+// desktop (Explore's search and categories; My Studio's account card and kinds; Canvas Layout's tiles),
+// then the page's pictures. The outline fades in only after a moment, so a page that loads quickly just
+// shows its title.
+import type { CSSProperties, ReactNode } from 'react';
 import './iosLook.css';
 import './pageLoader.css';
 
-export type PageLoaderLayout = 'explore' | 'social' | 'studio' | 'builder';
+export type PageLoaderLayout = 'explore' | 'studio' | 'builder';
 
 // One faint shape; a chip takes its own width, a collage tile its own height.
 function Bone({ className = '', w, h }: { className?: string; w?: number; h?: number }) {
-  return <span className={`pl-bone ${className}`} style={w || h ? { width: w, height: h } : undefined} />;
+  const size = { '--w': w && `${w}px`, '--h': h && `${h}px` } as CSSProperties;
+  return <span className={`pl-bone ${className}`} style={size} />;
 }
 
-function Outline({ layout }: { layout: PageLoaderLayout }) {
-  if (layout === 'explore') {
-    return (
+const Chips = ({ widths }: { widths: number[] }) => (
+  <div className="pl-chips">
+    {widths.map((w, i) => (
+      <Bone key={i} className="pl-chip" w={w} />
+    ))}
+  </div>
+);
+
+// Pictures dealt into columns, by their heights; the last two columns are a desktop's.
+const COLLAGE = [
+  [150, 110],
+  [110, 150],
+  [170, 110],
+  [120, 160],
+];
+
+type Part = () => ReactNode;
+
+const OUTLINES: Record<PageLoaderLayout, { side: Part; main: Part }> = {
+  explore: {
+    side: () => (
       <>
+        <Bone className="pl-sub" />
         <Bone className="pl-search" />
-        <div className="pl-row">
-          {[56, 84, 72, 92, 64].map((w, i) => (
-            <Bone key={i} className="pl-chip" w={w} />
-          ))}
+        <Chips widths={[72, 117, 146, 104, 96]} />
+      </>
+    ),
+    main: () =>
+      [212, 164].map((height) => (
+        <div key={height} className="pl-shelf">
+          <Bone className="pl-heading" />
+          <div className="pl-cards">
+            {[1, 1.22, 1, 1.22, 1].map((shape, i) => (
+              <Bone key={i} w={Math.round(height * shape)} h={height} />
+            ))}
+          </div>
         </div>
-        {[0, 1].map((shelf) => (
-          <div key={shelf} className="pl-shelf">
-            <Bone className="pl-heading" />
-            <div className="pl-row pl-row--cards">
-              {[0, 1, 2].map((i) => (
-                <Bone key={i} className="pl-poster" />
-              ))}
-            </div>
-          </div>
-        ))}
-      </>
-    );
-  }
-  if (layout === 'social') {
-    return (
-      <>
-        <Bone className="pl-search" />
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="pl-post">
-            <Bone className="pl-post-pic" />
-          </div>
-        ))}
-      </>
-    );
-  }
-  if (layout === 'studio') {
-    return (
+      )),
+  },
+  studio: {
+    side: () => (
       <>
         <Bone className="pl-card" />
-        <div className="pl-row">
-          {[52, 82, 88, 66, 76].map((w, i) => (
-            <Bone key={i} className="pl-chip" w={w} />
-          ))}
-        </div>
+        <Chips widths={[64, 104, 112, 88, 100]} />
+      </>
+    ),
+    main: () => (
+      <>
         <Bone className="pl-hero" />
         <div className="pl-collage">
-          <div>
-            <Bone className="pl-tile" h={150} />
-            <Bone className="pl-tile" h={110} />
-          </div>
-          <div>
-            <Bone className="pl-tile" h={110} />
-            <Bone className="pl-tile" h={150} />
-          </div>
+          {COLLAGE.map((heights, c) => (
+            <div key={c}>
+              {heights.map((h) => (
+                <Bone key={h} h={h} />
+              ))}
+            </div>
+          ))}
         </div>
       </>
-    );
-  }
-  return (
-    <>
-      <Bone className="pl-segments" />
-      <div className="pl-squares">
-        {[0, 1, 2, 3].map((i) => (
-          <Bone key={i} className="pl-square" />
-        ))}
-      </div>
-    </>
-  );
-}
+    ),
+  },
+  // (Choose Canvas Layout is a maker's page: Image or Video and its stage, then its tiles and button.)
+  builder: {
+    main: () => (
+      <>
+        <Bone className="pl-kinds" />
+        <Bone className="pl-stage" />
+      </>
+    ),
+    side: () => (
+      <>
+        <div className="pl-tiles">{Array.from({ length: 16 }, (_, i) => <Bone key={i} />)}</div>
+        <Bone className="pl-button" />
+      </>
+    ),
+  },
+};
 
 export default function PageLoader({ title, layout }: { title: string; layout: PageLoaderLayout }) {
+  const { side, main } = OUTLINES[layout];
   return (
-    <div className="ios ios-page pl" role="status" aria-label={`Loading ${title}`}>
+    <div className={`ios ios-page pl pl--${layout}`} role="status" aria-label={`Loading ${title}`}>
       <div className="ios-nav-row">
         <h1 className="ios-title">{title}</h1>
       </div>
-      <div className="pl-outline" aria-hidden="true">
-        <Outline layout={layout} />
+      <div className="pl-outline pl-side" aria-hidden="true">
+        {side()}
+      </div>
+      <div className="pl-outline pl-main" aria-hidden="true">
+        {main()}
       </div>
     </div>
   );

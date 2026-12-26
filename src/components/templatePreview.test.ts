@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { categoryName, isPhotoTemplate, similarTemplates, sourceName } from './templatePreview';
+import { categoryName, isPhotoTemplate, similarTemplates, sourceName, templateFacts } from './templatePreview';
 
 const photo = (id: string, category: string, trendingScore = 0) => ({ id, name: id, category, imageUrl: `${id}.jpg`, trendingScore });
 
 describe('template preview', () => {
+  it('lists only the facts a template has', () => {
+    expect(templateFacts({ id: 'imgflip-1', category: 'reaction', boxCount: 2 })).toEqual([
+      { label: 'Category', value: categoryName({ id: 'x', category: 'reaction' }) },
+      { label: 'Captions', value: '2' },
+      { label: 'From', value: 'Imgflip' },
+    ]);
+    expect(templateFacts({ id: 'drake', category: 'classic', defaultCaptions: [{}, {}, {}], source: 'own' }).map((f) => f.value).slice(1)).toEqual(['3', 'MemeLime']);
+    expect(templateFacts({ id: 'v1', type: 'video', durationMs: 12000 }).map((f) => f.label)).toEqual(['Category', 'Length']);
+    // Nothing known beyond the category: no made-up numbers or sources.
+    expect(templateFacts({ id: 'db-9', category: 'reaction' }).map((f) => f.label)).toEqual(['Category']);
+  });
+
   it('names the category and where an online template comes from', () => {
     expect(categoryName(photo('a', 'comparison'))).toBe('Comparison & VS');
     expect(categoryName(photo('a', 'whatever'))).toBe('Meme');

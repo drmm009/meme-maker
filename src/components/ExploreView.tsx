@@ -1,34 +1,23 @@
-// Explore: every template, in the pages' iOS look (pages/iosLook.css, ExploreView.css). A large
-// title with a Sort menu, a search field, and a row of category chips, just their names (the picked
-// one black, kept in view); how many there are shows only on a category's or a search's results. With All picked and nothing searched it shows a shelf per category, each with See All;
-// a category or a search shows a grid. A card opens its template in the editor; its star keeps it
-// under My Favorites (on this device). A template with a `previewUrl` (the social cards: their own
-// picture is a plain white mock-up) shows that on its card instead. Trending leaves out the social
-// cards (they have their own shelf).
+// Explore: every template, in the pages' iOS look (pages/iosLook.css, ExploreView.css). A large title
+// with a Sort menu, a search field, and a row of category chips (the picked one the page's opposite,
+// kept in view); how many there are shows only on a category's or a search's results. With All picked
+// and nothing searched it shows a shelf per category, each with See all; a category or a search shows a
+// wall of them (pages/TemplateWall.tsx). A card opens its template's sheet (App's preview, or the editor
+// without one); its star keeps it under My Favorites (on this device). A template with a `previewUrl`
+// (the social cards: their own picture is a plain white mock-up) shows that on its card instead.
+// Trending leaves out the social cards (they have their own shelf). Remix is our finished memes
+// (data/remixMemes.ts), which a search finds too; a tap opens one in the editor at once.
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import {
-  ArrowUpDown,
-  Briefcase,
-  Clapperboard,
-  Drama,
-  Flame,
-  Heart,
-  LayoutGrid,
-  Search,
-  PawPrint, Shapes,
-  Share2,
-  Sparkles,
-  Star,
-  Zap,
-} from 'lucide-react';
+import { ArrowUpDown, Search, Star } from 'lucide-react';
 import { MEME_TEMPLATES } from '../data/templates';
+import { REMIX_CARDS, type RemixMeme } from '../data/remixMemes';
 import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
 import { toggleFavorite, useFavorites } from '../utils/favorites';
 import { templateNumericId } from '../utils/templateOrder';
 import { EXPLORE_CATEGORIES } from '../data/exploreCategories';
 import SearchField from './pages/SearchField';
-import TemplateShelf, { TemplateCard } from './pages/TemplateShelf';
+import TemplateShelf from './pages/TemplateShelf';
+import TemplateWall from './pages/TemplateWall';
 import PullDownMenu from './pages/PullDownMenu';
 import CategoryChips from './pages/CategoryChips';
 import TemplateSources from './pages/TemplateSources';
@@ -41,6 +30,8 @@ interface ExploreViewProps {
   onSelectTemplate?: (template: Template) => void;
   // A card's tap shows the template's preview sheet (App) when given, with the page's templates.
   onPreviewTemplate?: (template: Template, templates: Template[]) => void;
+  // A finished meme's card: it opens in the editor at once.
+  onRemix?: (meme: RemixMeme) => void;
   initialCategory?: string;
 }
 
@@ -54,47 +45,33 @@ const SORT_OPTIONS = [
 
 // The shelves shown under All, in order, with how many each holds.
 const SHELVES = [
-  { id: 'trending', label: 'Trending Memes', size: 10, Icon: Flame, subtitle: 'Our top picks' },
-  { id: 'social', label: 'Social Media Cards', size: 8, Icon: Share2, subtitle: 'Twitter, WhatsApp & Instagram' },
-  { id: 'formats', label: 'Meme Formats', size: 15, Icon: Shapes, subtitle: 'Our own formats, ready to fill in' },
-  { id: 'videos', label: 'Motion Video Templates', size: 8, Icon: Clapperboard, subtitle: 'Motion clips & video templates' },
-  { id: 'work', label: 'Work & 9-to-5 Memes', size: 10, Icon: Briefcase, subtitle: 'Relatable 9-to-5 & tech humor' },
-  { id: 'reaction', label: 'Expressive Reactions', size: 10, Icon: Zap, subtitle: 'Timeless internet gold' },
-  { id: 'comparison', label: 'Comparison & VS', size: 10, Icon: LayoutGrid, subtitle: 'This or that, side by side' },
-  { id: 'animals', label: 'Animal Moods', size: 10, Icon: PawPrint, subtitle: 'Cats, dogs & other moods' },
-  { id: 'relatable', label: 'Relationships Memes', size: 10, Icon: Heart, subtitle: 'Dating, couples & friendships' },
-  { id: 'desi', label: 'Bollywood Culture', size: 10, Icon: Sparkles, subtitle: 'Iconic cinema & pop culture memes' },
-  { id: 'classic', label: 'Classic Legends', size: 10, Icon: Drama, subtitle: 'Historic meme hall of fame' },
+  { id: 'trending', label: 'Trending Memes', size: 10, subtitle: 'Our top picks' },
+  { id: 'remix', label: 'Remix a meme', size: 10, subtitle: 'Finished memes to make your own' },
+  { id: 'social', label: 'Social Media Cards', size: 8, subtitle: 'Twitter, WhatsApp & Instagram' },
+  { id: 'formats', label: 'Meme Formats', size: 15, subtitle: 'Our own formats, ready to fill in' },
+  { id: 'videos', label: 'Motion Video Templates', size: 8, subtitle: 'Motion clips & video templates' },
+  { id: 'work', label: 'Work & 9-to-5 Memes', size: 10, subtitle: 'Relatable 9-to-5 & tech humor' },
+  { id: 'reaction', label: 'Expressive Reactions', size: 10, subtitle: 'Timeless internet gold' },
+  { id: 'comparison', label: 'Comparison & VS', size: 10, subtitle: 'This or that, side by side' },
+  { id: 'animals', label: 'Animal Moods', size: 10, subtitle: 'Cats, dogs & other moods' },
+  { id: 'relatable', label: 'Relationships Memes', size: 10, subtitle: 'Dating, couples & friendships' },
+  { id: 'desi', label: 'Bollywood Culture', size: 10, subtitle: 'Iconic cinema & pop culture memes' },
+  { id: 'classic', label: 'Classic Legends', size: 10, subtitle: 'Historic meme hall of fame' },
 ];
 
 // The shelves that keep the list's order rather than sorting by score.
-const LIST_ORDER = new Set(['trending', 'social', 'formats']);
+const LIST_ORDER = new Set(['trending', 'remix', 'social', 'formats']);
 
-// A category's icon, beside its title when it is picked.
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  trending: Flame,
-  social: Share2,
-  formats: Shapes,
-  videos: Clapperboard,
-  work: Briefcase,
-  reaction: Zap,
-  animals: PawPrint,
-  relatable: Heart,
-  comparison: LayoutGrid,
-  desi: Sparkles,
-  classic: Drama,
-  favorites: Star,
-  popular: Star,
-};
-
-export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initialCategory = 'all' }: ExploreViewProps) {
+export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRemix, initialCategory = 'all' }: ExploreViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState('trending');
   const favorites = useFavorites();
   const [templatesList, setTemplatesList] = useState<Template[]>(() => [...MEME_TEMPLATES]);
+  const everything = useMemo<Template[]>(() => [...templatesList, ...REMIX_CARDS], [templatesList]);
   const pickTemplate = (template: Template) => {
-    if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
+    if (template.remix) onRemix?.(template.remix);
+    else if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
     else onSelectTemplate?.(template);
   };
 
@@ -155,7 +132,7 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
   }, [favorites]);
 
   const filteredTemplates = useMemo(() => {
-    let result = templatesList;
+    let result = everything;
 
     if (selectedCategory !== 'all') {
       result = result.filter((t) => matchesCategory(t, selectedCategory));
@@ -183,26 +160,27 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
     }
 
     return sorted;
-  }, [templatesList, selectedCategory, searchQuery, sortBy, matchesCategory]);
+  }, [everything, selectedCategory, searchQuery, sortBy, matchesCategory]);
 
   // The shelves, shown only under All with nothing searched: each its category's highest by score, as
   // the grid sorts them (the list puts the built-in templates before the database's, whatever their
-  // score). Trending, Social Media Cards and Meme Formats keep the list's own order, which we picked.
+  // score). Trending, Remix a meme, Social Media Cards and Meme Formats keep the list's own order, which
+  // we picked.
   const shelves = useMemo(() => {
     if (searchQuery.trim().length > 0 || selectedCategory !== 'all') return null;
     const byScore = (a: Template, b: Template) => (b.trendingScore || 0) - (a.trendingScore || 0);
     return SHELVES
       .map((s) => {
-        const held = templatesList.filter((t) => matchesCategory(t, s.id));
+        const held = everything.filter((t) => matchesCategory(t, s.id));
         return { ...s, templates: (LIST_ORDER.has(s.id) ? held : held.sort(byScore)).slice(0, s.size) };
       })
       .filter((s) => s.templates.length > 0);
-  }, [templatesList, searchQuery, selectedCategory, matchesCategory]);
+  }, [everything, searchQuery, selectedCategory, matchesCategory]);
 
   const categoryLabel = (EXPLORE_CATEGORIES.find((c) => c.id === selectedCategory) || EXPLORE_CATEGORIES[0]).label;
   const query = searchQuery.trim();
-  const CategoryIcon = !query && selectedCategory !== 'all' ? CATEGORY_ICONS[selectedCategory] : undefined;
   const found = filteredTemplates.length;
+  const kind = filteredTemplates.every((t) => t.remix) ? 'meme' : 'template';
 
   return (
     <div className="explore-view-page ex ios ios-page">
@@ -235,9 +213,9 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
             key={shelf.id}
             title={shelf.label}
             subtitle={shelf.subtitle}
-            Icon={shelf.Icon}
             templates={shelf.templates}
             ranked={shelf.id === 'trending'}
+            large={shelf.id === 'remix'}
             favorites={favorites}
             onToggleFavorite={toggleFavorite}
             onSelectTemplate={pickTemplate}
@@ -247,32 +225,15 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
       ) : found > 0 ? (
         <section className="ex-section">
           <div className="ex-section-head">
-            <div className="ex-head-left">
-              {CategoryIcon && (
-                <span className="ex-head-icon" aria-hidden="true">
-                  <CategoryIcon size={18} />
-                </span>
-              )}
-              <div className="ex-head-words">
-                <h2 className="ios-section-title">{query ? `Results for “${query}”` : categoryLabel}</h2>
-                <span className="ex-head-sub">
-                  {found} {found === 1 ? 'template' : 'templates'}
-                  {query && selectedCategory !== 'all' ? ` in ${categoryLabel}` : ''}
-                </span>
-              </div>
+            <div className="ex-head-words">
+              <h2 className="ios-section-title">{query ? `Results for “${query}”` : categoryLabel}</h2>
+              <span className="ex-head-sub">
+                {found} {found === 1 ? kind : `${kind}s`}
+                {query && selectedCategory !== 'all' ? ` in ${categoryLabel}` : ''}
+              </span>
             </div>
           </div>
-          <div className="ex-grid">
-            {filteredTemplates.map((template) => (
-              <TemplateCard
-                key={template.id}
-                template={template}
-                isFavorite={favorites.includes(template.id)}
-                onToggleFavorite={toggleFavorite}
-                onSelectTemplate={pickTemplate}
-              />
-            ))}
-          </div>
+          <TemplateWall templates={filteredTemplates} large={selectedCategory === 'remix'} favorites={favorites} onToggleFavorite={toggleFavorite} onSelectTemplate={pickTemplate} />
         </section>
       ) : (
         <div className="ios-empty">
@@ -291,7 +252,7 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
           </p>
           <button
             type="button"
-            className="ios-btn ios-btn--gray ios-btn--capsule"
+            className="ios-btn ios-btn--gray"
             onClick={() => {
               setSearchQuery('');
               handleSelectCategory('all', true);

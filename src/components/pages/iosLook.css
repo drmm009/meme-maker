@@ -1,25 +1,32 @@
-/* The iOS look shared by the pages outside the editors (My Studio, Social, Explore, Choose Canvas Layout):
-   the system greys, one orange tint, a large title, a search field, a segmented control with a
-   black key, section headings, buttons and the empty state. A page's root carries `ios ios-page`;
-   something it portals out of itself (a sheet) carries `ios-layer` for the same tokens. Dark by
-   default; the app's light theme (data-theme='light' on <html> and <body>) swaps the tokens. */
+/* The look shared by the pages outside the editors (My Studio and Explore) and
+   their sheets: flat surfaces on the page's plain colour (theme.css's --bg-dark), one orange, a large
+   title, a search field, section headings, buttons and the empty state. What is
+   picked is the page's opposite: a white key with black words on dark, a black one with white words on
+   light (--ios-key and --ios-key-ink). A page's root carries `ios ios-page`; something it portals out of
+   itself (a sheet) carries `ios-layer` for the same tokens. Dark by default; the app's light theme
+   (data-theme='light' on <html> and <body>) swaps the tokens. */
 
 .ios,
 .ios-layer {
-  --ios-surface: #1c1c1e;
-  --ios-surface-2: #2c2c2e;
-  --ios-fill: rgba(118, 118, 128, 0.24);
-  --ios-fill-strong: rgba(118, 118, 128, 0.36);
-  --ios-key: #000000;
-  --ios-label: #f4f4f6;
-  --ios-label-2: rgba(235, 235, 245, 0.64);
-  --ios-label-3: rgba(235, 235, 245, 0.32);
-  --ios-separator: rgba(84, 84, 88, 0.65);
-  --ios-hairline: rgba(255, 255, 255, 0.08);
-  --ios-material: rgba(44, 44, 46, 0.86);
+  --ios-surface: #17191f;
+  --ios-surface-2: #21242c;
+  /* A control's own box on the page: a field, a chip, a round button. */
+  --ios-field: #1c1e25;
+  /* A quiet fill that reads on the page and on a surface alike. */
+  --ios-fill: rgba(214, 222, 255, 0.09);
+  --ios-fill-strong: rgba(214, 222, 255, 0.16);
+  --ios-key: #f7f7f9;
+  --ios-key-ink: #0c0d11;
+  --ios-key-ink-2: rgba(12, 13, 17, 0.6);
+  --ios-label: #f5f5f7;
+  --ios-label-2: #a4a8b6;
+  --ios-label-3: rgba(222, 226, 240, 0.34);
+  --ios-separator: rgba(255, 255, 255, 0.1);
+  --ios-hairline: rgba(255, 255, 255, 0.09);
+  --ios-material: rgba(30, 32, 40, 0.9);
   --ios-press: rgba(255, 255, 255, 0.08);
-  --ios-accent: #ff5a36;
-  --ios-accent-text: #ff7652;
+  --ios-accent: var(--accent);
+  --ios-accent-text: var(--accent-text);
   --ios-red: #ff5268;
   --ios-ease: cubic-bezier(0.22, 1, 0.36, 1);
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -30,17 +37,21 @@
 [data-theme='light'] .ios,
 [data-theme='light'] .ios-layer {
   --ios-surface: #ffffff;
-  --ios-surface-2: #f2f2f7;
-  --ios-fill: rgba(118, 118, 128, 0.14);
-  --ios-fill-strong: rgba(118, 118, 128, 0.24);
-  --ios-label: #1c1c1e;
-  --ios-label-2: rgba(60, 60, 67, 0.72);
-  --ios-label-3: rgba(60, 60, 67, 0.34);
-  --ios-separator: rgba(60, 60, 67, 0.24);
-  --ios-hairline: rgba(0, 0, 0, 0.08);
-  --ios-material: rgba(250, 250, 252, 0.9);
+  --ios-surface-2: #f3efea;
+  --ios-field: #ffffff;
+  --ios-fill: rgba(70, 48, 26, 0.09);
+  --ios-fill-strong: rgba(70, 48, 26, 0.16);
+  --ios-key: #17130f;
+  --ios-key-ink: #ffffff;
+  --ios-key-ink-2: rgba(255, 255, 255, 0.68);
+  --ios-label: #17130f;
+  --ios-label-2: #655c53;
+  --ios-label-3: rgba(60, 48, 36, 0.38);
+  --ios-separator: rgba(60, 45, 30, 0.16);
+  --ios-hairline: rgba(23, 19, 15, 0.09);
+  --ios-material: rgba(255, 255, 255, 0.94);
   --ios-press: rgba(0, 0, 0, 0.06);
-  --ios-accent-text: #d93d1a;
+  --ios-accent-text: var(--accent-text);
   --ios-red: #d6263f;
 }
 
@@ -89,11 +100,11 @@
 
 .ios-title {
   margin: 0;
-  font-size: clamp(28px, 7.4vw, 34px);
+  font-size: clamp(34px, 10.4vw, 60px);
   /* As heavy as the shelves' and sections' headings. */
   font-weight: 850;
-  line-height: 1.12;
-  letter-spacing: -0.022em;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   color: var(--ios-label);
   text-wrap: balance;
 }
@@ -114,10 +125,10 @@
   margin: 0;
   /* Grows with the screen up to the heading step (22px), from the card-title step (17px) on a narrow
      phone, so a long heading ("Relationships & Life") stays on one line beside See all. */
-  font-size: clamp(17px, 5.2vw, 22px);
+  font-size: clamp(17px, 5.6vw, 22px);
   font-weight: 850;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   color: var(--ios-label);
 }
@@ -135,10 +146,11 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 38px;
-  margin-top: 14px;
-  border-radius: 999px;
-  background: var(--ios-fill);
+  height: 50px;
+  margin-top: 16px;
+  border-radius: 18px;
+  background: var(--ios-field);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
 }
 
 .ios-search:has(.ios-search-input:focus-visible) {
@@ -148,7 +160,7 @@
 
 .ios-search-icon {
   position: absolute;
-  left: 10px;
+  left: 16px;
   color: var(--ios-label-2);
   pointer-events: none;
 }
@@ -157,13 +169,14 @@
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 36px 0 35px;
+  padding: 0 44px 0 46px;
   border: 0;
   border-radius: inherit;
   background: none;
   color: var(--ios-label);
   font: inherit;
   font-size: var(--fs-lg);
+  text-overflow: ellipsis;
   caret-color: var(--ios-accent);
   appearance: none;
 }
@@ -185,11 +198,11 @@
 
 .ios-search-clear {
   position: absolute;
-  right: 9px;
+  right: 15px;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -205,90 +218,6 @@
   inset: -13px;
 }
 
-/* ---- Segmented control (SegmentedControl.tsx) ---- */
-
-.ios-segments {
-  position: relative;
-  display: flex;
-  margin-top: 12px;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--ios-fill);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.ios-segments::-webkit-scrollbar {
-  display: none;
-}
-
-/* The key under the picked segment: black, with a hairline so its edge shows on the dark track. */
-.ios-segments-key {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 0;
-  width: var(--ios-key-w, 0);
-  border-radius: 999px;
-  background: var(--ios-key);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 3px 8px rgba(0, 0, 0, 0.3);
-  transform: translateX(var(--ios-key-x, 0));
-  transition: transform 0.34s var(--ios-ease), width 0.34s var(--ios-ease);
-}
-
-/* As a row comes into view its key grows out from the picked tab, without sliding there first
-   (useSlidingKey). Shared by the segmented control and Explore's chips. */
-.ios-key-entering > .ios-segments-key,
-.ios-key-entering > .ex-chips-key {
-  transition: width 0.42s var(--ios-ease);
-}
-
-.ios-segment {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  flex: 1 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--ios-label);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.2s var(--ios-ease);
-}
-
-.ios-segment[aria-selected='true'] {
-  color: #fff;
-}
-
-.ios-segment-count {
-  color: var(--ios-label-2);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.ios-segment[aria-selected='true'] .ios-segment-count {
-  color: rgba(255, 255, 255, 0.66);
-}
-
-/* On a phone many segments only fit without their counts: the picked one keeps its own. */
-@media (max-width: 479px) {
-  .ios-segment {
-    padding: 0 9px;
-  }
-
-  .ios-segment:not([aria-selected='true']) .ios-segment-count {
-    display: none;
-  }
-}
-
 /* ---- Buttons ---- */
 
 .ios-btn {
@@ -296,12 +225,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 50px;
-  padding: 0 20px;
+  min-height: 54px;
+  padding: 0 24px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   cursor: pointer;
   transition: transform 0.16s var(--ios-ease), opacity 0.16s var(--ios-ease);
 }
@@ -318,19 +248,12 @@
 
 .ios-btn--filled {
   background: var(--ios-accent);
-  color: var(--on-orange, #fff);
+  color: var(--on-accent);
 }
 
 .ios-btn--gray {
   background: var(--ios-fill);
   color: var(--ios-accent-text);
-}
-
-.ios-btn--capsule {
-  min-height: 46px;
-  padding: 0 24px;
-  border-radius: 999px;
-  font-size: var(--fs-lg);
 }
 
 .ios-text-btn {
@@ -457,9 +380,10 @@
 }
 
 .ios-menu-btn--filled {
-  width: 36px;
-  height: 36px;
-  background: var(--ios-fill);
+  width: 44px;
+  height: 44px;
+  background: var(--ios-field);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
   color: var(--ios-label);
 }
 
@@ -536,14 +460,20 @@
   .ios-page {
     padding: 14px 8px 36px;
   }
+
+  .ios-title {
+    font-size: clamp(34px, 4.4vw, 60px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ios *,
   .ios-layer,
   .ios-layer * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: 0.12s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.12s !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -553,50 +483,36 @@
 }
 
 /* ---- A desktop ----
-   The pages' controls in the header's shape: 8 to 10px corners instead of a phone's pills, and a little
-   smaller. */
+   The same shapes as on a phone, the buttons a little lower. */
 @media (min-width: 1024px) {
   .ios-search-input { font-size: var(--fs-base); }
-  .ios-search-input:placeholder-shown { text-overflow: ellipsis; }
-  .ios-segments { border-radius: 10px; }
-  .ios-segments-key { border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
-  .ios-segment { border-radius: 8px; }
-  .ios-btn { min-height: 44px; border-radius: 10px; font-size: var(--fs-base); }
-  .ios-btn--capsule { border-radius: 10px; }
+  .ios-btn { min-height: 48px; font-size: var(--fs-base); }
 }
 
-/* A pop-up's close button (pages/WindowClose.tsx, only on a desktop), and the pop-ups in a window's
-   shape: solid, with 16px corners. */
+/* A pop-up's close button (pages/WindowClose.tsx, only on a desktop). */
 .ios-window-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 16px;
+  right: 16px;
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
-  border-radius: 8px !important;
-  background: transparent;
-  color: var(--ios-label-2);
+  border-radius: 50%;
+  background: var(--ios-surface-2);
+  color: var(--ios-label);
   cursor: pointer;
 }
 
-.ios-window-close:hover:not(:disabled) { background: var(--ios-fill); color: var(--ios-label); }
+.ios-window-close:hover:not(:disabled) { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2)); }
 .ios-window-close:focus-visible { outline: 2px solid var(--ios-accent); outline-offset: 1px; }
 .ios-window-close:disabled { opacity: 0.4; cursor: default; }
 
+/* Pop-ups are positioned, for that button; the tall ones' scrollbars show, thin, for a mouse. */
 @media (min-width: 1024px) {
-  .ios-layer > :is(.acc-sheet, .mk-sheet, .sb-sheet, .cs-sheet) {
-    position: relative;
-    border-radius: 16px;
-    background: var(--ios-surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .ios-layer > :is(.acc-sheet, .mk-sheet) { padding-top: 24px; scrollbar-width: thin; }
-  .ios-layer .acc-btn { border-radius: 10px !important; }
+  .ios-layer > :is(.acc-sheet, .mk-sheet, .sb-sheet, .cs-sheet) { position: relative; }
+  .ios-layer > :is(.acc-sheet, .mk-sheet) { scrollbar-width: thin; }
 }

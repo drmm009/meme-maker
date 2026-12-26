@@ -1,32 +1,29 @@
-// The dock's Creator button opens this sheet: "Create a meme" with a round close button, then the
-// two main makers as photo cards side by side, each a well-known meme of its kind (public/images)
-// with a frosted icon badge, its name and a short line on a dark fade (the video one also has a
-// VIDEO · 0:12 pill with moving sound bars); they open Choose Canvas Layout on that kind (App's
-// openCanvas, `onPick`). Under them the AI meme maker as a quiet grouped row (its icon on a dark
-// tile, a NEW tag, a chevron), then More tools as three cards in a row, everything inside each: a
-// dark rounded tile with a glow of the maker's colour from its corner, the maker's icon in that
-// colour at the top, the name and a short line at the foot: Stickers, GIF maker and Face swap. Those open their makers (`onMaker`). The sheet itself is frosted glass. Each maker in its colour, as on Home's maker cards. In
-// the pages' iOS look (pages/iosLook.css, creatorSheet.css): from the bottom on a phone, centred on
-// a wide screen; the close button, Escape, a tap outside or dragging the grabber down closes it.
+// The dock's + opens this sheet: "Create a meme", then the two main makers as tall photo cards side by
+// side, each a well-known meme of its kind (public/images) with its name and a short line on a frosted
+// plate at its foot (the video one also has a VIDEO · 0:12 pill with moving sound bars); they open
+// Choose Canvas Layout on that kind (App's openCanvas, `onPick`). Under them the AI meme maker with its
+// NEW tag, then More tools: Stickers, GIF maker and (in dev builds) Face swap, each a row of its own with
+// the maker's icon on a tile tinted in its colour. Those open their makers (`onMaker`). In the pages' shared look (pages/iosLook.css, creatorSheet.css): from the bottom on a
+// phone, centred on a wide screen; the close button, Escape, a tap outside or dragging the grabber down
+// closes it.
 import { useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { ChevronRight, Clapperboard, Image as ImageIcon, ScanFace, Scissors, Wand2, X } from 'lucide-react';
+import { ChevronRight, ScanFace, Scissors, Wand2, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { FACE_SWAP } from '../utils/features';
 import './pages/iosLook.css';
 import './creatorSheet.css';
 
 export type CanvasKind = 'image' | 'video';
-import { FACE_SWAP } from '../utils/features';
-
 export type CreatorMaker = 'ai' | 'stickers' | 'faceswap' | 'gif';
 
-const MAIN: { kind: CanvasKind; label: string; about: string; Icon: LucideIcon; picture: string }[] = [
-  { kind: 'image', label: 'Image', about: 'Templates & photos', Icon: ImageIcon, picture: './images/creator-batman-slap.jpg' },
-  { kind: 'video', label: 'Video', about: 'Clips & sound', Icon: Clapperboard, picture: './images/creator-drake.jpg' },
+const MAIN: { kind: CanvasKind; label: string; about: string; picture: string }[] = [
+  { kind: 'image', label: 'Image', about: 'Templates & photos', picture: './images/creator-batman-slap.jpg' },
+  { kind: 'video', label: 'Video', about: 'Clips & sound', picture: './images/creator-drake.jpg' },
 ];
 
-// The More tools tiles. GIF maker's glyph is the word GIF in a rounded box (GifGlyph).
+// The More tools rows. GIF maker's glyph is the word GIF in a rounded box (GifGlyph).
 const TOOLS: { maker: CreatorMaker; label: string; about: string; Icon: LucideIcon | null }[] = [
   { maker: 'stickers', label: 'Stickers', about: 'Cut out a photo', Icon: Scissors },
   { maker: 'gif', label: 'GIF maker', about: 'From a clip', Icon: null },
@@ -109,7 +106,7 @@ export default function CreatorSheet({ open, onClose, onPick, onMaker }: {
           </div>
 
           <div className="cs-main">
-            {MAIN.map(({ kind, label, about, Icon, picture }, i) => (
+            {MAIN.map(({ kind, label, about, picture }, i) => (
               <button
                 key={kind}
                 ref={i === 0 ? firstRef : undefined}
@@ -118,7 +115,6 @@ export default function CreatorSheet({ open, onClose, onPick, onMaker }: {
                 onClick={() => onPick(kind)}
               >
                 <img className="cs-card-picture" src={picture} alt="" draggable={false} decoding="async" />
-                <span className="cs-card-badge" aria-hidden="true"><Icon strokeWidth={2.2} /></span>
                 {kind === 'video' && (
                   <span className="cs-card-pill" aria-hidden="true">
                     <span className="cs-bars"><i /><i /><i /></span>
@@ -133,27 +129,28 @@ export default function CreatorSheet({ open, onClose, onPick, onMaker }: {
             ))}
           </div>
 
-          <button type="button" className="cs-ai cs-tone--ai" onClick={() => onMaker?.('ai')}>
-            <span className="cs-ai-icon" aria-hidden="true"><Wand2 strokeWidth={2.1} /></span>
-            <span className="cs-ai-text">
-              <span className="cs-ai-title">
+          <button type="button" className="cs-row cs-ai cs-tone--ai" onClick={() => onMaker?.('ai')}>
+            <span className="cs-row-icon" aria-hidden="true"><Wand2 strokeWidth={2.1} /></span>
+            <span className="cs-row-text">
+              <span className="cs-row-label">
                 AI meme
                 <span className="cs-ai-new">New</span>
               </span>
-              <span className="cs-ai-about">Type an idea, get four captions</span>
+              <span className="cs-row-about">Type an idea, get four captions</span>
             </span>
-            <span className="cs-ai-go" aria-hidden="true"><ChevronRight strokeWidth={2.4} /></span>
+            <ChevronRight className="cs-row-go" strokeWidth={2.4} aria-hidden="true" />
           </button>
 
           <h3 className="cs-section" id="cs-tools">More tools</h3>
           <div className="cs-tools" role="group" aria-labelledby="cs-tools">
             {TOOLS.map(({ maker, label, about, Icon }) => (
-              <button key={maker} type="button" className={`cs-tool cs-tone--${maker}`} onClick={() => onMaker?.(maker)}>
-                <span className="cs-tool-icon" aria-hidden="true">{Icon ? <Icon strokeWidth={2.1} /> : <GifGlyph />}</span>
-                <span className="cs-tool-text">
-                  <span className="cs-tool-label">{label}</span>
-                  <span className="cs-tool-about">{about}</span>
+              <button key={maker} type="button" className={`cs-row cs-tone--${maker}`} onClick={() => onMaker?.(maker)}>
+                <span className="cs-row-icon" aria-hidden="true">{Icon ? <Icon strokeWidth={2.1} /> : <GifGlyph />}</span>
+                <span className="cs-row-text">
+                  <span className="cs-row-label cs-tool-label">{label}</span>
+                  <span className="cs-row-about">{about}</span>
                 </span>
+                <ChevronRight className="cs-row-go" strokeWidth={2.4} aria-hidden="true" />
               </button>
             ))}
           </div>

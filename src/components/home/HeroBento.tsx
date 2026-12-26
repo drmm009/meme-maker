@@ -1,19 +1,20 @@
-// Home's hero banner: a full-width card on top, then the search & category chips (the same
-// SearchField and CategoryChips as Explore's, so the two pages look alike). The card's headline, a pill
-// over the title, loops ("100% free app" / "Meme anything in seconds.", then "No sign-up required" /
-// "Cook memes that slap. No cap."; HeroHeadline), beside the logo's lime, big and peeking in at the edge,
-// cut over meme templates (HeroLime), with a "Create now" button opening the Creator sheet; on desktop a
-// picture or clip dropped on it opens too. A chip other than Trending opens Explore, but first its key
-// slides over to it, as on Explore, and Explore opens as it lands.
+// Home's hero banner: a solid orange block, then the search & category chips (the same SearchField and
+// CategoryChips as Explore's, so the two pages look alike). The block has a headline of two taking turns
+// ("Meme anything in seconds.", "Cook memes that slap. No cap."; HeroHeadline), a big picture on a slant that
+// changes with it and gets its caption typed (HeroMeme; useHeroTurn is their clock), and a white "Create a
+// meme" button opening the Creator sheet; on desktop a picture or clip dropped on it opens too. A chip other
+// than Trending opens Explore, but first its key slides over to it, as on Explore, and Explore opens as it
+// lands.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEventHandler, DragEvent, RefObject } from 'react';
-import { ArrowRight, Upload } from 'lucide-react';
+import { ArrowRight, Flame, Heart, Shapes, Smile, Sparkles, Upload } from 'lucide-react';
 import SearchField from '../pages/SearchField';
 import CategoryChips from '../pages/CategoryChips';
 import type { CategoryChip } from '../pages/CategoryChips';
 import HeroHeadline from './HeroHeadline';
-import HeroLime from './HeroLime';
+import HeroMeme from './HeroMeme';
 import { motionAllowed } from './motion';
+import useHeroTurn from './useHeroTurn';
 import '../pages/iosLook.css';
 import './heroBento.css';
 
@@ -22,13 +23,14 @@ export type HeroAction = 'creator' | 'custom' | 'upload' | 'ai' | 'video';
 /** How long the chips' key takes to slide to a chip (categoryChips.css, .ex-chips-key). */
 const KEY_SLIDE_MS = 340;
 
-// Just their names, as Explore's chips. Trending is Home itself; the rest open Explore.
+// With the same icons as Explore's chips (data/exploreCategories.ts). Trending is Home itself; the rest
+// open Explore.
 const HOME_CATEGORIES: CategoryChip[] = [
-  { id: 'featured', label: 'Trending' },
-  { id: 'desi', label: 'Desi' },
-  { id: 'reaction', label: 'Reaction' },
-  { id: 'formats', label: 'Formats' },
-  { id: 'relatable', label: 'Relatable' },
+  { id: 'featured', label: 'Trending', icon: Flame },
+  { id: 'desi', label: 'Desi', icon: Sparkles },
+  { id: 'reaction', label: 'Reaction', icon: Smile },
+  { id: 'formats', label: 'Formats', icon: Shapes },
+  { id: 'relatable', label: 'Relatable', icon: Heart },
 ];
 
 export interface HeroBentoProps {
@@ -55,6 +57,7 @@ export default function HeroBento({
   const headingId = useId();
   const [isDragging, setIsDragging] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const turn = useHeroTurn(bannerRef);
   // The chip just tapped, while its key slides over before Explore opens. It stays picked as Home
   // fades out (Home is unmounted after, so it starts afresh next time).
   const [picking, setPicking] = useState<string | null>(null);
@@ -103,29 +106,31 @@ export default function HeroBento({
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
           >
-            <div className="hb-main-copy">
+            <div className="hb-words">
               {isDragging ? (
-                <h2 id={headingId} className="hb-title">
+                <h2 id={headingId} className="hb-title is-on">
                   Drop it to start
                 </h2>
               ) : (
-                <HeroHeadline id={headingId} banner={bannerRef} />
+                <HeroHeadline id={headingId} turn={turn} />
               )}
-              <div className="hb-actions">
-                <button type="button" className="hb-start-btn" onClick={() => onAction('creator')}>
-                  Create now
-                  <ArrowRight size={18} strokeWidth={2.4} className="hb-start-arrow" aria-hidden="true" />
-                </button>
-                {/* On a desktop only (heroBento.css): the phone's Create sheet has it. */}
-                <button type="button" className="hb-upload-btn" onClick={() => onAction('upload')}>
-                  <Upload size={18} strokeWidth={2.2} aria-hidden="true" />
-                  Upload a photo or video
-                </button>
-              </div>
-              <p className="hb-drop-note">Or drop one here</p>
+              <p className="hb-note">100% free. No sign-up required.</p>
             </div>
 
-            <HeroLime />
+            <HeroMeme turn={turn} />
+
+            <div className="hb-actions">
+              <button type="button" className="hb-start-btn" onClick={() => onAction('creator')}>
+                Create a meme
+                <ArrowRight size={20} strokeWidth={2.4} className="hb-start-arrow" aria-hidden="true" />
+              </button>
+              {/* On a desktop only (heroBento.css): the phone's Create sheet has it. */}
+              <button type="button" className="hb-upload-btn" onClick={() => onAction('upload')}>
+                <Upload size={18} strokeWidth={2.2} aria-hidden="true" />
+                Upload a photo or video
+              </button>
+              <p className="hb-drop-note">Or drop one here</p>
+            </div>
 
             <input
               type="file"

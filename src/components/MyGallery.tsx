@@ -6,7 +6,7 @@
 // each picture at its own shape with a More menu (Edit, Share, Download, Delete; Delete asks first).
 // Search looks through the chosen kind by name. Tapping a save opens it in a sheet (StudioSaveSheet.tsx).
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Download, Ellipsis, LayoutGrid, Pencil, Search, Share, Trash2 } from 'lucide-react';
+import { Download, Ellipsis, Pencil, Play, Search, Share, Trash2 } from 'lucide-react';
 import { downloadImageHelper } from '../utils/downloadHelper';
 import { canShareFile, downloadBlob, shareFile } from '../utils/shareFile';
 import { dataURLToBlob } from '../utils/galleryStore';
@@ -90,6 +90,28 @@ function SavePicture({ it, className = '' }: { it: Item; className?: string }) {
     <img className={className} src={it.thumb} alt="" decoding="async" loading="lazy" draggable={false} />
   ) : (
     <Icon className="mg-placeholder" aria-hidden="true" />
+  );
+}
+
+// The empty page's picture: what saves will look like, three sample tiles fanned out (a meme, a
+// sticker on the checkerboard, a video), each named on a frosted tag. Decoration only.
+function EmptyPreview() {
+  return (
+    <div className="mg-empty-fan" aria-hidden="true">
+      <span className="mg-empty-tile mg-empty-tile--meme">
+        <img src="./images/drake-smile.jpg" alt="" draggable={false} decoding="async" />
+        <span className="mg-empty-kind">Meme</span>
+      </span>
+      <span className="mg-empty-tile mg-empty-tile--video">
+        <img src="./images/creator-batman-slap.jpg" alt="" draggable={false} decoding="async" />
+        <span className="mg-empty-play"><Play size={14} fill="currentColor" strokeWidth={0} /></span>
+        <span className="mg-empty-kind">Video</span>
+      </span>
+      <span className="mg-empty-tile mg-empty-tile--sticker">
+        <img src="./images/hero/bento-shiba.webp" alt="" draggable={false} decoding="async" />
+        <span className="mg-empty-kind">Sticker</span>
+      </span>
+    </div>
   );
 }
 
@@ -360,7 +382,7 @@ export default function MyGallery({
   } else if (items.length === 0) {
     body = (
       <div className="ios-empty">
-        <LayoutGrid className="ios-empty-icon" aria-hidden="true" />
+        <EmptyPreview />
         <h2 className="ios-empty-title">Nothing Saved Yet</h2>
         <p className="ios-empty-text">Memes, stickers, GIFs and videos you save appear here.</p>
         {wide ? (
@@ -376,7 +398,7 @@ export default function MyGallery({
             })}
           </div>
         ) : (
-          <button type="button" className="ios-btn ios-btn--filled ios-btn--capsule" onClick={() => make('meme')}>
+          <button type="button" className="ios-btn ios-btn--filled" onClick={() => make('meme')}>
             Make a meme
           </button>
         )}
@@ -400,7 +422,7 @@ export default function MyGallery({
         <Icon className="ios-empty-icon" aria-hidden="true" />
         <h2 className="ios-empty-title">No {plural} Yet</h2>
         <p className="ios-empty-text">{plural} you save appear here.</p>
-        <button type="button" className="ios-btn ios-btn--filled ios-btn--capsule" onClick={() => make(filter)}>
+        <button type="button" className="ios-btn ios-btn--filled" onClick={() => make(filter)}>
           {makeLabel}
         </button>
       </div>
@@ -424,7 +446,8 @@ export default function MyGallery({
               <div className="mg-latest-text" aria-hidden="true">
                 <span className="mg-latest-name">{latest.name}</span>
                 <span className="mg-latest-when">
-                  {STUDIO_KINDS[latest.kind].label} · {savedWhen(latest.ms)}
+                  <span className="mg-latest-kind">{STUDIO_KINDS[latest.kind].label} · </span>
+                  {savedWhen(latest.ms)}
                 </span>
               </div>
               {(!latest.video || latest.video.exportType) && (

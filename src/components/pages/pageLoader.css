@@ -1,5 +1,5 @@
-/* A page loading (PageLoader.tsx): its title, then a faint outline of the page in the grey of the iOS
-   fills, a soft light sweeping across it. The outline waits a quarter of a second before fading in,
+/* A page loading (PageLoader.tsx): its title, then a faint outline of the page in the grey its pictures
+   load in, a soft light sweeping across it. The outline waits a quarter of a second before fading in,
    so a quick load never flashes it. */
 
 .pl-outline {
@@ -11,12 +11,15 @@
   to { opacity: 1; }
 }
 
+/* As big as it says (--w, --h), where its own kind doesn't say. */
 .pl-bone {
   position: relative;
   display: block;
   flex: none;
-  border-radius: 14px;
-  background: var(--ios-fill);
+  width: var(--w, auto);
+  height: var(--h, auto);
+  border-radius: 22px;
+  background: var(--placeholder);
   overflow: hidden;
 }
 
@@ -38,70 +41,67 @@
   to { transform: translateX(100%); }
 }
 
-.pl-row {
+/* ---- Under the title ---- */
+
+/* The line there. */
+.pl-sub {
+  width: 210px;
+  height: 13px;
+  margin: 8px 0 4px;
+  border-radius: 6px;
+}
+
+.pl-search {
+  height: 50px;
+  margin-top: 16px;
+  border-radius: 18px;
+}
+
+.pl-chips {
   display: flex;
   gap: 8px;
   margin-top: 16px;
   overflow: hidden;
 }
 
-/* ---- Explore ---- */
-
-.pl-search {
-  height: 38px;
-  margin-top: 14px;
-  border-radius: 999px;
-}
-
 .pl-chip {
-  height: 34px;
+  height: 42px;
   border-radius: 999px;
 }
 
-.pl-shelf { margin-top: 26px; }
+/* My Studio's account card. */
+.pl-card {
+  height: 138px;
+  margin-top: 18px;
+  border-radius: 28px;
+}
+
+/* ---- The page's pictures ---- */
+
+.pl-shelf { margin-top: 28px; }
 
 .pl-heading {
-  width: 140px;
-  height: 22px;
-  border-radius: 8px;
+  width: 170px;
+  height: 24px;
+  border-radius: 9px;
 }
 
-.pl-row--cards { margin-top: 12px; }
-
-.pl-poster {
-  width: 132px;
-  height: 176px;
-  border-radius: 18px;
-}
-
-/* ---- Ideas ---- */
-
-.pl-post { margin-top: 22px; }
-
-.pl-post-pic {
-  height: 280px;
-  margin-top: 10px;
-  border-radius: 22px;
-}
-
-/* ---- My Studio ---- */
-
-.pl-card {
-  max-width: 520px;
-  height: 122px;
-  margin-top: 16px;
-  border-radius: 22px;
+.pl-cards {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  overflow: hidden;
 }
 
 .pl-hero {
-  height: 230px;
+  height: 260px;
   margin-top: 18px;
-  border-radius: 26px;
+  border-radius: 32px;
 }
 
 .pl-collage {
   display: flex;
-  gap: 6px;
+  gap: 10px;
   margin-top: 16px;
 }
 
@@ -109,32 +109,147 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 
-/* ---- Canvas Layout ---- */
+.pl-collage > :nth-child(n + 3) { display: none; }
 
-.pl-segments {
-  height: 36px;
-  margin-top: 16px;
-  border-radius: 10px;
+@media (min-width: 720px) {
+  .pl-hero { height: 340px; }
 }
 
-.pl-squares {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 18px;
+/* ---- Choose Canvas Layout: the whole screen on a phone (CustomLayoutBuilder.css), its title said rather than shown ---- */
+
+.pl--builder.ios-page {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: calc(66px + env(safe-area-inset-top, 0px)) 16px calc(44px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-dark);
 }
 
-.pl-square {
-  aspect-ratio: 1;
+.pl--builder > .ios-nav-row {
+  position: absolute;
+  opacity: 0;
+}
+
+.pl--builder > .pl-main {
+  display: flex;
+  flex: 1;
+  order: -1;
+}
+
+.pl-stage {
+  flex: 1;
+  border-radius: 30px;
+}
+
+.pl-kinds {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  width: 188px;
+  height: 46px;
+  border-radius: 999px;
+  translate: -50%;
+}
+
+.pl-tiles {
+  display: flex;
+  gap: 8px;
+  margin-right: -16px;
+  overflow: hidden;
+}
+
+.pl-tiles > .pl-bone {
+  width: 74px;
+  height: 62px;
   border-radius: 20px;
 }
 
-@media (min-width: 720px) {
-  .pl-squares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .pl-hero { height: 340px; }
+.pl-button {
+  height: 56px;
+  margin-top: 40px;
+  border-radius: 999px;
+}
+
+/* ---- A desktop: the pages' own two columns, the title over the side's (Explore's over its shelves) ---- */
+@media (min-width: 1024px) {
+  .pl.ios-page {
+    display: grid;
+    grid-template: 'title main' auto 'side main' 1fr / 280px minmax(0, 1fr);
+    column-gap: 48px;
+  }
+
+  .pl--explore.ios-page {
+    grid-template: 'side title' auto 'side main' 1fr / 208px minmax(0, 1fr);
+    column-gap: 44px;
+  }
+
+  .pl > .ios-nav-row { grid-area: title; }
+  .pl-side { grid-area: side; }
+  .pl-main { grid-area: main; min-width: 0; margin-top: 4px; }
+
+  .pl-chips {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pl-chip {
+    width: 100%;
+    height: 40px;
+  }
+
+  .pl--explore .pl-chips { margin-top: 0; }
+  .pl--explore .pl-sub,
+  .pl--explore .pl-search,
+  .pl-hero { display: none; }
+
+  .pl-collage {
+    gap: 16px;
+    margin-top: 0;
+  }
+
+  .pl-collage > div { gap: 16px; }
+  .pl-collage > :nth-child(n + 3) { display: flex; }
+
+}
+
+@media (min-width: 900.02px) {
+  .pl--builder.ios-page {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    display: grid;
+    grid-template: 'main title' auto 'main side' 1fr / minmax(0, 1fr) 408px;
+    gap: 22px 32px;
+    height: calc(100vh - 132px);
+    height: calc(100dvh - 132px);
+    min-height: 560px;
+    padding: 0;
+    background: none;
+  }
+
+  .pl--builder > .ios-nav-row {
+    position: static;
+    opacity: 1;
+  }
+
+  .pl--builder .ios-title { font-size: 32px; } /* type-scale: art (as the page's own, CustomLayoutBuilder.css) */
+  .pl-kinds { display: none; }
+  .pl--builder > .pl-main { margin: 0; }
+
+  .pl-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px 10px;
+    margin: 20px 0 0;
+  }
+
+  .pl-tiles > .pl-bone { width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

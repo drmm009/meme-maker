@@ -1,9 +1,8 @@
-// The black key behind the picked tab of a row (the segmented control, Explore's chips, Choose Canvas
-// Layout's shape picker): it slides
-// to the tab picked, and each time the row comes into view (the page opens, or a kept page is shown
-// again) it grows out from the picked tab's left edge. The row sets --ios-key-x and --ios-key-w on
-// itself; its key element reads them (pages/iosLook.css: .ios-key-entering, the class for the
-// entrance, moves only the width).
+// The key behind the picked tab of a row (Home's and Explore's chips, My Studio's kinds, Choose Canvas
+// Layout's shape picker): it slides to the tab picked, and each time the row comes into view (the page
+// opens, or a kept page is shown again) it grows out from the picked tab's left edge. The row sets
+// --ios-key-x and --ios-key-w on itself; its key element reads them (each row's own CSS;
+// .ios-key-entering, the class for the entrance, moves only the width).
 import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
@@ -59,10 +58,17 @@ export default function useSlidingKey(trackRef: RefObject<HTMLElement | null>, w
       track.classList.remove('ios-key-entering');
     };
     place();
-    if (typeof ResizeObserver === 'undefined') return stop;
+    // The tabs as well as the row: a tab grows when the app's font arrives after the first
+    // placement, which leaves the row's own size alone. Measured then, the key stayed as wide as
+    // the fallback font's word, and the rest of the picked tab's white word sat on the bare page.
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) place(); }, () => {});
+    if (typeof ResizeObserver === 'undefined') return () => { live = false; stop(); };
     const observer = new ResizeObserver(place);
     observer.observe(track);
+    for (const tab of Array.from(track.children)) observer.observe(tab);
     return () => {
+      live = false;
       observer.disconnect();
       stop();
     };

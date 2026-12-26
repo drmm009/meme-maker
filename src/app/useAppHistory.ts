@@ -5,7 +5,7 @@
 import { useEffect, useRef } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
 import { makerOfLink, makerTemplate } from '../components/editor/makers';
-import { linkOfView, viewOfLink, type View } from './views';
+import { isView, linkOfView, viewOfLink, type View } from './views';
 import type { AppTemplate } from './appTemplate';
 
 // A sheet that Back closes before anything else, while it is open.
@@ -65,7 +65,7 @@ export function useAppHistory({ view, setView, template, sheets, openTemplate }:
 
   // Back and Forward: an open sheet closes first; otherwise the entry's page.
   useEffect(() => {
-    if (!window.history.state?.view) {
+    if (!isView(window.history.state?.view)) {
       // Keep the rest of the address (a sign-in coming back from Google carries its code in it).
       window.history.replaceState({ view: 'templates' }, '', here() + window.location.hash);
     }
@@ -75,7 +75,10 @@ export function useAppHistory({ view, setView, template, sheets, openTemplate }:
         sheet.close();
         return;
       }
-      latest.current.setView(event.state?.view || 'templates');
+      // Home stands in for a page only an older version had, in its entry too: Back goes on past it.
+      const page = event.state?.view;
+      if (page && !isView(page)) window.history.replaceState({ view: 'templates' }, '', here());
+      latest.current.setView(isView(page) ? page : 'templates');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);

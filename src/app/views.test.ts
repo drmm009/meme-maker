@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFullScreen, linkOfView, viewOfLink } from './views';
+import { isFullScreen, isView, linkOfView, viewOfLink } from './views';
 
 describe('the app pages', () => {
   it('opens the GIF maker and the admin from their links, and nothing else', () => {
@@ -19,6 +19,11 @@ describe('the app pages', () => {
 
   it('takes the whole screen for the editors, the GIF maker and the admin only', () => {
     expect(['editor', 'video-editor', 'gif', 'admin'].every((v) => isFullScreen(v as never))).toBe(true);
-    expect(['templates', 'explore', 'social', 'gallery', 'custom-builder'].some((v) => isFullScreen(v as never))).toBe(false);
+    expect(['templates', 'explore', 'gallery', 'custom-builder'].some((v) => isFullScreen(v as never))).toBe(false);
+  });
+
+  it('knows its own pages from one only an older version had', () => {
+    expect(['templates', 'explore', 'gallery', 'editor'].every(isView)).toBe(true);
+    expect(['social', '', null, undefined].some(isView)).toBe(false);
   });
 });

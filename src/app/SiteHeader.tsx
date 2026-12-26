@@ -28,11 +28,11 @@ export default function SiteHeader({
   onAccount: () => void;
 }) {
   return (
-    <header className={`app-header glass-card ${HEADERLESS_ON_PHONE.includes(view) ? 'app-header--hide-mobile' : ''}`}>
+    <header className={`app-header ${HEADERLESS_ON_PHONE.includes(view) ? 'app-header--hide-mobile' : ''}`}>
       <div className="header-container flex-between">
-        <div className="app-brand flex-gap" onClick={() => onGo('templates')}>
+        <button type="button" className="app-brand flex-gap" aria-label="MemeLime — Go to Home" onClick={() => onGo('templates')}>
           <BrandLogo onTap={logoTaps.onTap} markClassName={logoTaps.tap ? `mk-tap-${logoTaps.tap}` : ''} />
-        </div>
+        </button>
 
         <SiteNav current={BUILDER_VIEWS.includes(view) ? 'builder' : (view as SiteView)} saved={saved} onGo={onGo} />
 
