@@ -23,10 +23,10 @@
 
 .mkr-grid {
   /* How far the stickers stick out, how tall the two shapes are, and the room a tall card's words take. */
-  --pop: clamp(24px, calc(4px + 6cqi), 38px);
-  --tall: clamp(164px, calc(78px + 27cqi), 228px);
-  --wide: clamp(138px, calc(72px + 21cqi), 188px);
-  --words: clamp(70px, calc(38px + 10cqi), 94px);
+  --pop: clamp(20px, calc(4px + 5cqi), 32px);
+  --tall: clamp(146px, calc(66px + 24cqi), 204px);
+  --wide: clamp(120px, calc(62px + 18cqi), 164px);
+  --words: clamp(62px, calc(34px + 9cqi), 84px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: calc(var(--pop) + 12px) clamp(10px, 3.2cqi, 18px);
@@ -44,7 +44,7 @@
   box-sizing: border-box;
   padding: 0 clamp(12px, 4cqi, 20px) clamp(13px, 4cqi, 18px);
   border: 0;
-  border-radius: 28px;
+  border-radius: 24px;
   background: var(--mk);
   color: var(--mk-ink);
   font: inherit;
@@ -177,6 +177,10 @@
 @container makers (max-width: 329.98px) {
   .mkr-card {
     padding-inline: 10px;
+  }
+
+  .mkr-name {
+    font-size: clamp(17px, 7cqi, 22px);
   }
 
   .mkr-card:first-child,
