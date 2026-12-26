@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
   <!-- Choose Canvas Layout: a smug penguin, flippers crossed, one brow up, in the style of the shiba
-       and the tabby (cream ground, thick brown outlines, side-eye). -->
+       and the tabby (a calm colour behind it, thick brown outlines, side-eye). -->
   <defs>
     <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3a4254"/>
       <stop offset="1" stop-color="#262c3a"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="400" fill="#f8e3bb"/>
+  <rect width="400" height="400" fill="#c8dff4"/>
   <!-- huff marks -->
   <g stroke="#3a2315" stroke-width="7" stroke-linecap="round">
     <path d="M90 110 L108 132"/>

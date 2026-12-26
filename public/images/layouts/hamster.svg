@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
   <!-- Choose Canvas Layout: a dramatic hamster, cheeks stuffed, side-eyeing over a sunflower seed, in
-       the style of the shiba and the tabby (cream ground, thick brown outlines). -->
+       the style of the shiba and the tabby (a calm colour behind it, thick brown outlines). -->
   <defs>
     <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f2b56a"/>
       <stop offset="1" stop-color="#e29a4c"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="400" fill="#f8e3bb"/>
+  <rect width="400" height="400" fill="#f7d5d0"/>
   <!-- surprise marks -->
   <g stroke="#3a2315" stroke-width="7" stroke-linecap="round">
     <path d="M318 96 L300 124"/>

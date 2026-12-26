@@ -1,0 +1,302 @@
+/* The makers' characters (MakerArt.tsx), as they are stuck on Home's cards (home/homeTools.css) and on the start
+   card of each maker's own page (MakerStart.tsx): a die-cut sticker as big as whatever holds it (.mkr-press fills
+   it, in the sticker's own --shape), and the black chips of what the maker does. The colours are the maker's
+   (makerColours.css, from the nearest data-maker); the chips are sized by the nearest container (cqi). */
+
+[data-maker='image'] { --shape: 1.407; }
+[data-maker='video'] { --shape: 1.448; }
+[data-maker='ai'] { --shape: 1.156; }
+[data-maker='stickers'] { --shape: 1.524; }
+[data-maker='gif'] { --shape: 0.921; }
+[data-maker='faceswap'] { --shape: 0.8; }
+
+.mkr-press {
+  position: absolute;
+  inset: 0;
+}
+
+.mkr-pic {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---- The black chips: what the maker does ---- */
+
+.mkr-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: clamp(26px, 7cqi, 34px);
+  padding: 0 clamp(10px, 2.8cqi, 14px);
+  border-radius: 999px;
+  background: #0c0d11;
+  color: var(--mk-lit);
+  font-size: clamp(12px, 2.8cqi, 13px);
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mkr-chip svg {
+  flex: none;
+}
+
+.mkr-chip-words {
+  color: #ffffff;
+}
+
+.mkr-chip--round {
+  justify-content: center;
+  width: clamp(32px, 9cqi, 42px);
+  height: clamp(32px, 9cqi, 42px);
+  padding: 0;
+}
+
+.mkr-chip--round svg {
+  width: 54%;
+  height: 54%;
+}
+
+.mkr-chip--sound {
+  right: 5%;
+  bottom: -7%;
+  rotate: -5deg;
+}
+
+.mkr-wave path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.mkr-wave .mkr-wave-on {
+  stroke: var(--mk-lit);
+  clip-path: inset(0 42% 0 0);
+}
+
+/* Hanging off the laptop's lid. */
+.mkr-chip--caption {
+  bottom: 7%;
+  left: 3%;
+  rotate: 6deg;
+}
+
+.mkr-chip--idea {
+  bottom: -2%;
+  left: 50%;
+  translate: -50%;
+  rotate: -6deg;
+}
+
+.mkr-cut {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mkr-cut path {
+  fill: none;
+  stroke: var(--mk-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 14 13;
+}
+
+.mkr-chip--snip {
+  right: 5%;
+  bottom: -5%;
+  rotate: -8deg;
+}
+
+.mkr-rock {
+  transform-origin: 50% 100%;
+}
+
+/* Doge's shaking, in two lines either side of his head. */
+.mkr-shake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mkr-shake path {
+  fill: none;
+  stroke: var(--mk-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.mkr-chip--gif {
+  bottom: -3%;
+  left: -8%;
+  rotate: -5deg;
+}
+
+.mkr-chip--gif .mkr-chip-words {
+  color: inherit;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+/* The cat's head, big, on the Shiba's folded arms. */
+.mkr-body {
+  inset: auto auto 0 13%;
+  width: 74%;
+  height: auto;
+}
+
+.mkr-head {
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: auto;
+}
+
+.mkr-chip--swap {
+  bottom: 22%;
+  left: -8%;
+  rotate: -8deg;
+}
+
+/* ---- Motion, while what holds it is .is-play. The sticker is pressed on: it lifts, and lands; a row's go one after
+   the next (--n). Then it does its one thing: the sound plays, the idea is typed, the scissors snip along the line, Doge
+   rocks, the heads are swapped. ---- */
+
+.is-play .mkr-press {
+  animation: mkr-press 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--n) * 80ms) backwards;
+}
+
+@keyframes mkr-press {
+  40% {
+    transform: translateY(-6%) rotate(-5deg) scale(1.07);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+
+  68% {
+    transform: rotate(1deg) scale(0.96);
+  }
+}
+
+.is-play .mkr-wave-on {
+  animation: mkr-wave 1.6s cubic-bezier(0.3, 0, 0.3, 1) 0.45s backwards;
+}
+
+@keyframes mkr-wave {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+.is-play :is(.mkr-chip--idea, .mkr-chip--caption) .mkr-chip-words {
+  animation: mkr-typed 0.65s steps(12, end);
+}
+
+@keyframes mkr-typed {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+.is-play .mkr-cut path {
+  animation: mkr-march 1.6s linear 0.6s;
+}
+
+@keyframes mkr-march {
+  to {
+    stroke-dashoffset: -162;
+  }
+}
+
+.is-play .mkr-chip--snip svg {
+  animation: mkr-snip 0.36s ease-in-out 0.6s 4 alternate;
+}
+
+@keyframes mkr-snip {
+  to {
+    transform: rotate(-22deg);
+  }
+}
+
+/* Three frames, held, as a GIF's are. */
+.is-play .mkr-rock {
+  animation: mkr-rock 0.54s steps(1, end) 0.8s 7;
+}
+
+@keyframes mkr-rock {
+  0% {
+    transform: rotate(-5deg);
+  }
+
+  33.4% {
+    transform: rotate(0deg);
+  }
+
+  66.7% {
+    transform: rotate(5deg);
+  }
+}
+
+@media (hover: hover) {
+  .mkr-card:hover .mkr-rock {
+    animation: mkr-rock-on 0.54s steps(1, end) infinite;
+  }
+}
+
+@keyframes mkr-rock-on {
+  0% {
+    transform: rotate(-5deg);
+  }
+
+  33.4% {
+    transform: rotate(0deg);
+  }
+
+  66.7% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Off, and back on. */
+.is-play .mkr-head {
+  animation: mkr-head 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.7s;
+}
+
+@keyframes mkr-head {
+  38% {
+    transform: translateY(-20%) rotate(-13deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+
+  68% {
+    transform: translateY(2.5%) rotate(2deg);
+  }
+}
+
+.is-play .mkr-chip--swap svg {
+  animation: mkr-turn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.7s;
+}
+
+@keyframes mkr-turn {
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Also when it is asked for while the page is open. */
+  .mkr-press,
+  .mkr-press * {
+    animation: none !important;
+  }
+}

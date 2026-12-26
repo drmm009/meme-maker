@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
   <!-- Choose Canvas Layout: a raccoon caught with a stolen slice of pizza, side-eyeing like it did
-       nothing, in the style of the shiba and the tabby (cream ground, thick brown outlines). -->
+       nothing, in the style of the shiba and the tabby (a calm colour behind it, thick brown outlines). -->
   <defs>
     <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#a9adb6"/>
       <stop offset="1" stop-color="#8b8f99"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="400" fill="#f8e3bb"/>
+  <rect width="400" height="400" fill="#dfd6f5"/>
   <!-- sweat drop -->
   <path d="M306 112 C298 128 300 140 310 140 C320 140 322 128 306 112 Z" fill="#8fd0f2" stroke="#3a2315" stroke-width="5" stroke-linejoin="round"/>
   <g stroke="#3a2315" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
