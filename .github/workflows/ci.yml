@@ -55,7 +55,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npx playwright test --project=chromium
+
+  # Lightweight Safari/WebKit smoke check on iPhone 14 viewport (app shell & layout builder).
+  e2e-webkit:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test --project=webkit
 
   python-syntax:
     runs-on: ubuntu-latest

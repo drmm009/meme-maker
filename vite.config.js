@@ -84,10 +84,23 @@ export default defineConfig({
         // The privacy, terms and report pages (public/privacy, public/terms, public/report) are pages
         // of their own, not the app: opening them must never be answered with the app's index.html.
         navigateFallbackDenylist: [/\/(privacy|terms|report)(\/|$)/],
-        // Not downloaded up front: the wasm engines, FFmpeg's core script and the emoji list
-        // (emojibase's data.json, the data-* chunk). They are big and only some people use them;
-        // the rule below keeps each one once it has loaded.
-        globIgnores: ["**/*.wasm", "**/ffmpeg/ffmpeg-core.js", "**/assets/data-*.js"],
+        // Not downloaded up front: the wasm engines, FFmpeg's core script, the emoji list
+        // (emojibase's data.json, the data-* chunk), and the heavy lazy editors/admin bundles.
+        // The rule below keeps each one in the lazy-chunks cache once loaded.
+        globIgnores: [
+          "**/*.wasm",
+          "**/ffmpeg/ffmpeg-core.js",
+          "**/assets/data-*.js",
+          "**/assets/MemeEditor-*.js",
+          "**/assets/MemeEditor-*.css",
+          "**/assets/VideoEditor-*.js",
+          "**/assets/VideoEditor-*.css",
+          "**/assets/desk-*.js",
+          "**/assets/desk-*.css",
+          "**/assets/useGifFrames-*.js",
+          "**/assets/AdminPage-*.js",
+          "**/assets/fluentStickers-*.js"
+        ],
         runtimeCaching: [
           {
             // Built files have a hash in their name, so a cached copy never goes stale.
@@ -104,7 +117,9 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        theme_color: '#1a1a1a',
+        // The dark page's colour (theme.css --bg-dark): the title bar, and the splash behind the icon.
+        theme_color: '#0c0d11',
+        background_color: '#0c0d11',
         icons: [
           // The lime on a full-bleed dark square, inside the maskable safe circle (public/app-icon.svg).
           {
