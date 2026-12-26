@@ -4,9 +4,8 @@
 //
 // How much glass a device gets:
 //   full  all of it;
-//   some  only the top panel, the floating bar and the two sheets a meme opens in (the template
-//         preview's and a save's) (`html.no-glass.some-glass`): the device reports 4 GB of memory,
-//         which phones with 4 to 6 GB do;
+//   some  only the dock's bar (`html.no-glass.some-glass`): the device reports 4 GB of memory, which
+//         phones with 4 to 6 GB do;
 //   none  it reports 2 GB or less, or the user asked their system for less transparency.
 // Chrome and Android's WebView report their memory; Safari doesn't, and iPhones keep the glass.
 // localStorage `meme_glass_mode` set to 'on', 'some' or 'off' overrides it, for testing.

@@ -38,7 +38,7 @@ export interface EncodeOptions {
   isCancelled?: () => boolean;
 }
 
-// The project's picture as a silent MP4 (H.264, EXPORT_FPS frames a second).
+// The project's picture as a silent MP4 (H.264).
 export async function encodeProjectVideo({ items, width, height, aspect, durationMs, backgroundColor, layoutId, layoutSlots, videoHeader, videoFooter, videoFrame, onLoaded, onFrame, isCancelled }: EncodeOptions): Promise<Uint8Array> {
   const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, QUALITY_HIGH } = await import('mediabunny');
   const renderer = await createSceneRenderer({ items, width, height, aspect, backgroundColor, layoutId, layoutSlots, videoHeader, videoFooter, videoFrame });

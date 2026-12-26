@@ -1,4 +1,4 @@
-// The part of omggif (GIF decoding for browsers without ImageDecoder) that utils/gif.ts uses.
+// The part of omggif (GIF decoding for browsers without ImageDecoder) that utils/gif.ts and its tests use.
 declare module 'omggif' {
   export interface GifFrameInfo {
     x: number;
@@ -16,6 +16,8 @@ declare module 'omggif' {
     width: number;
     height: number;
     numFrames(): number;
+    // How many times it plays: 0 for ever, null when it doesn't say (once).
+    loopCount(): number | null;
     frameInfo(index: number): GifFrameInfo;
     decodeAndBlitFrameRGBA(index: number, pixels: Uint8ClampedArray): void;
   }

@@ -129,8 +129,8 @@ describe('createExportGraph', () => {
     withSound.addVisual(video, { fileName: 'input_2.mp4', kind: 'video', hasAudio: true, ratio: 1, items: [] });
     const filters = filtersOf(withSound.finish().command);
     // 2s on the timeline at 2x speed uses 4s of footage.
-    expect(filters[0]).toBe('[2:a]atrim=0:4,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo:sample_rates=44100,atempo=2,adelay=1000|1000,volume=0.5[aud2]');
-    expect(filters.at(-1)).toBe('[1:a][aud2]amix=inputs=2:duration=first:dropout_transition=0,volume=2[final_audio]');
+    expect(filters[0]).toBe('[2:a]atrim=0:4,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo:sample_rates=44100,atempo=2,apad,atrim=0:2,adelay=1000|1000,volume=0.5[aud2]');
+    expect(filters.at(-1)).toBe('[1:a][aud2]amix=inputs=2:duration=first:normalize=0[final_audio]');
 
     for (const [item, hasAudio, gifOut] of [[video, false, false], [{ ...video, muted: true }, true, false], [video, true, true]] as [Visual, boolean, boolean][]) {
       const g = graphFor({ gifOut });
@@ -147,9 +147,10 @@ describe('createExportGraph', () => {
     const { command } = g.finish();
     expect(command.slice(8)).toEqual(expect.arrayContaining(['-ss', '0.2', '-i', 'audio_2.mp3', '-i', 'audio_3.mp3', '-i', 'audio_4.mp3']));
     const filters = filtersOf(command);
-    expect(filters[0]).toBe('[2:a]atrim=0:1,asetpts=PTS-STARTPTS,atempo=1.5,aformat=channel_layouts=stereo:sample_rates=44100,adelay=500|500,volume=1[aud2]');
+    // After a change of speed the sound is ended by hand: the mix would wait for it for good.
+    expect(filters[0]).toBe('[2:a]atrim=0:1.5,asetpts=PTS-STARTPTS,atempo=1.5,apad,atrim=0:1,aformat=channel_layouts=stereo:sample_rates=44100,adelay=500|500,volume=1[aud2]');
     expect(filters[1]).not.toContain('atempo'); // 4x is out of range
-    expect(filters[2]).toBe('[1:a][aud2][aud3]amix=inputs=3:duration=first:dropout_transition=0,volume=3[final_audio]');
+    expect(filters[2]).toBe('[1:a][aud2][aud3]amix=inputs=3:duration=first:normalize=0[final_audio]');
     expect(g.nextIndex).toBe(5); // the muted sound still took an input
     expect(command.slice(command.indexOf('-map'), command.indexOf('-map') + 4)).toEqual(['-map', '0:v', '-map', '[final_audio]']);
   });

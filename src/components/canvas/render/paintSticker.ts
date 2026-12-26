@@ -1,4 +1,4 @@
-import { drawActionPill, drawResizeHandle, drawSelectionBox, drawSideHandle } from './handles';
+import { drawLayerDot, drawLayerPill, drawLockedFrame, drawSelectionBox } from './handles';
 import { renderDieCutEmoji, renderDieCutImage } from '../draw/dieCut';
 import { applyShadow, compositeFor } from '../draw/layerLook';
 import type { MemeSticker } from '../../../model/memeDocument';
@@ -10,7 +10,7 @@ interface StickerOptions extends LayerPaintOptions {
 }
 
 export function paintSticker({
-  activeLayerId, baseImgRef, canvas, getStickerCenterY, imageCacheRef, isDrawingMode, layer,
+  activeLayerId, baseImgRef, canvas, dragTarget, getStickerCenterY, imageCacheRef, isDrawingMode, layer,
   loadingMediaRef, renderCanvas, reportActiveBox, reportBox, setActiveHandleDrawer, targetCtx
 }: StickerOptions): void {
   const stk = layer;
@@ -36,26 +36,16 @@ if (stk.id === activeLayerId && !isDrawingMode) {
     uiCtx.translate(sx, sy);
     if (rot) uiCtx.rotate(rot * Math.PI / 180);
     if (stk.locked) {
-      uiCtx.strokeStyle = '#f59e0b';
-      uiCtx.lineWidth = 2.5;
-      uiCtx.setLineDash([4, 4]);
-      uiCtx.strokeRect(-stkSize / 2 - 6, -stkSize / 2 - 6, stkSize + 12, stkSize + 12);
-      uiCtx.setLineDash([]);
-      uiCtx.fillStyle = '#f59e0b';
-      uiCtx.font = 'bold 12px sans-serif';
-      uiCtx.textAlign = 'center';
-      uiCtx.fillText('🔒 LOCKED', 0, -stkSize / 2 - 14);
+      drawLockedFrame(uiCtx, stkSize + 12, stkSize + 12);
       uiCtx.restore();
       return;
     }
     const hs = stkSize / 2 + 6;
 
-    // The frame, side bars, the resize dot and the action pill above.
+    // The frame, the resize dot and the action pill. (No side bars: a sticker isn't stretched.)
     drawSelectionBox(uiCtx, -hs, -hs, stkSize + 12, stkSize + 12, 10);
-    drawSideHandle(uiCtx, -hs, 0, true);
-    drawSideHandle(uiCtx, hs, 0, true);
-    drawResizeHandle(uiCtx, hs, hs);
-    drawActionPill(uiCtx, 0, -hs);
+    drawLayerDot(uiCtx, stk, sx, sy, hs, hs);
+    drawLayerPill(uiCtx, stk, sx, sy, hs, dragTarget?.current);
 
     uiCtx.restore();
   });

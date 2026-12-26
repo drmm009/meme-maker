@@ -2,8 +2,14 @@ import { dataURLToBlob } from './galleryStore';
 import { announce } from './announce';
 import { isNativeApp, saveNative } from './nativeFiles';
 
-// Saves a picture: `dataUrl` is a Blob, a data: URL or any other URL.
-export const downloadImageHelper = async (dataUrl: Blob | string, filename = 'meme.png'): Promise<void> => {
+// An iPhone or iPad puts a download in Files, out of sight; its share sheet has Save Image, into Photos. (An iPad calls
+// itself a Mac.) Everywhere else a download is a download, though many browsers there can share files too.
+const savesByShareSheet = () => typeof navigator !== 'undefined'
+  && (/iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+// Saves a picture or clip: `dataUrl` is a Blob, a data: URL or any other URL. Whether it was saved: not if the share
+// sheet was closed, or it failed (which it says).
+export const downloadImageHelper = async (dataUrl: Blob | string, filename = 'meme.png'): Promise<boolean> => {
   try {
     let blob: Blob;
     if (typeof Blob !== 'undefined' && dataUrl instanceof Blob) {
@@ -16,26 +22,24 @@ export const downloadImageHelper = async (dataUrl: Blob | string, filename = 'me
     }
     if (isNativeApp()) {
       await saveNative(blob, filename);
-      return;
+      return true;
     }
 
-    // 1. Mobile Native Web Share API (iOS Safari / Android Chrome)
     const file = new File([blob], filename, { type: blob.type || 'image/png' });
-    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (savesByShareSheet() && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({
           files: [file],
           title: 'MemeLime',
           text: 'Made with MemeLime'
         });
-        return;
+        return true;
       } catch (err) {
         // Closing the share sheet is a change of mind, not a request to download.
-        if ((err as Error | null)?.name === 'AbortError') return;
+        if ((err as Error | null)?.name === 'AbortError') return false;
       }
     }
 
-    // 2. Desktop / Mobile Blob Anchor Download
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
@@ -49,9 +53,11 @@ export const downloadImageHelper = async (dataUrl: Blob | string, filename = 'me
       URL.revokeObjectURL(blobUrl);
     }, 60000);
     window.addEventListener('pagehide', () => URL.revokeObjectURL(blobUrl), { once: true });
+    return true;
   } catch (error) {
     console.error('Download helper error:', error);
     announce("Couldn't download that. Please try again.");
+    return false;
   }
 };
 

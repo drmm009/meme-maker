@@ -1,4 +1,5 @@
-import { THEME_BADGE_BG, accentOf, drawActionPill, drawResizeHandle, drawSelectionBox, drawSideHandle } from './handles';
+import { THEME_BADGE_BG, accentOf, drawLayerDot, drawLayerPill, drawLockedFrame, drawSelectionBox, drawSideHandle } from './handles';
+import { screenScaleOf, stretchHandles } from '../interaction/layerBoxes';
 import { getFilterCss, drawImageFiltered } from '../../../data/photoFilters';
 import { applyShadow, compositeFor, cornerPx, isFramed, roundRectPath } from '../draw/layerLook';
 import { applyPhotoEffects, hasPhotoEffects, blurredCopy } from '../draw/photoEffects';
@@ -26,7 +27,7 @@ interface ImageLayerOptions extends LayerPaintOptions {
 }
 
 export function paintImageLayer({
-  activeLayerId, baseImgRef, canvas, getImageLayerCenterY, imageCacheRef, isDrawingMode,
+  activeLayerId, baseImgRef, canvas, dragTarget, getImageLayerCenterY, imageCacheRef, isDrawingMode,
   layer, loadingMediaRef, renderCanvas, reportActiveBox, reportBox, setActiveHandleDrawer, targetCtx
 }: ImageLayerOptions): void {
   const imgLayer = layer;
@@ -232,15 +233,7 @@ if (cached) {
         uiCtx.rotate((rot * Math.PI) / 180);
       }
       if (imgLayer.locked) {
-        uiCtx.strokeStyle = '#f59e0b';
-        uiCtx.lineWidth = 2.5;
-        uiCtx.setLineDash([4, 4]);
-        uiCtx.strokeRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12);
-        uiCtx.setLineDash([]);
-        uiCtx.fillStyle = '#f59e0b';
-        uiCtx.font = 'bold 12px sans-serif';
-        uiCtx.textAlign = 'center';
-        uiCtx.fillText('🔒 LOCKED', 0, -hh - 14);
+        drawLockedFrame(uiCtx, w + 12, h + 12);
         uiCtx.restore();
         return;
       }
@@ -256,8 +249,8 @@ if (cached) {
         uiCtx.setLineDash([]);
 
         // The resize dot inside the oval and the action pill above it.
-        drawResizeHandle(uiCtx, hw * 0.72, hh * 0.72);
-        drawActionPill(uiCtx, 0, -hh);
+        drawLayerDot(uiCtx, imgLayer, cx, cy, hw * 0.72, hh * 0.72);
+        drawLayerPill(uiCtx, imgLayer, cx, cy, hh, dragTarget?.current);
 
         // Floating badge
         uiCtx.save();
@@ -303,17 +296,23 @@ if (cached) {
         uiCtx.lineTo(hw, -hh + (h + 12) * 2 / 3);
         uiCtx.stroke();
         uiCtx.restore();
-      } else {
-        // The resize dot and the action pill above.
-        drawResizeHandle(uiCtx, hw, hh);
-        drawActionPill(uiCtx, 0, -hh);
       }
 
-      // 4 Middle-of-side handles (used for freeform cropping in crop mode, or stretching)
-      drawSideHandle(uiCtx, 0, -hh, false);  // Top middle
-      drawSideHandle(uiCtx, 0, hh, false);   // Bottom middle
-      drawSideHandle(uiCtx, -hw, 0, true);   // Left middle
-      drawSideHandle(uiCtx, hw, 0, true);    // Right middle
+      // The bars in the middle of its sides (freeform cropping in crop mode, or stretching), where it has the room, then the
+      // resize dot and the action pill over them.
+      const { across, down } = isCropping ? { across: true, down: true } : stretchHandles(w, h, screenScaleOf(uiCtx.canvas));
+      if (down) {
+        drawSideHandle(uiCtx, 0, -hh, false);
+        drawSideHandle(uiCtx, 0, hh, false);
+      }
+      if (across) {
+        drawSideHandle(uiCtx, -hw, 0, true);
+        drawSideHandle(uiCtx, hw, 0, true);
+      }
+      if (!isCropping) {
+        drawLayerDot(uiCtx, imgLayer, cx, cy, hw, hh);
+        drawLayerPill(uiCtx, imgLayer, cx, cy, hh, dragTarget?.current);
+      }
       uiCtx.restore();
     });
   }

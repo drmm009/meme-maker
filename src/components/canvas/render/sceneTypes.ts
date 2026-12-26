@@ -2,6 +2,7 @@
 // the drawings in the document.
 import type { DragDrawing } from '../draw/shapes';
 import type { Stroke } from '../interaction/freehand';
+import type { PillSpot } from '../interaction/layerBoxes';
 import type { CanvasAnimation } from '../media/useAnimatedLayers';
 
 // A picture loaded for the canvas: an <img>, or a canvas (a moving layer's current frame, a
@@ -53,6 +54,9 @@ export interface EditorCanvasApi {
   bakeLayerIntoBase?: (layerId: string) => string | null;
   exportCleanCanvas?: (o?: { transparent?: boolean }) => HTMLCanvasElement;
   exportCleanImage?: (format?: string, quality?: number) => string;
+  // A press beside the canvas in reach of a handle at its edge takes hold of it (interaction/useCanvasInteraction). Whether
+  // one was.
+  grabHandle?: (at: { clientX: number; clientY: number }) => boolean;
   // Its moving layers' loop lengths (media/useAnimatedLayers), while any move.
   animation?: CanvasAnimation;
 }
@@ -77,6 +81,7 @@ export interface LayerPaintOptions {
   activeLayerId?: string | null;
   baseImgRef?: Ref<CachedPicture | null> | null;
   canvas: { width: number; height: number };
+  dragTarget?: DragRef;
   imageCacheRef: Ref<MediaCache>;
   isDrawingMode?: boolean;
   loadingMediaRef?: Ref<LoadingFlags> | null;
@@ -105,8 +110,9 @@ export interface Demotivational {
 export type ImageFit = 'cover' | 'contain' | 'stretch';
 
 // What is being dragged (interaction/useCanvasInteraction's DragTarget), as the painters read it:
-// the layer's id and the handle or body grabbed.
-export type DragRef = Ref<{ id?: string; type: string } | null>;
+// the layer's id, the handle or body grabbed, and where the layer's action pill was then.
+export interface Dragged { id?: string; type: string; pill?: PillSpot }
+export type DragRef = Ref<Dragged | null>;
 
 // Snap guides while dragging: fractions of the canvas, or null for none.
 export interface SnapLines {

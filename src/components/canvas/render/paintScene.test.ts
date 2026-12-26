@@ -288,6 +288,22 @@ describe('renderScene', () => {
     expect(handleShapes()).toBe(perPass * 2); // and they're back on screen afterwards
   });
 
+  it('leaves texts nobody has written out of a clean export, and keeps them on screen', () => {
+    const { canvas, scene } = makeScene({});
+    scene.captions = [{ ...scene.captions[0], id: 'a', text: 'TEXT 1' }, { ...scene.captions[0], id: 'b', text: 'Mine' }];
+    const words = () => callsNamed(canvas.ctx, 'fillText').map((c) => String(c.args[0]));
+    renderScene(scene);
+    expect(words()).toEqual(expect.arrayContaining(['TEXT 1', 'Mine']));
+    const before = words().length;
+    let exported: string[] = [];
+    canvas.toDataURL = () => { exported = words().slice(before); return 'data:'; };
+    canvas.exportCleanImage!();
+    expect(exported).toContain('Mine');
+    expect(exported).not.toContain('TEXT 1');
+    expect(words().at(-1)).toBeTruthy();
+    expect(words().slice(before + exported.length)).toContain('TEXT 1');
+  });
+
   describe('loading the picture', () => {
     // An <img> stand-in that reads its src back absolute, as browsers do.
     let made: FakeImage[];

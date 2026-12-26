@@ -1,4 +1,5 @@
-import { THEME_BADGE_BG, accentOf, drawActionPill, drawResizeHandle, drawSelectionBox, drawSideHandle } from './handles';
+import { THEME_BADGE_BG, accentOf, drawLayerDot, drawLayerPill, drawLockedFrame, drawSelectionBox, drawSideHandle } from './handles';
+import { textFrameWidth } from '../interaction/layerBoxes';
 import { isColorDark } from '../../../utils/captionLayout';
 import { drawCurvedText, drawRoundRect, drawTextLineWithEffect, type TextFill } from '../draw/text';
 import { drawWhatsAppCard, getWhatsAppCardHeight } from '../draw/socialCards/whatsapp';
@@ -66,6 +67,8 @@ const layout = captionTextLayout(targetCtx, cap, canvas.width);
 const { fontSize, align, maxLineWidth, isBubble, hasBg, lineHeight, totalHeight, startY } = layout;
 const lines = layout.lines.map((line) => line.text);
 let { boxWidth, boxHeight } = layout;
+// The frame its handles sit on: for a word or two of plain text, wider than the words.
+let frameWidth = boxWidth;
 
 if (cap.isBreakingNews) {
   boxWidth = Math.max(300 * (cap.chyronScale || 1), (cap.width || 0.94) * canvas.width);
@@ -84,6 +87,7 @@ if (cap.isBreakingNews) {
   boxHeight = getWhatsAppCardHeight(targetCtx, cap, boxWidth);
   drawWhatsAppCard(targetCtx, boxWidth, cap);
 } else {
+  frameWidth = textFrameWidth(cap, hasBg, boxWidth, canvas.width);
   let bgFillColor = '#ffffff';
   if (isBubble) {
     const boxStartX = - boxWidth / 2;
@@ -210,42 +214,35 @@ if (cap.isBreakingNews) {
 reportBox?.(cap.id, { x: cx, y: cy, w: boxWidth, h: boxHeight });
 if (cap.id === activeLayerId && !isDrawingMode) {
   const rot = cap.rotation || 0;
-  reportActiveBox?.({ x: cx, y: cy, w: boxWidth, h: boxHeight, rotation: rot });
+  if (cap.isBreakingNews || cap.isTweetCard || cap.isInstagramCard || cap.isWhatsAppCard) frameWidth = boxWidth;
+  reportActiveBox?.({ x: cx, y: cy, w: frameWidth, h: boxHeight, rotation: rot });
   setActiveHandleDrawer((uiCtx) => {
     uiCtx.save();
     uiCtx.translate(cx, cy);
     if (rot) uiCtx.rotate((rot * Math.PI) / 180);
     uiCtx.globalAlpha = 1.0;
-    const boxX = - boxWidth / 2;
+    const boxX = - frameWidth / 2;
     const boxY = - boxHeight / 2;
 
     if (cap.locked) {
-      uiCtx.strokeStyle = '#f59e0b';
-      uiCtx.lineWidth = 2.5;
-      uiCtx.setLineDash([4, 4]);
-      uiCtx.strokeRect(boxX, boxY, boxWidth, boxHeight);
-      uiCtx.setLineDash([]);
-      uiCtx.fillStyle = '#f59e0b';
-      uiCtx.font = 'bold 12px sans-serif';
-      uiCtx.textAlign = 'center';
-      uiCtx.fillText('🔒 LOCKED', 0, boxY - 14);
+      drawLockedFrame(uiCtx, frameWidth, boxHeight);
       uiCtx.restore();
       return;
     }
 
-    // The frame, side bars to stretch the text box, the resize dot and the action pill above.
-    drawSelectionBox(uiCtx, boxX, boxY, boxWidth, boxHeight, 10);
+    // The frame, side bars to stretch the text box, the resize dot and the action pill.
+    drawSelectionBox(uiCtx, boxX, boxY, frameWidth, boxHeight, 10);
     drawSideHandle(uiCtx, boxX, 0, true);
-    drawSideHandle(uiCtx, boxX + boxWidth, 0, true);
-    drawResizeHandle(uiCtx, boxX + boxWidth, boxY + boxHeight);
-    drawActionPill(uiCtx, 0, boxY);
+    drawSideHandle(uiCtx, boxX + frameWidth, 0, true);
+    drawLayerDot(uiCtx, cap, cx, cy, boxX + frameWidth, boxY + boxHeight);
+    drawLayerPill(uiCtx, cap, cx, cy, boxHeight / 2, dragTarget.current);
 
     // Live Dimension / Size pill feedback during drag
     if (isDragging.current && dragTarget.current?.id === cap.id && dragTarget.current?.type?.startsWith('resize_caption_')) {
       uiCtx.save();
       const isWidthResize = dragTarget.current.type === 'resize_caption_l' || dragTarget.current.type === 'resize_caption_r';
       const label = isWidthResize
-        ? `Width: ${Math.round(boxWidth)}px`
+        ? `Width: ${Math.round(frameWidth)}px`
         : `Font: ${Math.round(cap.fontSize || 50)}px`;
       uiCtx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       const tw = uiCtx.measureText(label).width;

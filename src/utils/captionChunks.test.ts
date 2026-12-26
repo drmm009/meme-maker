@@ -38,10 +38,11 @@ describe('captionChunks', () => {
   });
 
   it('builds styled caption items centred in the lower third', () => {
-    const [classic] = captionItems([{ text: 'this is fine', startMs: 0, endMs: 900 }], 'classic', { width: 400, height: 300 });
+    const [classic] = captionItems([{ text: 'this is fine', startMs: 0, endMs: 900 }], 'classic', { x: 0, y: 0, width: 400, height: 300 });
     expect(classic).toMatchObject({ type: 'text', autoCaption: true, text: 'THIS IS FINE', x: 32, width: 336, y: 216, align: 'center', fontFamily: 'Impact, sans-serif' });
-    const [typed] = captionItems([{ text: 'this is fine', startMs: 0, endMs: 900 }], 'typewriter', { width: 400, height: 300 });
-    expect(typed).toMatchObject({ text: 'this is fine', animation: 'typewriter', bgColor: 'black' });
+    const [typed] = captionItems([{ text: 'this is fine', startMs: 0, endMs: 900 }], 'typewriter', { x: 0, y: 100, width: 400, height: 300 });
+    // Under a header bar, in the lower third of what is left.
+    expect(typed).toMatchObject({ text: 'this is fine', animation: 'typewriter', bgColor: 'black', y: 316 });
   });
 
   it('restyles from the words as heard but keeps rewritten text', () => {

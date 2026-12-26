@@ -16,12 +16,24 @@ const MAX_FRAMES = 300;
 
 export const isGifUrl = (url: unknown): url is string => typeof url === 'string' && /\.gif(\?|#|$)/i.test(url);
 
+/** Whether a GIF file moves: more than one of its frames (each a graphic control block, then a picture or an extension). */
+export function isAnimatedGif(bytes: Uint8Array): boolean {
+  let frames = 0;
+  for (let i = 0; i < bytes.length - 9; i++) {
+    if (bytes[i] !== 0x00 || bytes[i + 1] !== 0x21 || bytes[i + 2] !== 0xf9 || bytes[i + 3] !== 0x04) continue;
+    if (bytes[i + 8] === 0x00 && (bytes[i + 9] === 0x2c || bytes[i + 9] === 0x21) && ++frames > 1) return true;
+  }
+  return false;
+}
+
 // FFmpeg chain that turns a video stream into a good-looking GIF: lower frame rate and size, then a
-// palette built from the whole clip (palettegen) applied with light dithering (paletteuse).
+// palette built from the whole clip (palettegen) applied with light dithering (paletteuse). The palette counts each
+// frame where the next one differs, so one more frame comes after the last: without it, a last scene that never
+// moves would not be counted at all. (Used where GIFs can't be written as they are drawn: see gifEncoder.)
 export const gifPaletteFilter = (input: string, width: number, height: number, output: string): string => {
   const scale = width >= height ? `${GIF_MAX_SIDE}:-2` : `-2:${GIF_MAX_SIDE}`;
   return `${input}fps=${GIF_FPS},scale=${scale}:flags=lanczos,split[gifa][gifb];`
-    + `[gifa]palettegen=stats_mode=diff[gifpal];`
+    + '[gifa]tpad=stop=1:stop_mode=add:color=0x010203,palettegen=stats_mode=diff[gifpal];'
     + `[gifb][gifpal]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle${output}`;
 };
 

@@ -151,6 +151,7 @@ describe('useCanvasInteraction', () => {
     gesture(result, footerCaption, [400, 400], [[400, 480]]);
     const [id, patch] = props.onUpdateCaptionBounds.mock.calls.at(-1)!;
     expect(id).toBe('foot');
-    expect(patch.y).toBeCloseTo(0.6, 2);
+    // (Less the 4 pixels a drag starts after.)
+    expect(patch.y).toBeCloseTo(0.595, 3);
   });
 });

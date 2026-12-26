@@ -21,6 +21,7 @@ import type {
   SlotTransform, SnapLines, Watermark
 } from './sceneTypes';
 import { pictureAt } from './sceneTypes';
+import { isPlaceholder } from '../../editor/sampleText';
 
 // The photo's filters and effects, how far they reach, and its portrait (background blur) cut-out.
 export type SceneFilters = Exclude<FilterSpec, string | null | undefined> & PhotoEffects & {
@@ -312,7 +313,8 @@ export function renderScene(scene: Scene): void {
       else renderCanvas(baseImg);
     };
     let activeHandleDrawer = paintLayers({
-      activeLayerId, baseImgRef, canvas, captions, dragTarget,
+      // (In the finished picture, only the texts somebody has written.)
+      activeLayerId, baseImgRef, canvas, captions: skipHandles ? captions.filter((c) => !isPlaceholder(c)) : captions, dragTarget,
       getCaptionCenterY, getImageLayerCenterY, getStickerCenterY, imageCacheRef, imageLayers,
       isDragging, isDrawingMode, loadingMediaRef, renderCanvas: redrawLoaded, stickers, targetCtx,
       drawings, reportBox: !activeDrawing

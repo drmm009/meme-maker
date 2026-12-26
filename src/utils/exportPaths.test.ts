@@ -1,24 +1,26 @@
 // @vitest-environment jsdom
 // Which export path runs: frame by frame with WebCodecs (sound mixed by FFmpeg, or no FFmpeg at
-// all when silent), or the whole render in FFmpeg as the fallback and for GIFs.
+// all when silent), a GIF written as it is drawn, or the whole render in FFmpeg as the fallback.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Clip } from '../model/videoProject';
 import type { ExportOptions } from './ffmpegExport';
 import type { EncodeOptions } from './webCodecsExport';
 
-const ff = vi.hoisted(() => ({ created: 0, execs: [] as string[][], writes: [] as string[] }));
-const frames = vi.hoisted(() => ({ supported: true, fail: null as string | null, calls: 0 }));
+const ff = vi.hoisted(() => ({ created: 0, execs: [] as string[][], writes: [] as string[], log: '' }));
+const frames = vi.hoisted(() => ({ supported: true, fail: null as string | null, calls: 0, size: [0, 0] }));
 
 vi.mock('@ffmpeg/ffmpeg', () => ({
   FFmpeg: class {
     loaded = false;
     constructor() { ff.created++; }
     async load() { this.loaded = true; }
-    on() {}
-    off() {}
+    listeners = new Set<(e: { message: string }) => void>();
+    on(_: string, listen: (e: { message: string }) => void) { this.listeners.add(listen); }
+    off(_: string, listen: (e: { message: string }) => void) { this.listeners.delete(listen); }
     async writeFile(name: string) { ff.writes.push(name); }
     async exec(args: string[]) {
       ff.execs.push(args);
+      if (ff.log) this.listeners.forEach((listen) => listen({ message: ff.log }));
       // Sources have sound (the audio probe succeeds).
       return 0;
     }
@@ -29,24 +31,23 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
 }));
 vi.mock('@ffmpeg/util', () => ({ fetchFile: async () => new Uint8Array([1, 2]), toBlobURL: async (u: string) => u }));
 vi.mock('./gridHelper', () => ({ generateGridImage: () => null }));
-vi.mock('./webCodecsExport', async () => {
+// Both ways of drawing the frames: `made` is the file each comes to.
+const drawing = vi.hoisted(() => (made: number[]) => async ({ width, height, onLoaded, onFrame, isCancelled }: Required<Pick<EncodeOptions, 'width' | 'height' | 'onLoaded' | 'onFrame' | 'isCancelled'>>) => {
   const { ExportCancelledError } = await import('./exportProgress');
-  return {
-    canEncodeMp4: async () => frames.supported,
-    encodeProjectVideo: async ({ onLoaded, onFrame, isCancelled }: Required<Pick<EncodeOptions, 'onLoaded' | 'onFrame' | 'isCancelled'>>) => {
-      frames.calls++;
-      onLoaded();
-      if (frames.fail === 'cancel') {
-        const { cancelExport } = await import('./ffmpegExport');
-        cancelExport();
-        if (isCancelled()) throw new ExportCancelledError();
-      }
-      if (frames.fail) throw new Error(frames.fail);
-      onFrame(1, 1);
-      return new Uint8Array([9, 9]);
-    },
-  };
+  frames.calls++;
+  frames.size = [width, height];
+  onLoaded();
+  if (frames.fail === 'cancel') {
+    const { cancelExport } = await import('./ffmpegExport');
+    cancelExport();
+    if (isCancelled()) throw new ExportCancelledError();
+  }
+  if (frames.fail) throw new Error(frames.fail);
+  onFrame(1, 1);
+  return new Uint8Array(made);
 });
+vi.mock('./webCodecsExport', () => ({ canEncodeMp4: async () => frames.supported, encodeProjectVideo: drawing([9, 9]) }));
+vi.mock('./projectGif', () => ({ encodeProjectGif: drawing([8, 8, 8, 8]) }));
 
 // Tests share a module cache (isolate: false): load the export fresh, so it uses this file's mocks.
 vi.resetModules();
@@ -68,16 +69,19 @@ const text = { id: 't', type: 'text', text: 'HI', startMs: 0, endMs: 1000 };
 const run = (items: object[], options: ExportOptions = {}) => exportVideoFFmpeg(items as Clip[], 1000, 16 / 9, { width: 800, height: 450 }, null, () => {}, { download: false, ...options });
 
 describe('export paths', () => {
-  it('draws background removal frame by frame only: no GIF, no FFmpeg fallback', async () => {
+  it('draws background removal frame by frame only: no FFmpeg fallback', async () => {
     const cut = [{ id: 'v', type: 'video', url: 'blob:v', startMs: 0, endMs: 1000, bgRemoval: { softness: 0.3 } }];
     const before = ff.execs.length;
-    await expect(run(cut, { format: 'gif' })).rejects.toThrow(/Background removal/);
     frames.supported = false;
-    await expect(run(cut)).rejects.toThrow(/Background removal/);
+    await expect(run(cut)).rejects.toThrow(/can’t export video effects/);
+    // A GIF needs nothing of the browser's video encoder.
+    await expect(run(cut, { format: 'gif' })).resolves.toBeTruthy();
     frames.supported = true;
     frames.fail = 'encoder broke';
     await expect(run(cut)).rejects.toThrow('encoder broke');
+    await expect(run(cut, { format: 'gif' })).rejects.toThrow('encoder broke');
     expect(ff.execs.length).toBe(before);
+    frames.fail = null;
     // Off, or on a hidden clip, the usual paths stand.
     await expect(run([{ ...cut[0], hidden: true }, text], { format: 'gif' })).resolves.toBeTruthy();
   });
@@ -115,14 +119,39 @@ describe('export paths', () => {
     expect(ff.execs[ff.execs.length - 1]).toContain('libx264');
   });
 
-  it('falls back when the browser can\'t encode, and never for GIFs', async () => {
+  it('falls back when the browser can\'t encode', async () => {
     frames.supported = false;
     await run([text]);
     expect(frames.calls).toBe(0);
-    frames.supported = true;
-    await run([text], { format: 'gif' });
-    expect(frames.calls).toBe(0);
+    expect(ff.execs[ff.execs.length - 1]).toContain('output.mp4');
+  });
+
+  it('writes a GIF as it is drawn, its sounds left out, without running FFmpeg', async () => {
+    const { blob, fileName } = await run([text, { id: 'a', type: 'audio', url: 'blob:a', startMs: 0, endMs: 900 }], { format: 'gif' });
+    expect(frames.calls).toBe(1);
+    expect(frames.size).toEqual([480, 270]);
+    expect(ff.execs).toHaveLength(0);
+    expect(blob.type).toBe('image/gif');
+    expect(blob.size).toBe(4);
+    expect(fileName).toMatch(/\.gif$/);
+  });
+
+  it('makes the GIF in FFmpeg when drawing its frames fails', async () => {
+    frames.fail = 'decoder broke';
+    const { blob } = await run([text], { format: 'gif' });
     expect(ff.execs[ff.execs.length - 1]).toContain('output.gif');
+    expect(blob.size).toBe(3);
+  });
+
+  it('opens a file once for all the clips that play it, and plays one channel on both sides', async () => {
+    const piece = { type: 'video', url: 'blob:v' };
+    ff.log = 'Stream #0:1(und): Audio: aac (LC), 44100 Hz, mono, fltp, 69 kb/s';
+    await run([{ ...piece, id: 'v1', startMs: 0, endMs: 500 }, { ...piece, id: 'v2', startMs: 500, endMs: 1000, trimStartMs: 500 }]);
+    ff.log = '';
+    expect(ff.writes.filter((name) => name.startsWith('input_'))).toEqual(['input_2.mp4']);
+    const mix = ff.execs[ff.execs.length - 1];
+    expect(mix.filter((arg) => arg === 'input_2.mp4')).toHaveLength(2);
+    expect(mix[mix.indexOf('-filter_complex') + 1]).toContain('pan=stereo|c0=c0|c1=c0');
   });
 
   it('stops on cancel instead of falling back', async () => {
