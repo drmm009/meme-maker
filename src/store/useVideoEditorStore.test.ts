@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useEditorStore, type VideoEditorState } from './useVideoEditorStore';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { oneStep, unrecorded, useEditorStore, type VideoEditorState } from './useVideoEditorStore';
 import type { Clip, ClipFields, LayoutSlot } from '../model/videoProject';
 
 // The store, its clips' fields readable whatever their kind (each test knows what it added).
@@ -122,6 +122,8 @@ describe('video editor store', () => {
     store().duplicateItem(text.id);
     const [, , videoCopy, textCopy] = store().items;
     expect(videoCopy).toMatchObject({ startMs: 2000, endMs: 4000, muted: true, playbackRate: 2 });
+    // Over the whole of the video, the text is over the copy too.
+    expect(textCopy.endMs).toBe(4000);
     expect(textCopy).toMatchObject({ rotation: 45, x: text.x! + 20, y: text.y! + 20 });
     expect(store().activeItemId).toBe(textCopy.id);
   });
@@ -198,6 +200,100 @@ describe('video editor store', () => {
     expect(store().playhead).toBe(0);
     store().setPlayhead(999999);
     expect(store().playhead).toBe(7000);
+  });
+
+  it('ends a new sound with the video when nothing of it is left at the playhead', () => {
+    store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 });
+    store().setPlayhead(4000);
+    store().addItem({ type: 'audio', url: 'boom.mp3', durationMs: 1500 });
+    store().addItem({ type: 'audio', url: 'song.mp3', durationMs: 60000 });
+    expect(store().items.slice(1).map((i) => [i.startMs, i.endMs])).toEqual([[2500, 4000], [0, 60000]]);
+    // The song doesn't make the video longer.
+    expect(store().items[0].endMs).toBe(4000);
+    store().setPlayhead(99999);
+    expect(store().playhead).toBe(4000);
+  });
+
+  it('holds the last picture for a sound that ends just after it, the words over it too', () => {
+    store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 });
+    store().addItem({ type: 'text', text: 'WAIT' });
+    store().setPlayhead(3000);
+    store().addItem({ type: 'audio', url: 'boom.mp3', durationMs: 1500 });
+    expect(store().items.map((i) => [i.startMs, i.endMs])).toEqual([[0, 4500], [0, 4500], [3000, 4500]]);
+  });
+
+  it('keeps the clips joined as one gets faster, goes or is copied, and the playhead on its picture', () => {
+    for (const url of ['a', 'b', 'c']) store().addItem({ type: 'video', url, durationMs: 2000 });
+    const [a, b] = store().items;
+    store().setPlayhead(5000);
+    store().removeItem(a.id);
+    expect(store().items.map((i) => [i.url, i.startMs, i.endMs])).toEqual([['b', 0, 2000], ['c', 2000, 4000]]);
+    expect(store().playhead).toBe(3000);
+    store().duplicateItem(b.id);
+    expect(store().items.map((i) => [i.url, i.startMs, i.endMs])).toEqual([['b', 0, 2000], ['c', 4000, 6000], ['b', 2000, 4000]]);
+    expect(store().playhead).toBe(5000);
+    store().removeItems(store().items.filter((i) => i.url === 'b').map((i) => i.id));
+    expect(store().items.map((i) => [i.url, i.startMs, i.endMs])).toEqual([['c', 0, 2000]]);
+  });
+
+  it('takes a reversed clip back to its own length after it has moved', () => {
+    store().addItem({ type: 'video', url: 'a.mp4', durationMs: 2000 });
+    store().addItem({ type: 'video', url: 'b.mp4', durationMs: 3000 });
+    const [a, b] = store().items;
+    store().applyClipEffect(b.id, 'boomerang', { url: 'blob:boom', durationMs: 6000 });
+    store().removeItem(a.id);
+    store().applyClipEffect(b.id, null);
+    expect(store().items[0]).toMatchObject({ url: 'b.mp4', startMs: 0, endMs: 3000 });
+  });
+
+  it('adds no video once there is no room left for one', () => {
+    store().addItem({ type: 'video', url: 'long.mp4', durationMs: 130000 });
+    store().addItem({ type: 'video', url: 'b.mp4', durationMs: 3000 });
+    expect(store().items.map((i) => [i.url, i.endMs])).toEqual([['long.mp4', 100000]]);
+  });
+
+  describe('undo', () => {
+    const history = () => useEditorStore.temporal.getState();
+    // Past the pause that ends one step (historyBurst).
+    const later = () => vi.advanceTimersByTime(1000);
+    beforeEach(() => {
+      vi.useFakeTimers();
+      store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 });
+      later();
+      history().clear();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('has no steps for playing, scrubbing or selecting', () => {
+      store().setPlayhead(1000);
+      store().setIsPlaying(true);
+      later();
+      store().setActiveItem(store().items[0].id);
+      expect(history().pastStates).toHaveLength(0);
+      store().updateItem(store().items[0].id, { muted: true });
+      later();
+      history().undo();
+      store().setPlayhead(2000);
+      // Redo is still there after a scrub.
+      expect(history().futureStates).toHaveLength(1);
+    });
+
+    it('takes a drag back whole, however long it was, and leaves out what the editor did by itself', () => {
+      const { id } = store().items[0];
+      const finish = oneStep();
+      store().updateItem(id, { endMs: 3000 });
+      later();
+      unrecorded(() => store().updateItem(id, { thumbnailUrl: 'data:x' }));
+      store().updateItem(id, { endMs: 2000 });
+      finish();
+      expect(history().pastStates).toHaveLength(1);
+      unrecorded(() => store().updateItem(id, { x: 5 }));
+      expect(history().pastStates).toHaveLength(1);
+      history().undo();
+      expect(store().items[0].endMs).toBe(4000);
+      oneStep()();
+      expect(history().futureStates).toHaveLength(1);
+    });
   });
 
   it('replaces, restyles and removes auto captions in one step each', () => {

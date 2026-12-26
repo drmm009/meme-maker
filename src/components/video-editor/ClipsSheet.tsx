@@ -1,95 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Clapperboard, LayoutGrid, Play, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import BrowseSheet, { BrowseEmpty, ResultsHead, Shelf } from '../editor/panels/BrowseSheet';
-import { fetchVideoClips } from '../../services/memeService';
 import { EXPLORE_CATEGORIES } from '../../data/exploreCategories';
-
-export interface VideoClip {
-  id: string;
-  name: string;
-  category: string;
-  videoUrl: string;
-  thumbnailUrl: string;
-  durationMs: number;
-  width?: number;
-  height?: number;
-}
+import ClipThumb from './ClipThumb';
+import { clipLength } from './clipPicks';
+import { useVideoClips, type VideoClip } from './useVideoClips';
 
 const SHELF_SIZE = 10;
 const LABELS = new Map<string, string>(EXPLORE_CATEGORIES.map((c: { id: string; label: string }) => [c.id, c.label]));
 const labelOf = (id: string) => LABELS.get(id) || id.replace(/(^|-)(\w)/g, (_m, dash: string, ch: string) => (dash ? ' ' : '') + ch.toUpperCase());
-
-// The clips, from the catalog (services/memeService: fetchVideoClips); null while they load.
-function useVideoClips(given?: VideoClip[]): VideoClip[] | null {
-  const [clips, setClips] = useState<VideoClip[] | null>(given ?? null);
-  useEffect(() => {
-    if (given) return undefined;
-    let live = true;
-    fetchVideoClips().then((list) => { if (live) setClips(list as unknown as VideoClip[]); });
-    return () => { live = false; };
-  }, [given]);
-  return given ?? clips;
-}
-
-// How long a card waits for its picture before trying the next: a request that neither loads nor
-// fails would otherwise leave the card shimmering for good.
-const THUMB_WAIT_MS = 5000;
-const FRAME_WAIT_MS = 8000;
-
-// A clip's picture: its thumbnail, or, when that can't be had, a frame from half a second into the
-// clip itself, loaded only once the card is near view;
-// with neither, a quiet card with a film mark rather than an endless shimmer.
-function ClipThumb({ clip }: { clip: VideoClip }) {
-  const [stage, setStage] = useState<'thumb' | 'frame' | 'none'>('thumb');
-  const [ready, setReady] = useState(false);
-  const [near, setNear] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (near) return undefined;
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setNear(true);
-      return undefined;
-    }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        setNear(true);
-        io.disconnect();
-      }
-    }, { rootMargin: '200px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [near]);
-  // Near view and still nothing: give up on this picture and try the next.
-  useEffect(() => {
-    if (!near || ready || stage === 'none') return undefined;
-    const t = setTimeout(() => setStage(stage === 'thumb' ? 'frame' : 'none'), stage === 'thumb' ? THUMB_WAIT_MS : FRAME_WAIT_MS);
-    return () => clearTimeout(t);
-  }, [near, ready, stage]);
-
-  const state = ready ? 'ready' : stage === 'none' ? 'failed' : 'loading';
-  return (
-    <span ref={ref} className={`ie-browse-thumb is-${state} ie-card-media vt-clip-media`}>
-      {stage === 'thumb' && (
-        <img src={clip.thumbnailUrl} alt="" loading="lazy" decoding="async" onLoad={() => setReady(true)} onError={() => setStage('frame')} />
-      )}
-      {stage === 'frame' && near && (
-        <video
-          src={`${clip.videoUrl}#t=0.5`}
-          muted
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-          onLoadedData={() => setReady(true)}
-          onSeeked={() => setReady(true)}
-          onError={() => setStage('none')}
-        />
-      )}
-      {stage === 'none' && <Clapperboard className="vt-clip-none" size={26} strokeWidth={1.6} aria-hidden="true" />}
-    </span>
-  );
-}
 
 function ClipCard({ clip, onPick }: { clip: VideoClip; onPick: (c: VideoClip) => void }) {
   return (
@@ -97,7 +17,7 @@ function ClipCard({ clip, onPick }: { clip: VideoClip; onPick: (c: VideoClip) =>
       <span className="vt-clip-thumb">
         <ClipThumb clip={clip} />
         <span className="vt-clip-play" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
-        <span className="vt-clip-dur">{Math.max(1, Math.round(clip.durationMs / 1000))}s</span>
+        <span className="vt-clip-dur">{clipLength(clip)}</span>
       </span>
       <span className="ie-card-name">{clip.name}</span>
     </button>

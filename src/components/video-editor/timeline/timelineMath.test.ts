@@ -19,7 +19,8 @@ describe('timelineMath', () => {
 
   it('finds the end of the content', () => {
     expect(getContentEnd([], 7000)).toBe(7000);
-    expect(getContentEnd([{ endMs: 3000 }, { endMs: 9000 }, { endMs: NaN }], 7000)).toBe(9000);
+    const clip = (endMs: number) => ({ type: 'video', startMs: 0, endMs }) as Clip;
+    expect(getContentEnd([clip(3000), clip(9000), clip(NaN)], 7000)).toBe(9000);
   });
 
   it('snaps to the closest point inside the threshold', () => {

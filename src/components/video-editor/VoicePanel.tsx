@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { canRecordVoice, startVoiceRecording } from '../../utils/voiceRecorder';
+import { addSound } from './addToTimeline';
 import { togglePlayback } from './usePlaybackLoop';
 import { formatClock } from './timeline/timelineMath';
 
@@ -23,7 +24,7 @@ export default function VoicePanel() {
     setState('idle');
     if (!blob.size || durationMs < 300) return;
     const count = useEditorStore.getState().items.filter((i) => i.type === 'audio' && i.isVoiceover).length;
-    useEditorStore.getState().addItem({
+    addSound({
       type: 'audio', url: URL.createObjectURL(blob), name: `Voiceover ${count + 1}`, icon: '🎙️',
       durationMs, startMs: startMsRef.current, mimeType: type, isVoiceover: true,
     });

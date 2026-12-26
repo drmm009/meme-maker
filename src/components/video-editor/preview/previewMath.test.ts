@@ -159,10 +159,9 @@ describe('fitStage', () => {
 });
 
 describe('mediaAttrs', () => {
-  it('draws a flip mirrored inside the clip’s own box', () => {
-    expect(mediaAttrs({ x: 10, y: 20, width: 300, height: 200, scaleX: 2 })).toMatchObject({ scaleX: 2, scaleY: 1, offsetX: 0, offsetY: 0 });
-    expect(mediaAttrs({ x: 10, y: 20, width: 300, height: 200, scaleX: 2, flipX: true })).toMatchObject({ x: 10, scaleX: -2, offsetX: 300, offsetY: 0 });
-    expect(mediaAttrs({ width: 300, height: 200, flipY: true })).toMatchObject({ scaleY: -1, offsetY: 200, scaleX: 1 });
+  it('leaves a flipped clip’s box the right way round (its drawing is mirrored)', () => {
+    expect(mediaAttrs({ x: 10, y: 20, width: 300, height: 200, scaleX: 2 })).toMatchObject({ scaleX: 2, scaleY: 1, flipX: false, flipY: false });
+    expect(mediaAttrs({ x: 10, y: 20, width: 300, height: 200, scaleX: 2, flipX: true })).toMatchObject({ x: 10, scaleX: 2, flipX: true });
   });
 });
 

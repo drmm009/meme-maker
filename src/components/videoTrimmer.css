@@ -1,0 +1,274 @@
+/* A clip being added to a meme (VideoTrimmer.tsx): a window in the middle on a computer, a sheet from the bottom on a phone, in
+   the editors' greys and the maker's colour (makers/makerColours.css). */
+.vtr {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: var(--mk-text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.vtr-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.72);
+  animation: vtr-dim 0.2s ease-out;
+}
+
+.vtr-card {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 28px;
+  background: var(--mk-box);
+  animation: vtr-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes vtr-dim {
+  from { opacity: 0; }
+}
+
+@keyframes vtr-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+.vtr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vtr-head h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vtr button {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vtr :focus-visible {
+  outline: 2px solid var(--mk-accent);
+  outline-offset: 2px;
+}
+
+.vtr-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+}
+
+.vtr-screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000000;
+}
+
+.vtr-screen video {
+  display: block;
+  width: 100%;
+  height: min(46vh, 300px);
+  object-fit: contain;
+}
+
+.vtr button.vtr-play {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgb(12 13 17 / 0.72);
+  color: #ffffff;
+  transition: scale 0.16s ease;
+}
+
+.vtr-play:active {
+  scale: 0.93;
+}
+
+.vtr-failed {
+  position: absolute;
+  margin: 0;
+  padding: 0 24px;
+  color: #ffffff;
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* Two handles on one track: only the handles take the finger. */
+.vtr-cut {
+  position: relative;
+  height: 44px;
+  margin: 0 13px;
+}
+
+.vtr-track {
+  position: absolute;
+  inset: 19px -13px;
+  border-radius: 3px;
+  background: var(--mk-box-2);
+}
+
+.vtr-kept {
+  position: absolute;
+  inset-block: 0;
+  right: calc(100% - var(--to));
+  left: var(--from);
+  border-radius: 3px;
+  background: var(--mk-accent);
+}
+
+.vtr-now {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  left: var(--now);
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--mk-text);
+}
+
+.vtr-cut input {
+  position: absolute;
+  inset: 0 -13px;
+  width: calc(100% + 26px);
+  height: 44px;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.vtr-cut input::-webkit-slider-runnable-track {
+  height: 44px;
+  background: none;
+}
+
+.vtr-cut input::-moz-range-track {
+  background: none;
+}
+
+.vtr-cut input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 34px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 10px;
+  background: var(--mk-text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.vtr-cut input::-webkit-slider-thumb:hover {
+  transform: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.vtr-cut input::-moz-range-thumb {
+  width: 26px;
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  background: var(--mk-text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.vtr-times {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: -8px;
+  color: var(--mk-text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.vtr-times strong {
+  color: var(--mk-text);
+  font-size: var(--fs-base);
+}
+
+.vtr-note {
+  margin: 0;
+  color: var(--mk-text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.vtr-foot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.vtr .vtr-foot button {
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+
+.vtr .vtr-foot .vtr-go {
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
+  font-weight: 800;
+}
+
+.vtr .vtr-foot .vtr-go:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 599.98px) {
+  .vtr {
+    place-items: end center;
+    padding: 0;
+  }
+
+  .vtr-card {
+    max-width: none;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    border-radius: 28px 28px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vtr-dim,
+  .vtr-card {
+    animation: none;
+  }
+}

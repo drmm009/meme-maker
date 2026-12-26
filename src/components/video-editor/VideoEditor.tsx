@@ -5,32 +5,41 @@ import CanvasPreview from './CanvasPreview';
 import TimelinePanel from './timeline/TimelinePanel';
 import ToolRail, { type ToolRailHandle } from './ToolRail';
 import AddMedia, { type AddMediaHandle } from './AddMedia';
+import { addPicked } from './mediaFile';
 import VideoTextWriter from './VideoTextWriter';
 import { useVideoWriter } from './videoWriter';
 import ExportReadyCard from './ExportReadyCard';
 import VideoExportSheet from './VideoExportSheet';
 import DraftOffer from '../editor/DraftOffer';
 import VideoStartArea from './VideoStartArea';
-import { reflowPanels } from './preview/previewMath';
-import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
-import { aspectLabel, fitCanvasToVideo, originalAspect } from './videoCanvas';
+import { useBlankVideo } from './useBlankVideo';
+import { clipPicks } from './clipPicks';
+import { useVideoClips } from './useVideoClips';
+import { addClip } from './addClip';
+import MakerPicks from '../makers/MakerPicks';
+import { aspectLabel, fitCanvasToVideo, originalAspect, pickCanvasShape } from './videoCanvas';
+import { copyFrame, frameThumbnail } from './frameShot';
 import { offerLinkText, parseVideoLink } from '../../utils/videoLink';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 // FFmpeg's code loads on the first export (and is then kept), not with the editor.
 import type { ExportResult } from '../../utils/ffmpegExport';
 import { ExportCancelledError, formatEta, type ExportPhase } from '../../utils/exportProgress';
+import Note from '../ui/Note';
 import SizeMenu, { type SizeOption } from '../ui/SizeMenu';
 import { useAudioPlaybackSync } from './useAudioPlaybackSync';
 import { usePlaybackLoop, togglePlayback, goToStart } from './usePlaybackLoop';
 import { useVideoDraft } from './useVideoDraft';
+import { sayNote, useVideoNote } from './videoNote';
 import { loadSavedVideo, restoreProject, saveVideoToStudio, type SavedVideoMeta } from '../../utils/videoDraftStore';
 import { formatClock, getContentEnd } from './timeline/timelineMath';
 import { withWatermark } from '../../utils/brandCard';
+import { soundsCutAt } from '../../utils/videoLength';
 import { timeAgo } from '../../utils/timeLabels';
+import { NEEDS_FRAME_RENDERER } from '../../utils/personSegmenter';
 import { loadVideoFonts } from './videoFonts';
 import { DEFAULT_TEXT_LOOK, textBitmap } from '../../utils/textBitmap';
 import { DEFAULT_VIDEO_BAND, bandRects, centreInBand, type VideoBand } from '../../utils/videoBands';
-import type { LayoutSlot, TextClip } from '../../model/videoProject';
+import { STAGE_WIDTH, type LayoutSlot, type TextClip } from '../../model/videoProject';
 import '../ui/ui.css';
 import './video-editor.css';
 import { useWideScreen } from '../ui/useWideScreen';
@@ -38,7 +47,6 @@ import VideoDeskTools from './desktop/VideoDeskTools';
 import VideoInspector from './desktop/VideoInspector';
 import DeskTimeline from './desktop/DeskTimeline';
 import { useVideoDeskKeys } from './desktop/useVideoDeskKeys';
-import { addFiles } from './desktop/addFiles';
 import { setVideoTool, TOOL_FOR } from './desktop/videoDesk';
 import '../editor/desktop/desk.css';
 import './desktop/videoDesk.css';
@@ -57,6 +65,8 @@ export interface VideoEditorTemplate {
   videoHeader?: VideoBand;
   videoFooter?: VideoBand;
   savedVideoId?: string | null;
+  // False on a blank video nobody picked a shape for (Home's Meme video): its size is only what it opens on.
+  shapePicked?: boolean;
   videoUrl?: string;
   imageUrl?: string;
   thumbnailUrl?: string;
@@ -89,14 +99,19 @@ function AudioSync() {
   return null;
 }
 
+function VideoNote() {
+  return <Note note={useVideoNote((s) => s.note)} />;
+}
+
 // The timeline runs on past the last clip, but the clock stops at the video's end (0:00 when empty).
 function Clock() {
-  const playhead = useEditorStore((s) => s.draggingTime ?? s.playhead);
-  const end = useEditorStore((s) => getContentEnd(s.items, 0));
+  // As written, so it's drawn again once a second and not with every frame.
+  const now = useEditorStore((s) => formatClock(Math.min(s.draggingTime ?? s.playhead, getContentEnd(s.items, 0))));
+  const end = useEditorStore((s) => formatClock(getContentEnd(s.items, 0)));
   return (
     <div className="vt-clock">
-      <span className="vt-clock-now">{formatClock(Math.min(playhead, end))}</span>
-      <span className="vt-clock-total"> / {formatClock(end)}</span>
+      <span className="vt-clock-now">{now}</span>
+      <span className="vt-clock-total"> / {end}</span>
     </div>
   );
 }
@@ -106,34 +121,24 @@ const cancelRunningExport = () => {
   void import('../../utils/ffmpegExport').then((m) => m.cancelExport());
 };
 
-const changeAspectRatio = (newRatio: number) => {
-  const store = useEditorStore.getState();
-  const oldRatio = store.canvasAspectRatio;
-  // No grid: what's in the picture (between any bars) moves with it, clips and photos keeping their
-  // Fit, Fill or Stretch; text in a bar moves with the bar (setCanvasAspectRatio).
-  // Which is which is decided before anything moves.
-  const reflowArea = !store.layoutSlots?.length && oldRatio && oldRatio !== newRatio;
-  const oldH = 800 / oldRatio;
-  const from = pictureArea(store.videoHeader, store.videoFooter, 800, oldH);
-  const inPicture = new Set(store.items.filter((i) => inSlot(from, itemCentre(i))).map((i) => i.id));
-  store.setCanvasAspectRatio(newRatio);
-  if (reflowArea) {
-    const newH = 800 / newRatio;
-    const to = pictureArea(store.videoHeader, store.videoFooter, 800, newH);
-    const items = useEditorStore.getState().items.map((i) => (inPicture.has(i.id) ? reflowPanels([i], [from], [to], oldH, newH, { wholeArea: true })[0] : i));
-    useEditorStore.setState({ items });
-  }
-  if (store.layoutSlots?.length) {
-    const oldH = 800 / oldRatio;
-    const newH = 800 / newRatio;
-    const scaleY = newH / oldH;
-    const slots = store.layoutSlots.map((slot) => ({ ...slot, y: slot.y * scaleY, height: slot.height * scaleY }));
-    // What's in the panels moves with them (clips and photos keep their Fit, Fill or Stretch).
-    const items = reflowPanels(useEditorStore.getState().items, store.layoutSlots, slots, oldH, newH);
-    useEditorStore.setState({ items });
-    store.setLayoutSlots(slots);
-  }
-};
+// The best meme clips in a row under the empty canvas, to start from at one tap; See all opens the lot.
+function StartClips({ onSeeAll }: { onSeeAll: () => void }) {
+  const clips = useVideoClips();
+  if (clips?.length === 0) return null;
+  return (
+    <div className="vt-start-clips">
+      <MakerPicks
+        title="Or start from a meme clip"
+        shape="wide"
+        oneRow
+        picks={clipPicks(clips, 10)}
+        waiting={clips === null}
+        onPick={(id) => { const clip = clips?.find((c) => c.id === id); if (clip) addClip(clip); }}
+        onSeeAll={onSeeAll}
+      />
+    </div>
+  );
+}
 
 // A caption layout's captions, each in the middle of its bar (the header bar for one in the top
 // half, the footer bar for one below), as text clips.
@@ -158,35 +163,13 @@ const addBandCaptions = (template: VideoEditorTemplate) => {
   }
 };
 
-const copyFrame = () => {
-  const el = document.querySelector<HTMLCanvasElement>('.video-canvas-area canvas');
-  el?.toBlob(async (blob) => {
-    if (!blob) return;
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    } catch (e) {
-      console.warn(e);
-    }
-  });
-};
-
-// A small still of the preview for the video's card in My Studio (the selection box hidden first).
-const frameThumbnail = async (maxSide = 320) => {
-  useEditorStore.getState().setActiveItem(null);
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const src = document.querySelector<HTMLCanvasElement>('.video-canvas-area canvas');
-  if (!src?.width) return '';
-  const scale = Math.min(1, maxSide / Math.max(src.width, src.height));
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(src.width * scale));
-  c.height = Math.max(1, Math.round(src.height * scale));
-  try {
-    (c.getContext('2d') as CanvasRenderingContext2D).drawImage(src, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.75);
-  } catch {
-    return '';
-  }
-};
+const copyNow = () => copyFrame().then(
+  () => sayNote('Frame copied. Paste it anywhere.'),
+  (e) => {
+    console.warn(e);
+    sayNote('This browser couldn’t copy the frame.', 'error');
+  },
+);
 
 interface VideoEditorProps {
   template?: VideoEditorTemplate | null;
@@ -204,6 +187,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
   const canUndo = useStore(useEditorStore.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useEditorStore.temporal, (s) => s.futureStates.length > 0);
   const { undo, redo } = useEditorStore.temporal.getState();
+  const blank = useBlankVideo();
 
   // The timeline starts closed; the Edit button beside play opens it.
   const [mode, setMode] = useState<'preview' | 'edit'>('preview');
@@ -254,6 +238,8 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
   useEffect(() => {
     const template = templateRef.current;
     if (!template?.id) return;
+    // What it opens with is where undo starts from.
+    const startHere = () => useEditorStore.temporal.getState().clear();
     const store = useEditorStore.getState();
     store.clearItems();
     store.setLayoutSlots(template.slots || []);
@@ -263,9 +249,10 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     store.setVideoHeader(template.videoHeader || DEFAULT_VIDEO_BAND);
     store.setVideoFooter(template.videoFooter || DEFAULT_VIDEO_BAND);
     store.setVideoFrame(null);
-    // A layout from Choose Canvas Layout comes in the shape picked there, which then stays.
-    const picked = template.category === 'custom' && (template.width ?? 0) > 0 && (template.height ?? 0) > 0;
-    useEditorStore.setState({ canvasShapePicked: picked });
+    // A layout from Choose Canvas Layout comes in the shape picked there, which then stays; a blank video from
+    // Home takes its first clip's.
+    const sized = template.category === 'custom' && (template.width ?? 0) > 0 && (template.height ?? 0) > 0;
+    useEditorStore.setState({ canvasShapePicked: sized && template.shapePicked !== false });
     savedIdRef.current = template.savedVideoId || null;
     if (template.savedVideoId) {
       // A video from My Studio: its project, with its files given fresh URLs.
@@ -280,8 +267,9 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     if (template.category === 'custom') {
       // A layout from Choose Canvas Layout: the canvas takes the shape picked there (a grid's panels
       // were drawn on it), and a caption layout's captions go in its bars.
-      if (picked) store.setCanvasAspectRatio((template.width as number) / (template.height as number));
+      if (sized) store.setCanvasAspectRatio((template.width as number) / (template.height as number));
       addBandCaptions(template);
+      startHere();
       return;
     }
     if (template.type === 'video') {
@@ -296,12 +284,13 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     } else {
       store.addItem({ type: 'image', url: template.imageUrl as string, name: template.name });
     }
+    startHere();
   }, [templateId]);
 
   const draft = useVideoDraft();
 
 
-  // Space plays/pauses, Delete removes the selected clip (not while typing, nor in the writer).
+  // Space plays/pauses, Delete removes the selected clip, or the picked ones (not while typing, nor in the writer).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
@@ -310,8 +299,9 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
         e.preventDefault();
         togglePlayback();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        const { activeItemId, removeItem } = useEditorStore.getState();
+        const { activeItemId, selectedIds, removeItem, removeItems } = useEditorStore.getState();
         if (activeItemId) removeItem(activeItemId);
+        else if (selectedIds.length) removeItems(selectedIds);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -327,12 +317,13 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     store.setExportProgress(0);
     try {
       const endMs = getContentEnd(store.items || [], store.duration || 7000);
+      const aspect = store.canvasAspectRatio || 16 / 9;
       const { exportVideoFFmpeg } = await import('../../utils/ffmpegExport');
       const result = await exportVideoFFmpeg(
-        withWatermark(store.items || [], store.watermark, endMs, store.canvasAspectRatio || 16 / 9),
+        withWatermark(soundsCutAt(store.items || [], endMs), store.watermark, endMs, aspect),
         endMs,
-        store.canvasAspectRatio || 16 / 9,
-        store.canvasDimensions || { width: 800, height: 600 },
+        aspect,
+        { width: STAGE_WIDTH, height: STAGE_WIDTH / aspect },
         store.layoutId,
         (progress, info) => {
           useEditorStore.getState().setExportProgress(progress);
@@ -346,7 +337,8 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     } catch (err) {
       if (!(err instanceof ExportCancelledError)) {
         console.error(err);
-        alert('Export failed: ' + (err as Error).message);
+        const { message } = err as Error;
+        sayNote(message === NEEDS_FRAME_RENDERER ? message : 'That didn’t work. Try again, or at a lower quality.', 'error');
       }
     } finally {
       useEditorStore.getState().setIsExporting(false);
@@ -370,15 +362,13 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
       });
       savedIdRef.current = meta.id;
       onSaved?.(meta);
-      useEditorStore.getState().setBusy('Saved to My Studio');
+      sayNote('Saved to My Studio');
     } catch (e) {
       console.error(e);
-      useEditorStore.getState().setBusy('Couldn’t save. Try again.');
+      sayNote('Couldn’t save it. Try again.', 'error');
+    } finally {
+      useEditorStore.getState().setBusy(null);
     }
-    setTimeout(() => {
-      const { busy, setBusy } = useEditorStore.getState();
-      if (busy && !busy.endsWith('…')) setBusy(null);
-    }, 2200);
   };
 
   const deselectOnBackground = (e: SyntheticEvent) => {
@@ -401,7 +391,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
   };
 
   // The parts both layouts have.
-  const sizeMenu = <SizeMenu align={desk ? 'center' : 'end'} sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => { const size = sizes.find((s) => s.value === v); if (size) changeAspectRatio(size.ratio); }} />;
+  const sizeMenu = <SizeMenu align={desk ? 'center' : 'end'} sizes={sizes} value={sizeIn(sizes, canvasAspectRatio)} onPick={(v) => { const size = sizes.find((s) => s.value === v); if (size) pickCanvasShape(size.ratio); }} />;
   const exportButton = (
     <button
       type="button"
@@ -440,7 +430,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     <>
       {busy && (
         <div className="vt-busy" role="status">
-          {/…$/.test(busy) && <LoaderCircle size={16} className="vt-spin" aria-hidden="true" />}
+          <LoaderCircle size={16} className="vt-spin" aria-hidden="true" />
           <span>{busy}</span>
         </div>
       )}
@@ -464,7 +454,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
           durationMs={getContentEnd(useEditorStore.getState().items, 0)}
           onExport={(format, resolution) => handleExport(format, resolution)}
           onSave={() => saveToStudio()}
-          onCopyFrame={copyFrame}
+          onCopyFrame={copyNow}
           onClose={() => setMenuOpen(false)}
         />
       )}
@@ -491,10 +481,10 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     const dropFiles = (e: DragEvent) => {
       if (!e.dataTransfer?.files?.length) return;
       e.preventDefault();
-      addFiles(e.dataTransfer.files);
+      addPicked([...e.dataTransfer.files]);
     };
     return (
-      <div className="vt-editor vt-desk meme-editor--desk ui-theme" onDragOver={(e) => e.preventDefault()} onDrop={dropFiles}>
+      <div className="vt-editor vt-desk meme-editor--desk ui-theme" data-maker="video" onDragOver={(e) => e.preventDefault()} onDrop={dropFiles}>
         <AudioSync />
         <header className="ui-topbar de-topbar">
           <div className="de-topbar-start">
@@ -520,16 +510,18 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
           </div>
         </DeskTimeline>
         <AddMedia ref={addRef} />
+        <VideoNote />
       </div>
     );
   }
 
   return (
-    <div className={`vt-editor ui-theme is-${mode}`}>
+    <div className={`vt-editor ui-theme is-${mode}${blank ? ' is-blank' : ''}`} data-maker="video">
       <AudioSync />
 
       <section className="vt-stage" onPointerDown={deselectOnBackground}>
         {frame}
+        {blank && mode === 'preview' && <StartClips onSeeAll={() => addRef.current?.open('clips')} />}
 
         <button type="button" className="ui-icon-btn ui-topbar-back vt-back" onClick={onBack} aria-label="Back" title="Back">
           <ChevronLeft size={22} strokeWidth={2.3} />
@@ -577,6 +569,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
       </div>
       <AddMedia ref={addRef} />
       <VideoTextWriter />
+      <VideoNote />
     </div>
   );
 }

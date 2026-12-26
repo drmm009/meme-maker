@@ -4,7 +4,8 @@ import { Captions, Trash2, X } from 'lucide-react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { CAPTION_STYLES, captionItems, captionStyle } from '../../utils/captionChunks';
 import { speechClips } from '../../utils/clipAudio';
-import type { Clip, TextClip } from '../../model/videoProject';
+import { pictureArea } from '../../utils/videoPanels';
+import { STAGE_WIDTH, type Clip, type TextClip } from '../../model/videoProject';
 
 const isAutoCaption = (i: Clip): i is TextClip => i.type === 'text' && Boolean(i.autoCaption);
 
@@ -52,7 +53,8 @@ export default function CaptionsPanel() {
       const { captions } = await generateCaptions(st.items, (p) => { if (runRef.current === run) setJob(p); });
       if (runRef.current !== run) return;
       if (!captions.length) { setMessage('No speech heard. Captions work with English speech.'); return; }
-      useEditorStore.getState().setAutoCaptions(captionItems(captions, styleId, useEditorStore.getState().canvasDimensions));
+      const { videoHeader, videoFooter, canvasAspectRatio, setAutoCaptions } = useEditorStore.getState();
+      setAutoCaptions(captionItems(captions, styleId, pictureArea(videoHeader, videoFooter, STAGE_WIDTH, STAGE_WIDTH / canvasAspectRatio)));
       setMessage(`${captions.length} captions added. Tap one to edit it.`);
     } catch (e) {
       if (runRef.current === run && (e as Error)?.name !== 'TranscribeCancelledError') {

@@ -3,18 +3,19 @@
 // Edit on the clip tools (ToolRail) and a tap on the text already selected on the preview
 // (CanvasText), through videoWriter's openVideoWriter. Sizes are in stage units (the 800-wide stage, a new text
 // at 100), fonts the video editor's list (videoFonts), and there's no full-width banner box.
-// Every change saves straight to the clip; the store keeps a burst of them as one undo step.
+// Every change saves straight to the clip (updateText: the text stays put, and on the canvas, as it
+// grows); the store keeps a burst of them as one undo step.
 import { useEffect } from 'react';
 import { WritingMode } from '../editor/panels/TextWriter';
 import type { TextCaption } from '../editor/panels/TextControls';
 import { useEditorStore } from '../../store/useVideoEditorStore';
+import { updateText } from './textPlace';
 import { setVideoFonts, useVideoFonts } from './videoFonts';
 import { closeVideoWriter, useVideoWriter } from './videoWriter';
 
 const SIZE_RANGE: [number, number] = [16, 300];
 // A new text (100) shows at 40px while it is written.
 const PREVIEW_SCALE = 0.4;
-
 
 export default function VideoTextWriter() {
   const writingId = useVideoWriter((s) => s.writingId);
@@ -27,7 +28,7 @@ export default function VideoTextWriter() {
   }, [writingId, item]);
 
   const update = (patch: Record<string, unknown>) => {
-    if (writingId) useEditorStore.getState().updateItem(writingId, patch);
+    if (writingId) updateText(writingId, patch);
   };
 
   return (

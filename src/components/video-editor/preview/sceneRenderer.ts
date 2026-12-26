@@ -19,11 +19,12 @@ import { decodeGif, isGifUrl } from '../../../utils/gif';
 import { STAGE_WIDTH } from '../../../model/videoProject';
 import { isOnScreen, mediaAttrs, videoTimeSec } from './previewMath';
 import { applyMotion, applyPunch } from './nodeMotion';
+import { mirroredScene } from './mirroredScene';
 import { clipCrop } from '../../../utils/clipCrop';
 import { effectsFor, hasEffects, processFrame } from './frameEffects';
 import type { EffectCanvases, FrameEffects } from './frameEffects';
 import { drawGifFrame, type GifCanvas } from './useGifFrames';
-import { hasStickerLook, stickerLookImage } from '../../../utils/stickerLook';
+import { hasStickerLook, stickerLook, stickerNodeAttrs } from '../../../utils/stickerLook';
 import { blurSubjectUrl, hasPhotoPicture, photoNodeAttrs, photoPicture } from '../../../utils/photoLook';
 import { loadPersonSegmenter, needsFrameRenderer } from '../../../utils/personSegmenter';
 
@@ -39,6 +40,8 @@ export interface SceneOptions {
   videoHeader?: VideoBand | null;
   videoFooter?: VideoBand | null;
   videoFrame?: VideoFrame | null;
+  // Only this moment will be drawn (a copied frame): what isn't on screen then needn't load.
+  onlyAt?: number;
 }
 
 export interface SceneRenderer {
@@ -112,7 +115,7 @@ const seekTo = async (video: HTMLVideoElement, sec: number) => {
   await seeked;
 };
 
-export async function createSceneRenderer({ items, width, height, aspect, backgroundColor, layoutId, layoutSlots = [], videoHeader, videoFooter, videoFrame = null }: SceneOptions): Promise<SceneRenderer> {
+export async function createSceneRenderer({ items, width, height, aspect, backgroundColor, layoutId, layoutSlots = [], videoHeader, videoFooter, videoFrame = null, onlyAt }: SceneOptions): Promise<SceneRenderer> {
   const stageHeight = STAGE_WIDTH / aspect;
   const container = document.createElement('div');
   container.style.cssText = 'position:absolute;left:-99999px;top:0;';
@@ -166,7 +169,7 @@ export async function createSceneRenderer({ items, width, height, aspect, backgr
         continue;
       }
       // Hidden clips never show (transitions still see them, through `items`).
-      if (item.hidden) continue;
+      if (item.hidden || (onlyAt !== undefined && !isOnScreen(item, onlyAt))) continue;
       if (item.type === 'text') {
         const group = new Konva.Group();
         const whole = textBitmap(item, textScale);
@@ -181,7 +184,7 @@ export async function createSceneRenderer({ items, width, height, aspect, backgr
       }
       if (item.type === 'audio' || !item.url) continue;
       // A photo's frame is drawn by its node, as in the preview.
-      const node = new Konva.Image({ ...mediaAttrs(item), ...(item.type === 'image' ? photoNodeAttrs(item) : {}), image: undefined });
+      const node = new Konva.Image({ ...mediaAttrs(item), ...mirroredScene(item), ...(item.type === 'image' ? photoNodeAttrs(item) : {}), image: undefined });
       target.add(node);
       const entry: MediaEntry = { item, node, effects: effectsFor(item), canvases: { canvas: null, scratch: null } };
       if (item.type === 'video') {
@@ -205,9 +208,8 @@ export async function createSceneRenderer({ items, width, height, aspect, backgr
         // A sticker's die-cut border and shadow, and a photo's filter and background blur, as in the preview.
         const subjectUrl = item.type === 'image' ? blurSubjectUrl(item) : null;
         const subject = subjectUrl ? await loadImage(subjectUrl).catch(() => null) : null;
-        node.image(hasStickerLook(item) ? stickerLookImage(img, item)
-          : hasPhotoPicture(item) ? photoPicture(img, item, subject)
-            : ok && entry.canvases.canvas ? entry.canvases.canvas : img);
+        const picture = hasPhotoPicture(item) ? photoPicture(img, item, subject) : ok && entry.canvases.canvas ? entry.canvases.canvas : img;
+        node.setAttrs({ ...(hasStickerLook(item) ? stickerNodeAttrs(stickerLook(img, item)) : {}), image: picture });
       }
       // Its crop (videos and freeze frames set it each frame, with their zooms).
       applyPunch(node, 1, clipCrop(item));

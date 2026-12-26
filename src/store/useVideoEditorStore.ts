@@ -3,10 +3,12 @@ import { temporal, type TemporalState } from 'zundo';
 import type { Clip, ClipEffect, ClipFields, ImageClip, LayoutSlot, Media, Placed, TextClip, VideoClip, WatermarkSettings } from '../model/videoProject';
 import { isEndCard, keepEndCardLast } from '../utils/brandCard';
 import { HISTORY_BURST_MS, historyBurst } from '../utils/historyBurst';
-import { duplicateGroup, shiftGroup, togglePick } from '../utils/clipGroup';
+import { MAX_TIMELINE_MS, duplicateGroup, shiftGroup, togglePick } from '../utils/clipGroup';
 import { moveLayer as moveLayerInItems } from '../utils/layerOrder';
 import { DEFAULT_VIDEO_BAND, bandRects, type VideoBand } from '../utils/videoBands';
+import { endAt, heldUntil, withCopies, without, type Retimed } from '../utils/retime';
 import type { VideoFrame } from '../utils/videoFrame';
+import { soundStartMs, videoEndMs } from '../utils/videoLength';
 import { firstEmptySlot, inSlot, itemCentre, pictureArea, textInSlot } from '../utils/videoPanels';
 
 
@@ -41,7 +43,6 @@ export interface VideoEditorState {
   canvasShapePicked: boolean;
   backgroundColor: string;
   busy: string | null;
-  canvasDimensions: { width: number; height: number };
   gridOverlayUrl: string | null;
   items: Clip[];
   activeItemId: string | null;
@@ -68,7 +69,6 @@ export interface VideoEditorState {
   setWatermark: (watermark: WatermarkSettings | null) => void;
   placeEndCard: (clip: Omit<ImageClip, 'id'> & Partial<Pick<ImageClip, 'id'>>) => void;
   setBusy: (label: string | null) => void;
-  setCanvasDimensions: (dim: { width: number; height: number }) => void;
   setPlayhead: (time: number) => void;
   setIsPlaying: (playing: boolean) => void;
   setDuration: (duration: number) => void;
@@ -78,6 +78,7 @@ export interface VideoEditorState {
   removeItems: (ids: string[]) => void;
   duplicateItems: (ids: string[]) => void;
   shiftItems: (from: GroupStart, deltaMs: number) => void;
+  retime: (change: (items: Clip[]) => Retimed, from?: Clip[]) => void;
   setGridOverlayUrl: (url: string | null) => void;
   addItem: (item: NewClip) => void;
   removeItem: (id: string) => void;
@@ -126,7 +127,71 @@ const calculateDuration = (items: Clip[] | null | undefined): number => {
   if (validEnds.length === 0) return 7000;
   const maxEnd = Math.max(...validEnds);
   const rawDuration = Math.max(7000, maxEnd + 3000);
-  return Math.min(100000, rawDuration); // Maximum 100s
+  return Math.min(MAX_TIMELINE_MS, rawDuration);
+};
+
+const HISTORY_LIMIT = 50;
+const historyOf = (state: VideoEditorState): VideoHistoryFields => ({
+  items: state.items,
+  duration: state.duration,
+  layoutId: state.layoutId,
+  layoutSlots: state.layoutSlots,
+  canvasAspectRatio: state.canvasAspectRatio,
+  backgroundColor: state.backgroundColor,
+  watermark: state.watermark,
+  videoHeader: state.videoHeader,
+  videoFooter: state.videoFooter,
+  videoFrame: state.videoFrame,
+  gridOverlayUrl: state.gridOverlayUrl,
+});
+const sameHistory = (past: VideoHistoryFields, now: VideoHistoryFields) => (Object.keys(past) as (keyof VideoHistoryFields)[]).every((key) => past[key] === now[key]);
+
+/** A change the editor makes by itself (a new clip placed once its size is known): part of the step before it, not one of
+    its own. */
+export function unrecorded(change: () => void): void {
+  const { isTracking, pause, resume } = useEditorStore.temporal.getState();
+  pause();
+  try {
+    change();
+  } finally {
+    if (isTracking) resume();
+  }
+}
+
+/** A drag as one undo step, however long it takes and wherever it stops on the way: call it as the drag begins, and what
+    it returns when it's over. */
+export function oneStep(): () => void {
+  const { temporal: history } = useEditorStore;
+  const past = historyOf(useEditorStore.getState());
+  history.getState().pause();
+  return () => {
+    history.getState().resume();
+    if (sameHistory(past, historyOf(useEditorStore.getState()))) return;
+    history.setState(({ pastStates }) => ({ pastStates: [...pastStates, past].slice(-HISTORY_LIMIT), futureStates: [] }));
+  };
+}
+
+// A reversed (or boomerang) clip holds where it ended before, to go back to: that far from its start, wherever it goes.
+function keepOriginals(prev: Clip[], next: Clip[]): Clip[] {
+  if (!next.some((i) => i.type === 'video' && i.original)) return next;
+  const before = new Map(prev.map((i) => [i.id, i]));
+  return next.map((i) => {
+    const was = before.get(i.id);
+    if (i.type !== 'video' || !i.original || was?.type !== 'video' || was.original !== i.original || was.startMs === i.startMs) return i;
+    return { ...i, original: { ...i.original, endMs: i.original.endMs + i.startMs - was.startMs } };
+  });
+}
+
+// The clips with the times `retimed` gives them (and without the ones it leaves out); whatever else changed in them
+// since the drag began stays.
+const withTimes = (retimed: Clip[], now: Clip[]): Clip[] => {
+  const byId = new Map(now.map((i) => [i.id, i]));
+  return retimed.map((r) => {
+    const item = byId.get(r.id);
+    const trim = (i: ClipFields) => i.trimStartMs;
+    if (!item || (item.startMs === r.startMs && item.endMs === r.endMs && trim(item) === trim(r))) return item ?? r;
+    return { ...item, startMs: r.startMs, endMs: r.endMs, ...(trim(r) === undefined ? {} : { trimStartMs: trim(r) }) } as Clip;
+  });
 };
 
 // Every change to the clips keeps the end card last (see keepEndCardLast).
@@ -135,7 +200,7 @@ type Update = Partial<VideoEditorState> | ((state: VideoEditorState) => Partial<
 const keepingEndCardLast = (creator: Creator): Creator => (set, get, api) => creator(((partial: Update, replace?: false) => set((state) => {
   const next = typeof partial === 'function' ? partial(state) : partial;
   if (!next?.items || next.items === state.items) return next;
-  const items = keepEndCardLast(state.items, next.items);
+  const items = keepEndCardLast(state.items, keepOriginals(state.items, next.items));
   return items === next.items ? next : { ...next, items, duration: calculateDuration(items) };
 }, replace)) as typeof set, get, api);
 
@@ -153,6 +218,9 @@ function followVideoLength(before: Clip[], after: Clip[]): Clip[] {
 
 export type VideoEditorStore = StoreApi<VideoEditorState> & { temporal: StoreApi<TemporalState<VideoHistoryFields>> };
 
+/** The canvas's colour until one is picked. */
+export const DEFAULT_BACKGROUND = '#ffffff';
+
 export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorState, [], [], VideoHistoryFields>(keepingEndCardLast((set, get) => ({
   playhead: 0, // Current time in milliseconds
   isPlaying: false,
@@ -161,12 +229,11 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
   duration: 7000, // Total project duration (7 seconds default)
   
   canvasAspectRatio: 4/3, // Default to 4:3 (Classic)
-  // True when the shape was picked on Choose Canvas Layout, so the first clip doesn't reshape it
+  // True when the shape was picked, on Choose Canvas Layout or in the size menu, so the first clip doesn't reshape it
   // (videoCanvas' fitCanvasToVideo). Not saved: an opened draft or saved video keeps its shape anyway.
   canvasShapePicked: false,
-  backgroundColor: '#ffffff', // Canvas colour behind everything (shows around letterboxed media)
+  backgroundColor: DEFAULT_BACKGROUND, // Canvas colour behind everything (shows around letterboxed media)
   busy: null, // Label of a long-running clip job (e.g. 'Reversing clip…'), or null
-  canvasDimensions: { width: 800, height: 600 }, // Actual pixel dimensions on screen
   gridOverlayUrl: null, // Transparent layout lines from Step 2
   
   items: [], // { id, type, startMs, endMs, source, x, y, scale, rotation }
@@ -221,20 +288,24 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
     return { items, duration: calculateDuration(items) };
   }),
   setBusy: (label) => set({ busy: label }),
-  setCanvasDimensions: (dim) => set({ canvasDimensions: dim }),
-  setPlayhead: (time) => set({ playhead: Math.max(0, Math.min(time, get().duration)) }),
+  // Never past the end of the video: what's there isn't in it.
+  setPlayhead: (time) => set((state) => ({ playhead: Math.max(0, Math.min(time, videoEndMs(state.items) || state.duration)) })),
   setIsPlaying: (playing) => set({ isPlaying: playing }),
-  setDuration: (duration) => set({ duration: Math.min(100000, duration) }),
+  setDuration: (duration) => set({ duration: Math.min(MAX_TIMELINE_MS, duration) }),
   
   setActiveItem: (id) => set({ activeItemId: id, selectedIds: [] }),
   // Adds or removes a clip from the picked set (the selected clip comes along on the first tap).
   togglePicked: (id) => set((state) => ({ selectedIds: togglePick(state.selectedIds, id, state.activeItemId), activeItemId: null })),
   clearPicked: () => set({ selectedIds: [] }),
+  // What played after a video taken away closes up behind it (utils/retime).
   removeItems: (ids) => set((state) => {
-    const items = state.items.filter((i) => !ids.includes(i.id));
-    return { items, selectedIds: [], activeItemId: state.activeItemId && ids.includes(state.activeItemId) ? null : state.activeItemId, duration: calculateDuration(items) };
+    const { items, at } = without(state.items, ids);
+    return { items, selectedIds: [], activeItemId: state.activeItemId && ids.includes(state.activeItemId) ? null : state.activeItemId, duration: calculateDuration(items), playhead: at(state.playhead) };
   }),
+  // The copies go right after what's picked: the rest moves along when there are videos among it.
   duplicateItems: (ids) => set((state) => {
+    const moved = withCopies(state.items, ids, newItemId, MAX_TIMELINE_MS);
+    if (moved) return moved.copies.length ? { items: moved.items, selectedIds: moved.copies.map((i) => i.id), duration: calculateDuration(moved.items), playhead: moved.at(state.playhead) } : {};
     const { items, ids: copies } = duplicateGroup(state.items, ids, newItemId);
     return { items, selectedIds: copies, duration: calculateDuration(items) };
   }),
@@ -242,6 +313,14 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
   shiftItems: (from, deltaMs) => set((state) => {
     const items = shiftGroup(state.items, from, deltaMs);
     return { items, duration: calculateDuration(items) };
+  }),
+  // Changes the clips' times together (utils/retime), the playhead keeping to the moment it was on. Along a drag each
+  // change starts over from the clips as they were when it began (`from`), and the playhead stays put.
+  retime: (change, from) => set((state) => {
+    const { items: retimed, at } = change(from ?? state.items);
+    const items = from ? withTimes(retimed, state.items) : retimed;
+    if (items === state.items) return {};
+    return { items, duration: calculateDuration(items), ...(from ? {} : { playhead: at(state.playhead) }) };
   }),
   setGridOverlayUrl: (url) => set({ gridOverlayUrl: url }),
   
@@ -280,14 +359,16 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
     }
 
     // Videos join the end of the main sequence (in a multi-panel layout they play side by side
-    // from the playhead instead); sounds go at the playhead. An explicit startMs wins.
-    let startMs = state.playhead;
+    // from the playhead instead); sounds go at the playhead, or where they're still heard. An explicit startMs wins.
+    let startMs = item.type === 'audio' ? soundStartMs(state.items, state.playhead, item.durationMs || 3000) : state.playhead;
     if (Number.isFinite(item.startMs) && (item.type === 'video' || item.type === 'audio')) {
       startMs = item.startMs as number;
     } else if (item.type === 'video' && slotIndex === undefined) {
       const sequenceEnds = state.items.filter(i => i.type === 'video' && i.slotIndex === undefined).map(i => i.endMs).filter(t => Number.isFinite(t));
       startMs = sequenceEnds.length > 0 ? Math.max(...sequenceEnds) : 0;
     }
+    // No room left: a video can be so long.
+    if (item.type === 'video' && startMs > MAX_TIMELINE_MS - MIN_SPLIT_MS) return {};
     let endMs = startMs + (item.durationMs || 3000);
 
     if (item.type !== 'video' && item.type !== 'audio') {
@@ -305,7 +386,7 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
       }
     }
     
-    endMs = Math.min(100000, Number.isFinite(endMs) ? endMs : 7000);
+    endMs = Math.min(MAX_TIMELINE_MS, Number.isFinite(endMs) ? endMs : 7000);
 
     const visualItems = state.items.filter(i => i.type === 'text' || i.type === 'sticker' || i.type === 'image');
     const offset = (visualItems.length % 6) * 35;
@@ -333,6 +414,8 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
     // so far (from the start to its end, or to the 7 s placeholder before the first video) follow
     // the new length, so a caption layout's captions last as long as its clip.
     if (item.type === 'video') newItems = followVideoLength(state.items, newItems);
+    // A sound that ends just after the video is heard out over its last picture.
+    if (item.type === 'audio') newItems = heldUntil(newItems, videoEndMs(state.items), endMs);
 
     return {
       targetSlot: null,
@@ -342,11 +425,12 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
   }),
 
   removeItem: (id) => set((state) => {
-    const newItems = state.items.filter(i => i.id !== id);
+    const { items, at } = without(state.items, [id]);
     return {
-      items: newItems,
+      items,
       activeItemId: state.activeItemId === id ? null : state.activeItemId,
-      duration: calculateDuration(newItems)
+      duration: calculateDuration(items),
+      playhead: at(state.playhead)
     };
   }),
   
@@ -418,7 +502,7 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
     const item = state.items.find((i): i is VideoClip => i.id === id && i.type === 'video');
     if (!item) return {};
     const base = clipEffectBase(item);
-    const patch: Partial<VideoClip> = !effect || !rendered
+    const patch: Partial<VideoClip> & { endMs: number } = !effect || !rendered
       ? { ...base, effect: null, original: null }
       : {
           url: rendered.url,
@@ -430,8 +514,8 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
           // The render can be shorter than asked (long clips are capped), so size the clip from it.
           endMs: item.startMs + rendered.durationMs / (item.playbackRate || 1)
         };
-    const items = state.items.map(i => (i === item ? { ...item, ...patch } : i));
-    return { items, duration: calculateDuration(items) };
+    const { items, at } = endAt(state.items, id, patch.endMs, patch);
+    return { items, duration: calculateDuration(items), playhead: at(state.playhead) };
   }),
 
   // Auto captions: replace any earlier ones with `captions` (text items with their own times),
@@ -459,27 +543,22 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
     return items === state.items ? {} : { items };
   }),
 
-  // Copy a clip with all its settings: media goes right after the original, overlays are nudged.
+  // Copy a clip with all its settings: media goes right after the original (a video's making room for itself), overlays are nudged.
   duplicateItem: (id) => set((state) => {
     const item = state.items.find(i => i.id === id);
     if (!item) return {};
+    const moved = withCopies(state.items, [id], newItemId, MAX_TIMELINE_MS);
+    if (moved) return moved.copies.length ? { items: moved.items, activeItemId: moved.copies[0].id, duration: calculateDuration(moved.items), playhead: moved.at(state.playhead) } : {};
     const isMedia = item.type === 'video' || item.type === 'audio';
     const len = item.endMs - item.startMs;
     const copy: Clip = isMedia
-      ? { ...item, id: newItemId(), startMs: item.endMs, endMs: Math.min(100000, item.endMs + len) }
+      ? { ...item, id: newItemId(), startMs: item.endMs, endMs: Math.min(MAX_TIMELINE_MS, item.endMs + len) }
       : { ...item, id: newItemId(), x: (item.x || 0) + 20, y: (item.y || 0) + 20 };
     const items = [...state.items, copy];
     return { items, activeItemId: copy.id, duration: calculateDuration(items) };
   }),
 
-  deleteItem: (id) => set((state) => {
-    const newItems = state.items.filter(item => item.id !== id);
-    return {
-      items: newItems,
-      activeItemId: state.activeItemId === id ? null : state.activeItemId,
-      duration: calculateDuration(newItems)
-    };
-  }),
+  deleteItem: (id) => get().removeItem(id),
 
   clearItems: () => set({
     items: [],
@@ -490,19 +569,11 @@ export const useEditorStore = create<VideoEditorState>()(temporal<VideoEditorSta
     isPlaying: false
   }),
 })), {
-  partialize: (state) => ({ 
-    items: state.items, 
-    duration: state.duration,
-    layoutId: state.layoutId,
-    layoutSlots: state.layoutSlots,
-    canvasAspectRatio: state.canvasAspectRatio,
-    backgroundColor: state.backgroundColor,
-    watermark: state.watermark,
-    videoHeader: state.videoHeader,
-    videoFooter: state.videoFooter,
-    videoFrame: state.videoFrame,
-    gridOverlayUrl: state.gridOverlayUrl
-  }),
-  limit: 20,
+  partialize: historyOf,
+  // Steps share the clips that didn't change, so many cost little.
+  limit: HISTORY_LIMIT,
+  // Only a change to what undo restores is a step. The playhead moves many times a second while the video plays: without
+  // this each play or scrub left a step that undid nothing, and pushed a real one out.
+  equality: sameHistory,
   handleSet: (handleSet) => historyBurst(handleSet, HISTORY_BURST_MS),
 }));

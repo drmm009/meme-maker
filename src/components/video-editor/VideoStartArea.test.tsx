@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import VideoStartArea from './VideoStartArea';
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { DEFAULT_BACKGROUND, useEditorStore } from '../../store/useVideoEditorStore';
 import { DEFAULT_VIDEO_BAND } from '../../utils/videoBands';
 import { setDragPoint } from './preview/panelDrag';
 
@@ -12,12 +12,37 @@ const set = (s: AnyState) => useEditorStore.setState(s as never);
 const slots = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 2) * 400, y: Math.floor(i / 2) * 300, width: 400, height: 300 }));
 
 beforeEach(() => set({
-  items: [], layoutId: null, layoutSlots: [], targetSlot: null, canvasAspectRatio: 4 / 3,
+  items: [], layoutId: null, layoutSlots: [], targetSlot: null, canvasAspectRatio: 4 / 3, backgroundColor: DEFAULT_BACKGROUND,
   videoHeader: DEFAULT_VIDEO_BAND, videoFooter: DEFAULT_VIDEO_BAND,
 }));
 afterEach(() => { cleanup(); setDragPoint(null); });
 
 describe('VideoStartArea', () => {
+  it('starts on a card, every way to begin a tap away', () => {
+    const onPick = vi.fn();
+    const { container } = render(<VideoStartArea open onPick={onPick} />);
+    const start = screen.getByRole('group', { name: 'Start your video' });
+    expect(start.dataset.maker).toBe('video');
+    for (const [name, kind] of [['Add a video', 'video'], ['Link', 'link'], ['Photo', 'photo'], ['Meme clip', 'clips']]) {
+      fireEvent.click(within(start).getByRole('button', { name }));
+      expect(onPick).toHaveBeenLastCalledWith(kind);
+    }
+    // A press on the card stays off the canvas under it.
+    const canvas = vi.fn();
+    container.addEventListener('pointerdown', canvas);
+    fireEvent.pointerDown(within(start).getByRole('button', { name: 'Photo' }));
+    expect(canvas).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives way to a plain prompt once the canvas has a colour of its own, so the colour shows', () => {
+    set({ backgroundColor: '#1a1d27' });
+    render(<VideoStartArea open onPick={() => {}} />);
+    const start = screen.getByRole('group', { name: 'Start your video' });
+    expect(start.dataset.maker).toBeUndefined();
+    expect(start.className).toContain('is-ink-light');
+    expect(within(start).getAllByRole('button').map((b) => b.textContent.trim())).toEqual(['Add a video', 'Link', 'Photo', 'Meme clip']);
+  });
+
   it('puts a start card in each empty panel of a 4-panel grid, and none on a bigger grid', () => {
     set({ layoutId: '4-grid', layoutSlots: slots(4) });
     render(<VideoStartArea open onPick={() => {}} />);

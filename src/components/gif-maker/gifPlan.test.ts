@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAX_CLIP_S, clock, defaultTrim, gifDimensions, gifFileName, gifSeconds, moveTrim, slideTrim, videoGifArgs, wrapCaption } from './gifPlan';
+import { MAX_CLIP_S, clock, defaultTrim, frameTimes, gifDimensions, gifFileName, gifSeconds, moveTrim, slideTrim, wrapCaption } from './gifPlan';
 
 describe('gifPlan', () => {
   it('starts a video on its first five seconds, or the whole of a shorter one', () => {
@@ -28,19 +28,20 @@ describe('gifPlan', () => {
     expect(gifSeconds({ clip: 3, speed: 1, loop: 'bounce' })).toBe(6);
   });
 
-  it('builds the video command: cut, speed, size, bounce, caption, palette', () => {
-    const args = videoGifArgs({ input: 'in.mp4', output: 'out.gif', trim: { start: 2, end: 5 }, speed: 2, loop: 'bounce', w: 480, h: 270, caption: 'cap.png' });
-    expect(args.slice(0, 6)).toEqual(['-ss', '2.000', '-t', '3.000', '-i', 'in.mp4']);
-    expect(args).toContain('cap.png');
-    const graph = args[args.indexOf('-filter_complex') + 1];
-    expect(graph).toContain('setpts=PTS/2,fps=15,scale=480:270');
-    expect(graph).toContain('reverse');
-    expect(graph).toContain('[1:v]overlay=0:0');
-    expect(graph).toContain('palettegen');
-    expect(args.slice(-5)).toEqual(['-an', '-loop', '0', '-y', 'out.gif']);
-
-    const plain = videoGifArgs({ input: 'in.mp4', output: 'out.gif', trim: { start: 0, end: 1 }, speed: 1, loop: 'loop', w: 320, h: 320 });
-    expect(plain.join(' ')).not.toMatch(/reverse|overlay/);
+  it('takes fifteen frames a second of the GIF, each from the middle of its own moment', () => {
+    const times = frameTimes({ start: 2, end: 3 }, 1);
+    expect(times).toHaveLength(15);
+    expect(times[0]).toBeCloseTo(2 + 1 / 30);
+    expect(times[14]).toBeCloseTo(3 - 1 / 30);
+    // Twice as fast takes half as many, twice as far apart; half as fast, twice as many.
+    expect(frameTimes({ start: 0, end: 2 }, 2)).toHaveLength(15);
+    expect(frameTimes({ start: 0, end: 2 }, 0.5)).toHaveLength(60);
+    // Never past the end, and always one at least.
+    for (const end of [0.01, 0.52, 1.03, 4.98]) {
+      const all = frameTimes({ start: 0, end }, 1);
+      expect(all.length).toBeGreaterThan(0);
+      expect(Math.max(...all.slice(1), 0)).toBeLessThanOrEqual(end);
+    }
   });
 
   it('wraps a caption in upper case to the width', () => {

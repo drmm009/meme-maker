@@ -41,7 +41,7 @@ export function useTextPlayback(item: TextClip, { itemRef, groupRef, nodeRef, tr
   };
 
   useEffect(() => {
-    return useEditorStore.subscribe((state) => {
+    const show = (state: ReturnType<typeof useEditorStore.getState>) => {
       const latest = textById(state.items, itemRef.current.id) || itemRef.current;
       const visible = isOnScreen(latest, state.playhead);
       const node = nodeRef.current;
@@ -54,7 +54,10 @@ export function useTextPlayback(item: TextClip, { itemRef, groupRef, nodeRef, tr
       applyFrameRef.current?.(state.isPlaying && latest.animation
         ? textAnimFrame(latest, state.playhead - latest.startMs)
         : REST_FRAME);
-    });
+    };
+    // Now too: it may have been added at another moment than the one showing.
+    show(useEditorStore.getState());
+    return useEditorStore.subscribe(show);
   }, [item.startMs, item.endMs, itemRef, nodeRef, trRef]);
 
   // A one-off run of the animation from the start, when it is picked from the tools.

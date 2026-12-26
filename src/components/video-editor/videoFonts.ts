@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { loadCustomFonts } from '../../utils/customFonts';
+import { loadEditorFonts } from '../../utils/editorFonts';
 import type { CustomFont } from '../../utils/customFonts';
 import { refreshTextFonts } from '../../utils/textBitmap';
 
@@ -12,5 +13,8 @@ export const setVideoFonts = (fonts: CustomFont[]): void => {
   refreshTextFonts();
 };
 
-// Registers the kept fonts with the page, once as the editor opens.
-export const loadVideoFonts = (): Promise<void> => loadCustomFonts().then(setVideoFonts).catch(() => {});
+// Registers the kept fonts and editor Google Fonts with the page, once as the editor opens.
+export const loadVideoFonts = (): Promise<void> => {
+  loadEditorFonts();
+  return loadCustomFonts().then(setVideoFonts).catch(() => {});
+};

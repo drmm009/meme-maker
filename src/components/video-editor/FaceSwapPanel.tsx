@@ -7,9 +7,10 @@ import { captureFrame } from '../../utils/clipEffects';
 import { FACE_SWAP_MAX_SECONDS, jobStatus, swapClipFaces } from '../../utils/videoFaceSwap';
 import type { SwapJob as Job, SwapQuality } from '../../utils/videoFaceSwap';
 import {
-  SAMPLE_FACES, detectFaces, getRememberedFace, loadPicture, readFile, rememberFace, serverReady, swapFace,
+  SAMPLE_FACES, detectFaces, getRememberedFace, loadPicture, rememberFace, serverReady, swapFace,
 } from '../editor/faceSwap';
 import type { Picture, TargetFace } from '../editor/faceSwap';
+import { UNOPENED_PHOTO, openPhoto } from '../editor/readImageFile';
 
 // A video clip, or a photo (its picture before a face swap is faceSwapOf).
 type SwapClip = VideoClip | ImageClip;
@@ -104,7 +105,13 @@ export default function FaceSwapPanel({ item }: { item: SwapClip }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const picked = { src: await readFile(file), name: file.name };
+    const photo = await openPhoto(file);
+    if (!photo) {
+      setMessage({ text: UNOPENED_PHOTO, error: true });
+      return;
+    }
+    setMessage(null);
+    const picked = { src: photo.url, name: file.name };
     setFace(picked);
     rememberFace(picked);
   };

@@ -2,7 +2,7 @@
 // Smoke tests for the video editor shell: what the tool rail, timeline and modes do to the store.
 // The Konva preview, FFmpeg export and the meme API are replaced; everything else is real.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { ReactNode } from 'react';
+import { Profiler, type ReactNode } from 'react';
 import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
 import VideoEditor, { type VideoEditorTemplate } from './VideoEditor';
 import type { Clip, ClipFields } from '../../model/videoProject';
@@ -89,7 +89,7 @@ describe('VideoEditor', () => {
     const { container } = render(<VideoEditor onBack={() => {}} />);
     expect(container.querySelector('.vt-editor.is-preview')).toBeTruthy();
     const start = screen.getByRole('group', { name: 'Start your video' });
-    expect([...start.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Add a video', 'Link', 'Photo', 'Meme clip']);
+    expect(within(start).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add a video', 'Link', 'Photo', 'Meme clip']);
     // Opening the timeline puts the prompt away; closing it brings the prompt back.
     fireEvent.click(screen.getByText('Edit'));
     expect(container.querySelector('.vt-editor.is-edit')).toBeTruthy();
@@ -130,12 +130,12 @@ describe('VideoEditor', () => {
     expect(text[0].y).toBeLessThan(120);
   });
 
-  it('stops the clock at the video’s end when the playhead runs past it', () => {
+  it('keeps the playhead and the clock inside the video', () => {
     const { container } = render(<VideoEditor onBack={() => {}} />);
     act(() => store().setPlayhead(1500));
     expect(container.querySelector('.vt-clock')!.textContent).toBe('0:00 / 0:00');
     act(() => { store().addItem({ type: 'video', url: 'a.mp4', startMs: 0, durationMs: 2000 }); store().setPlayhead(4000); });
-    expect(store().playhead).toBe(4000);
+    expect(store().playhead).toBe(2000);
     expect(container.querySelector('.vt-clock')!.textContent).toBe('0:02 / 0:02');
   });
 
@@ -187,6 +187,12 @@ describe('VideoEditor', () => {
     expect(screen.getByRole('dialog', { name: 'Clips' })).toBeTruthy();
   });
 
+  it('is in Meme video\'s colour, as its card on Home, and so is the card on its empty canvas', () => {
+    const { container } = render(<VideoEditor onBack={() => {}} />);
+    expect(container.querySelector('.vt-editor')?.getAttribute('data-maker')).toBe('video');
+    expect(screen.getByRole('group', { name: 'Start your video' }).getAttribute('data-maker')).toBe('video');
+  });
+
   it('sizes the canvas to a video template, with Original in the size menu for an odd shape', () => {
     useEditorStore.setState({ canvasAspectRatio: 4 / 3 });
     const tall = { id: 'tall', type: 'video', videoUrl: 'tall.mp4', name: 'Tall', width: 720, height: 1280, durationMs: 3000 };
@@ -200,6 +206,18 @@ describe('VideoEditor', () => {
     expect(within(screen.getByRole('menu', { name: 'Canvas size' })).getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Original')]),
     );
+  });
+
+  it('a blank video nobody picked a shape for takes its first clip\'s; one from Choose Canvas Layout, or the size menu, keeps its own', () => {
+    const blank = { id: 'blank', type: 'video', category: 'custom', name: 'New video', width: 1080, height: 1080, defaultCaptions: [] };
+    const { rerender } = render(<VideoEditor template={{ ...blank, shapePicked: false }} onBack={() => {}} />);
+    expect(store()).toMatchObject({ canvasAspectRatio: 1, canvasShapePicked: false });
+    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name: 'Canvas size: Facebook' }));
+    fireEvent.click(within(screen.getByRole('menu', { name: 'Canvas size' })).getByRole('menuitemradio', { name: /Reels/ }));
+    expect(store()).toMatchObject({ canvasAspectRatio: 9 / 16, canvasShapePicked: true });
+
+    rerender(<VideoEditor template={{ ...blank, id: 'layout' }} onBack={() => {}} />);
+    expect(store()).toMatchObject({ canvasAspectRatio: 1, canvasShapePicked: true });
   });
 
   it('opens the video link sheet from Add video, and from a link pasted onto the editor', () => {
@@ -221,14 +239,87 @@ describe('VideoEditor', () => {
   it('opens Stickers and GIFs as separate sheets', () => {
     render(<VideoEditor onBack={() => {}} />);
     addTool('Stickers');
-    expect(labels(screen.getByRole('dialog', { name: 'Add sticker' }), '.vt-source-label')).toEqual(['Meme', 'Emoji', 'GIFs']);
+    // (GIFs and animated stickers are Giphy's, and .env isn't in CI.)
+    const giphy = Boolean(import.meta.env.VITE_GIPHY_API_KEY);
+    expect(labels(screen.getByRole('dialog', { name: 'Add sticker' }), '.vt-source-label')).toEqual(giphy ? ['Meme', 'Emoji', 'GIFs'] : ['Meme', 'Emoji']);
     fireEvent.click(screen.getByText('Meme'));
     const stickers = screen.getByRole('dialog', { name: 'Stickers' });
-    expect([...stickers.querySelectorAll('[role=tab]')].map((t) => t.textContent)).toEqual(['Stickers', 'Animated']);
+    expect([...stickers.querySelectorAll('[role=tab]')].map((t) => t.textContent)).toEqual(giphy ? ['Stickers', 'Animated'] : []);
     fireEvent.click(screen.getByLabelText('Close stickers'));
+    if (!giphy) return;
     addFrom('Stickers', 'GIFs');
     const gifs = screen.getByRole('dialog', { name: 'GIFs' });
     expect(gifs.querySelectorAll('[role=tab]').length).toBe(0);
+  });
+
+  it('makes the clips after a faster one follow it, and plays a clip earlier from Arrange', () => {
+    act(() => { store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 }); store().addItem({ type: 'video', url: 'b.mp4', durationMs: 2000 }); });
+    const [a, b] = store().items;
+    render(<VideoEditor onBack={() => {}} />);
+    act(() => store().setActiveItem(a.id));
+    fireEvent.click(clipTool('1×'));
+    fireEvent.click(screen.getByRole('radio', { name: '2×' }));
+    const spans = () => store().items.map((i) => [i.url, i.startMs, i.endMs]);
+    expect(spans()).toEqual([['a.mp4', 0, 2000], ['b.mp4', 2000, 4000]]);
+    closeSheet();
+    act(() => store().setActiveItem(b.id));
+    fireEvent.click(clipTool('Play earlier'));
+    expect(spans()).toEqual([['a.mp4', 2000, 4000], ['b.mp4', 0, 2000]]);
+    // It is the first now: only later is left.
+    expect(screen.getByText('Play earlier').closest('button')!.disabled).toBe(true);
+    expect(screen.getByText('Play later').closest('button')!.disabled).toBe(false);
+  });
+
+  it('cuts a clip by its ends, the rest closing up after it, and gives back what was cut', () => {
+    act(() => { store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 }); store().addItem({ type: 'video', url: 'b.mp4', durationMs: 2000 }); store().setActiveItem(store().items[0].id); });
+    const { container } = render(<VideoEditor onBack={() => {}} />);
+    // (110 pixels are a second.)
+    const pull = (edge: 'start' | 'end', seconds: number) => {
+      const handle = container.querySelector(`.vt-clip.is-selected .vt-clip-handle--${edge}`)!;
+      fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+      fireEvent.pointerMove(window, { clientX: 500 + seconds * 110 });
+      const during = store().items.map((i) => [i.startMs, i.endMs]);
+      fireEvent.pointerUp(window);
+      return during;
+    };
+    const spans = () => store().items.map((i) => [Math.round(i.startMs), Math.round(i.endMs)]);
+    pull('end', -1);
+    expect(spans()).toEqual([[0, 3000], [3000, 5000]]);
+    // Its start follows the finger, and closes up when let go.
+    expect(pull('start', 1)[0][0]).toBeCloseTo(1000);
+    expect(spans()).toEqual([[0, 2000], [2000, 4000]]);
+    expect(store().items[0].trimStartMs).toBeCloseTo(1000);
+    pull('start', -2);
+    expect(spans()).toEqual([[0, 3000], [3000, 5000]]);
+    expect(store().items[0].trimStartMs).toBeCloseTo(0);
+  });
+
+  it('draws nothing of itself again for each frame that plays', () => {
+    act(() => { store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 }); store().setActiveItem(store().items[0].id); });
+    let draws = 0;
+    render(<Profiler id="editor" onRender={() => { draws += 1; }}><VideoEditor onBack={() => {}} /></Profiler>);
+    draws = 0;
+    for (let ms = 16; ms < 900; ms += 16) act(() => store().setPlayhead(ms));
+    expect(draws).toBe(0);
+    // The clock, once a second.
+    act(() => store().setPlayhead(1000));
+    expect(draws).toBe(1);
+  });
+
+  it('says what to do when a clip can’t be split where the playhead is', () => {
+    act(() => { store().addItem({ type: 'video', url: 'a.mp4', durationMs: 4000 }); store().setActiveItem(store().items[0].id); store().setPlayhead(0); });
+    render(<VideoEditor onBack={() => {}} />);
+    fireEvent.click(clipTool('Split'));
+    expect(store().items).toHaveLength(1);
+    expect(screen.getByRole('status').textContent).toMatch(/Play or scroll/);
+  });
+
+  it('deletes all the picked clips with the Delete key', () => {
+    act(() => { for (const url of ['a.mp4', 'b.mp4', 'c.mp4']) store().addItem({ type: 'video', url, durationMs: 1000 }); });
+    render(<VideoEditor onBack={() => {}} />);
+    act(() => { store().togglePicked(store().items[0].id); store().togglePicked(store().items[1].id); });
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(store().items.map((i) => [i.url, i.startMs])).toEqual([['c.mp4', 0]]);
   });
 
   it('adds a template from the Templates library', () => {
@@ -429,6 +520,8 @@ describe('VideoEditor', () => {
     // New text opens straight in the writer, selected.
     const id = store().items[0].id;
     expect(store().activeItemId).toBe(id);
+    // In the app's orange, as the image editor's.
+    expect(writer().getAttribute('data-maker')).toBeNull();
     const words = within(writer()).getByLabelText<HTMLTextAreaElement>('Words');
     expect(words.value).toBe('NEW TEXT');
     fireEvent.change(words, { target: { value: 'WHEN IT WORKS' } });
