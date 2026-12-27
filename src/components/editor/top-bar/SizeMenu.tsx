@@ -1,5 +1,6 @@
 import SizeMenuView from '../../ui/SizeMenu';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { reshape } from '../store/reshape';
 import { CANVAS_SIZES } from '../canvasSizes';
 import type { Aspect } from '../canvasSizes';
 
@@ -8,7 +9,7 @@ import type { Aspect } from '../canvasSizes';
 export default function SizeMenu({ align }: { align?: 'end' | 'center' }) {
   // (A saved meme may name a size this list no longer has; the menu then lights none.)
   const aspectRatio = (useMemeEditorStore((s) => s.aspectRatio) || 'original') as Aspect;
-  const setAspectRatio = useMemeEditorStore((s) => s.setAspectRatio);
+  const store = useMemeEditorStoreApi();
   const pushHistoryDebounced = useMemeEditorStore((s) => s.pushHistoryDebounced);
   return (
     <SizeMenuView
@@ -16,7 +17,7 @@ export default function SizeMenu({ align }: { align?: 'end' | 'center' }) {
       align={align}
       value={aspectRatio}
       onPick={(v) => {
-        setAspectRatio(v);
+        reshape(store, () => store.getState().setAspectRatio(v));
         pushHistoryDebounced();
       }}
     />

@@ -2,9 +2,11 @@
 import { GIF_MAKER_LINK } from '../components/gif-maker/gifPlan';
 import { linkOfTemplate } from '../components/editor/makers';
 
-export type View =
-  | 'templates' | 'explore' | 'social' | 'gallery'
-  | 'custom-builder' | 'editor' | 'video-editor' | 'gif' | 'admin';
+const VIEWS = ['templates', 'explore', 'gallery', 'custom-builder', 'editor', 'video-editor', 'gif', 'admin'] as const;
+export type View = (typeof VIEWS)[number];
+
+// Whether a page kept in the browser's history is one the app has: an older version's may be gone.
+export const isView = (name: unknown): name is View => (VIEWS as readonly unknown[]).includes(name);
 
 // The templates admin (memelime.com/#admin, or Account > Add templates), for admins only.
 export const ADMIN_LINK = '#admin';
@@ -14,7 +16,7 @@ export const FULL_SCREEN_VIEWS: readonly View[] = ['editor', 'video-editor', 'gi
 export const isFullScreen = (view: View) => FULL_SCREEN_VIEWS.includes(view);
 
 // Pages that hide the site header on a phone (their own title takes its place).
-export const HEADERLESS_ON_PHONE: readonly View[] = ['explore', 'social', 'gallery', 'custom-builder'];
+export const HEADERLESS_ON_PHONE: readonly View[] = ['explore', 'gallery', 'custom-builder'];
 
 // The builder's pages: the Builder link in the site nav resumes the last of them.
 export const BUILDER_VIEWS: readonly View[] = ['custom-builder', 'editor', 'video-editor'];

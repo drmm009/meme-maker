@@ -75,21 +75,31 @@ export const CURATED_CAPTIONS: { category: string; text: string }[] = [
   { category: 'students', text: 'Professor: "The test will be straightforward"\nThe test: Question 1a requires deciphering ancient hieroglyphs' }
 ];
 
-// Captions from the built-in library, by vibe, shuffled.
-export function libraryCaptions({ category = 'all', count = 4 }: { category?: string; count?: number } = {}): string[] {
-  let pool = CURATED_CAPTIONS;
-  if (category && category !== 'all') {
-    pool = pool.filter(c => c.category === category);
-  }
-  const shuffled = [...pool].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, count).map(c => c.text);
+// Captions from the built-in library, by vibe, shuffled. For a meme of several places (`boxes`), those with a line for
+// each of two, whatever their vibe: a single line leaves the rest of it empty.
+export function libraryCaptions({ category = 'all', count = 4, boxes = 0 }: { category?: string; count?: number; boxes?: number } = {}): string[] {
+  const shuffled = [...CURATED_CAPTIONS].sort(() => 0.5 - Math.random());
+  const inVibe = (c: { category: string }) => !category || category === 'all' || c.category === category;
+  const pool = boxes > 1
+    ? shuffled.filter((c) => c.text.includes('\n')).sort((a, b) => Number(inVibe(b)) - Number(inVibe(a)))
+    : shuffled.filter(inVibe);
+  return pool.slice(0, count).map(c => c.text);
 }
 
+export interface MemeCaptions {
+  captions: string[];
+  /** Whether the AI wrote them, for the idea; false for ready-made ones, when it can't be reached. */
+  written: boolean;
+}
+
+/** Said with captions the AI didn't write. */
+export const READY_MADE = 'The AI can’t be reached just now, so these captions are ready-made.';
+
 // Captions for a meme: written by AI for the idea, the template and the vibe (services/backend/
-// aiCaptions, MemeLime's AI Worker), topped up from the built-in library when the AI gives fewer or
-// can't be reached (offline, busy, its free daily allowance used up), so there are always `count`.
-// `boxes`: the meme's text boxes, for one line per box (editor/aiMeme.ts aiCaptionBoxes); `about`:
-// what its joke is (aiCaptionAbout).
+// aiCaptions, MemeLime's AI Worker), up to `count`; when it can't be reached (offline, busy, its free
+// daily allowance used up), ready-made ones from the built-in library, which know nothing of the idea,
+// so whoever asked says so (`written`). `boxes`: the meme's text boxes, for one line per box
+// (editor/aiMeme.ts aiCaptionBoxes); `about`: what its joke is (aiCaptionAbout).
 export async function generateMemeCaptions({ prompt = '', templateName = '', category = 'all', count = 4, boxes = [], about = '' }: {
   prompt?: string;
   templateName?: string;
@@ -97,9 +107,8 @@ export async function generateMemeCaptions({ prompt = '', templateName = '', cat
   count?: number;
   boxes?: string[];
   about?: string;
-} = {}): Promise<string[]> {
+} = {}): Promise<MemeCaptions> {
   const ai = await fetchAiCaptions({ prompt, templateName, category, count, boxes, about });
-  if (ai.length >= count) return ai.slice(0, count);
-  const fill = libraryCaptions({ category, count }).filter(c => !ai.includes(c));
-  return [...ai, ...fill].slice(0, count);
+  if (ai.length) return { captions: ai.slice(0, count), written: true };
+  return { captions: libraryCaptions({ category, count, boxes: boxes.length }), written: false };
 }

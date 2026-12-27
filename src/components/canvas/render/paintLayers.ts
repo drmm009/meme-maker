@@ -81,12 +81,12 @@ export function paintLayers({
       paintDragDrawing(targetCtx, layer);
     } else if (layer._type === 'imageLayer') {
       paintImageLayer({
-        activeLayerId, baseImgRef, canvas, getImageLayerCenterY, imageCacheRef, isDrawingMode,
+        activeLayerId, baseImgRef, canvas, dragTarget, getImageLayerCenterY, imageCacheRef, isDrawingMode,
         layer, loadingMediaRef, renderCanvas, reportActiveBox, reportBox: reportLayerBox, setActiveHandleDrawer, targetCtx
       });
     } else if (layer._type === 'sticker') {
       paintSticker({
-        activeLayerId, baseImgRef, canvas, getStickerCenterY, imageCacheRef, isDrawingMode, layer,
+        activeLayerId, baseImgRef, canvas, dragTarget, getStickerCenterY, imageCacheRef, isDrawingMode, layer,
         loadingMediaRef, renderCanvas, reportActiveBox, reportBox: reportLayerBox, setActiveHandleDrawer, targetCtx
       });
     } else if (layer._type === 'caption') {

@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Plus, Film, SquarePlay, Image as ImageIcon, Type, Sticker, Music, type LucideIcon } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
-import { DEFAULT_PX_PER_SEC, clampZoom, getRulerMarks, msToPx, pxToMs, timelineSections } from './timelineMath';
+import { DEFAULT_PX_PER_SEC, clampZoom, getContentEnd, getRulerMarks, msToPx, pxToMs, timelineSections } from './timelineMath';
 import TimelineClip from './TimelineClip';
 import type { ClipType, VideoClip } from '../../../model/videoProject';
 
-// A scroll counts as the user's (and scrubs) only shortly after they touched the timeline;
-// otherwise it is our own scroll following the playhead.
+// A scroll counts as the user's (and scrubs) only shortly after they touched the timeline, and not when it only went
+// where the playhead took it.
 const USER_SCROLL_WINDOW_MS = 1500;
 
 const SECTION_ICONS: Record<ClipType, LucideIcon> = { video: SquarePlay, image: ImageIcon, text: Type, sticker: Sticker, audio: Music };
@@ -32,6 +32,9 @@ export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps)
   const scrollRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef(pxPerSec);
   const lastUserInput = useRef(0);
+  // Where the timeline was last scrolled to for the playhead, and whether it's the user scrolling right now.
+  const placedAt = useRef(0);
+  const scrubbing = useRef(false);
   zoomRef.current = pxPerSec;
 
   const pad = viewW / 2;
@@ -45,6 +48,7 @@ export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps)
     const measure = () => {
       setViewW(el.clientWidth || 360);
       el.scrollLeft = msToPx(useEditorStore.getState().playhead, zoomRef.current);
+      placedAt.current = el.scrollLeft;
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return undefined;
@@ -59,7 +63,9 @@ export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps)
     if (!el) return undefined;
     const follow = (ms: number) => {
       const target = msToPx(ms, zoomRef.current);
-      if (Math.abs(el.scrollLeft - target) > 0.5) el.scrollLeft = target;
+      if (scrubbing.current || Math.abs(el.scrollLeft - target) <= 0.5) return;
+      el.scrollLeft = target;
+      placedAt.current = el.scrollLeft;
     };
     follow(useEditorStore.getState().playhead);
     return useEditorStore.subscribe((s, prev) => { if (s.playhead !== prev.playhead) follow(s.playhead); });
@@ -68,10 +74,14 @@ export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps)
   const markUserInput = () => { lastUserInput.current = performance.now(); };
 
   const onScroll = () => {
-    if (performance.now() - lastUserInput.current > USER_SCROLL_WINDOW_MS) return;
+    const at = scrollRef.current?.scrollLeft ?? 0;
+    if (performance.now() - lastUserInput.current > USER_SCROLL_WINDOW_MS || Math.abs(at - placedAt.current) < 1) return;
     const store = useEditorStore.getState();
     if (store.isPlaying) store.setIsPlaying(false);
-    store.setPlayhead(pxToMs(scrollRef.current?.scrollLeft ?? 0, zoomRef.current));
+    // (Past the video's end the playhead stays there, and the timeline can still be scrolled to what runs on.)
+    scrubbing.current = true;
+    store.setPlayhead(pxToMs(at, zoomRef.current));
+    scrubbing.current = false;
   };
 
   // Ctrl/Cmd + wheel and two-finger pinch zoom. Wheel needs a non-passive listener to stop page zoom.
@@ -114,6 +124,7 @@ export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps)
 
   const sections = timelineSections(items);
   const videos = items.filter((i): i is VideoClip => i.type === 'video');
+  const end = getContentEnd(items, 0);
   const lastVideo = videos.length ? videos.reduce((a, b) => (b.endMs > a.endMs ? b : a)) : null;
 
   return (
@@ -132,6 +143,9 @@ export default function TimelinePanel({ onAddVideo, onAdd }: TimelinePanelProps)
               </span>
             ))}
           </div>
+
+          {/* What runs on past here (a long song) isn't in the video. */}
+          {end > 0 && <div className="vt-past-end" style={{ left: x(end) }} aria-hidden="true" />}
 
           <div className="vt-tracks">
             {sections.map((section) => {

@@ -1,16 +1,10 @@
-/* The image editor's shell on the shared UI kit (components/ui). */
-/* A softer take on Home's backdrop: a faint orange glow at the top, over near-black or (light theme) pale grey. */
-.meme-editor-container.ui-theme {
-  background-color: var(--lt-stage, #090a0f) !important;
-  background-image: var(--lt-backdrop, var(--bg-gradient-editor)) !important;
-  background-repeat: no-repeat !important;
-  background-size: cover !important;
-}
+/* The image editor's shell on the shared UI kit (components/ui): the pages' plain background, with no glow
+   (makers/makerPage.css; the desktop's is its own, desktop/desk.css). */
+.meme-editor-container.ui-theme { background: var(--bg-dark, #0c0d11) !important; }
 .ui-theme .editor-main { gap: 0 !important; padding: 0 !important; }
 
-/* Top bar undo & redo capsule, matching the video editor's .vt-history capsule */
-.vt-history,
-.ie-topbar-history {
+/* The video editor's undo and redo capsule (and, below, its Export). */
+.vt-history {
   display: flex;
   align-items: center;
   height: 36px;
@@ -20,10 +14,7 @@
 }
 
 .vt-history .vt-icon-btn,
-.vt-history .ui-icon-btn,
-.ie-topbar-history .vt-icon-btn,
-.ie-topbar-history .ui-icon-btn,
-.ie-topbar-history button {
+.vt-history .ui-icon-btn {
   position: relative;
   display: grid;
   place-items: center;
@@ -40,94 +31,37 @@
 }
 
 .vt-history .vt-icon-btn:hover:not(:disabled),
-.vt-history .ui-icon-btn:hover:not(:disabled),
-.ie-topbar-history .vt-icon-btn:hover:not(:disabled),
-.ie-topbar-history .ui-icon-btn:hover:not(:disabled),
-.ie-topbar-history button:hover:not(:disabled) {
+.vt-history .ui-icon-btn:hover:not(:disabled) {
   color: var(--lt-text, #ffffff);
   background: rgb(var(--lt-ink, 255 255 255) / 0.08);
 }
 
 .vt-history .vt-icon-btn:active:not(:disabled),
-.vt-history .ui-icon-btn:active:not(:disabled),
-.ie-topbar-history .vt-icon-btn:active:not(:disabled),
-.ie-topbar-history .ui-icon-btn:active:not(:disabled),
-.ie-topbar-history button:active:not(:disabled) {
+.vt-history .ui-icon-btn:active:not(:disabled) {
   transform: scale(0.94);
 }
 
 .vt-history .vt-icon-btn:disabled,
-.vt-history .ui-icon-btn:disabled,
-.ie-topbar-history .vt-icon-btn:disabled,
-.ie-topbar-history .ui-icon-btn:disabled,
-.ie-topbar-history button:disabled {
+.vt-history .ui-icon-btn:disabled {
   color: rgb(var(--lt-ink, 255 255 255) / 0.2);
   cursor: default;
   background: none;
   opacity: 1;
 }
 
-/* Export button matching video editor's .vt-export-btn */
-.vt-export-btn,
-.ie-export-btn {
+.vt-export-btn {
   gap: 7px;
   padding: 0 14px 0 13px;
   transition: transform 0.1s ease, background 0.15s ease;
 }
 
-.vt-export-btn:active:not(:disabled),
-.ie-export-btn:active:not(:disabled) {
+.vt-export-btn:active:not(:disabled) {
   transform: scale(0.96);
 }
 
-.vt-export-btn:disabled,
-.ie-export-btn:disabled {
+.vt-export-btn:disabled {
   opacity: 0.5;
   cursor: default;
-}
-/* History button beside Export in the top bar (hidden in mobile view <= 768px) */
-.ie-topbar-history-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.14);
-  border-radius: var(--ui-radius-full, 999px);
-  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  color: var(--ui-text, #f5f5f7);
-  font: inherit;
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-.ie-topbar-history-btn:hover {
-  background: rgb(var(--lt-ink, 255 255 255) / 0.14);
-  border-color: rgb(var(--lt-ink, 255 255 255) / 0.24);
-}
-.ie-topbar-history-btn:active {
-  transform: scale(0.96);
-}
-.ie-topbar-history-btn.is-on,
-.ie-topbar-history-btn[aria-expanded='true'] {
-  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  border-color: rgb(var(--lt-ink, 255 255 255) / 0.14);
-  color: var(--ui-text, #f5f5f7);
-}
-.ie-topbar-history-btn.is-on svg,
-.ie-topbar-history-btn[aria-expanded='true'] svg {
-  color: var(--ui-accent, #ff5a36);
-}
-.ie-topbar-history-btn:focus-visible {
-  outline: 2px solid var(--ui-accent, #ff5a36);
-  outline-offset: 2px;
-}
-@media (max-width: 768px) {
-  .ie-topbar-history-btn {
-    display: none;
-  }
 }
 
 /* Export sheet name field, file info, and minimalist action buttons */
@@ -142,7 +76,7 @@
   height: 44px;
   padding: 0 14px;
   border-radius: var(--ui-radius-full, 999px);
-  background: var(--lt-well, #000);
+  background: var(--mk-box-2, #23262e);
   border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.08);
   cursor: text;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -167,7 +101,7 @@
   background: transparent;
   color: var(--lt-text, #fff);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   outline: none !important;
   box-shadow: none !important;
@@ -184,11 +118,12 @@
 }
 
 .ie-export-name-clear {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -197,12 +132,17 @@
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
-  outline: none;
 }
 
-.ie-export-name-clear:focus,
+.ie-export-name-clear::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
 .ie-export-name-clear:focus-visible {
-  outline: none !important;
+  outline: 2px solid var(--ui-accent, #ff5e36);
+  outline-offset: 2px;
 }
 
 .ie-export-name-clear:hover {
@@ -215,6 +155,7 @@
   font-weight: 700;
   color: var(--ui-accent, #ff5a36);
   opacity: 0.9;
+  -webkit-user-select: none;
   user-select: none;
   flex-shrink: 0;
   letter-spacing: 0.02em;
@@ -276,18 +217,6 @@
 }
 
 .ie-aspect-bar { flex: none; display: flex; justify-content: center; padding: 4px 12px 8px; }
-/* The Stickers maker's top bar: its title with the sticker icon, and undo/redo joined in one soft
-   capsule that matches the round Back button. */
-.ie-topbar-sticker-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.ie-topbar-sticker-icon { color: var(--ui-accent, #ff5a36); flex-shrink: 0; }
-.ie-topbar-history--capsule {
-  margin-right: 0;
-}
-
 /* The Stickers maker's Export sheet (ExportSheet): two choices, the file it makes, and a Download
    button with Share, Copy and Save beside it. */
 .ie-sticker-export-opts { display: flex; gap: 8px; }
@@ -371,11 +300,8 @@
   white-space: normal;
 }
 
-.ie-layer-dock { display: flex; justify-content: center; padding: 0 8px 8px; }
+.ie-layer-dock { display: flex; justify-content: center; padding: 0 0 8px; }
 .ie-layer-toolbar { max-width: 100%; }
-/* A caption's tools (Edit, Font, Style, Color, then Copy, Layers, Delete) fit a 375px phone without scrolling. */
-.ie-layer-toolbar .ui-float-items { gap: 4px; }
-.ie-layer-toolbar .ui-float-item:not(.ui-float-item--icon) { min-width: 50px; }
 /* Shown while the canvas is zoomed in: the zoom, and a tap back to fit. */
 .ie-zoom-pill {
   position: absolute;
@@ -394,22 +320,17 @@
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   cursor: pointer;
 }
 .ie-zoom-pill span { color: var(--ui-accent-text); }
-.ie-strip-swatch { display: block; width: 19px; height: 19px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(var(--lt-ink, 255 255 255) / 0.35); }
-.ui-strip-btn.is-on .ie-strip-swatch { box-shadow: 0 0 0 2px var(--ui-accent, #ff5a36), inset 0 0 0 1.5px rgb(var(--lt-ink, 255 255 255) / 0.35); }
 /* The Header & footer sheet (BandsSheet): the Header and Footer switches side by side in one row. */
 .ie-bands-switches { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 6px 0; }
 /* A thin line between the two. */
 .ie-bands-switch + .ie-bands-switch { padding-left: 16px; border-left: 1px solid var(--ui-line, rgba(255, 255, 255, 0.1)); }
 .ie-bands-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ie-bands-switch .ui-row-label { width: auto; }
-
-/* A two-word tool name (Header & Footer) on two lines rather than cut short. */
-.ui-strip--stacked .ui-strip-btn.ie-strip-btn--two-line { gap: 2px; }
-.ui-strip--stacked .ui-strip-btn.ie-strip-btn--two-line span { line-height: 1.1; text-align: center; white-space: normal; }
 
 .ie-panels { position: relative; z-index: 40; flex: none; display: flex; flex-direction: column; padding-top: 6px; }
 .ie-panels--sheet { max-height: min(65%, 520px); min-height: 0; padding-top: 0; }
@@ -457,6 +378,7 @@ div.ie-layer-pick { cursor: default; }
 .ie-layer-actions > :first-child { flex: 1; }
 .ie-inline-label { color: var(--ui-muted); font-size: var(--ui-fs-body, 15px); }
 .ie-empty { margin: 14px 0 4px; color: var(--ui-muted); font-size: var(--ui-fs-body, 15px); }
+.ie-sheet-hint { margin: 10px 0 2px; color: var(--ui-muted); font-size: var(--ui-fs-footnote, 13px); line-height: 1.4; }
 .ie-wide-btn { width: 100%; }
 
 /* First-run tour: a cut-out spotlight on the part being explained, and a bubble beside it. */
@@ -957,7 +879,7 @@ div.ie-layer-pick { cursor: default; }
   overflow: hidden;
   border: none;
   border-radius: 50%;
-  background: var(--lt-well, #000);
+  background: var(--mk-box-2, #23262e);
   color: var(--ui-muted, #a5a6ad);
   cursor: pointer;
   transition: color 0.15s, box-shadow 0.15s, transform 0.15s ease;
@@ -976,12 +898,12 @@ div.ie-layer-pick { cursor: default; }
   height: 44px;
   padding: 0 16px;
   border-radius: 22px;
-  background: var(--lt-well, #000);
+  background: var(--mk-box-2, #23262e);
   cursor: text;
   transition: box-shadow 0.15s;
 }
 .vt-wm-name:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-accent, #ff5a36) 70%, transparent); }
-.vt-wm-at { margin-right: 6px; color: var(--ui-accent, #ff5a36); font-size: 16px; font-weight: 700; user-select: none; }
+.vt-wm-at { margin-right: 6px; color: var(--ui-accent, #ff5a36); font-size: 16px; font-weight: 700; -webkit-user-select: none; user-select: none; }
 .vt-wm-name input {
   flex: 1;
   min-width: 0;
@@ -1013,7 +935,7 @@ div.ie-layer-pick { cursor: default; }
   padding: 0 12px;
   border: none;
   border-radius: 20px;
-  background: var(--lt-well, #000);
+  background: var(--mk-box-2, #23262e);
   color: var(--ui-text, #f4f4f6);
   font: inherit;
   font-size: 13px;
@@ -1025,7 +947,7 @@ div.ie-layer-pick { cursor: default; }
 .vt-wm-logo-pick:active { transform: scale(0.95); }
 .vt-wm-logo-pick.is-on { background: var(--ui-accent, #ff5a36); color: var(--ui-on-accent, #fff); }
 .vt-wm-nologo { color: var(--ui-muted, #a5a6ad); }
-.vt-wm-corners { display: flex; gap: 2px; width: 100%; height: 40px; padding: 3px; box-sizing: border-box; border-radius: 14px; background: var(--lt-well, #000); }
+.vt-wm-corners { display: flex; gap: 2px; width: 100%; height: 40px; padding: 3px; box-sizing: border-box; border-radius: 14px; background: var(--mk-box-2, #23262e); }
 .vt-wm-corner {
   flex: 1;
   display: grid;
@@ -1141,6 +1063,7 @@ div.ie-layer-pick { cursor: default; }
   object-fit: cover;
   display: block;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -1155,8 +1078,8 @@ div.ie-layer-pick { cursor: default; }
   height: 15px;
   border-radius: var(--ui-radius-full, 999px);
   background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
@@ -1245,7 +1168,6 @@ div.ie-layer-pick { cursor: default; }
   font-weight: 600;
   cursor: pointer;
   box-shadow: none;
-  outline: none;
   -webkit-tap-highlight-color: transparent;
   transition: border-color 0.16s ease, transform 0.16s ease;
 }
@@ -1334,6 +1256,7 @@ div.ie-layer-pick { cursor: default; }
   font-weight: 600 !important;
   box-shadow: none !important;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -1725,7 +1648,7 @@ div.ie-layer-pick { cursor: default; }
 /* Style: bold, italic, underline and case, then alignment, as small tiles sharing one line. */
 .ie-panels--sheet .ie-text-sheet .ie-format-row { display: flex; align-items: center; gap: 6px; }
 .ie-panels--sheet .ie-text-sheet .ie-format-row .ui-toggle { display: grid; place-items: center; height: 44px; padding: 0; }
-.ie-format-glyph { display: inline-flex; align-items: center; justify-content: center; line-height: 1; user-select: none; }
+.ie-format-glyph { display: inline-flex; align-items: center; justify-content: center; line-height: 1; -webkit-user-select: none; user-select: none; }
 .ie-format-glyph--bold { font-weight: 800; font-size: var(--ui-fs-headline, 17px); }
 .ie-format-glyph--italic { font-family: Georgia, Cambria, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: var(--ui-fs-headline, 17px); }
 .ie-format-glyph--underline { font-weight: 700; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
@@ -1837,6 +1760,7 @@ div.ie-layer-pick { cursor: default; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  -webkit-user-select: none;
   user-select: none;
 }
 .ie-bubble-name {
@@ -1955,30 +1879,15 @@ div.ie-layer-pick { cursor: default; }
   scrollbar-width: none;
 }
 
-/* Top bar glass: the back button, the undo & redo capsule and the aspect pill bar in the size
-   dropdown's soft see-through fill (sizeMenu.css .ui-size-menu-btn), so Home's backdrop glows
-   through all of them alike. */
-.meme-editor-container .ui-topbar-back,
-.meme-editor-container .ie-topbar-history,
-.meme-editor-container .ie-aspect-bar .ui-seg--floating {
-  background: var(--lt-float, rgb(255 255 255 / 0.08));
-}
-.meme-editor-container .ui-topbar-back:hover,
-.meme-editor-container .ie-topbar-history:hover,
-.meme-editor-container .ie-aspect-bar .ui-seg--floating:hover {
-  background: var(--lt-float-hover, rgb(255 255 255 / 0.12));
-}
-
-/* The bar's shapes and dividers in white; the picked one on a brighter glass, not a solid grey block. */
-.meme-editor-container .ie-aspect-bar .ui-seg--floating,
-.meme-editor-container .ie-aspect-bar .ui-seg-btn {
-  color: var(--lt-text, #ffffff);
-}
-.meme-editor-container .ie-aspect-bar .ui-seg-btn.is-on {
-  color: var(--ui-text, #f4f4f6); background: var(--lt-fill-2, rgb(255 255 255 / 0.18)); }
+/* The shapes above the canvas (AspectBar): a quiet pill, the picked one a step lighter. A finger's height, though they
+   are drawn lower. */
+.ie-aspect-bar .ui-seg-btn::after { content: ''; position: absolute; inset: -7px 0; }
+.meme-editor-container .ie-aspect-bar .ui-seg--floating { background: var(--mk-box); }
+.meme-editor-container .ie-aspect-bar .ui-seg-btn { color: var(--mk-text-2); }
+.meme-editor-container .ie-aspect-bar .ui-seg-btn.is-on { background: color-mix(in srgb, var(--mk-text) 14%, var(--mk-box)); color: var(--mk-text); }
 
 /* ---- Export (ExportSheet), simple and quiet (sheetLook.css paints every sheet's tracks and boxes
-   black, so the backgrounds here are !important): the name in a soft field (its extension muted), the
+   in the controls' grey, so the backgrounds here are !important): the name in a soft field (its extension muted), the
    format and the size as two plain segmented rows with no labels, the picked one a light grey with
    no glow, see-through as one plain row, what the file will be as a small muted line (no box),
    then Download with Share, Copy and Save beside it as round icons. No line between the form and

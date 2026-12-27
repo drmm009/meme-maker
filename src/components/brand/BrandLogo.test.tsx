@@ -7,9 +7,10 @@ import { PIECES } from './limeGeometry';
 afterEach(cleanup);
 
 describe('BrandLogo', () => {
-  it('names the app as the page heading', () => {
-    render(<BrandLogo />);
-    expect(screen.getByRole('heading', { level: 1, name: 'MemeLime' })).toBeTruthy();
+  it('names the app without rendering a page heading in the header logo', () => {
+    const { container } = render(<BrandLogo />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(container.querySelector('.brand-wordmark')?.textContent).toBe('memelime');
   });
 
   it('draws the whole slice: rind, pith and flesh for each of its pieces', () => {
@@ -39,7 +40,7 @@ describe('BrandLogo', () => {
     const mark = container.querySelector('.brand-logo-mark') as HTMLElement;
     expect(mark.classList.contains('mk-tap-2')).toBe(true);
     fireEvent.click(mark);
-    fireEvent.click(screen.getByRole('heading', { level: 1 }));
+    fireEvent.click(container.querySelector('.brand-wordmark')!);
     expect(onTap).toHaveBeenCalledTimes(2);
   });
 });

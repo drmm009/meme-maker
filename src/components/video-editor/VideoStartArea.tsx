@@ -16,7 +16,8 @@ import { STAGE_WIDTH } from '../../model/videoProject';
 import { bandRects } from '../../utils/videoBands';
 import { inkFor } from '../../utils/inkFor';
 import { usePanelDrag } from './preview/panelDrag';
-import { inSlot, itemCentre, pictureArea, slotTaken } from '../../utils/videoPanels';
+import { inSlot, slotTaken } from '../../utils/videoPanels';
+import { useBlankVideo } from './useBlankVideo';
 import type { DragPoint } from './preview/panelDrag';
 import '../editor/imagePanelPrompts.css';
 
@@ -26,7 +27,6 @@ interface Slot { x: number; y: number; width: number; height: number }
 
 // Grids with more panels than this start empty (their panels are too small for a card).
 const MAX_PROMPT_PANELS = 4;
-const isMedia = (i: Item) => i.type === 'video' || i.type === 'image' || i.type === 'sticker';
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 // Whether a panel has something in it, or something is being dragged over it.
@@ -42,6 +42,7 @@ export default function VideoStartArea({ open, onPick }: { open: boolean; onPick
   const footer = useEditorStore((s) => s.videoFooter);
   const setTargetSlot = useEditorStore((s) => s.setTargetSlot);
   const dragging = usePanelDrag((s) => s.point);
+  const blank = useBlankVideo();
   if (!open) return null;
 
   const stageH = STAGE_WIDTH / aspect;
@@ -77,10 +78,8 @@ export default function VideoStartArea({ open, onPick }: { open: boolean; onPick
     );
   }
 
-  // Nothing but text yet, and none of it on the picture: the start card, between the bars.
-  if (items.some(isMedia)) return null;
-  const picture = pictureArea(header, footer, STAGE_WIDTH, stageH);
-  if (items.some((i) => i.type === 'text' && inSlot(picture, itemCentre(i)))) return null;
+  // The start card, between the bars.
+  if (!blank) return null;
   const [headerBar] = bandRects(header, null, STAGE_WIDTH, stageH);
   const [footerBar] = bandRects(null, footer, STAGE_WIDTH, stageH);
   const headH = headerBar?.height ?? 0;

@@ -1,10 +1,10 @@
-// A save opened from My Studio (MyGallery.tsx), in a frosted bottom sheet (MyGallery.css "A save's
-// sheet"): the grabber, the picture large with no box behind it (a sticker with a shadow round its
-// outline; an exported video plays) and a frosted Edit pill on its top right corner (not for a GIF),
-// then its name and "Meme · Today, 9:12 pm" with, on the right, round icon buttons: Share (the share
-// sheet, or the clipboard where there is none, shown by a green tick for a moment), Download in
-// orange, and Delete in red, which asks first (ConfirmDelete). Escape, a tap outside or dragging the grabber
-// down closes it; Tab stays inside; focus returns to what opened it.
+// A save opened from My Studio (MyGallery.tsx), in a bottom sheet (MyGallery.css "A save's sheet"): the
+// grabber, the picture large with no box behind it (a sticker with a shadow round its outline; an
+// exported video plays) and an Edit pill on its top right corner (not for a GIF), then its name large
+// over "Meme · Today, 9:12 pm" and three named tiles: Share (the share sheet, or the clipboard where
+// there is none, shown by a green tick for a moment), Download in orange, and Delete in red, which asks
+// first (ConfirmDelete). Escape, a tap outside or dragging the grabber down closes it; Tab stays inside;
+// focus returns to what opened it.
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Check, Download, Pencil, Share, Trash2, X } from 'lucide-react';
@@ -210,7 +210,7 @@ export function SaveSheet({
                   title={copied ? 'Copied' : 'Share'}
                 >
                   {copied ? <Check size={19} strokeWidth={2.6} aria-hidden="true" /> : <Share size={19} aria-hidden="true" />}
-                  <span className="mg-sr">Share</span>
+                  <span>Share</span>
                 </button>
               )}
               {hasFile && (
@@ -221,7 +221,7 @@ export function SaveSheet({
                   title="Download"
                 >
                   <Download size={19} aria-hidden="true" />
-                  <span className="mg-sr">Download</span>
+                  <span>Download</span>
                 </button>
               )}
               <button
@@ -231,7 +231,7 @@ export function SaveSheet({
                 title="Delete"
               >
                 <Trash2 size={19} aria-hidden="true" />
-                <span className="mg-sr">Delete</span>
+                <span>Delete</span>
               </button>
             </div>
           </div>

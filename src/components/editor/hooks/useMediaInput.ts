@@ -1,37 +1,40 @@
 import { blobToDataURL } from '../../../utils/galleryStore';
 import { IMAGE_LINK_MESSAGES, fetchMediaLink, linkIn } from '../../../utils/imageFromLink';
 import type { ImageLinkError } from '../../../utils/imageFromLink';
-import { useEditorUiStore } from '../store/useEditorUiStore';
+import { useEditorUiStoreApi } from '../store/useEditorUiStore';
+import { showNote } from '../note';
+import { isVideoUrl } from '../memeEditorUtils';
+import { usePickedPhoto } from './usePickedPhoto';
 
 const isMedia = (file: File | null | undefined): file is File => Boolean(file && /^(image|video)\//.test(file.type));
 
 // Pictures and videos that arrive other than through the Photo button: pasted, dropped on the
-// canvas, or a web link. Each goes in like an uploaded one (a video opens the trimmer), and the
-// toast over the canvas says what happened.
+// canvas, or a web link. Each goes in like an uploaded one, and the toast over the canvas says what
+// happened (a video opens the clip window, which adds it or not).
 export function useMediaInput({ handleAddImageLayer }: { handleAddImageLayer: (url: string) => void }) {
-  const setPasteToast = useEditorUiStore((s) => s.setPasteToast);
-  const toast = (text: string, error = false) => {
-    setPasteToast({ text, error });
-    setTimeout(() => setPasteToast(false), error ? 4500 : 2600);
+  const ui = useEditorUiStoreApi();
+  const toast = (text: string, error = false) => showNote(ui, text, error);
+  const openPicked = usePickedPhoto();
+  const add = (url: string, note: string) => {
+    handleAddImageLayer(url);
+    if (!isVideoUrl(url)) toast(note);
   };
 
   const addFile = (file: File | null | undefined, note = 'Added to the meme') => {
     if (!isMedia(file)) return false;
+    if (file.type.startsWith('image/')) {
+      void openPicked(file).then((photo) => photo && add(photo.url, note));
+      return true;
+    }
     blobToDataURL(file)
-      .then((url) => {
-        handleAddImageLayer(url);
-        toast(note);
-      })
+      .then((url) => add(url, note))
       .catch(() => toast('That file couldn\'t be read.', true));
     return true;
   };
 
   // Rejects with the ImageLinkError (after showing it), so a sheet can show it too.
   const addLink = (text: string) => fetchMediaLink(text).then(
-    (url) => {
-      handleAddImageLayer(url);
-      toast('Added from the link');
-    },
+    (url) => add(url, 'Added from the link'),
     (e: Partial<ImageLinkError> | undefined) => {
       toast((e?.problem && IMAGE_LINK_MESSAGES[e.problem]) || 'That link couldn\'t be added.', true);
       throw e;

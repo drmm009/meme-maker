@@ -33,7 +33,7 @@ export function attachPreviewVideo({ item, itemRef, imageRef, trRef, setImage, o
   vid.muted = true;
   vid.playsInline = true;
   vid.autoplay = true;
-  vid.preservesPitch = false; // Prevents severe audio-resampling lag when playbackRate != 1
+  vid.preservesPitch = true; // As in the exported file (exportGraph's atempo): a new speed, the same pitch
 
   // Trick browser anti-throttling by making it slightly visible and fixed off-screen
   vid.style.position = 'fixed';

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, aiCaptionAbout, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, fillWithAiCaption, isUnwrittenCaption, opensOnPrompt } from './aiMeme';
+import { getCanvasSize } from '../canvas/layout/canvasSize';
+import { AI_CAPTION_PREFIX, AI_CAPTION_STYLES, AI_NEW_CAPTION, aiCaptionAbout, aiCaptionBoxes, aiCaptionLayers, aiCaptionStyleOf, aiCaptionText, aiCaptionedTemplate, aiMemeTemplate, aiRestart, fillWithAiCaption, isUnwrittenCaption, opensOnPrompt, reworded } from './aiMeme';
+import { as } from '../canvas/testing/fixtures';
+
+// Where a caption's words are, at most, on the picture: as shares of its height.
+const reach = (c: { y: number; fontSize?: unknown; maxLines?: unknown }, template: { width?: number; height?: number } = {}) => {
+  const { canvasH } = getCanvasSize('original', template, { w: 0, h: 0 });
+  const half = (Number(c.fontSize) * Number(c.maxLines) * 1.2) / canvasH / 2;
+  return [c.y - half, c.y + half];
+};
+const LONG = 'When the code finally works on the first try and nobody in the whole office believes you';
 
 const drake = { id: 'drake', name: 'Drake', imageUrl: 'drake.jpg', defaultCaptions: [{ id: 'c1', text: 'old' }] };
 
@@ -36,9 +46,11 @@ describe('aiMeme', () => {
     expect(aiCaptionText(panels)).toBe('Studying all year\nCramming all night');
     // A single-photo Drake (whose fallback is the two-panel one) and any other picture: top and bottom.
     const photo = aiCaptionLayers({ id: '181913649', imageUrl: './images/drake-smile.jpg', fallbackUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Me: early night\nAlso me at 2 AM: reels', 7);
-    expect(photo.map((c) => [c.text, c.x, c.y])).toEqual([['Me: early night', 0.5, 0.12], ['Also me at 2 AM: reels', 0.5, 0.88]]);
+    expect(photo.map((c) => [c.text, c.x])).toEqual([['Me: early night', 0.5], ['Also me at 2 AM: reels', 0.5]]);
+    expect(photo[0].y).toBeLessThan(0.2);
+    expect(photo[1].y).toBeGreaterThan(0.8);
     // A format of two halves: its own first two places, in their look.
-    const format = { id: 'format-expectation-reality', defaultCaptions: [{ id: 'a', text: 'x', x: 0.5, y: 0.29, color: '#111111' }, { id: 'b', text: 'y', x: 0.5, y: 0.76 }] };
+    const format = { id: 'format-expectation-reality', defaultCaptions: [{ id: 'a', text: 'x', x: 0.5, y: 0.29, color: '#111111', autoFit: true }, { id: 'b', text: 'y', x: 0.5, y: 0.76, autoFit: true }] };
     expect(aiCaptionLayers(format, 'Plan\nNap', 7).map((c) => [c.text, c.y, c.color])).toEqual([['Plan', 0.29, '#111111'], ['Nap', 0.76, undefined]]);
   });
 
@@ -48,7 +60,7 @@ describe('aiMeme', () => {
     expect(aiCaptionBoxes(boyfriend)).toEqual(['', '', '']);
     expect(aiCaptionLayers(boyfriend, 'Reels\nMe\nSleep', 7).map((c) => [c.text, c.x])).toEqual([['Reels', 0.28], ['Me', 0.62], ['Sleep', 0.85]]);
     // A format's own boxes, with their sample text for the AI; extra lines join the last box.
-    const tier = { id: 'format-tier-list', defaultCaptions: ['Sleeping in', 'Free food', 'Mondays'].map((text, i) => ({ id: `t${i}`, text, x: 0.59, y: 0.1 + i * 0.2 })) };
+    const tier = { id: 'format-tier-list', defaultCaptions: ['Sleeping in', 'Free food', 'Mondays'].map((text, i) => ({ id: `t${i}`, text, x: 0.59, y: 0.1 + i * 0.2, autoFit: true })) };
     expect(aiCaptionBoxes(tier)).toEqual(['Sleeping in', 'Free food', 'Mondays']);
     expect(aiCaptionLayers(tier, 'Chai\nNaps\nAlarms\nTraffic', 7).map((c) => [c.text, c.y])).toEqual([['Chai', 0.1], ['Naps', 0.30000000000000004], ['Alarms Traffic', 0.5]]);
     // Blank boxes say nothing to the AI; a meme of one box asks for no boxes.
@@ -83,7 +95,7 @@ describe('aiMeme', () => {
     expect(long.maxLines as number).toBeGreaterThan(a.maxLines as number);
     // A caption of one line goes in the first place when that's roomy, else across the top.
     expect(aiCaptionLayers(meme, 'Just one line', 7)).toMatchObject([{ x: 0.25, y: 0.25, color: '#000000' }]);
-    expect(aiCaptionLayers({ ...meme, aiGuide: { ...guide, boxes: [guide.boxes[1], guide.boxes[0]] } }, 'Just one line', 7)).toMatchObject([{ x: 0.5, y: 0.12 }]);
+    expect(aiCaptionLayers({ ...meme, aiGuide: { ...guide, boxes: [guide.boxes[1], guide.boxes[0]] } }, 'Just one line', 7)).toMatchObject([{ x: 0.5, width: 0.92 }]);
     // A meme with one place puts the whole caption there.
     const one = { ...meme, aiGuide: { about: '', boxes: [guide.boxes[0]] } };
     expect(aiCaptionBoxes(one)).toEqual(['the first thing']);
@@ -104,10 +116,48 @@ describe('aiMeme', () => {
     expect(aiCaptionLayers(made, 'Second', 7)).toMatchObject([{ text: 'Second', x: 0.3, y: 0.3 }]);
   });
 
-  it('a one-line caption stays one caption across the top', () => {
-    const one = aiCaptionLayers({ imageUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Monday again', 7);
-    expect(one).toEqual([{ id: `${AI_CAPTION_PREFIX}7`, text: 'Monday again', x: 0.5, y: 0.12, fontSize: 46 }]);
+  it('a one-line caption stays one caption: across the top, or in the first place of a meme with one big enough', () => {
+    const one = aiCaptionLayers(drake, 'Monday again', 7);
+    expect(one).toMatchObject([{ id: `${AI_CAPTION_PREFIX}7`, text: 'Monday again', x: 0.5, width: 0.92, autoFit: true }]);
     expect(aiCaptionedTemplate(drake, 'a\nb').defaultCaptions).toHaveLength(2);
+    // Drake's top white panel.
+    expect(aiCaptionLayers({ imageUrl: 'https://i.imgflip.com/30b1gx.jpg' }, 'Monday again', 7)).toMatchObject([{ x: 0.75, y: 0.25, color: '#000000' }]);
+    // Two Buttons' first paper is too small for a sentence.
+    expect(aiCaptionLayers({ imageUrl: 'https://i.imgflip.com/1g8my4.jpg' }, LONG, 7)).toMatchObject([{ x: 0.5, width: 0.92 }]);
+  });
+
+  it('keeps words of any length on the picture, whatever its shape, and larger the fewer they are', () => {
+    for (const size of [{}, { width: 1280, height: 720 }, { width: 720, height: 1280 }, { width: 600, height: 300 }]) {
+      const meme = { ...drake, ...size };
+      const [short] = aiCaptionLayers(meme, 'Mondays', 7);
+      const [long] = aiCaptionLayers(meme, LONG, 7);
+      expect(short.fontSize as number).toBeGreaterThan(long.fontSize as number);
+      const [top, foot] = aiCaptionLayers(meme, `${LONG}\n${LONG}`, 7);
+      for (const c of [short, long, top]) expect(reach(c, size)[0]).toBeGreaterThan(0.02);
+      expect(reach(top, size)[1]).toBeLessThan(0.3);
+      expect(reach(foot, size)[1]).toBeLessThan(0.98);
+      expect(reach(foot, size)[0]).toBeGreaterThan(0.7);
+    }
+    // Imgflip's own boxes, a size and a width but no fitting of their own: top, middle and foot.
+    const boxes = { id: '9', width: 600, height: 880, defaultCaptions: [0.1, 0.5, 0.8].map((y, i) => ({ text: `TEXT ${i + 1}`, x: 0.5, y, width: 0.8, fontSize: 45, color: '#ffffff' })) };
+    const three = aiCaptionLayers(boxes, `${LONG}\n${LONG}\n${LONG}`, 7);
+    expect(three.every((c) => c.autoFit && c.color === '#ffffff')).toBe(true);
+    expect(reach(three[0], boxes)[0]).toBeGreaterThan(0.02);
+    expect(reach(three[0], boxes)[1]).toBeLessThan(reach(three[1], boxes)[0]);
+    expect(reach(three[1], boxes)[1]).toBeLessThan(reach(three[2], boxes)[0]);
+    expect(reach(three[2], boxes)[1]).toBeLessThan(0.98);
+  });
+
+  it('fits another caption’s words to the same places, unless they were moved or sized by hand', () => {
+    const meme = { ...drake, imageUrl: 'https://i.imgflip.com/30b1gx.jpg' };
+    const made = aiCaptionLayers(meme, 'Gym\nBiryani', 7).map((l) => ({ ...AI_NEW_CAPTION, ...l }));
+    const next = reworded(meme, as(made), `${LONG}\nBiryani again`)!;
+    expect(next.map((c) => c.text)).toEqual([LONG, 'Biryani again']);
+    expect(next[0].fontSize).toBeLessThan(made[0].fontSize as number);
+    const moved = reworded(meme, as([{ ...made[0], y: 0.4 }, { ...made[1], fontSize: 30 }]), `${LONG}\nBiryani again`);
+    expect(moved).toEqual([{ text: LONG }, { text: 'Biryani again' }]);
+    // Two lines for one is another set of layers.
+    expect(reworded(meme, as(made), 'Just one')).toBeNull();
   });
 
   it('only boxes nobody has written in count as unwritten', () => {

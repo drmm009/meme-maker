@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import CardFormSheet from './CardFormSheet';
+import { LoadingImage } from '../../canvas/testing/fixtures';
 import { createMemeEditorStore, MemeEditorStoreContext } from '../store/useMemeEditorStore';
 import { createEditorUiStore, EditorUiStoreContext } from '../store/useEditorUiStore';
 import { MEME_TEMPLATES as templates } from '../../../data/templates';
@@ -11,14 +12,6 @@ type Card = Record<string, any>;
 type Api = { getState: () => Record<string, any> };
 let doc: Api;
 
-// jsdom decodes no pictures: this one "loads" at once, 1600 x 900.
-class LoadingImage {
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  naturalWidth = 1600;
-  naturalHeight = 900;
-  set src(_url: string) { setTimeout(() => this.onload?.(), 0); }
-}
 
 const open = (templateId: string) => {
   const template = templates.find((t: { id: string }) => t.id === templateId);

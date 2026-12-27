@@ -59,7 +59,7 @@ describe('MyGallery', () => {
     const latest = screen.getByRole('region', { name: 'Latest save' });
     // The video is the newest.
     expect(within(latest).getByText('Clip')).toBeTruthy();
-    expect(within(latest).getByText(/^Video · /)).toBeTruthy();
+    expect(within(latest).getByText('Video ·')).toBeTruthy();
     // Not exported yet, so nothing to share.
     expect(within(latest).queryByRole('button', { name: /share|download/i })).toBeNull();
     // Four columns at the test window's width, so one save per column, newest first.

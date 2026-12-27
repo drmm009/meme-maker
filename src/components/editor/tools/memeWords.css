@@ -1,0 +1,84 @@
+/* The words on the meme as chips (MemeWords.tsx), and the templates to start a blank canvas from (StartTemplates.tsx),
+   over the tools: rows that scroll to the screen's edges. */
+.ie-words {
+  display: flex;
+  flex: none;
+  justify-content: safe center;
+  gap: 8px;
+  padding: 5px 16px 11px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  animation: ui-strip-in 0.2s ease-out;
+}
+
+.ie-words::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ie-words {
+    scroll-behavior: smooth;
+  }
+}
+
+.ie-word.ie-word {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 210px;
+  height: 42px;
+  padding: 0 16px 0 13px;
+  border: none;
+  border-radius: 999px !important;
+  background: var(--mk-box);
+  color: var(--mk-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: scale 0.16s ease, background-color 0.15s ease;
+}
+
+.ie-word svg {
+  flex: none;
+  color: var(--mk-accent);
+}
+
+.ie-word span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ie-word:active {
+  scale: 0.96;
+}
+
+.ie-word.is-on {
+  background: var(--mk-box-2);
+  box-shadow: inset 0 0 0 2px var(--mk-accent);
+}
+
+.ie-start-picks {
+  --mk-side: 16px;
+  flex: none;
+  padding: 2px 16px 12px;
+}
+
+/* A short screen keeps its room for the meme. */
+@media (max-height: 620px) {
+  .ie-words,
+  .ie-start-picks {
+    display: none;
+  }
+}
+
+@media (max-height: 720px) {
+  .ie-start-picks {
+    display: none;
+  }
+}

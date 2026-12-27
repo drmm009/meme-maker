@@ -2,6 +2,14 @@
 // layerPinch): snapping a dragged layer to the canvas's centre lines, and keeping a layer's
 // centre still while a pinch resizes and turns it. Units are stage units.
 
+import type { TwoFingers } from '../../canvas/interaction/layerPinch';
+
+/** The first two fingers on the screen. */
+export const fingersOf = (touches: TouchList): TwoFingers => ({
+  a: { x: touches[0].clientX, y: touches[0].clientY },
+  b: { x: touches[1].clientX, y: touches[1].clientY },
+});
+
 export interface Rect { x: number; y: number; width: number; height: number }
 export interface Size { width: number; height: number }
 

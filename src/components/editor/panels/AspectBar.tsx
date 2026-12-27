@@ -1,5 +1,6 @@
 import { SegmentedControl } from '../../ui';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { reshape } from '../store/reshape';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import { EDITOR_MODES } from '../editorModes';
 import { CANVAS_SIZES } from '../canvasSizes';
@@ -13,7 +14,7 @@ const ASPECTS = CANVAS_SIZES.map(({ value, label, title }) => ({ value, label, t
 export default function AspectBar() {
   // (A saved meme may name a size this list no longer has; the menu then lights none.)
   const aspectRatio = (useMemeEditorStore((s) => s.aspectRatio) || 'original') as Aspect;
-  const setAspectRatio = useMemeEditorStore((s) => s.setAspectRatio);
+  const store = useMemeEditorStoreApi();
   const pushHistoryDebounced = useMemeEditorStore((s) => s.pushHistoryDebounced);
   const sheet = useEditorUiStore((s) => s.sheet);
   const mode = useEditorUiStore((s) => s.mode);
@@ -27,7 +28,7 @@ export default function AspectBar() {
         options={ASPECTS}
         value={aspectRatio}
         onChange={(v) => {
-          setAspectRatio(v);
+          reshape(store, () => store.getState().setAspectRatio(v));
           pushHistoryDebounced();
         }}
       />

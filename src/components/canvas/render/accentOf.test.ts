@@ -1,23 +1,21 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { AI_VIOLET, STICKER_GREEN, THEME_CORAL, accentOf } from './handles';
+import { THEME_CORAL, accentOf } from './handles';
 
 describe('accentOf', () => {
-  it('is the app orange, green inside the Stickers maker and violet inside the AI Meme maker', () => {
+  it('is the app orange, or the colour of the maker whose screen the canvas is on', () => {
     const plain = document.createElement('canvas');
     expect(accentOf({ canvas: plain })).toBe(THEME_CORAL);
 
+    // The stylesheet gives a maker's screen its colours (makers/makerColours.css); here, set by hand.
     const screen = document.createElement('div');
-    screen.className = 'meme-editor-container meme-editor--sticker-mode';
-    const inSticker = document.createElement('canvas');
-    screen.appendChild(inSticker);
-    expect(accentOf({ canvas: inSticker })).toBe(STICKER_GREEN);
-
-    const aiScreen = document.createElement('div');
-    aiScreen.className = 'meme-editor-container meme-editor--ai-edit';
-    const inAi = document.createElement('canvas');
-    aiScreen.appendChild(inAi);
-    expect(accentOf({ canvas: inAi })).toBe(AI_VIOLET);
+    screen.dataset.maker = 'stickers';
+    screen.style.setProperty('--mk-mid', '#15ab83');
+    const inMaker = document.createElement('canvas');
+    screen.appendChild(inMaker);
+    document.body.appendChild(screen);
+    expect(accentOf({ canvas: inMaker })).toBe('#15ab83');
+    screen.remove();
   });
 
   it('falls back to orange without a DOM canvas', () => {

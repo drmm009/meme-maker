@@ -16,19 +16,18 @@ beforeEach(async () => {
 describe('generateMemeCaptions', () => {
   it('uses the AI\'s captions, passing it the idea, template and vibe', async () => {
     ai.fetchAiCaptions.mockResolvedValue(['One', 'Two', 'Three', 'Four', 'Five']);
-    const captions = await generateMemeCaptions({ prompt: 'mondays', templateName: 'Drake', category: 'work', count: 4 });
-    expect(captions).toEqual(['One', 'Two', 'Three', 'Four']);
+    const answer = await generateMemeCaptions({ prompt: 'mondays', templateName: 'Drake', category: 'work', count: 4 });
+    expect(answer).toEqual({ captions: ['One', 'Two', 'Three', 'Four'], written: true });
     expect(ai.fetchAiCaptions).toHaveBeenCalledWith({ prompt: 'mondays', templateName: 'Drake', category: 'work', count: 4, boxes: [], about: '' });
   });
 
-  it('falls back to the built-in library when the AI gives nothing, and tops up when it gives too few', async () => {
-    const captions = await generateMemeCaptions({ prompt: 'mondays', templateName: 'Drake', count: 4 });
+  it('gives ready-made ones, and says they are, when the AI gives nothing; never a mix of the two', async () => {
+    const { captions, written } = await generateMemeCaptions({ prompt: 'mondays', templateName: 'Drake', count: 4 });
+    expect(written).toBe(false);
     expect(captions).toHaveLength(4);
     expect(new Set(captions).size).toBe(4);
     ai.fetchAiCaptions.mockResolvedValue(['Only one from AI']);
-    const mixed = await generateMemeCaptions({ category: 'students', count: 3 });
-    expect(mixed[0]).toBe('Only one from AI');
-    expect(mixed).toHaveLength(3);
+    expect(await generateMemeCaptions({ category: 'students', count: 3 })).toEqual({ captions: ['Only one from AI'], written: true });
   });
 });
 
@@ -37,5 +36,12 @@ describe('libraryCaptions', () => {
     const all = libraryCaptions({ category: 'students', count: 100 });
     expect(all.length).toBeGreaterThan(0);
     expect(all.some((c) => /exam|assignment|Professor/i.test(c))).toBe(true);
+  });
+
+  it('has a line for each of two places on a meme of several, its vibe’s first', () => {
+    const two = libraryCaptions({ category: 'students', count: 4, boxes: 3 });
+    expect(two).toHaveLength(4);
+    expect(two.every((c) => c.includes('\n'))).toBe(true);
+    expect(two[0]).toMatch(/Professor/);
   });
 });

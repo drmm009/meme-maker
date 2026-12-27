@@ -13,10 +13,24 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:5173',
-    ...devices['Pixel 7'],
-    channel: process.env.CI ? undefined : 'msedge',
     trace: 'retain-on-failure',
   },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Pixel 7'],
+        channel: process.env.CI ? undefined : 'msedge',
+      },
+    },
+    ...(process.env.CI || process.env.E2E_WEBKIT
+      ? [{
+          name: 'webkit',
+          testMatch: /app-shell\.spec\.ts|layouts\.spec\.ts/,
+          use: { ...devices['iPhone 14'] },
+        }]
+      : []),
+  ],
   webServer: {
     command: 'npm run dev -- --port 5173 --strictPort',
     url: 'http://localhost:5173',

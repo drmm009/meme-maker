@@ -4,6 +4,7 @@ import { useEditorStore } from '../../store/useVideoEditorStore';
 import { cutOutBackground } from '../../utils/cutOut';
 import { DEFAULT_PERSON_CUTOUT, loadPersonSegmenter, personSegmenterReady } from '../../utils/personSegmenter';
 import type { ImageClip, StickerClip } from '../../model/videoProject';
+import { sayNote } from './videoNote';
 
 interface EditorState {
   busy: string | null;
@@ -27,9 +28,8 @@ export async function runJob(label: string, job: () => Promise<void>): Promise<v
     store().setBusy(null);
   } catch (e) {
     console.warn('[clip effect]', e);
-    const message = (e as Error)?.message || 'That didn’t work. Try again.';
-    store().setBusy(message);
-    setTimeout(() => { if (store().busy === message) store().setBusy(null); }, 3500);
+    store().setBusy(null);
+    sayNote((e as Error)?.message || 'That didn’t work. Try again.', 'error');
   }
 }
 

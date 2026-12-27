@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { clipGain } from '../../utils/audioFades';
 import { duckGain, voiceSpans } from '../../utils/ducking';
+import { soundsCutAt, videoEndMs } from '../../utils/videoLength';
 import type { AudioClip, Clip } from '../../model/videoProject';
 
 // A sound's element, the play() still starting (seeking or pausing meanwhile would abort it), and
@@ -14,7 +15,8 @@ interface AudioEntry {
   playBlockedTimeout: ReturnType<typeof setTimeout> | null;
 }
 
-const soundsIn = (items: Clip[]) => items.filter((i): i is AudioClip => i.type === 'audio' && Boolean(i.url));
+// The sounds, each ending with the video at the latest, so that its fade out is heard.
+const soundsIn = (items: Clip[]) => soundsCutAt(items.filter((i): i is AudioClip => i.type === 'audio' && Boolean(i.url)), videoEndMs(items));
 
 /**
  * Custom hook to synchronize audio tracks on the timeline with the video editor playhead.

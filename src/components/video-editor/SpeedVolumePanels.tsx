@@ -3,6 +3,7 @@ import { Mic, Volume2, VolumeX } from 'lucide-react';
 import { Slider } from '../ui';
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { DEFAULT_FADE_MS } from '../../utils/audioFades';
+import { atSpeed } from '../../utils/retime';
 import { formatClock } from './timeline/timelineMath';
 
 interface TimedClip {
@@ -25,12 +26,12 @@ const update = (id: string, patch: Partial<TimedClip>) => useEditorStore.getStat
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 // A clip's speed: the speed and how long the clip runs at it, big, over a scale of stops. Changing
-// speed keeps the clip covering the same footage, so it gets longer or shorter.
+// speed keeps the clip covering the same footage, so it gets longer or shorter, and what plays after it follows.
 export function SpeedPanel({ item }: { item: TimedClip }) {
   const rate = item.playbackRate || 1;
   const footageMs = (item.endMs - item.startMs) * rate;
   const pick = (next: number) => {
-    if (next !== rate) update(item.id, { playbackRate: next, endMs: item.startMs + footageMs / next });
+    if (next !== rate) useEditorStore.getState().retime((items) => atSpeed(items, item.id, next));
   };
   // Dragging along the scale moves the knob from stop to stop (the nearest to the finger).
   const dragging = useRef(false);

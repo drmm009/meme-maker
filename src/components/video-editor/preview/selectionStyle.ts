@@ -1,15 +1,15 @@
 import Konva from 'konva';
+import { accent } from './accent';
 
 // How a selected layer's box looks on the preview (every Transformer in the video editor), as the
-// image editor's (canvas/render/handles.ts): a rounded orange frame (radius 10) with a soft shadow,
-// fitted to a text's box and 6px clear of a picture; one resize dot on the bottom-right corner, white
-// ringed in orange; slim white bars ringed in orange on the sides (a text's and a sticker's left and
+// image editor's (canvas/render/handles.ts): a rounded frame in the editor's colour (accent.ts; radius 10) with a soft
+// shadow, fitted to a text's box and 6px clear of a picture; one resize dot on the bottom-right corner, white
+// ringed in the same; slim white bars ringed in it on the sides (a text's and a sticker's left and
 // right, a photo's or video's all four); and a
 // dark action pill floating above the top: Copy, Rotate (Konva's rotate knob, dragged) and a red
 // Delete, turning with the layer. Turning snaps to straight angles. Sizes are in screen pixels (the Transformer draws
-// unscaled).
+// unscaled). Whatever of it would be off the canvas (a clip that fills it) is brought in to its edge.
 
-const FRAME = '#ff5a36';
 const DELETE = '#ff6b61';
 const PILL_BG = 'rgba(28, 28, 30, 0.94)';
 const PILL_RULE = 'rgba(255, 255, 255, 0.22)';
@@ -39,13 +39,31 @@ const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 const cornerOf = (anchor: Konva.Node) => CORNERS.find((n) => anchor.hasName(n)) || 'bottom-right';
 const cornerHeld = (shape: Konva.Node) => (shape.getParent() as Konva.Transformer | null)?.getActiveAnchor?.() === cornerOf(shape);
 
-// A corner resize handle: a white dot ringed in orange; solid orange while held.
+// A corner resize handle: a white dot ringed in the frame's colour; solid in it while held.
 function drawCorner(ctx: Konva.Context, shape: Konva.Shape) {
   const r = shape.width() / 2;
   ctx.beginPath();
   ctx.arc(r, r, r, 0, Math.PI * 2);
   ctx.closePath();
   ctx.fillStrokeShape(shape);
+}
+
+type Point = { x: number; y: number };
+const turned = ({ x, y }: Point, radians: number): Point => ({ x: x * Math.cos(radians) - y * Math.sin(radians), y: x * Math.sin(radians) + y * Math.cos(radians) });
+const rad = (degrees: number) => (degrees * Math.PI) / 180;
+// Where a point of the selection's own (from its box's top-left corner) is on the canvas.
+const onCanvas = (tr: Konva.Transformer, p: Point): Point => {
+  const t = turned(p, rad(tr.rotation()));
+  return { x: tr.x() + t.x, y: tr.y() + t.y };
+};
+const within = (n: number, room: number, size: number) => Math.min(Math.max(n, Math.min(room, size / 2)), Math.max(size - room, size / 2));
+
+// How far a handle centred at `at` has to move, in the selection's own directions, to be on the canvas with `room` round it.
+function inwards(tr: Konva.Transformer | null, at: Point, room: number): Point {
+  const stage = tr?.getStage();
+  if (!tr || !stage) return { x: 0, y: 0 };
+  const now = onCanvas(tr, at);
+  return turned({ x: within(now.x, room, stage.width()) - now.x, y: within(now.y, room, stage.height()) - now.y }, -rad(tr.rotation()));
 }
 
 const isSide = (anchor: Konva.Rect) => ['top-center', 'bottom-center', 'middle-left', 'middle-right'].some((n) => anchor.hasName(n));
@@ -56,8 +74,8 @@ let rotateIcon: Path2D | null = null;
 
 const turning = (shape: Konva.Node) => (shape.getParent() as Konva.Transformer | null)?.getActiveAnchor?.() === 'rotater';
 
-// The rotate knob, the pill's middle button: a white turning arrow on the pill (an orange disc under
-// it while it turns).
+// The rotate knob, the pill's middle button: a white turning arrow on the pill (a disc of the frame's
+// colour under it while it turns).
 function drawRotater(ctx: Konva.Context, shape: Konva.Shape) {
   const r = shape.width() / 2;
   if (turning(shape)) {
@@ -92,6 +110,7 @@ function hitRotater(ctx: Konva.Context, shape: Konva.Shape) {
 }
 
 function styleAnchor(anchor: Konva.Rect) {
+  const frame = accent();
   const rotater = anchor.hasName('rotater');
   const corner = !rotater && !isSide(anchor);
   let w = HANDLE;
@@ -118,11 +137,15 @@ function styleAnchor(anchor: Konva.Rect) {
   const inset = 0;
   const dx = name.includes('left') ? pad - inset : name.includes('right') ? inset - pad : 0;
   const dy = name.includes('top') ? pad - inset : name.includes('bottom') ? inset - pad : 0;
-  anchor.offsetX(w / 2 + dx);
-  anchor.offsetY(h / 2 + dy);
+  // Konva sizes by the handle's own place, so only where it's drawn (and caught) moves in from the edge.
+  const shift = rotater ? { x: 0, y: 0 } : inwards(tr, { x: anchor.x() - dx, y: anchor.y() - dy }, corner ? HANDLE / 2 + 5 : 9);
+  anchor.offsetX(w / 2 + dx - shift.x);
+  anchor.offsetY(h / 2 + dy - shift.y);
+  // The middle of a side that's off the canvas: its bar would come in where it doesn't belong.
+  if (isSide(anchor) && Math.abs(name.includes('middle') ? shift.y : shift.x) > SIDE_LONG) anchor.visible(false);
   anchor.cornerRadius(Math.min(w, h) / 2);
-  anchor.fill(rotater ? FRAME : corner && cornerHeld(anchor) ? FRAME : '#ffffff');
-  anchor.stroke(rotater ? 'transparent' : FRAME);
+  anchor.fill(rotater || (corner && cornerHeld(anchor)) ? frame : '#ffffff');
+  anchor.stroke(rotater ? 'transparent' : frame);
   anchor.strokeWidth(corner ? 2.5 : 1.5);
   anchor.shadowColor('#000000');
   anchor.shadowBlur(rotater ? 0 : 6);
@@ -154,14 +177,21 @@ function styleAnchor(anchor: Konva.Rect) {
   }
 }
 
-// The frame: a rounded rectangle round the layer and its padding.
+// The frame: a rounded rectangle round the layer and its padding, an upright one's sides just inside the canvas where
+// the layer reaches past it.
 function drawFrame(ctx: Konva.Context, shape: Konva.Shape) {
-  const pad = (shape.getParent() as Konva.Transformer).padding();
-  const w = shape.width() + pad * 2;
-  const h = shape.height() + pad * 2;
-  const r = Math.max(0, Math.min(RADIUS, Math.abs(w) / 2, Math.abs(h) / 2));
+  const tr = shape.getParent() as Konva.Transformer;
+  const stage = tr.getStage();
+  const pad = tr.padding();
+  let [left, top, right, bottom] = [-pad, -pad, shape.width() + pad, shape.height() + pad];
+  if (stage && Math.abs(turned({ x: 1, y: 0 }, rad(tr.rotation())).x - 1) < 1e-4) {
+    [left, top] = [Math.max(left, FRAME_WIDTH - tr.x()), Math.max(top, FRAME_WIDTH - tr.y())];
+    [right, bottom] = [Math.min(right, stage.width() - FRAME_WIDTH - tr.x()), Math.min(bottom, stage.height() - FRAME_WIDTH - tr.y())];
+  }
+  const [w, h] = [right - left, bottom - top];
+  if (w <= 0 || h <= 0) return;
   ctx.beginPath();
-  ctx.roundRect(-pad, -pad, w, h, r);
+  ctx.roundRect(left, top, w, h, Math.min(RADIUS, w / 2, h / 2));
   ctx.fillStrokeShape(shape);
 }
 
@@ -171,13 +201,12 @@ export const TEXT_ANCHORS = ['middle-left', 'middle-right', 'bottom-right'];
 export const STICKER_ANCHORS = TEXT_ANCHORS;
 
 export const SELECTION_PROPS = {
-  borderStroke: FRAME,
+  // Read as each selection is drawn, so it is the theme's.
+  get borderStroke() { return accent(); },
   borderStrokeWidth: FRAME_WIDTH,
   // A little room between a picture and its frame (a text's frame fits its box: CanvasText).
   padding: 6,
   rotateLineVisible: false,
-  // The action pill's middle, this far above the frame, so the pill clears it.
-  rotateAnchorOffset: 32,
   rotationSnaps: [0, 90, 180, 270],
   rotationSnapTolerance: 5,
   // Copy and Delete are in the action pill above; a photo's or video's side bars on all four sides and
@@ -221,6 +250,52 @@ function pillBack() {
   return pill;
 }
 
+// The pill's middle is this far from the frame; or, inside a box with no room round it, this far from its top.
+const PILL_OUT = 28;
+const PILL_IN = PILL_H / 2 + 17;
+// Where each selection's pill is, in its own box.
+const pillAt = new WeakMap<Konva.Transformer, Point>();
+
+// Above the box; with no room there (a clip at the canvas's top) under it; with none there either (one filling the
+// canvas) inside it, as near its top as is on the canvas. Beside an edge, moved along to stay on.
+function pillSpot(tr: Konva.Transformer): Point {
+  const [w, h] = [tr.width(), tr.height()];
+  const stage = tr.getStage();
+  const above = { x: w / 2, y: -(tr.padding() + PILL_OUT) };
+  if (!stage) return above;
+  const angle = rad(tr.rotation());
+  const [cos, sin] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))];
+  const room = { x: (cos * PILL_W + sin * PILL_H) / 2 + 3, y: (sin * PILL_W + cos * PILL_H) / 2 + 3 };
+  const rows = [above.y, h + tr.padding() + PILL_OUT];
+  for (let y = PILL_IN; y < h / 2; y += 6) rows.push(y);
+  rows.push(h / 2);
+  let best = above;
+  let least = Infinity;
+  for (const y of rows) {
+    const middle = onCanvas(tr, { x: w / 2, y });
+    // Along the box's own direction only, so the pill stays straight above (or under) it.
+    const along = turned({ x: within(middle.x, room.x, stage.width()) - middle.x, y: within(middle.y, room.y, stage.height()) - middle.y }, -angle).x;
+    const at = { x: w / 2 + along, y };
+    const p = onCanvas(tr, at);
+    const off = Math.abs(within(p.x, room.x, stage.width()) - p.x) + Math.abs(within(p.y, room.y, stage.height()) - p.y);
+    if (off < least - 0.5) [best, least] = [at, off];
+    if (off <= 0.5) break;
+  }
+  return best;
+}
+
+/** Where Konva is to think its rotate knob is, with a finger holding it at `pos`: Konva turns a box by its knob straight
+    above it, and this one goes wherever the pill does. */
+export function knobAt(tr: Konva.Transformer, pos: Point): Point {
+  const spot = pillAt.get(tr);
+  if (!spot) return pos;
+  const middle = { x: tr.width() / 2, y: tr.height() / 2 };
+  const round = Math.atan2(spot.x - middle.x, middle.y - spot.y);
+  const centre = onCanvas(tr, middle);
+  const from = turned({ x: pos.x - centre.x, y: pos.y - centre.y }, -round);
+  return { x: centre.x + from.x, y: centre.y + from.y };
+}
+
 // Dresses a Transformer once it has its nodes: the rounded frame with its shadow, and the action
 // pill round the rotate knob (its back, Copy on the left, Delete on the right), kept with the knob as
 // the box moves, resizes and turns.
@@ -244,9 +319,10 @@ export function decorateSelection(tr: Konva.Transformer | null, actions: Selecti
   Konva.Group.prototype.add.call(tr, copy);
   Konva.Group.prototype.add.call(tr, remove);
   const place = () => {
-    // The pill sits on the rotate knob (Konva places it, a flipped box included).
-    const knob = tr.findOne('.rotater');
-    const at = { x: knob?.x() || 0, y: knob?.y() || 0 };
+    // The rotate knob is the pill's middle button. While it turns the box, it keeps its place on it.
+    const at = (tr.isTransforming() && tr.getActiveAnchor() === 'rotater' && pillAt.get(tr)) || pillSpot(tr);
+    pillAt.set(tr, at);
+    tr.findOne('.rotater')?.position(at);
     pill.position(at);
     copy.position({ x: at.x - PILL_STEP, y: at.y });
     remove.position({ x: at.x + PILL_STEP, y: at.y });
@@ -279,18 +355,9 @@ export function decorateSelection(tr: Konva.Transformer | null, actions: Selecti
   };
   tr.on('transform.vtangle', showAngle);
   tr.on('transformend.vtangle', () => { angle.visible(false); tr.getLayer()?.batchDraw(); });
-  // The pill above the box, or, with no room for it above on the stage (a clip filling the canvas,
-  // a text at its very top), just inside the box's top edge, so Copy, Rotate and Delete stay in view.
-  const roomAbove = () => {
-    const node = tr.nodes()[0];
-    if (!node) return true;
-    return node.getClientRect().y - tr.padding() >= SELECTION_PROPS.rotateAnchorOffset + PILL_H / 2;
-  };
   const update = tr.update.bind(tr);
   tr.update = () => {
     if (held.has(tr)) return;
-    const offset = roomAbove() ? SELECTION_PROPS.rotateAnchorOffset : -(PILL_H / 2 + 12);
-    if (tr.rotateAnchorOffset() !== offset) tr.rotateAnchorOffset(offset);
     update();
     place();
   };

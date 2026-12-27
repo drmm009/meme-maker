@@ -1,5 +1,5 @@
 // What is at the top of the screen, for Safari's status bar (App.css's .top-edge): the header, the
-// glow on a phone page that hides it, or an editor's own top bar. <meta name="theme-color"> follows
+// page itself on a phone page that hides it, or an editor's own top bar. <meta name="theme-color"> follows
 // the strip's colour (older iPhones and Chrome on Android tint their bars with it), on each page and
 // theme, and when the window crosses the phone width.
 import { useEffect, useRef } from 'react';

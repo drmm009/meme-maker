@@ -1,28 +1,26 @@
-import { PILL_H, PILL_STEP, PILL_W, rotateKnobGap, screenScaleOf } from '../interaction/layerBoxes';
+import { PILL_H, PILL_STEP, PILL_W, dotSpot, pillSpot, screenScaleOf, type HandlePlace, type PillSpot } from '../interaction/layerBoxes';
+import type { Dragged } from './sceneTypes';
 
 // Selection UI drawn over the active layer: an orange rounded frame, a white dot ringed in orange on
-// its bottom-right corner (resize), slim white bars ringed in orange on its sides (stretch), and a
-// dark action pill floating above it: Copy, Rotate (drag it) and a red Delete, as phone story
-// editors do. The video editor's selection has the same look (video-editor/preview/selectionStyle.ts).
+// its bottom-right corner (resize; always whole on the canvas), slim white bars ringed in orange on its sides (stretch), and a
+// dark action pill floating above it (under it by the canvas's top edge): Copy, Rotate (drag it) and a red
+// Delete, as phone story editors do. The video editor's selection has the same look (video-editor/preview/selectionStyle.ts).
 export const THEME_CORAL = '#ff5a36';
-// The Stickers maker's editing screen is green (its Export button's) and the AI Meme maker's violet,
-// so there the frame, badges and snapping guides are too: the canvas sits inside
-// .meme-editor--sticker-mode or .meme-editor--ai-edit.
-export const STICKER_GREEN = '#2fd39b';
-export const AI_VIOLET = '#a78bfa';
+// On a maker's editing screen the frame, badges and snapping guides are in the maker's colour, in the shade that shows
+// on any picture: --mk-mid, on the `data-maker` the canvas sits in (makers/makerColours.css).
 export const accentOf = (ctx: { canvas?: Partial<Pick<HTMLCanvasElement, 'closest'>> | null } | null | undefined): string => {
-  const canvas = ctx?.canvas;
-  if (canvas?.closest?.('.meme-editor--sticker-mode, .meme-editor--desk-sticker')) return STICKER_GREEN;
-  if (canvas?.closest?.('.meme-editor--ai-edit, .meme-editor--desk-ai')) return AI_VIOLET;
-  return THEME_CORAL;
+  const screen = ctx?.canvas?.closest?.('[data-maker]');
+  return (screen && getComputedStyle(screen).getPropertyValue('--mk-mid').trim()) || THEME_CORAL;
 };
 const DELETE_RED = '#ff6b61';
 const PILL_BG = 'rgba(28, 28, 30, 0.94)';
 const PILL_RULE = 'rgba(255, 255, 255, 0.22)';
 const RING = 'rgba(0, 0, 0, 0.12)';
-// Lucide's copy, rotate-cw and trash-2 (24-unit box).
+const LOCK = '#f59e0b';
+// Lucide's copy, rotate-cw, lock and trash-2 (24-unit box).
 const COPY_ICON = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2';
 const ROTATE_ICON = 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5';
+const LOCK_ICON = 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4';
 const TRASH_ICON = 'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6';
 // Sizes below are screen pixels, turned into canvas pixels by the canvas's on-screen scale (the
 // hit test's own: interaction/layerBoxes' screenScaleOf), so the handles are as big on a phone as
@@ -113,18 +111,17 @@ export const drawSideHandle = (uiCtx: CanvasRenderingContext2D, hx: number, hy: 
   uiCtx.restore();
 };
 
-// 4. The action pill, floating above the frame whose top is `topY` (centred on `cx`), in the layer's
-// turned frame, so it turns with the layer: a dark pill with Copy, Rotate and a red Delete,
-// hairlines between them. Where each sits and how far its tap reaches is the hit test's
-// (interaction/layerBoxes' pillHandles).
-export const drawActionPill = (uiCtx: CanvasRenderingContext2D, cx: number, topY: number): void => {
+// 4. The action pill, in the layer's turned frame about its centre, so it turns with the layer: a dark
+// pill with Copy, Rotate and a red Delete, hairlines between them. Where it sits (`spot`), and how far
+// each one's tap reaches, is the hit test's (interaction/layerBoxes' pillSpot, pillHandles).
+export const drawActionPill = (uiCtx: CanvasRenderingContext2D, spot: PillSpot): void => {
   const k = unit(uiCtx);
   const step = PILL_STEP * k;
   const h = PILL_H * k;
   const w = PILL_W * k;
   uiCtx.save();
   // From here the pill is drawn about its own middle.
-  uiCtx.translate(cx, topY - rotateKnobGap(k));
+  uiCtx.translate(spot.dx, spot.dy);
   uiCtx.save();
   uiCtx.shadowColor = 'rgba(0, 0, 0, 0.4)';
   uiCtx.shadowBlur = 10 * k;
@@ -147,6 +144,40 @@ export const drawActionPill = (uiCtx: CanvasRenderingContext2D, cx: number, topY
   drawIcon(uiCtx, COPY_ICON, -step, 0, 16 * k, THEME_BADGE_BG);
   drawIcon(uiCtx, ROTATE_ICON, 0, 0, 17 * k, THEME_BADGE_BG);
   drawIcon(uiCtx, TRASH_ICON, step, 0, 17 * k, DELETE_RED);
+  uiCtx.restore();
+};
+
+const placeOn = (uiCtx: CanvasRenderingContext2D, layer: { rotation?: number }, cx: number, cy: number): HandlePlace =>
+  ({ cx, cy, rotation: layer.rotation || 0, canvasW: uiCtx.canvas?.width ?? Infinity, canvasH: uiCtx.canvas?.height ?? Infinity, screenScale: unit(uiCtx) });
+
+// The resize dot of a layer at (cx, cy) whose corner is (hx, hy) from that, on the corner or as near as the canvas lets it.
+export const drawLayerDot = (uiCtx: CanvasRenderingContext2D, layer: { rotation?: number }, cx: number, cy: number, hx: number, hy: number): void => {
+  const at = dotSpot(placeOn(uiCtx, layer, cx, cy), hx, hy);
+  drawResizeHandle(uiCtx, at.dx, at.dy);
+};
+
+// The pill of a layer at (cx, cy) whose frame is `hh` high either side of that. While its Rotate is dragged it keeps the
+// side it was on, under the finger, rather than changing over as the layer turns.
+export const drawLayerPill = (uiCtx: CanvasRenderingContext2D, layer: { id: string; rotation?: number }, cx: number, cy: number, hh: number, drag?: Dragged | null): void => {
+  const held = drag?.id === layer.id && drag.type.startsWith('rotate_') ? drag.pill : undefined;
+  drawActionPill(uiCtx, held ?? pillSpot({ ...placeOn(uiCtx, layer, cx, cy), hh }));
+};
+
+// A locked layer: a dashed amber frame and a small padlock on its top edge, with nothing to grab (the Layers sheet and the
+// layer's tools unlock it).
+export const drawLockedFrame = (uiCtx: CanvasRenderingContext2D, w: number, h: number): void => {
+  const k = unit(uiCtx);
+  uiCtx.save();
+  uiCtx.strokeStyle = LOCK;
+  uiCtx.lineWidth = 2 * k;
+  uiCtx.setLineDash([5 * k, 4 * k]);
+  uiCtx.strokeRect(-w / 2, -h / 2, w, h);
+  uiCtx.setLineDash([]);
+  uiCtx.beginPath();
+  uiCtx.arc(0, -h / 2, 13 * k, 0, Math.PI * 2);
+  uiCtx.fillStyle = LOCK;
+  uiCtx.fill();
+  drawIcon(uiCtx, LOCK_ICON, 0, -h / 2, 14 * k, '#1a1204');
   uiCtx.restore();
 };
 

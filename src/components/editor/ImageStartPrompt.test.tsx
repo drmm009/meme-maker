@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
 import ImageStartPrompt from './ImageStartPrompt';
 import type { ReactElement } from 'react';
 import { createMemeEditorStore, MemeEditorStoreContext } from './store/useMemeEditorStore';
@@ -26,24 +26,31 @@ beforeEach(() => storesFor({ id: 'blank', canvasOnly: true, canvasBgColor: '#fff
 afterEach(cleanup);
 
 describe('ImageStartPrompt', () => {
-  it('offers a photo, text, templates and stickers on a blank canvas, in ink that suits it', () => {
-    const { container } = renderIn(<ImageStartPrompt onPhoto={() => {}} />);
-    const group = screen.getByRole('group', { name: 'Start your meme' });
-    expect([...group.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Add a photo', 'Text', 'Templates', 'Stickers']);
-    expect(container.querySelector('.ui-start.is-ink-dark')).toBeTruthy();
-    act(() => doc.setState({ canvasBgColor: '#000000' }));
-    expect(container.querySelector('.ui-start.is-ink-light')).toBeTruthy();
+  it('is a card on a blank canvas: a photo, or text, templates and stickers', () => {
+    renderIn(<ImageStartPrompt onPhoto={() => {}} />);
+    const group = within(screen.getByRole('group', { name: 'Start your meme' }));
+    expect(group.getByLabelText<HTMLInputElement>('Add a photo').accept).toBe('image/*,video/*');
+    expect(group.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Text', 'Templates', 'Stickers']);
   });
 
-  it('opens the photo picker or a sheet, and goes away once there is something on the canvas', () => {
+  it('is plain on a canvas with a colour or gradient of its own, which it would hide, in ink that suits it', () => {
+    const { container } = renderIn(<ImageStartPrompt onPhoto={() => {}} />);
+    expect(container.querySelector('.maker-start')).toBeTruthy();
+    act(() => doc.setState({ canvasBgColor: '#000000' }));
+    expect(container.querySelector('.maker-start')).toBeNull();
+    const group = within(screen.getByRole('group', { name: 'Start your meme' }));
+    expect(group.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Add a photo', 'Text', 'Templates', 'Stickers']);
+    expect(container.querySelector('.ui-start.is-ink-light')).toBeTruthy();
+    act(() => doc.setState({ canvasBgColor: '#ffe600' }));
+    expect(container.querySelector('.ui-start.is-ink-dark')).toBeTruthy();
+  });
+
+  it('takes a photo or a video, opens a sheet, and goes away once there is something on the canvas', () => {
     const onPhoto = vi.fn();
-    const { container } = renderIn(<ImageStartPrompt onPhoto={onPhoto} />);
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    const pick = vi.spyOn(input, 'click');
-    fireEvent.click(screen.getByText('Add a photo'));
-    expect(pick).toHaveBeenCalled();
-    fireEvent.change(input, { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
-    expect(onPhoto).toHaveBeenCalled();
+    renderIn(<ImageStartPrompt onPhoto={onPhoto} />);
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Add a photo'), { target: { files: [file] } });
+    expect(onPhoto.mock.calls[0][0].target.files[0]).toBe(file);
 
     fireEvent.click(screen.getByText('Templates'));
     expect(ui.getState().sheet).toBe('templates');
@@ -53,6 +60,22 @@ describe('ImageStartPrompt', () => {
     expect(screen.getByRole('group', { name: 'Start your meme' })).toBeTruthy();
     act(() => doc.setState({ imageLayers: [{ id: 'img-1' }] }));
     expect(screen.queryByRole('group', { name: 'Start your meme' })).toBeNull();
+  });
+
+  it('on a computer has no button for the library open beside the canvas', () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      act(() => ui.setState({ deskTool: 'templates' }));
+      renderIn(<ImageStartPrompt onPhoto={() => {}} />);
+      const ways = () => within(screen.getByRole('group', { name: 'Start your meme' })).getAllByRole('button').map((b) => b.textContent?.trim());
+      expect(ways()).toEqual(['Text', 'Stickers']);
+      // Text writes on the canvas, whatever is beside it.
+      act(() => ui.setState({ deskTool: 'text' }));
+      expect(ways()).toEqual(['Text', 'Templates', 'Stickers']);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
   });
 
   it('stays off a social card template: the card is the meme', async () => {
@@ -117,7 +140,9 @@ describe('ImageStartPrompt', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Text' }));
     const caps = doc.getState().captions as AnyState[];
     expect(caps).toHaveLength(1);
-    expect(caps[0]).toMatchObject({ x: 0.5, y: 0.5, width: 0.25, hasCustomWidth: true });
+    // As wide as its words, wrapping near the picture's sides.
+    expect(caps[0]).toMatchObject({ x: 0.5, y: 0.5, width: 0.9 });
+    expect(caps[0].hasCustomWidth).toBeFalsy();
     expect(doc.getState().activeLayerId).toBe(caps[0].id);
     expect(screen.queryByRole('group', { name: 'Start your meme' })).toBeNull();
   });

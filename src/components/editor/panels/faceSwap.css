@@ -1,516 +1,431 @@
-/* The Face Swap maker's page (FaceSwapStudio): a full-height page under the top bar, not a sheet.
-   The two inputs (or the result) on top, choices below, and the action bar pinned to the bottom. */
-.ie-panels--full:has(> .ie-swap) { inset: 0; }
-/* The makers' settings: in the page's own column on a phone, a side panel on a desktop (makerPages.css). */
-.mk-side { display: contents; }
-.ie-swap {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--ui-bg);
-  color: var(--ui-text);
-}
-/* One screen, no scrolling: the pictures take whatever height the rest leaves (it only scrolls on
-   a very short screen, below the stage's minimum). */
-.ie-swap-scroll {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow-y: auto;
-  padding: 4px 16px 12px;
+/* The Face Swap maker's own parts (FaceSwapStudio.tsx; the page itself is makers/makerPage.css): the picture as a print
+   on the card with the face as a round sticker on its corner, which faces to swap, and how strongly. Its colours are
+   the Face swap card's (makers/makerColours.css, data-maker). */
+
+.maker-sticker.fsw-pair {
+  --most: 78;
+  --shape: 1.3;
 }
 
-/* Server offline */
-.ie-swap-offline {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 12px 12px 14px;
-  border-radius: var(--ui-radius-md, 16px);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent);
+/* The picture, and the face hanging off its corner; the two together in the middle. */
+.fsw-figure {
+  --face: clamp(84px, 33cqw, 124px);
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  translate: calc(-50% - var(--face) * 0.26);
 }
-.ie-swap-offline > div { flex: 1; min-width: 0; }
-.ie-swap-offline-title { margin: 0; color: var(--ui-text); font-size: var(--ui-fs-body, 15px); font-weight: 700; }
-.ie-swap-offline-body { margin: 2px 0 0; color: var(--lt-muted, #e7c3b8); font-size: var(--ui-fs-footnote, 13px); line-height: 1.35; }
 
-/* The stage: the two inputs, or the result */
-.ie-swap-stage {
+.maker-page .fsw-print {
   position: relative;
-  flex: 1;
-  min-height: 250px;
-  display: flex;
-  flex-direction: column;
-}
-.ie-swap-inputs {
-  position: relative;
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.ie-swap-slot { position: relative; min-height: 0; }
-.ie-swap-tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
+  display: block;
   padding: 0;
   overflow: hidden;
-  border: none;
-  border-radius: var(--ui-radius-lg, 20px);
-  background: var(--ui-surface);
-  color: var(--ui-muted);
-  font: inherit;
+  border: 5px solid #ffffff;
+  border-radius: 20px !important;
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  rotate: -2.5deg;
 }
-/* Empty: a soft card lit from the top, its edge a quiet line. */
-.ie-swap-tile.is-empty {
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255, 90, 54, 0.1), transparent 70%),
-    var(--ui-surface);
-  box-shadow: inset 0 0 0 1.5px var(--ui-line-strong);
+
+.fsw-print img {
+  display: block;
+  max-width: 66cqw;
+  max-height: calc(100cqh + var(--pop) - 28px);
+  border-radius: 14px;
+  object-fit: contain;
 }
-.ie-swap-tile:hover { box-shadow: inset 0 0 0 1.5px rgb(var(--lt-ink, 255 255 255) / 0.28); }
-.ie-swap-tile:active { transform: scale(0.98); }
-.ie-swap-tile:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.ie-swap-tile img {
+
+/* The face: a round sticker, half on the print. */
+.fsw-face {
   position: absolute;
-  inset: 0;
+  right: calc(var(--face) * -0.52);
+  bottom: -10px;
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  aspect-ratio: 1;
+  border: 5px solid #ffffff;
+  border-radius: 50%;
+  background: var(--mk);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  color: var(--mk-ink);
+  rotate: 4deg;
+}
+
+.fsw-face > img {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
 }
-.ie-swap-tile-label {
+
+.fsw-face.is-empty {
+  border-style: dashed;
+  border-width: 3px;
+  border-color: var(--mk-ink);
+  box-shadow: none;
+}
+
+.fsw-swap {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: var(--ui-radius-full, 999px);
-  background: rgba(18, 18, 20, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #fff;
-  font-size: var(--ui-fs-label, 12px);
-  font-weight: 700;
+  top: -2px;
+  left: -14px;
+  width: 40px;
+  height: 40px;
+  rotate: -12deg;
 }
-.ie-swap-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 12px;
-  text-align: center;
-}
-.ie-swap-step {
+
+.fsw-busy {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--ui-radius-full, 999px);
-  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  color: var(--ui-muted);
-  font-size: var(--ui-fs-label, 12px);
-  font-weight: 800;
-}
-.ie-swap-empty-icon {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 14px;
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent);
-}
-.ie-swap-empty-title { color: var(--ui-text); font-size: 16px; font-weight: 800; }
-.ie-swap-empty-hint {
-  max-width: 13ch;
-  margin-top: 4px;
-  color: var(--ui-muted);
-  font-size: var(--ui-fs-footnote, 13px);
-  line-height: 1.35;
-}
-.ie-swap-empty-cta {
-  margin-top: 16px;
-  padding: 7px 16px;
-  border-radius: var(--ui-radius-full, 999px);
-  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  color: var(--ui-text);
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 700;
-  transition: background 0.15s ease;
-}
-.ie-swap-tile:hover .ie-swap-empty-cta { background: rgb(var(--lt-ink, 255 255 255) / 0.14); }
-/* Remove, on the picture's top corner. */
-.ie-swap-remove {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: none;
-  border-radius: var(--ui-radius-full, 999px);
-  background: rgba(18, 18, 20, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #fff;
-  cursor: pointer;
-}
-/* A bigger target for fingers than it looks. */
-.ie-swap-remove::after { content: ''; position: absolute; inset: -7px; }
-.ie-swap-remove:hover { background: rgba(18, 18, 20, 0.92); }
-.ie-swap-remove:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-/* Face into picture: a badge over the gap between the cards. */
-.ie-swap-arrow {
-  position: absolute;
-  top: 50%;
+  bottom: 24px;
   left: 50%;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 4px solid var(--ui-bg);
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-accent);
-  color: #fff;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  translate: -50%;
 }
 
-.ie-swap-busy {
+/* Swapping: a light passes over the picture. */
+.fsw-sweep {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-radius: var(--ui-radius-lg, 20px);
-  background: rgba(12, 12, 14, 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: #fff;
-  font-size: var(--ui-fs-body, 15px);
-  font-weight: 700;
-}
-.ie-swap-spinner {
-  width: 26px;
-  height: 26px;
-  border: 2.5px solid rgb(var(--lt-ink, 255 255 255) / 0.2);
-  border-top-color: var(--ui-accent);
-  border-radius: var(--ui-radius-full, 999px);
-  animation: ie-swap-spin 0.8s linear infinite;
-}
-@keyframes ie-swap-spin { to { transform: rotate(360deg); } }
-
-.ie-swap-note {
-  flex-shrink: 0;
-  margin: 0 2px;
-  color: var(--ui-muted);
-  font-size: var(--ui-fs-footnote, 13px);
-  line-height: 1.4;
-  text-align: center;
-}
-.ie-swap-note.is-error { color: #ff8a73; }
-
-/* The choices: one card, a row each, above the button. */
-.ie-swap-panel {
-  flex-shrink: 0;
-  padding: 4px 14px;
-  border-radius: var(--ui-radius-lg, 20px);
-  background: var(--ui-surface);
-}
-.ie-swap-panel-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-}
-.ie-swap-panel-row + .ie-swap-panel-row { border-top: 1px solid var(--ui-line); }
-.ie-swap-panel-label {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  color: var(--ui-text);
-  font-size: var(--ui-fs-body, 15px);
-  font-weight: 700;
-}
-.ie-swap-panel-label svg { color: var(--ui-muted); }
-.ie-swap-panel-value { color: var(--ui-muted); font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
-.ie-swap-panel .ie-swap-row { flex-wrap: nowrap; justify-content: flex-end; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.ie-swap-panel .ie-swap-chip { height: 36px; background: rgb(var(--lt-ink, 255 255 255) / 0.06); }
-.ie-swap-panel .ie-swap-chip.is-on { background: var(--ui-accent-soft); }
-.ie-swap-panel .ie-swap-face { flex-shrink: 0; width: 36px; height: 36px; }
-.ie-swap-strength { flex: 1; min-width: 0; }
-.ie-swap-strength .ui-slider { margin: 0; }
-.ie-swap-panel .ie-swap-value { min-width: 38px; text-align: right; }
-
-.ie-swap-label {
-  margin: 0 0 8px;
-  color: var(--ui-muted);
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
-}
-.ie-swap-value { color: var(--ui-text); font-size: var(--ui-fs-footnote, 13px); font-weight: 700; font-variant-numeric: tabular-nums; }
-.ie-swap-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.ie-swap-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 14px;
-  border: none;
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, box-shadow 0.15s ease;
-}
-.ie-swap-chip:hover { background: var(--lt-fill, #26272b); }
-.ie-swap-chip:focus-within,
-.ie-swap-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.ie-swap-chip.is-on { box-shadow: inset 0 0 0 2px var(--ui-accent); background: var(--ui-accent-soft); }
-.ie-swap-face {
-  width: 44px;
-  height: 44px;
-  padding: 0;
   overflow: hidden;
-  border: none;
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-surface);
-  box-shadow: inset 0 0 0 2px transparent;
-  cursor: pointer;
+  background: rgba(10, 11, 14, 0.25);
 }
-.ie-swap-face { position: relative; }
-.ie-swap-face img { width: 100%; height: 100%; object-fit: cover; }
-/* The picked face's ring, laid over the picture (global button rules strip outlines). */
-.ie-swap-face::after {
+
+.fsw-sweep::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.12);
-  pointer-events: none;
-}
-.ie-swap-face.is-on::after { box-shadow: inset 0 0 0 2.5px var(--ui-accent), inset 0 0 0 4px rgba(0, 0, 0, 0.35); }
-
-/* Action bar */
-.ie-swap-actions {
-  display: flex;
-  gap: 8px;
-  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-line);
-  background: var(--ui-bg);
-}
-.ie-swap-btn {
-  flex: 1 1 0;
-  height: 50px;
-  border: none;
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: var(--ui-fs-body, 15px);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease, opacity 0.2s ease;
-}
-.ie-swap-btn--primary {
-  flex-grow: 2;
-  background: var(--ui-accent);
-  box-shadow: 0 6px 18px -6px rgba(255, 90, 54, 0.55);
-  color: var(--ui-on-accent, #fff);
-}
-.ie-swap-btn--primary:hover:not(:disabled) { background: var(--ui-accent-hover); }
-.ie-swap-btn:active:not(:disabled) { transform: scale(0.98); }
-.ie-swap-btn:disabled {
-  background: var(--ui-accent-tint);
-  box-shadow: none;
-  color: rgb(var(--lt-ink, 255 255 255) / 0.55);
-  cursor: default;
+  inset: -20% -60%;
+  background: linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--mk-lit) 34%, transparent) 50%, transparent 60%);
+  animation: fsw-sweep 1.6s ease-in-out infinite;
 }
 
-/* Where a picture comes from: a small sheet rising over the page. */
-.ie-swap-sheet-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(0, 0, 0, 0.55);
-  animation: ie-swap-fade 0.2s ease-out;
-  transition: background-color 0.3s ease;
-}
-/* Closing (PickerSheet): the dim fades as the sheet slides down. */
-.ie-swap-sheet-backdrop.is-closing { background-color: transparent; }
-/* Glass like the library sheets: the dock's grey a little see-through, the page blurred behind. The
-   page is already dimmed, so the blur is dimmed less (0.8) to stay as dark at most. */
-.ie-swap-sheet {
-  width: 100%;
-  padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px));
-  border-radius: 24px 24px 0 0;
-  background: rgb(var(--lt-glass, 28 28 30) / 0.8);
-  -webkit-backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
-  backdrop-filter: blur(20px) brightness(0.8) saturate(1.4);
-  box-shadow: 0 -12px 40px rgb(0 0 0 / calc(0.45 * var(--lt-shade, 1)));
-  animation: ie-swap-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-/* The grip and title row are its drag area. */
-.ie-swap-sheet-grip,
-.ie-swap-sheet-head { touch-action: none; cursor: grab; }
-/* On the glass, a white wash keeps buttons a step brighter than what shows through. */
-.ie-swap-sheet .ie-swap-sheet-close,
-.ie-swap-sheet .ie-swap-source { background: rgb(var(--lt-ink, 255 255 255) / 0.12); }
-.ie-swap-sheet .ie-swap-source:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.18); }
-.ie-swap-sheet-grip {
-  /* A taller hit area for the drag (it and the title row), the bar drawn in its middle. */
-  display: block;
-  width: 64px;
-  height: 20px;
-  margin: -8px auto -2px;
-}
-.ie-swap-sheet-grip::before {
-  content: '';
-  display: block;
-  width: 36px;
-  height: 4px;
-  margin: 8px auto 0;
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-line-strong);
-}
-.ie-swap-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.ie-swap-sheet-title { margin: 0; font-size: var(--ui-fs-headline, 17px); font-weight: 800; }
-.ie-swap-sheet-close {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: none;
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  cursor: pointer;
-}
-.ie-swap-sheet-close:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+@keyframes fsw-sweep {
+  from {
+    transform: translateX(-40%);
+  }
 
-.ie-swap-sources {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  to {
+    transform: translateX(40%);
+  }
+}
+
+.fsw .maker-start-title {
+  margin-bottom: 0;
+}
+
+/* ---- The editing screen, once the faces are swapped: its tools (FaceSwapStrip) over Swap again and Move to editor ---- */
+
+.meme-editor-container[data-maker='faceswap'] .ie-panels:not(.ie-panels--sheet) > .ui-strip {
   gap: 10px;
+  padding: 0 16px 12px;
 }
-.ie-swap-source {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 92px;
-  border: none;
-  border-radius: var(--ui-radius-md, 16px);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: var(--ui-fs-body, 15px);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
-}
-.ie-swap-source svg { color: var(--ui-accent); }
-.ie-swap-source:hover { background: var(--lt-fill, #26272b); }
-.ie-swap-source:active { transform: scale(0.98); }
-.ie-swap-source:focus-within,
-.ie-swap-source:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.ie-swap-sheet .ie-swap-label { margin-top: 18px; }
 
-.ie-swap-samples {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px 8px;
+.meme-editor-container[data-maker='faceswap'] .ie-panels:not(.ie-panels--sheet) > .ui-strip .ui-strip-btn {
+  flex: 1 1 0;
+  max-width: 104px;
+  height: 68px;
+  border-radius: 24px !important;
+  background: var(--mk-box);
+  color: var(--mk-text);
+  box-shadow: none;
 }
-.ie-swap-sample {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
+
+.meme-editor-container[data-maker='faceswap'] .ie-panels--maker .ui-dock {
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
   border: none;
   background: none;
-  color: var(--ui-muted);
-  font: inherit;
-  font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
+}
+
+.meme-editor-container[data-maker='faceswap'] .ie-panels--maker .ui-dock .ui-dock-item {
+  flex: 1 1 0;
+  flex-direction: row;
+  gap: 9px;
+  height: 54px;
+  border-radius: 999px;
+  background: var(--mk-box-2);
+  box-shadow: none;
+  color: var(--mk-text);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+}
+
+/* ---- The server is away ---- */
+
+.fsw-offline {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 12px 12px 16px;
+  border-radius: 24px;
+  background: var(--mk-box);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--mk-text-2);
+}
+
+.fsw-offline > svg {
+  flex: none;
+  color: var(--mk-accent);
+}
+
+.fsw-offline p {
+  flex: 1;
+}
+
+.fsw-offline b {
+  display: block;
+  font-size: var(--fs-base);
+  color: var(--mk-text);
+}
+
+.fsw-retry {
+  display: inline-flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  height: 40px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
   cursor: pointer;
 }
-.ie-swap-sample.is-on { color: var(--ui-text); }
-.ie-swap-sample-pic { position: relative; display: block; width: 64px; height: 64px; }
-.ie-swap-sample-pic img {
+
+/* ---- Which faces, and how strongly ---- */
+
+.fsw-settings {
+  display: grid;
+  gap: 10px;
+  padding-block: 12px;
+}
+
+.fsw-setting {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 40px;
+}
+
+.fsw-setting .maker-box-value {
+  min-width: 40px;
+  text-align: right;
+}
+
+.fsw-faces {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fsw-all,
+.fsw-one {
+  flex: none;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.fsw-all {
+  padding: 0 16px;
+}
+
+.fsw-all.is-on {
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
+}
+
+.fsw-one {
+  width: 40px;
+}
+
+.fsw-one img {
+  display: block;
   width: 100%;
   height: 100%;
-  border-radius: var(--ui-radius-full, 999px);
+  border-radius: 50%;
   object-fit: cover;
-  background: var(--ui-surface);
 }
-.ie-swap-sample.is-on .ie-swap-sample-pic img { outline: 2.5px solid var(--ui-accent); outline-offset: 2px; }
-.ie-swap-sample:focus-visible { outline: none; }
-.ie-swap-sample:focus-visible .ie-swap-sample-pic img { outline: 2.5px solid var(--ui-text); outline-offset: 2px; }
-.ie-swap-sample-tick {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--lt-surface, #161618);
-  border-radius: var(--ui-radius-full, 999px);
-  background: var(--ui-accent);
-  color: #fff;
+
+.fsw-one.is-on {
+  box-shadow: 0 0 0 2px var(--mk-box), 0 0 0 5px var(--mk-accent);
 }
-@keyframes ie-swap-fade { from { opacity: 0; } }
-@keyframes ie-swap-rise { from { transform: translateY(100%); } }
+
+/* ---- Swap faces ---- */
+
+.fsw-go {
+  display: flex;
+  gap: 10px;
+}
+
+.fsw-go .maker-main {
+  flex: 1;
+}
+
+.fsw-cancel {
+  height: 56px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.maker-note.is-error {
+  color: var(--lt-danger, #ff9aa6);
+}
+
+@media (max-height: 760px) and (max-width: 1023.98px) {
+  .fsw .maker-start-title {
+    font-size: clamp(22px, 7.4cqi, 34px);
+  }
+
+  .fsw .maker-start-hint {
+    display: none;
+  }
+
+  .fsw .maker-picks {
+    --pick: 60px;
+  }
+
+  /* The picture at its smallest, and all that is under it. */
+  .fsw .maker-start {
+    min-height: 204px;
+  }
+
+  .fsw .maker-start:has(.maker-go) {
+    min-height: 268px;
+  }
+
+  .fsw-settings {
+    gap: 4px;
+    padding-block: 6px;
+  }
+
+  .fsw .maker-note {
+    display: none;
+  }
+}
+
+/* ---- A tablet: a phone's column, a little wider ---- */
+
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  .fsw > :is(.maker-head, .maker-body, .maker-foot) {
+    align-self: center;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .maker-page.fsw .maker-start {
+    flex: 0 1 auto;
+  }
+
+  .fsw .maker-body {
+    max-width: calc(600px + 2 * var(--mk-side));
+  }
+}
+
+/* ---- A desktop: the picture on its stage ---- */
+
+@media (min-width: 1024px) {
+  .fsw-stage {
+    padding: 28px;
+    container-type: size;
+  }
+
+  .fsw-stage .fsw-figure {
+    --face: clamp(110px, 17cqw, 190px);
+    position: relative;
+    bottom: auto;
+    left: auto;
+    translate: calc(var(--face) * -0.26);
+  }
+
+  .fsw-stage .fsw-print {
+    rotate: none;
+  }
+
+  .fsw-stage .fsw-print img {
+    max-width: calc(100cqw - 180px);
+    max-height: calc(100cqh - 30px);
+  }
+
+  .fsw-stage > .maker-sticker {
+    width: min(100%, 520px);
+    height: min(100%, 520px);
+  }
+
+  .fsw-stage .fsw-face {
+    bottom: 18px;
+  }
+
+  .fsw-change {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+  }
+
+  .fsw-whose {
+    display: grid;
+    gap: 14px;
+  }
+
+  .fsw-upload {
+    position: relative;
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--mk-accent);
+    color: var(--mk-on-accent);
+    font-size: var(--fs-base);
+    font-weight: 750;
+    cursor: pointer;
+  }
+
+  .fsw-upload.is-quiet {
+    background: var(--mk-box-2);
+    color: var(--mk-text);
+  }
+
+  .fsw-whose .maker-picks-title {
+    font-size: var(--fs-sm);
+    color: var(--mk-text-2);
+  }
+
+  .fsw-whose .maker-picks-row {
+    gap: 12px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .ie-swap-spinner { animation-duration: 2s; }
-  .ie-swap-sheet-backdrop,
-  .ie-swap-sheet { animation: none; }
-}
-
-/* A desktop has no front camera to open, only the same file picker. */
-@media (min-width: 1024px) and (hover: hover) {
-  .ie-swap-source--camera { display: none; }
-  .ie-swap-sources:has(.ie-swap-source--camera) { grid-template-columns: 1fr; }
+  .fsw-sweep::before {
+    animation: none;
+  }
 }

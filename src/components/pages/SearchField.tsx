@@ -17,7 +17,7 @@ export default function SearchField({ value, onChange, label, placeholder = 'Sea
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className={`ios-search ${className}`}>
-      <Search size={17} className="ios-search-icon" aria-hidden="true" />
+      <Search size={20} strokeWidth={2.2} className="ios-search-icon" aria-hidden="true" />
       <input
         ref={inputRef}
         type="search"

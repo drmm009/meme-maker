@@ -1,18 +1,19 @@
 import { isColorDark } from '../../../utils/captionLayout';
-import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { flipMeme, reshape } from '../store/reshape';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import type { ChangeEvent } from 'react';
 import type { Band } from '../../canvas/layout/canvasLayout';
 import type { FieldSetter } from '../store/useMemeEditorStore';
 
 export function useCanvasFrameActions() {
+  const store = useMemeEditorStoreApi();
   const setCanvasBgColor = useMemeEditorStore((s) => s.setCanvasBgColor);
   const setCanvasBgGradient = useMemeEditorStore((s) => s.setCanvasBgGradient);
   const setCanvasHeader = useMemeEditorStore((s) => s.setCanvasHeader);
   const setCanvasFooter = useMemeEditorStore((s) => s.setCanvasFooter);
   const setCaptions = useMemeEditorStore((s) => s.setCaptions);
   const updateWatermark = useEditorUiStore((s) => s.updateWatermark);
-  const setCanvasFlipX = useMemeEditorStore((s) => s.setCanvasFlipX);
   const pushHistory = useMemeEditorStore((s) => s.pushHistory);
   const canvasHeader = useMemeEditorStore((s) => s.canvasHeader);
   const canvasBgColor = useMemeEditorStore((s) => s.canvasBgColor);
@@ -57,9 +58,8 @@ export function useCanvasFrameActions() {
     reader.readAsDataURL(file);
   };
 
-  // Keyboard shortcuts: Ctrl+Z (undo), Ctrl+Y / Ctrl+Shift+Z (redo), Delete (delete layer), Escape (deselect)
   const handleToggleCanvasFlip = () => {
-    setCanvasFlipX((prev) => !prev);
+    flipMeme(store);
     pushHistory();
   };
 
@@ -69,7 +69,7 @@ export function useCanvasFrameActions() {
   const setBand = (setter: FieldSetter<Band>, band: Band, on: boolean) => {
     const other = band === canvasHeader ? canvasFooter : canvasHeader;
     const match = on && other?.enabled ? { bgColor: other.bgColor, ownColor: other.ownColor } : {};
-    setter({ ...band, enabled: on, ...match });
+    reshape(store, () => setter({ ...band, enabled: on, ...match }));
     pushHistory();
   };
   const handleToggleCanvasHeader = () => setBand(setCanvasHeader, canvasHeader, !canvasHeader.enabled);
@@ -78,8 +78,10 @@ export function useCanvasFrameActions() {
   const handleToggleCanvasBoth = () => {
     const on = !(canvasHeader.enabled && canvasFooter.enabled);
     const bgColor = canvasBgColor || '#ffffff';
-    setCanvasHeader({ ...canvasHeader, enabled: on, ...(on && { bgColor }) });
-    setCanvasFooter({ ...canvasFooter, enabled: on, ...(on && { bgColor }) });
+    reshape(store, () => {
+      setCanvasHeader({ ...canvasHeader, enabled: on, ...(on && { bgColor }) });
+      setCanvasFooter({ ...canvasFooter, enabled: on, ...(on && { bgColor }) });
+    });
     pushHistory();
   };
 

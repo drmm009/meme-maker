@@ -1,6 +1,6 @@
-/* Home (TemplateDiscovery.tsx): the page, its shelves, and the grid of results a search or a category
-   shows (home/TemplateGrid.tsx). The hero, search and chips are heroBento.css; the makers' fan is
-   home/homeTools.css. */
+/* Home (TemplateDiscovery.tsx): the page, and round its shelves and what a search finds. The hero, search and
+   chips are home/heroBento.css; the makers' cards are home/homeTools.css; the shelves, walls and cards are
+   pages/templateShelf.css. */
 
 .template-discovery {
   /* Home's shelves (pages/TemplateShelf.tsx) run to the screen's edges: Home's side margin is 20px
@@ -21,10 +21,6 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* ==========================================================================
-   CURATED HORIZONTAL SHELVES ARCHITECTURE
-   ========================================================================== */
-
 .featured-shelves-container {
   display: flex;
   flex-direction: column;
@@ -33,280 +29,41 @@
 
 /* The first shelf (Trending) sits close under the hero's chips: the hero section's own bottom margin
    is most of the gap. */
-.featured-shelves-container > .ex-section:first-child {
-  margin-top: 6px;
+.featured-shelves-container > .ex-section:first-child,
+.ex-section.tg {
+  margin-top: 8px;
 }
 
-/* ==========================================================================
-   VIEW MODE 2: RESPONSIVE MASONRY GRID (SEARCH & CATEGORIES)
-   ========================================================================== */
+/* ---- What a search finds (home/TemplateGrid.tsx) ---- */
 
-.grid-browse-container {
-  width: 100%;
-}
-
-.grid-header-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  padding: 0 4px;
-}
-
-.back-to-featured-btn {
+.tg-back {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
-  background: #13161f;
-  border: none !important;
-  color: #ff5e36;
-  font-size: var(--fs-sm);
-  font-weight: 750;
-  padding: 6px 14px;
-  border-radius: 9999px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.back-to-featured-btn:hover {
-  background: #1a1e2a;
-}
-
-.grid-results-count {
-  font-size: var(--fs-sm);
-  color: #8b8f9e;
-  font-weight: 600;
-}
-
-.template-grid {
-  display: flex;
-  gap: 14px;
-  width: 100%;
-  align-items: flex-start;
-}
-
-.template-masonry-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-/* Pinterest / Masonry Card */
-.template-card {
-  background: #13161f !important;
-  border: none !important;
-  border-radius: 18px;
-  overflow: hidden;
-  position: relative;
-  cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45) !important;
-  user-select: none;
-}
-
-.template-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65) !important;
-}
-
-.card-sticker-tag {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 10;
-  background: rgba(15, 17, 24, 0.88);
-  border: none !important;
-  color: #f5f5f7;
-  font-size: var(--fs-xs);
-  font-weight: 750;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.card-sticker-icon-only {
-  padding: 4px;
-}
-
-.card-favorite-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 10;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(15, 17, 24, 0.85);
-  border: none !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  transition: transform 0.15s ease;
-}
-
-.card-favorite-btn:hover {
-  transform: scale(1.12);
-}
-
-.card-favorite-btn.active {
-  background: rgba(15, 17, 24, 0.95);
-}
-
-.template-image-wrapper {
-  position: relative;
-  width: 100%;
-  background: #090a0f;
-  overflow: hidden;
-}
-
-.template-image-wrapper img,
-.template-image-wrapper video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.card-video-duration-badge {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  background: rgba(0, 0, 0, 0.8);
-  color: #38bdf8;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  z-index: 5;
-}
-
-.template-card-footer {
-  padding: 10px 12px;
-  background: #13161f;
-}
-
-.card-footer-title {
+  height: 44px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-field);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
+  color: var(--ios-label);
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: #f5f5f7;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: block;
-}
-
-/* Sentinel & Empty State */
-.masonry-sentinel {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding: 24px 0 36px;
-}
-
-.studio-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 20px;
-  border-radius: 9999px;
-  font-size: var(--fs-base);
-  font-weight: 750;
   cursor: pointer;
-  border: none !important;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.studio-pill-btn.primary {
-  background: linear-gradient(135deg, #ff5e36 0%, #ff3b30 100%);
-  color: var(--on-orange, #fff);
-  box-shadow: 0 4px 14px rgba(255, 94, 54, 0.4);
+.tg-back:active {
+  transform: scale(0.97);
 }
 
-.studio-pill-btn.secondary {
-  background: #13161f;
-  color: #cbd5e1;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-}
-
-.studio-pill-btn.secondary:hover {
-  background: #1a1e28;
-  color: #ffffff;
-}
-
-.empty-state {
+/* In view, more of them load. */
+.tg-more {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  padding: 60px 20px;
-  background: #13161f;
-  border: none !important;
-  border-radius: 24px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  text-align: center;
-  margin: 20px 0;
+  padding: 28px 0 12px;
 }
-
-.empty-icon {
-  width: 48px;
-  height: 48px;
-  color: #64748b;
-  margin-bottom: 14px;
-}
-
-.empty-state h3 {
-  font-size: var(--fs-lg);
-  font-weight: 850;
-  color: #f5f5f7;
-  margin: 0 0 8px 0;
-}
-
-.empty-state p {
-  font-size: var(--fs-sm);
-  color: #ffffff !important;
-  max-width: 400px;
-  margin: 0;
-  line-height: 1.4;
-}
-
-/* ==========================================================================
-   LIGHT MODE OVERRIDES (SOLID HIGH-CONTRAST PEARL SURFACES)
-   ========================================================================== */
-
-[data-theme='light'] .empty-state h3 {
-  color: #0f172a;
-}
-
-[data-theme='light'] .empty-state p {
-  color: #475569 !important;
-}
-
-[data-theme='light'] .template-card,
-[data-theme='light'] .empty-state,
-[data-theme='light'] .back-to-featured-btn {
-  background: #ffffff !important;
-  border: none !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06) !important;
-}
-
-[data-theme='light'] .template-card-footer {
-  background: #ffffff;
-}
-
-[data-theme='light'] .card-footer-title {
-  color: #0f172a;
-}
-
-/* ==========================================================================
-   RESPONSIVE DESIGN (MOBILE & TABLET VIEWPORT ADJUSTMENTS)
-   ========================================================================== */
 
 @media (max-width: 640px) {
   .template-discovery {
@@ -320,7 +77,8 @@
     max-width: none;
     padding-block: 0;
   }
-  .featured-shelves-container > .ex-section:first-child {
-    margin-top: 20px;
+  .featured-shelves-container > .ex-section:first-child,
+  .ex-section.tg {
+    margin-top: 32px;
   }
 }

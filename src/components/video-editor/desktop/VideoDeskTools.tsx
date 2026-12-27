@@ -5,12 +5,12 @@ import type { LucideIcon } from 'lucide-react';
 import { SheetSectionContext } from '../../ui/sectionContext';
 import CaptionsPanel from '../CaptionsPanel';
 import MediaLibrary from '../MediaLibrary';
+import { addPicked } from '../mediaFile';
 import VideoLinkPanel from '../VideoLinkPanel';
 import VideoMemeStylePanel from '../VideoMemeStylePanel';
 import VoicePanel from '../VoicePanel';
 import type { LibraryKind } from '../libraryKinds';
 import VideoSection from './VideoSection';
-import { addFiles } from './addFiles';
 import { setVideoTool, useVideoDesk } from './videoDesk';
 import type { VideoTool } from './videoDesk';
 
@@ -38,7 +38,7 @@ function Library({ kind }: { kind: LibraryKind }) {
 
 function MediaPanel() {
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    addFiles(e.target.files);
+    addPicked([...(e.target.files ?? [])]);
     e.target.value = '';
   };
   return (

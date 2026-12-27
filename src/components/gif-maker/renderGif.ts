@@ -1,6 +1,10 @@
-// Making the GIF in the browser: the caption drawn as a meme caption (white Impact, black edge) on a
-// see-through layer the GIF's size, then FFmpeg (loaded only now) cutting the clip and laying it over.
-import { videoGifArgs, wrapCaption } from './gifPlan';
+// Making the GIF in the browser: the clip's frames one after another (clipFrames), the caption drawn on each as a
+// meme caption (white Impact, black edge), each written into the GIF (utils/gifEncoder).
+import { GIF_FPS } from '../../utils/gif';
+import { createGifEncoder } from '../../utils/gifEncoder';
+import { framesFromFile, framesFromPlayer } from './clipFrames';
+import type { ClipFrames } from './clipFrames';
+import { frameTimes, wrapCaption } from './gifPlan';
 import type { CaptionPlace, Loop, Trim } from './gifPlan';
 
 // The caption's look, shared with the page's preview (gifMaker.css): its size a tenth of the GIF's
@@ -35,51 +39,84 @@ function drawCaption(ctx: CanvasRenderingContext2D, caption: Caption, w: number,
   });
 }
 
-function canvasOf(w: number, h: number) {
+function canvasOf(w: number, h: number, willReadFrequently = false) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently });
   if (!ctx) throw new Error('This browser cannot draw the GIF');
   return { canvas, ctx };
 }
 
-async function pngBytes(canvas: HTMLCanvasElement): Promise<Uint8Array> {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('This browser cannot draw the GIF');
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
 export interface GifJob { file: Blob; trim: Trim; speed: number; loop: Loop; w: number; h: number; caption: Caption }
 
-// The GIF, made: `onProgress` hears 0 to 1 as FFmpeg works.
-export async function makeGif(job: GifJob, onProgress?: (p: number) => void): Promise<Blob> {
-  const { loadFFmpeg, runFFmpeg } = await import('../../utils/ffmpegExport');
-  const ff = await loadFFmpeg();
-  const written: string[] = [];
-  const write = async (path: string, data: Uint8Array) => {
-    await ff.writeFile(path, data);
-    written.push(path);
+export interface GifOptions {
+  /** Hears 0 to 1 as it is made. */
+  onProgress?: (done: number) => void;
+  /** Stops it. */
+  signal?: AbortSignal;
+}
+
+// A bounce's way back is read this many frames at a time, forwards (as a video is read), and written the other way round.
+const BACK = 15;
+
+async function write(frames: ClipFrames, job: GifJob, { onProgress, signal }: GifOptions): Promise<Blob> {
+  const { w, h } = job;
+  const { ctx } = canvasOf(w, h, true);
+  const caption = canvasOf(w, h);
+  drawCaption(caption.ctx, job.caption, w, h);
+  const moments = frameTimes(job.trim, job.speed);
+  const total = moments.length * (job.loop === 'bounce' ? 2 : 1);
+  let read = 0;
+  let written = 0;
+  const tell = () => {
+    signal?.throwIfAborted();
+    onProgress?.((read + written) / (2 * total));
   };
-  const progress = ({ progress: p }: { progress: number }) => onProgress?.(Math.max(0, Math.min(1, p)));
-  ff.on('progress', progress);
-  try {
-    await write('gif_in.mp4', new Uint8Array(await job.file.arrayBuffer()));
-    let caption: string | undefined;
-    if (job.caption.text.trim()) {
-      const { canvas, ctx } = canvasOf(job.w, job.h);
-      drawCaption(ctx, job.caption, job.w, job.h);
-      await write('gif_caption.png', await pngBytes(canvas));
-      caption = 'gif_caption.png';
+  const gif = createGifEncoder(w, h, (n) => {
+    written = n;
+    tell();
+  });
+  async function* pictures(at: number[]) {
+    for await (const draw of frames.at(at)) {
+      draw(ctx, w, h);
+      ctx.drawImage(caption.canvas, 0, 0);
+      read += 1;
+      tell();
+      yield ctx.getImageData(0, 0, w, h).data;
     }
-    const args = videoGifArgs({ input: 'gif_in.mp4', output: 'gif_out.gif', trim: job.trim, speed: job.speed, loop: job.loop, w: job.w, h: job.h, caption });
-    await runFFmpeg(ff, args);
-    written.push('gif_out.gif');
-    const data = await ff.readFile('gif_out.gif');
-    if (typeof data === 'string' || !data.length) throw new Error('The GIF came out empty');
-    return new Blob([new Uint8Array(data)], { type: 'image/gif' });
+  }
+  const ms = 1000 / GIF_FPS;
+  for await (const picture of pictures(moments)) await gif.add(picture, ms);
+  if (job.loop === 'bounce') {
+    for (let end = moments.length; end > 0; end -= BACK) {
+      const back: Uint8ClampedArray[] = [];
+      for await (const picture of pictures(moments.slice(Math.max(0, end - BACK), end))) back.push(picture);
+      for (const picture of back.reverse()) await gif.add(picture, ms);
+    }
+  }
+  return new Blob([await gif.finish()], { type: 'image/gif' });
+}
+
+/** The GIF, made. Rejects with an AbortError when `signal` stops it. */
+export async function makeGif(job: GifJob, options: GifOptions = {}): Promise<Blob> {
+  const { signal } = options;
+  const fromFile = await framesFromFile(job.file);
+  if (fromFile) {
+    try {
+      return await write(fromFile, job, options);
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      console.warn('[gif] The file could not be read to the end; playing it instead.', e);
+    } finally {
+      fromFile.close();
+    }
+  }
+  signal?.throwIfAborted();
+  const played = await framesFromPlayer(job.file);
+  try {
+    return await write(played, job, options);
   } finally {
-    ff.off('progress', progress);
-    await Promise.all(written.map((p) => ff.deleteFile(p).catch(() => {})));
+    played.close();
   }
 }

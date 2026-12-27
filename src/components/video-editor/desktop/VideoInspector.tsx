@@ -28,6 +28,7 @@ import WatermarkPanel, { WatermarkAside } from '../WatermarkPanel';
 import { cropReset, punchesClear, videoFiltersReset } from '../clipSheetActions';
 import { freezeAtPlayhead, toggleClipEffect } from '../clipEffectJobs';
 import { rotateAboutCenter } from '../preview/previewMath';
+import { updateText } from '../textPlace';
 import { setVideoFonts, useVideoFonts } from '../videoFonts';
 import { closeVideoWriter, useVideoWriter } from '../videoWriter';
 import VideoSection from './VideoSection';
@@ -90,7 +91,7 @@ function Words({ item }: { item: TextClip }) {
       placeholder="Type your text"
       rows={2}
       value={words}
-      onChange={(e) => store().updateItem(item.id, { text: e.target.value })}
+      onChange={(e) => updateText(item.id, { text: e.target.value })}
       onBlur={onBlur}
       onKeyDown={(e) => {
         if (e.key === 'Escape') e.currentTarget.blur();
@@ -108,7 +109,7 @@ const TEXT_GROUPS: { id: string; title: string; sections: TextSection[]; shut?: 
 
 function TextSections({ item }: { item: TextClip }) {
   const fonts = useVideoFonts((s) => s.fonts);
-  const set = (patch: object) => store().updateItem(item.id, patch);
+  const set = (patch: object) => updateText(item.id, patch);
   const group = (g: (typeof TEXT_GROUPS)[number]) => (
     <VideoSection key={g.id} id={g.id} title={g.title} shut={g.shut} className={`de-${g.id} ie-tool-sheet`}>
       <TextControls caption={item as unknown as TextCaption} part={null} only={g.sections} colorTab="color" set={set} live={set} onText={(text) => set({ text })} customFonts={fonts} onCustomFonts={setVideoFonts} sizeRange={SIZE_RANGE} banner={false} />

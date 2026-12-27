@@ -1,6 +1,6 @@
-/* My Studio's Backup sheet (StudioBackupSheet.tsx), on the shared iOS look (pages/iosLook.css): a
-   grabber, a mark, a title and a line about why, then an inset grouped list of two rows, and a
-   status line. As the Creator sheet: from the bottom on a phone, centred on a wide screen. */
+/* My Studio's Backup sheet (StudioBackupSheet.tsx), on the shared look (pages/iosLook.css): a grabber, a
+   mark, a large title and a line about why, then its two rows, and a status line. As the Create sheet:
+   solid, from the bottom on a phone, centred on a wide screen. */
 
 .sb-backdrop {
   position: fixed;
@@ -9,7 +9,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.62);
   animation: sb-fade 0.22s var(--ios-ease);
 }
 
@@ -20,22 +20,18 @@
   align-items: center;
   width: 100%;
   max-width: 520px;
-  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
   border: none;
-  border-radius: 24px 24px 0 0;
-  /* Frosted glass, as My Studio's other sheets. */
-  background: color-mix(in srgb, var(--ios-surface) 70%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
+  border-radius: 32px 32px 0 0;
+  background: var(--ios-surface);
   text-align: center;
   animation: sb-up 0.32s var(--ios-ease);
 }
 
 .sb-grabber {
-  width: 36px;
+  width: 40px;
   height: 5px;
-  margin-bottom: 18px;
+  margin-bottom: 22px;
   border-radius: 999px;
   background: var(--ios-fill-strong);
 }
@@ -43,37 +39,36 @@
 .sb-mark {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--ios-accent) 16%, transparent);
-  color: var(--ios-accent);
+  color: var(--ios-accent-text);
 }
 
-.sb-mark svg { width: 26px; height: 26px; }
+.sb-mark svg { width: 31px; height: 31px; }
 
 .sb-title {
-  margin: 12px 0 6px;
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  margin: 16px 0 8px;
+  font-size: clamp(22px, 8.4vw, 34px);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
   color: var(--ios-label);
 }
 
 .sb-about {
   max-width: 34ch;
-  margin: 0 0 18px;
+  margin: 0 0 22px;
   font-size: var(--fs-base);
   line-height: 1.4;
   color: var(--ios-label-2);
 }
 
 .sb-group {
-  overflow: hidden;
+  display: grid;
+  gap: 8px;
   width: 100%;
-  border-radius: 14px;
-  background: var(--ios-fill);
 }
 
 .sb-row {
@@ -82,30 +77,22 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 62px;
-  padding: 10px 14px;
+  min-height: 72px;
+  padding: 11px 16px 11px 12px;
   border: none;
-  background: none;
+  border-radius: 24px;
+  background: var(--ios-surface-2);
   color: var(--ios-label);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--ios-ease), background-color 0.2s var(--ios-ease);
 }
 
-.sb-row + .sb-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 60px;
-  height: 0.5px;
-  background: var(--ios-separator);
-}
-
-.sb-row:active:not(:disabled) { background: var(--ios-press); }
+.sb-row:active:not(:disabled) { transform: scale(0.98); }
 
 @media (hover: hover) {
-  .sb-row:hover:not(:disabled) { background: var(--ios-press); }
+  .sb-row:hover:not(:disabled) { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2)); }
 }
 
 .sb-row:disabled {
@@ -114,22 +101,21 @@
 }
 
 .sb-row:focus-visible {
-  outline: 2px solid var(--ios-accent);
-  outline-offset: -2px;
-  border-radius: 14px;
+  outline: 3px solid var(--ios-accent);
+  outline-offset: 2px;
 }
 
 .sb-row-icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
   color: #ffffff;
 }
 
-.sb-row-icon svg { width: 18px; height: 18px; }
+.sb-row-icon svg { width: 24px; height: 24px; }
 .sb-row-icon--save { background: #0a84ff; }
 .sb-row-icon--restore { background: #30c48d; }
 
@@ -143,8 +129,9 @@
 
 .sb-row-label {
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 .sb-row-about {
@@ -170,8 +157,8 @@
   .sb-backdrop { align-items: center; }
 
   .sb-sheet {
-    padding-top: 24px;
-    border-radius: 24px;
+    padding-top: 28px;
+    border-radius: 32px;
     animation-name: sb-pop;
   }
 

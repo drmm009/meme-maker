@@ -60,7 +60,9 @@ describe('useStickerMaker', () => {
     await addPhoto();
     await generate();
     expect(removeBackground).toHaveBeenCalledTimes(2);
-    expect(layer('new')).toMatchObject({ ...STICKER_OUTLINE, url: 'cut.png' });
+    // Trimmed to its subject, so that fills the square at the photo's size.
+    expect(removeBackground).toHaveBeenCalledWith({ trim: true });
+    expect(layer('new')).toMatchObject({ ...STICKER_OUTLINE, ...STICKER_PHOTO, url: 'cut.png' });
     expect(layer('old')).toMatchObject({ ...STICKER_OUTLINE, url: 'cut.png' });
     expect(store.getState().activeLayerId).toBeNull();
     // Already cut out: Generate again does nothing more.

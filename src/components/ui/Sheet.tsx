@@ -28,10 +28,14 @@ export interface SheetProps {
   // Something small at the end of the header, before the action: the sheet's on/off switch.
   aside?: ReactNode;
   ariaLabel?: string;
+  // For sheets that render their own visible Close button (e.g. BrowseSheet): keep the drag bar decorative.
+  hideCloseHandle?: boolean;
   children: ReactNode;
 }
 
 const CLOSE_DRAG_PX = 70;
+// A press that moved less than this is a click.
+const CLICK_SLOP_PX = 4;
 const GHOST_MS = 300;
 
 // A sheet leaves a copy of itself as it goes, so it never just vanishes. In a host marked
@@ -102,9 +106,11 @@ export default function Sheet(props: SheetProps) {
 
 // A panel docked at the bottom of the editor (not a modal: the canvas above stays usable).
 // Close it with a tap on the handle, or by dragging the handle, header or a data-sheet-drag row down.
-function DockedSheet({ title, Icon, onClose, badge, action, className = '', hideTitle = false, aside, ariaLabel, children }: SheetProps) {
+function DockedSheet({ title, Icon, onClose, badge, action, className = '', hideTitle = false, aside, ariaLabel, hideCloseHandle = false, children }: SheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
+  // The last press on the handle moved the sheet, so its click isn't one.
+  const draggedRef = useRef(false);
   const isClosingRef = useRef(false);
   const ghostRef = useRef<HTMLElement | null>(null);
   const hasIcon = Boolean(action && action.Icon !== null && action.variant !== 'plain');
@@ -138,7 +144,9 @@ function DockedSheet({ title, Icon, onClose, badge, action, className = '', hide
     const target = e.target as HTMLElement;
     if (!target.closest(DRAG_FROM) || target.closest(NOT_DRAG)) return;
     drag.current = { y: e.clientY, dy: 0 };
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    draggedRef.current = false;
+    // The handle keeps the pointer itself: a mouse's click goes to whatever holds it, and a click there closes.
+    (target.closest<HTMLElement>('.ui-sheet-handle') ?? (e.currentTarget as HTMLElement)).setPointerCapture?.(e.pointerId);
     if (sheetRef.current) sheetRef.current.style.transition = 'none';
   };
 
@@ -152,6 +160,7 @@ function DockedSheet({ title, Icon, onClose, badge, action, className = '', hide
     const d = drag.current;
     drag.current = null;
     if (!d || !sheetRef.current || isClosingRef.current) return;
+    draggedRef.current = d.dy > CLICK_SLOP_PX;
     if (d.dy > CLOSE_DRAG_PX) {
       triggerClose();
     } else if (d.dy > 0) {
@@ -182,7 +191,9 @@ function DockedSheet({ title, Icon, onClose, badge, action, className = '', hide
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <button type="button" className="ui-sheet-handle" aria-label={`Close ${title}`} onClick={triggerClose} />
+      {hideCloseHandle
+        ? <div className="ui-sheet-handle" aria-hidden="true" />
+        : <button type="button" className="ui-sheet-handle" aria-label={`Close ${title}`} onClick={(e) => { if (e.detail === 0 || !draggedRef.current) triggerClose(); }} />}
       {(!hideTitle || action || aside) && (
         <header className={`ui-sheet-head${hideTitle ? ' ui-sheet-head--bare' : ''}`}>
           {!hideTitle && Icon && <span className="ui-sheet-title-icon" aria-hidden="true"><Icon size={17} strokeWidth={2.2} /></span>}

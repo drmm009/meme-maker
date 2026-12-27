@@ -47,7 +47,8 @@ const S = () => useEditorStore.getState();
 
 // Attach a preview video for the clip, paused at the playhead, and settle the start-up play().
 const attach = async (playhead = 0) => {
-  useEditorStore.setState({ items: [clip], playhead, isPlaying: false, duration: 7000 });
+  // Words after it, so the video runs on past the clip.
+  useEditorStore.setState({ items: [clip, { id: 't', type: 'text', text: 'THE END', startMs: 3000, endMs: 5000 }], playhead, isPlaying: false, duration: 7000 });
   const node = fakeNode();
   const itemRef = { current: clip };
   const onMetadata = vi.fn();

@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import type { ChangeEvent, ComponentType, SyntheticEvent } from 'react';
-import { Plus } from 'lucide-react';
 import './canvasStartPrompt.css';
 
 export interface StartAction {
@@ -60,11 +59,8 @@ export default function CanvasStartPrompt({ title, primary, hint, secondary, ink
       <div className="ui-start-zone">
         <div className="ui-start-body" onPointerDown={stop} onMouseDown={stop} onTouchStart={stop}>
           <StartButton action={primary} className="ui-start-primary">
-            <span className="ui-start-plus" aria-hidden="true">
-              <Icon size={24} strokeWidth={2.2} aria-hidden="true" />
-              <span className="ui-start-plus-badge"><Plus size={12} strokeWidth={3.2} /></span>
-            </span>
-            <span className="ui-start-label">{primary.label}</span>
+            <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+            {primary.label}
           </StartButton>
           {hint && <p className="ui-start-hint">{hint}</p>}
           <div className="ui-start-pills">

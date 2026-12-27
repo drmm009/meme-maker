@@ -2,7 +2,7 @@
 // the pages. Its parts are in src/app/: the browser history (useAppHistory), My Studio's saves
 // (useStudio), the builders kept mounted (useEditorSessions), the theme, the bell's tips, the
 // sign-in sheet, the page locks, the site header and the dock.
-import { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 // The slim motion build: `m` components, their DOM animation features loaded after Home shows
 // (motionFeatures.ts; the full `motion` used by pages that load later still works inside LazyMotion).
 import { LazyMotion, AnimatePresence } from 'framer-motion';
@@ -18,11 +18,10 @@ import { makerOfLink, makerTemplate } from './components/editor/makers';
 import { getSavedVideoFile } from './utils/videoDraftStore';
 import { recordTemplateEvent } from './services/backend/catalog';
 import { requestStudioSync } from './services/backend/studioSync';
-import { HEADERLESS_ON_PHONE, isFullScreen, viewOfLink, type View } from './app/views';
+import { BUILDER_VIEWS, HEADERLESS_ON_PHONE, isFullScreen, viewOfLink, type View } from './app/views';
 import type { AppTemplate } from './app/appTemplate';
 import type { PreviewTemplate } from './components/templatePreview';
 import type { CanvasKind, CreatorMaker } from './components/CreatorSheet';
-import type { MemeIdea } from './components/MemeIdeas';
 import type { AppNotification } from './components/NotificationsModal';
 import type { EditorTemplate } from './components/editor/store/useMemeEditorStore';
 import type { VideoEditorTemplate } from './components/video-editor/VideoEditor';
@@ -43,7 +42,6 @@ import './App.css';
 
 // Code-split heavy views and editors so the initial bundle stays lean.
 const CustomLayoutBuilder = lazy(() => import('./components/CustomLayoutBuilder'));
-const VideoLayoutBuilder = lazy(() => import('./components/video-editor/VideoLayoutBuilder'));
 const MyGallery = lazy(() => import('./components/MyGallery'));
 const AccountSheet = lazy(() => import('./components/AccountSheet'));
 const CreditsModal = lazy(() => import('./components/CreditsModal'));
@@ -51,7 +49,6 @@ const MakerSheet = lazy(() => import('./components/MakerSheet'));
 const MemeEditor = lazy(() => import('./components/MemeEditor'));
 const VideoEditor = lazy(() => import('./components/video-editor/VideoEditor'));
 const NotificationsModal = lazy(() => import('./components/NotificationsModal'));
-const MemeIdeas = lazy(() => import('./components/MemeIdeas'));
 const AiCaptionModal = lazy(() => import('./components/AiCaptionModal'));
 const ExploreView = lazy(() => import('./components/ExploreView'));
 const GifMaker = lazy(() => import('./components/gif-maker/GifMaker'));
@@ -71,9 +68,10 @@ function App() {
   });
   const [currentView, setCurrentView] = useState<View>(() => (linkedTemplate ? 'editor' : viewOfLink(window.location.hash) || 'templates'));
   const [selectedTemplate, setSelectedTemplate] = useState<AppTemplate>(linkedTemplate || MEME_TEMPLATES[0]);
-  const [builderMode, setBuilderMode] = useState<CanvasKind>('image');
-  // Which section Choose Canvas Layout opens on ('image' or 'video'); the Creator sheet picks it.
+  // Whose layouts Choose Canvas Layout opens on ('image' or 'video'); the Creator sheet picks it. And the page it was
+  // opened from, for its Back.
   const [canvasKind, setCanvasKind] = useState<CanvasKind>('image');
+  const layoutsFrom = useRef<View>('templates');
   const [exploreCategory, setExploreCategory] = useState('all');
 
   // The template picked on Home or Explore, shown in its preview sheet before the editor opens, with
@@ -168,10 +166,10 @@ function App() {
     handleSelectTemplate(template as AppTemplate);
   };
 
-  // Choose Canvas Layout afresh: for an image ('image', on `kind`'s section), or a video.
-  const openLayoutBuilder = (mode: CanvasKind, kind: CanvasKind = 'image') => {
-    setBuilderMode(mode);
+  // Choose Canvas Layout afresh, on an image meme's layouts or a video's.
+  const openLayouts = (kind: CanvasKind) => {
     setCanvasKind(kind);
+    if (!BUILDER_VIEWS.includes(currentView)) layoutsFrom.current = currentView;
     sessions.restart('custom-builder');
     sessions.open('custom-builder');
     setCurrentView('custom-builder');
@@ -180,18 +178,17 @@ function App() {
   const handleCreateCustom = (mode: CanvasKind) => {
     if (mode === 'video') {
       // Video goes straight to an empty video editor (no layout page first): a blank custom template
-      // opens it with nothing on the timeline.
-      setBuilderMode('video');
-      handleSelectTemplate({ id: `custom-video-${Date.now()}`, name: 'New video', type: 'video', category: 'custom', width: 1080, height: 1080, aspectRatio: 1, defaultCaptions: [] });
+      // opens it with nothing on the timeline, on a square that takes the first clip's shape.
+      handleSelectTemplate({ id: `custom-video-${Date.now()}`, name: 'New video', type: 'video', category: 'custom', width: 1080, height: 1080, aspectRatio: 1, shapePicked: false, defaultCaptions: [] });
       return;
     }
-    openLayoutBuilder(mode);
+    openLayouts(mode);
   };
 
-  // The Creator sheet's pick: Choose Canvas Layout, opened afresh on that kind's section.
+  // The Creator sheet's pick: Choose Canvas Layout on that kind's layouts.
   const openCanvas = (kind: CanvasKind) => {
     setCreatorSheetOpen(false);
-    openLayoutBuilder('image', kind);
+    openLayouts(kind);
   };
 
   // The Creator sheet's makers, as Home's maker cards open them: the GIF maker's own page, or the
@@ -204,11 +201,6 @@ function App() {
     }
     const template = makerTemplate(kind === 'stickers' ? 'sticker' : kind, MEME_TEMPLATES as AppTemplate[]);
     if (template) handleSelectTemplate(template);
-  };
-
-  // The layout builder's Next: the editor on the layout made.
-  const handleCustomLayoutComplete = (customTemplate: AppTemplate) => {
-    openEditor(customTemplate, builderMode === 'video' || customTemplate?.type === 'video' ? 'video-editor' : 'editor');
   };
 
   // AI captions' pick: the current template (or the first) with that caption at the top.
@@ -232,15 +224,6 @@ function App() {
     } else if (action === 'ai-prompt') {
       setAiGeneratorModalOpen(true);
     }
-  };
-
-  // An idea's Remix: its template with the idea's captions, or its picture as a template of its own.
-  const handleRemixIdea = (post: MemeIdea) => {
-    const captions = post.captions?.map((c) => caption(c.text, c.y, 36));
-    const matched = MEME_TEMPLATES.find((t) => String(t.id) === String(post.templateId));
-    openEditor(matched
-      ? { ...matched, defaultCaptions: captions || matched.defaultCaptions }
-      : { id: `remix-${post.id}-${Date.now()}`, name: `Remix: ${post.title}`, imageUrl: post.imageUrl, category: 'custom', defaultCaptions: captions || [] }, 'editor');
   };
 
   // Saves a meme, sticker or GIF to My Studio, then shows it there. Resolves true once it is stored,
@@ -324,14 +307,6 @@ function App() {
             </PageFade>
           )}
 
-          {currentView === 'social' && (
-            <PageFade key="social">
-              <Suspense fallback={<PageLoader title="Ideas" layout="social" />}>
-                <MemeIdeas onRemix={handleRemixIdea} />
-              </Suspense>
-            </PageFade>
-          )}
-
           {currentView === 'admin' && (
             <PageFade key="admin" fade>
               <Suspense fallback={<EditorLoader label="Loading…" />}>
@@ -379,21 +354,13 @@ function App() {
         {/* The builders, kept mounted once opened (useEditorSessions) so their layers and edits are kept */}
         <div className={`persistent-builder-view ${currentView === 'custom-builder' ? 'active-view' : 'hidden-view'}`}>
           {sessions.opened['custom-builder'] && (
-            <Suspense fallback={<PageLoader title="Canvas Layout" layout="builder" />}>
-              {builderMode === 'video' ? (
-                <VideoLayoutBuilder
-                  key={`video-builder-${sessions.keys['custom-builder']}`}
-                  onLayoutComplete={(layout) => handleCustomLayoutComplete(layout as unknown as AppTemplate)}
-                  onBack={goHome}
-                />
-              ) : (
-                <CustomLayoutBuilder
-                  key={`custom-builder-${sessions.keys['custom-builder']}`}
-                  kind={canvasKind}
-                  onSelectTemplate={handleSelectTemplate}
-                  onLayoutComplete={handleCustomLayoutComplete}
-                />
-              )}
+            <Suspense fallback={<PageLoader title="Canvas layout" layout="builder" />}>
+              <CustomLayoutBuilder
+                key={`custom-builder-${sessions.keys['custom-builder']}`}
+                kind={canvasKind}
+                onSelectTemplate={handleSelectTemplate}
+                onBack={() => setCurrentView(layoutsFrom.current)}
+              />
             </Suspense>
           )}
         </div>
@@ -439,8 +406,8 @@ function App() {
         </div>
       </main>
 
-      {/* Hidden on the full-screen pages, for a bigger canvas */}
-      {!fullScreen && (
+      {/* Hidden on the full-screen pages, for a bigger canvas, and on Choose Canvas Layout, one on a phone */}
+      {!fullScreen && currentView !== 'custom-builder' && (
         <BottomDock view={currentView} saved={studio.savedCount} onGo={setCurrentView} onCreate={openCreator} />
       )}
 

@@ -40,12 +40,12 @@ describe('glass blur', () => {
 
   // The build (Lightning CSS) drops a `backdrop-filter` that comes before its -webkit- twin, and
   // Android then has no blur there. It must come after.
-  it('keeps the blur of the top panel and the floating bar in the build', () => {
+  it("keeps the blur of the dock's bar in the build", () => {
     const css = readFileSync('src/App.css', 'utf8');
     const rules = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(
-      ([, selector, body]) => /\.(app-header|floating-island-dock)\s*(,|$)/m.test(selector) && /(^|\s)backdrop-filter:/.test(body),
+      ([, selector, body]) => /\.dock-bar\s*(,|$)/m.test(selector) && /(^|\s)backdrop-filter:/.test(body),
     );
-    expect(rules.length).toBeGreaterThanOrEqual(4);
+    expect(rules.length).toBeGreaterThanOrEqual(1);
     for (const [, selector, body] of rules) {
       expect(body, selector.trim()).toMatch(/-webkit-backdrop-filter:[^;]*;\s*backdrop-filter:/);
     }

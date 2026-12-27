@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Plus, ScanFace, Upload } from 'lucide-react';
 import useEscape from '../../useEscape';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { isVideoUrl } from '../memeEditorUtils';
 import { useEditorUiStore } from '../store/useEditorUiStore';
 import AiCaptionSheet from '../panels/AiCaptionSheet';
 import BackgroundSheet from '../panels/BackgroundSheet';
@@ -15,13 +16,16 @@ import StickersSheet from '../panels/StickersSheet';
 import TemplatesSheet from '../panels/TemplatesSheet';
 import LibrarySheet from '../library/LibrarySheet';
 import { CENSOR_TOOL, DRAW_TOOLS } from '../panels/drawTools';
+import { CensorArt, DrawArt, LookArt } from '../tools/toolArt';
+import { TEXT_LOOKS } from '../tools/textLooks';
+import { useMemePicture } from '../tools/memePicture';
+import { useEmptyCanvas } from '../tools/blankMeme';
 import { useSelection } from '../panels/selection';
 import type { EditorActions } from '../panels/selection';
 import DeskSection from './DeskSection';
 import { deskToolsOf, HISTORY_TOOL } from './toolList';
 import type { DeskTool, DeskToolItem } from './toolList';
 import { FACE_SWAP } from '../../../utils/features';
-
 
 interface PanelProps { actions: EditorActions; onClose: () => void }
 
@@ -31,12 +35,21 @@ const PANEL_TITLES: Partial<Record<DeskTool, string>> = { text: 'Text', photos: 
 function TextPanel({ actions, onClose }: PanelProps) {
   // A sticker has no picture to lay a caption round, and takes no card.
   const isSticker = useEditorUiStore((s) => s.mode) === 'sticker';
+  const picture = useMemePicture();
   return (
     <>
       <div className="de-panel-lead">
         <button type="button" className="de-wide-btn" onClick={() => actions.handleAddCaption()}>
           <Plus size={17} strokeWidth={2.4} aria-hidden="true" />Add text
         </button>
+        <div className="de-looks" role="group" aria-label="Add text in a look">
+          {TEXT_LOOKS.map((l) => (
+            <button key={l.id} type="button" className="de-look" title={`Add text: ${l.label}`} onClick={() => actions.handleAddCaption(l.look)}>
+              <span className="de-look-art"><LookArt look={l} picture={picture} /></span>
+              {l.label}
+            </button>
+          ))}
+        </div>
       </div>
       {!isSticker && <DeskSection id="meme-style"><MemeStyleSheet actions={actions} onClose={onClose} /></DeskSection>}
       {!isSticker && <DeskSection id="social-cards"><SocialCardSheet actions={actions} onClose={onClose} /></DeskSection>}
@@ -76,7 +89,7 @@ function PhotosPanel({ actions, onClose }: PanelProps) {
                   aria-label={`Select ${l.layerName?.trim() || `image ${i + 1}`}`}
                   onClick={() => setActiveLayerId(l.id)}
                 >
-                  <img src={l.url} alt="" />
+                  {isVideoUrl(l.url) ? <video src={l.url} muted playsInline preload="metadata" /> : <img src={l.url} alt="" />}
                 </button>
               </li>
             ))}
@@ -90,13 +103,14 @@ function PhotosPanel({ actions, onClose }: PanelProps) {
 function DrawPanel({ actions, onClose }: PanelProps) {
   const drawTool = useEditorUiStore((s) => s.drawTool);
   const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
+  const brushColor = useEditorUiStore((s) => s.brushColor);
   return (
     <>
       <div className="de-panel-lead">
         <div className="de-draw-tools" role="toolbar" aria-label="Draw tools">
-          {[...DRAW_TOOLS, CENSOR_TOOL].map(({ id, label, title, Icon }) => (
+          {[...DRAW_TOOLS, CENSOR_TOOL].map(({ id, label, title }) => (
             <button key={id} type="button" className={`de-draw-tool${drawTool === id ? ' is-on' : ''}`} aria-pressed={drawTool === id} title={title} onClick={() => pickDrawTool(id)}>
-              {Icon && <Icon size={19} strokeWidth={1.9} />}
+              <span className="de-draw-art">{id === 'censor' ? <CensorArt /> : <DrawArt tool={id} color={brushColor} />}</span>
               <span>{label}</span>
             </button>
           ))}
@@ -128,13 +142,19 @@ function AiPanel({ actions, onClose }: PanelProps) {
   );
 }
 
+// On a canvas with nothing on it yet, a template picked is what the meme starts from (as on the phone, EditorPanels).
+function TemplatesPanel(props: PanelProps) {
+  const empty = useEmptyCanvas();
+  return <TemplatesSheet {...props} className="" pictures={!empty} onPick={empty ? (t) => props.actions.handleChangeMeme(t) : undefined} />;
+}
+
 function panelFor(tool: DeskTool, props: PanelProps): ReactNode {
   switch (tool) {
     case 'text': return <TextPanel {...props} />;
     case 'photos': return <PhotosPanel {...props} />;
     case 'draw': return <DrawPanel {...props} />;
     case 'ai': return <AiPanel {...props} />;
-    case 'templates': return <DeskSection id="templates" fixed><TemplatesSheet {...props} className="" /></DeskSection>;
+    case 'templates': return <DeskSection id="templates" fixed><TemplatesPanel {...props} /></DeskSection>;
     case 'stickers': return <DeskSection id="stickers" fixed><StickersSheet {...props} /></DeskSection>;
     case 'emoji': return <DeskSection id="emoji" fixed><EmojiSheet {...props} /></DeskSection>;
     case 'history': return <DeskSection id="history" fixed><LibrarySheet {...props} /></DeskSection>;

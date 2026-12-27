@@ -1,6 +1,8 @@
 import { useEditorStore } from '../../store/useVideoEditorStore';
 import { bandsOn } from '../../utils/videoBands';
 import type { VideoBand } from '../../utils/videoBands';
+import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
+import { reflowPanels } from './preview/previewMath';
 
 // The canvas taking a video's own shape: a video template, or the first video from a link or the
 // phone, fills the canvas instead of sitting in the 4:3 default with bars around it.
@@ -22,19 +24,53 @@ interface StoreLike {
   layoutSlots?: unknown[];
   videoHeader?: VideoBand;
   videoFooter?: VideoBand;
-  // The shape was picked on Choose Canvas Layout: the first clip doesn't change it.
+  // The shape was picked, on Choose Canvas Layout or in the size menu: the first clip doesn't change it.
   canvasShapePicked?: boolean;
-  setCanvasAspectRatio: (ratio: number) => void;
 }
 const store = () => useEditorStore.getState() as unknown as StoreLike;
 
+// The canvas in another shape, what is on it kept in its place.
+function changeCanvasShape(newRatio: number) {
+  const s = useEditorStore.getState();
+  const oldRatio = s.canvasAspectRatio;
+  // No grid: what's in the picture (between any bars) moves with it, clips and photos keeping their
+  // Fit, Fill or Stretch; text in a bar moves with the bar (setCanvasAspectRatio).
+  // Which is which is decided before anything moves.
+  const reflowArea = !s.layoutSlots?.length && oldRatio && oldRatio !== newRatio;
+  const oldH = 800 / oldRatio;
+  const from = pictureArea(s.videoHeader, s.videoFooter, 800, oldH);
+  const inPicture = new Set(s.items.filter((i) => inSlot(from, itemCentre(i))).map((i) => i.id));
+  s.setCanvasAspectRatio(newRatio);
+  if (reflowArea) {
+    const newH = 800 / newRatio;
+    const to = pictureArea(s.videoHeader, s.videoFooter, 800, newH);
+    const items = useEditorStore.getState().items.map((i) => (inPicture.has(i.id) ? reflowPanels([i], [from], [to], oldH, newH, { wholeArea: true })[0] : i));
+    useEditorStore.setState({ items });
+  }
+  if (s.layoutSlots?.length) {
+    const oldH = 800 / oldRatio;
+    const newH = 800 / newRatio;
+    const scaleY = newH / oldH;
+    const slots = s.layoutSlots.map((slot) => ({ ...slot, y: slot.y * scaleY, height: slot.height * scaleY }));
+    // What's in the panels moves with them (clips and photos keep their Fit, Fill or Stretch).
+    const items = reflowPanels(useEditorStore.getState().items, s.layoutSlots, slots, oldH, newH);
+    useEditorStore.setState({ items });
+    s.setLayoutSlots(slots);
+  }
+}
+
+// A shape picked in the size menu: it stays when the first clip comes in.
+export function pickCanvasShape(ratio: number) {
+  useEditorStore.setState({ canvasShapePicked: true });
+  changeCanvasShape(ratio);
+}
+
 // Sets the canvas to the video's shape, unless the canvas is split into layout panels, has header
-// or footer bars (a caption layout keeps the shape it was made in), or its shape was picked on
-// Choose Canvas Layout.
+// or footer bars (a caption layout keeps the shape it was made in), or its shape was picked.
 export function fitCanvasToVideo(width?: number, height?: number) {
   const aspect = canvasAspectFor(width, height);
   const s = store();
-  if (aspect && !s.canvasShapePicked && !s.layoutSlots?.length && !bandsOn(s.videoHeader, s.videoFooter)) s.setCanvasAspectRatio(aspect);
+  if (aspect && !s.canvasShapePicked && !s.layoutSlots?.length && !bandsOn(s.videoHeader, s.videoFooter)) changeCanvasShape(aspect);
 }
 
 // True while nothing is on the canvas yet that a new canvas shape would move (a video or photo).

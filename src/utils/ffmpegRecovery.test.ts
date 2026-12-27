@@ -17,8 +17,8 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
     off(_: string, fn: Listener) { this.listeners = this.listeners.filter((l) => l !== fn); }
     async writeFile() {}
     // Each command takes the next behaviour: 'ok', 'ok-aborted' (prints "Aborted()" as it exits,
-    // as the real core does), 'abort' (the engine dies and the command never returns) or 'hang'
-    // (silent, never returns).
+    // as the real core does), 'abort' (the engine dies and the command never returns), 'hang'
+    // (silent, never returns) or 'stuck' (prints the same moment of the video for ever).
     exec(args: string[]) {
       ff.execs.push(args);
       const how = ff.behaviour.shift() || 'ok';
@@ -30,6 +30,7 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
       return new Promise((_resolve, reject) => {
         this.pending.push(reject);
         if (how === 'abort') this.listeners.forEach((l) => l({ type: 'stderr', message: 'Aborted()' }));
+        if (how === 'stuck') setInterval(() => this.listeners.forEach((l) => l({ type: 'stderr', message: 'frame=   59 fps= 12 time=00:00:01.93 speed=0.1x' })), 500);
       });
     }
     async readFile() { return new Uint8Array([1, 2, 3]); }
@@ -93,6 +94,16 @@ describe('runFFmpeg', () => {
     ff.behaviour = ['hang'];
     const run = expect(runFFmpeg(first, ['-i', 'x'])).rejects.toThrow('stopped responding');
     await vi.advanceTimersByTimeAsync(66000);
+    await run;
+    expect(await loadFFmpeg()).not.toBe(first);
+  });
+
+  it('gives up on one that prints the same moment over and over', async () => {
+    vi.useFakeTimers();
+    const first = await loadFFmpeg();
+    ff.behaviour = ['stuck'];
+    const run = expect(runFFmpeg(first, ['-i', 'x'])).rejects.toThrow('stopped responding');
+    await vi.advanceTimersByTimeAsync(37000);
     await run;
     expect(await loadFFmpeg()).not.toBe(first);
   });

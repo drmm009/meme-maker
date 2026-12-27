@@ -62,12 +62,12 @@
   color: #facc15;
 }
 
-/* ---- The image editor's Templates (and Pick a meme): Sticker Studio's Templates look
-   (sst-templates, stickerStudioPage.css) in the editor's orange: its mark, the picked chip, the rank
-   tags and See all, black ink on the orange (white in the light theme); an orange glow at the top. ---- */
+/* ---- The full editors' libraries: the libraries' look (sst-templates, libraryLook.css) in the editors' orange: the
+   mark, the picked chip, the rank tags and See all, black ink on the orange (white in the light theme); an orange
+   glow at the top. ---- */
 .sst-templates.ie-tpl-orange {
-  --sst-green: var(--lt-accent, #ff5a36);
-  --sst-green-ink: var(--on-orange, #fff);
+  --sst-lit: var(--lt-accent, #ff5a36);
+  --sst-ink: var(--on-orange, #fff);
   background:
     radial-gradient(ellipse 90% 40% at 50% -6%, rgba(255, 90, 54, 0.16) 0%, rgba(13, 14, 18, 0) 70%),
     var(--lt-surface, #111216);

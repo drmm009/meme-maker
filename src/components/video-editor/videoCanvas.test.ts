@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useEditorStore } from '../../store/useVideoEditorStore';
-import { aspectLabel, canvasAspectFor, canvasIsEmpty, fitCanvasToVideo, originalAspect } from './videoCanvas';
+import { aspectLabel, canvasAspectFor, canvasIsEmpty, fitCanvasToVideo, originalAspect, pickCanvasShape } from './videoCanvas';
 
 const state = () => useEditorStore.getState() as unknown as { canvasAspectRatio: number; setLayoutSlots: (s: unknown[]) => void; clearItems: () => void };
 
@@ -34,6 +34,23 @@ describe('videoCanvas', () => {
     useEditorStore.setState({ canvasShapePicked: false } as never);
     fitCanvasToVideo(1280, 720);
     expect(state().canvasAspectRatio).toBe(16 / 9);
+  });
+
+  it('keeps a shape picked in the size menu when the first video comes in', () => {
+    useEditorStore.setState({ canvasShapePicked: false } as never);
+    pickCanvasShape(1);
+    fitCanvasToVideo(1280, 720);
+    expect(state().canvasAspectRatio).toBe(1);
+    useEditorStore.setState({ canvasShapePicked: false } as never);
+  });
+
+  it('keeps a text written before the first video where it was in the picture', () => {
+    useEditorStore.setState({ canvasAspectRatio: 1, items: [{ id: 't', type: 'text', text: 'HI', x: 300, y: 700, width: 200, height: 50 }] } as never);
+    fitCanvasToVideo(1280, 720);
+    const y = (useEditorStore.getState().items[0] as { y: number }).y;
+    // 450 tall now; it was near the foot of 800, and is near the foot still, all of it on the canvas.
+    expect(y).toBeGreaterThan(330);
+    expect(y).toBeLessThan(450);
   });
 
   it('fits the canvas to a video, but not a canvas split into panels', () => {

@@ -4,6 +4,7 @@ import type { ExportPrefs } from './export/exportImage';
 import { CANVAS_MAX_DIM } from '../canvas/layout/canvasSize';
 import { PHOTO_FILTERS } from '../../data/photoFilters';
 import { STICKER_SIZE } from './makerStarts';
+import type { StickerStyleId } from './store/useEditorUiStore';
 
 export { STICKER_SIZE, clearSquare, makeStickerTemplate } from './makerStarts';
 
@@ -34,9 +35,26 @@ export const STICKER_LOOK_RESET: object = {
 // A style's look; Classic for one this app doesn't know.
 export const stickerStyleLook = (id: string): object => (STICKER_STYLES.find((s) => s.id === id) ?? STICKER_STYLES[0]).look;
 
+/** The style a cut-out is in, by its outline and shadow; null once Die-cut has given it one of its own. */
+export function stickerStyleOf(layer: { dieCut?: boolean; dieCutColor?: string; dieCutWidth?: number; shadowSize?: number } | null | undefined): StickerStyleId | null {
+  if (!layer) return null;
+  return STICKER_STYLES.find(({ look }) => {
+    const { dieCut, dieCutColor, dieCutWidth, shadowSize = 0 } = look as typeof layer;
+    return dieCut === Boolean(layer.dieCut) && shadowSize === (layer.shadowSize ?? 0) && (!dieCut || (dieCutColor === layer.dieCutColor && dieCutWidth === layer.dieCutWidth));
+  })?.id ?? null;
+}
+
 // A photo added to the sticker: centred, its longest side about 85% of the square (photo layers are
 // drawn fitted into 320px, times their scale, on the 1080px canvas).
 export const STICKER_PHOTO = { x: 0.5, y: 0.5, scale: Math.round(((CANVAS_MAX_DIM * 0.85) / 320) * 100) / 100 } as const;
+
+// Words on a sticker are big: it is seen an inch wide. The first go across its foot, the next across its top.
+export const STICKER_TEXT_SIZE = 140;
+export const STICKER_BUBBLE_SIZE = 84;
+export function stickerTextSpot(captions: { y?: number }[]): { x: number; y: number } | null {
+  const y = [0.87, 0.13].find((at) => !captions.some((c) => Math.abs((c.y ?? 0.5) - at) < 0.16));
+  return y === undefined ? null : { x: 0.5, y };
+}
 
 // A sticker exports see-through at WhatsApp's 512px: PNG unless WebP was picked (JPG, GIF and MP4
 // have no transparency or don't suit a still sticker).
@@ -46,10 +64,3 @@ export const stickerExportPrefs = (prefs: ExportPrefs): ExportPrefs => ({
   transparent: true,
   width: STICKER_SIZE,
 });
-
-// Where a sticker stands (the Stickers top bar's steps): 0 with no photo, 1 with a photo not cut
-// out yet (picking its style), 2 once every photo is cut out.
-export function stickerStep(layers: { originalUrl?: string | null }[]): 0 | 1 | 2 {
-  if (!layers.length) return 0;
-  return layers.every((l) => Boolean(l.originalUrl)) ? 2 : 1;
-}

@@ -1,5 +1,6 @@
 // Pure helpers for the scrolling timeline. Times are milliseconds; positions are CSS pixels.
 import type { Clip, ClipType } from '../../../model/videoProject';
+import { videoEndMs } from '../../../utils/videoLength';
 
 interface Timed { startMs: number; endMs: number }
 
@@ -18,11 +19,8 @@ export const formatClock = (ms: number): string => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 };
 
-// End of the last clip, or the project duration when the timeline is empty.
-export const getContentEnd = (items: readonly { endMs: number }[], fallback: number): number => {
-  const ends = items.map((i) => i.endMs).filter((t) => Number.isFinite(t) && t > 0);
-  return ends.length ? Math.max(...ends) : fallback;
-};
+// Where the video ends (utils/videoLength), or the project duration when the timeline is empty.
+export const getContentEnd = (items: Parameters<typeof videoEndMs>[0], fallback: number): number => videoEndMs(items) || fallback;
 
 // Snap `ms` to the nearest point within `thresholdMs`; returns null when nothing is close.
 export const findSnap = (ms: number, points: Iterable<number>, thresholdMs: number): number | null => {

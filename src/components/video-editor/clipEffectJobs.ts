@@ -1,8 +1,9 @@
 // A video clip's one-click effects (Freeze, Reverse, Boomerang), each a job under the editor's busy label.
 import { useEditorStore, clipEffectBase, sourceTimeMs } from '../../store/useVideoEditorStore';
-import { captureFrame, renderClipEffect } from '../../utils/clipEffects';
+import { EFFECT_MAX_SECONDS, captureFrame, renderClipEffect } from '../../utils/clipEffects';
 import type { VideoClip } from '../../model/videoProject';
 import { runJob } from './clipJobs';
+import { sayNote } from './videoNote';
 import { flashCanvas } from './preview/flashBus';
 
 // Freeze the frame under the playhead (the still is cut from what's showing, effects included).
@@ -23,5 +24,6 @@ export const toggleClipEffect = (item: VideoClip, effect: 'reverse' | 'boomerang
   runJob(effect === 'reverse' ? 'Reversing clip…' : 'Making a boomerang…', async () => {
     const rendered = await renderClipEffect(base.url, effect, { startMs: base.trimStartMs || 0, lengthMs });
     useEditorStore.getState().applyClipEffect(item.id, effect, rendered);
+    if (lengthMs > EFFECT_MAX_SECONDS * 1000 + 1) sayNote(`Only its first ${EFFECT_MAX_SECONDS} seconds: split a longer clip to do the rest.`, 'hint');
   });
 };

@@ -1,6 +1,8 @@
+import type { RemixMeme } from '../data/remixMemes';
+
 // A template as the app passes it round: picked on Home or Explore, from its preview, a maker's link,
-// an idea's Remix, My Studio or a builder, on its way to an editor. The catalogue's fields that pages
-// show are typed; each editor reads the rest it knows (EditorTemplate, VideoEditorTemplate).
+// My Studio or a builder, on its way to an editor. The catalogue's fields that pages show are typed;
+// each editor reads the rest it knows (EditorTemplate, VideoEditorTemplate).
 export type AppTemplate = {
   id: string;
   name?: string;
@@ -20,5 +22,7 @@ export type AppTemplate = {
   trendingScore?: number;
   editorMode?: string;
   defaultCaptions?: readonly unknown[];
+  // One of our finished memes on a page (its card), not a template: a tap remixes it.
+  remix?: RemixMeme;
   [key: string]: unknown;
 };

@@ -36,7 +36,27 @@ export function getOrCreateDieCutSilhouette(imgSource: Picture, color: string, w
   return silCanvas;
 }
 
+// With a drop shadow set, the sticker is painted on its own first and put down in one go: piece by piece, each of its
+// pieces would cast the shadow on the ones under it, and the border would come out dark. False when there is no shadow.
+function inOnePiece(ctx: CanvasRenderingContext2D, width: number, height: number, paint: (c: CanvasRenderingContext2D) => void): boolean {
+  if (!ctx.shadowBlur && !ctx.shadowOffsetX && !ctx.shadowOffsetY) return false;
+  const t = ctx.getTransform?.();
+  const k = t ? Math.min(4, Math.max(1, Math.hypot(t.a, t.b))) : 1;
+  const whole = document.createElement('canvas');
+  whole.width = Math.ceil(width * k);
+  whole.height = Math.ceil(height * k);
+  const c = whole.getContext('2d');
+  if (!c) return false;
+  c.scale(k, k);
+  c.translate(width / 2, height / 2);
+  paint(c);
+  ctx.drawImage(whole, -width / 2, -height / 2, width, height);
+  return true;
+}
+
 export function renderDieCutImage(ctx: CanvasRenderingContext2D, img: Picture, drawW: number, drawH: number, borderColor = '#ffffff', borderWidth = 6): void {
+  const room = Math.ceil(Math.max(2, borderWidth) + 12) * 2;
+  if (inOnePiece(ctx, drawW + room, drawH + room, (c) => renderDieCutImage(c, img, drawW, drawH, borderColor, borderWidth))) return;
   const sil = getOrCreateDieCutSilhouette(img, borderColor, drawW, drawH);
   const R = Math.max(2, borderWidth);
   const steps = Math.min(24, Math.max(12, Math.round(R * 3)));
@@ -77,6 +97,7 @@ export function renderDieCutEmoji(ctx: CanvasRenderingContext2D, emoji: string, 
   const pad = Math.ceil(fontSize * 0.4);
   const fullW = Math.ceil(fontSize * 1.5 + pad * 2);
   const fullH = Math.ceil(fontSize * 1.5 + pad * 2);
+  if (inOnePiece(ctx, fullW + borderWidth * 2, fullH + borderWidth * 2, (c) => renderDieCutEmoji(c, emoji, fontSize, borderColor, borderWidth))) return;
 
   const offCanvas = document.createElement('canvas');
   offCanvas.width = fullW;

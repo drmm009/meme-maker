@@ -172,10 +172,11 @@ export function photoSceneFunc(context: Konva.Context, shape: Konva.Shape): void
   const pw = Math.max(1, Math.round(w * kx * fit));
   const ph = Math.max(1, Math.round(h * ky * fit));
   const px = framePx(look, pw, ph, perUnit);
-  const key = JSON.stringify([rect.x, rect.y, rect.width, rect.height, pw, ph, px.border, px.radius, px.shadow, px.color || '', px.shadowColor || '']);
+  const flip = { x: Boolean(node.getAttr('flipX')), y: Boolean(node.getAttr('flipY')) };
+  const key = JSON.stringify([rect.x, rect.y, rect.width, rect.height, pw, ph, px.border, px.radius, px.shadow, px.color || '', px.shadowColor || '', flip]);
   let last = drawn.get(node);
   if (!last || last.image !== img || last.key !== key) {
-    last = { image: img, key, frame: framedPhoto(img, rect, px) };
+    last = { image: img, key, frame: framedPhoto(img, rect, px, flip) };
     drawn.set(node, last);
   }
   const { canvas, left, top } = last.frame;
@@ -185,10 +186,10 @@ export function photoSceneFunc(context: Konva.Context, shape: Konva.Shape): void
   ctx.drawImage(canvas, -left * ux, -top * uy, canvas.width * ux, canvas.height * uy);
 }
 
-// Konva attributes for a photo node: its frame's drawing while it has one.
+// Konva attributes for a photo node: its frame's drawing (flips included) while it has one.
 export const photoNodeAttrs = (item: PhotoLook) => (isPhotoFramed(item)
   ? { sceneFunc: photoSceneFunc, photoLook: { borderWidth: item.borderWidth, borderColor: item.borderColor, cornerRadius: item.cornerRadius, shadowSize: item.shadowSize, shadowColor: item.shadowColor } }
-  : { sceneFunc: undefined, photoLook: undefined });
+  : { photoLook: undefined });
 
 const loadImage = async (url: string): Promise<HTMLImageElement> => {
   const img = new Image();
@@ -202,6 +203,25 @@ const pngOf = async (canvas: HTMLCanvasElement): Promise<Uint8Array | null> => {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
 };
+
+/** A clip's box grown to hold a picture of it with room round it (`left` and `top` pixels before it, `perUnit` pixels a
+    stage unit), its crop and flips drawn in. The box's top-left corner moves out along the clip's rotation. */
+export function grownBox(item: { x?: number; y?: number; rotation?: number }, picture: { width: number; height: number }, room: { left: number; top: number }, perUnit: number) {
+  const ml = room.left / perUnit;
+  const mt = room.top / perUnit;
+  const a = ((item.rotation || 0) * Math.PI) / 180;
+  return {
+    x: (item.x || 0) - ml * Math.cos(a) + mt * Math.sin(a),
+    y: (item.y || 0) - ml * Math.sin(a) - mt * Math.cos(a),
+    width: picture.width / perUnit,
+    height: picture.height / perUnit,
+    scaleX: 1,
+    scaleY: 1,
+    crop: null,
+    flipX: false,
+    flipY: false,
+  };
+}
 
 interface PlacedPhoto extends PhotoLook {
   x?: number;
@@ -239,22 +259,5 @@ export async function photoLookFile(item: PlacedPhoto): Promise<{ data: Uint8Arr
   const { canvas, left, top } = framedPhoto(picture, rect, framePx(item, sw * perUnit, sh * perUnit, perUnit), { x: item.flipX, y: item.flipY });
   const data = await pngOf(canvas);
   if (!data) return null;
-  // The box's top-left corner moves out by the frame's room, along the clip's rotation.
-  const ml = left / perUnit;
-  const mt = top / perUnit;
-  const a = ((item.rotation || 0) * Math.PI) / 180;
-  return {
-    data,
-    patch: {
-      x: (item.x || 0) - ml * Math.cos(a) + mt * Math.sin(a),
-      y: (item.y || 0) - ml * Math.sin(a) - mt * Math.cos(a),
-      width: canvas.width / perUnit,
-      height: canvas.height / perUnit,
-      scaleX: 1,
-      scaleY: 1,
-      crop: null,
-      flipX: false,
-      flipY: false,
-    },
-  };
+  return { data, patch: grownBox(item, canvas, { left, top }, perUnit) };
 }

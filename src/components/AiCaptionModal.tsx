@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type MouseEvent } from 'react';
 import { RefreshCw, Check, Copy, ArrowRight, Type, PanelTop } from 'lucide-react';
-import { AI_MEME_CATEGORIES, generateMemeCaptions } from '../data/aiMemeCaptions';
+import { AI_MEME_CATEGORIES, READY_MADE, generateMemeCaptions } from '../data/aiMemeCaptions';
 import BottomSheet from './BottomSheet';
 
 // Where a picked caption goes: on the picture, or in a header bar above it.
@@ -25,6 +25,7 @@ export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templa
     }
   }, [initialPrompt]);
   const [captions, setCaptions] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
@@ -37,7 +38,8 @@ export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templa
         category: selectedCategory,
         count: 4
       });
-      setCaptions(results);
+      setCaptions(results.captions);
+      setReady(!results.written);
     } catch (e) {
       console.error(e);
     } finally {
@@ -150,7 +152,7 @@ export default function AiCaptionModal({ isOpen, onClose, onApplyCaption, templa
                 letterSpacing: '0.02em'
               }}
             >
-              Tap card to apply
+              {ready && !loading ? READY_MADE : 'Tap card to apply'}
             </span>
           </div>
 

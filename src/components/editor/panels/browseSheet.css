@@ -7,7 +7,8 @@
   max-height: none;
 }
 .meme-editor-container .editor-main { position: relative; }
-/* The restore-draft offer floats over the editor; it would cover the sheet's title and close. */
+/* The restore-draft offer floats over the editor; it would cover the sheet's title and close. (A maker's page has room
+   for it: DraftOffer.css.) */
 .meme-editor-container:has(.ie-panels--full) .meme-draft-offer { display: none; }
 
 /* The same grey as every sheet and the dock. */
@@ -66,8 +67,8 @@
 
 .meme-editor-container .ui-sheet.ie-browse-sheet .ie-browse-search input:focus {
   background: rgb(var(--lt-ink, 255 255 255) / 0.09) !important;
-  border-color: rgba(255, 90, 54, 0.7) !important;
-  box-shadow: 0 0 0 2px rgba(255, 90, 54, 0.25) !important;
+  border-color: color-mix(in srgb, var(--ui-accent, #ff5a36) 70%, transparent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent, #ff5a36) 25%, transparent) !important;
 }
 
 @media (hover: hover) {

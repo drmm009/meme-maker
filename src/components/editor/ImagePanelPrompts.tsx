@@ -15,6 +15,8 @@ import { useEditorUiStore } from './store/useEditorUiStore';
 import { inPanel, panelRects } from '../canvas/layout/panels';
 import type { PanelLayout, PanelRect } from '../canvas/layout/panels';
 import { inkFor } from '../../utils/inkFor';
+import { TEXT_WRAP } from './hooks/newLayerPosition';
+import { primeKeyboard } from './panels/textWriterKeyboard';
 import type { MemeCaption } from '../../model/memeDocument';
 import './imagePanelPrompts.css';
 
@@ -76,6 +78,7 @@ export default function ImagePanelPrompts({ layoutDef, isDrawingMode, onPhoto }:
   const sheet = useEditorUiStore((s) => s.sheet);
   const mode = useEditorUiStore((s) => s.mode);
   const openSheet = useEditorUiStore((s) => s.openSheet);
+  const openWriter = useEditorUiStore((s) => s.openWriter);
   const setPanelTarget = useEditorUiStore((s) => s.setPanelTarget);
 
   const rects = panelRects(layoutDef);
@@ -88,8 +91,9 @@ export default function ImagePanelPrompts({ layoutDef, isDrawingMode, onPhoto }:
     onPhoto(e);
   };
 
-  // A caption in the middle of the panel, about as wide as it, selected for typing.
+  // A caption in the middle of the panel, about as wide as it, open in the writing mode.
   const addText = (index: number) => {
+    primeKeyboard();
     const r = rects[index];
     const maxZ = Math.max(-1, ...[...captions, ...stickers, ...imageLayers].map((l) => l.zIndex ?? -1));
     const cap: MemeCaption = {
@@ -97,8 +101,7 @@ export default function ImagePanelPrompts({ layoutDef, isDrawingMode, onPhoto }:
       text: 'TEXT',
       x: r.x + r.width / 2,
       y: r.y + r.height / 2,
-      width: r.width * 0.4,
-      hasCustomWidth: true,
+      width: r.width * TEXT_WRAP,
       fontSize: rects.length > 2 ? 52 : 64,
       color: '#ffffff',
       stroke: '#000000',
@@ -110,6 +113,7 @@ export default function ImagePanelPrompts({ layoutDef, isDrawingMode, onPhoto }:
     setCaptions([...captions, cap]);
     setActiveLayerId(cap.id);
     pushHistory();
+    openWriter(cap.id);
   };
 
   const templates = (index: number) => {

@@ -1,15 +1,18 @@
-// The step between picking a template (on Home, Explore and their shelves) and the editor: a sheet
-// with the template's picture at full size (a video's clip playing, muted), its name, category and
-// source, a star for My Favorites, then Edit this meme (and Face swap on a photo, where this build has
-// it), and a row of similar templates from its category, where a tap shows that one instead. In the pages' iOS look (pages/iosLook.css,
-// templatePreviewSheet.css): from the bottom on a phone, centred on a wide screen; the close button,
-// Escape, a tap outside or dragging the grabber down closes it (App closes it on Back too).
+// The step between picking a template (on Home, Explore and their shelves) and the editor: a sheet that
+// leads with the template's picture, edge to edge at its own shape (a video's clip playing, muted), Close
+// and a star for My Favorites on its corners. Under it, on a panel that laps over its foot: the name, a
+// row of fact tiles (category, captions or length, where it comes from: templateFacts), Face swap on a
+// photo where this build has it, and similar templates from its category as a grid of pictures, where a
+// tap shows that one instead. Edit this meme stays at the sheet's foot however far it is scrolled. In the
+// pages' shared look (pages/iosLook.css, templatePreviewSheet.css): from the bottom on a phone; on a wide
+// screen a window with the picture beside the rest. The close button, Escape, a tap outside or dragging
+// the grabber down closes it (App closes it on Back too).
 import { useEffect, useMemo, useRef } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { Pencil, ScanFace, Star, X } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import TemplateThumb from './TemplateThumb';
-import { categoryName, isPhotoTemplate, isVideo, pictureOf, similarTemplates, sourceName } from './templatePreview';
+import { isPhotoTemplate, isVideo, pictureOf, pictureShape, similarTemplates, templateFacts } from './templatePreview';
 import type { PreviewTemplate } from './templatePreview';
 import { FACE_SWAP } from '../utils/features';
 import { toggleFavorite, useFavorites } from '../utils/favorites';
@@ -30,6 +33,7 @@ export default function TemplatePreviewSheet({ template, templates = [], onClose
   onPreview: (template: PreviewTemplate) => void;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -41,7 +45,9 @@ export default function TemplatePreviewSheet({ template, templates = [], onClose
   useEffect(() => {
     if (shownId === undefined) return undefined;
     openRef.current?.focus();
+    // The sheet scrolls on a phone, the column beside the picture on a wide screen.
     sheetRef.current?.scrollTo?.({ top: 0 });
+    bodyRef.current?.scrollTo?.({ top: 0 });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
     };
@@ -56,7 +62,7 @@ export default function TemplatePreviewSheet({ template, templates = [], onClose
   const name = template.name || (video ? 'Video template' : 'Template');
   const id = String(template.id);
   const starred = favorites.includes(id);
-  const source = sourceName(template);
+  const facts = templateFacts(template);
 
   // Drag the grabber down: the sheet follows, and past CLOSE_DRAG it closes.
   const startDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -93,14 +99,27 @@ export default function TemplatePreviewSheet({ template, templates = [], onClose
           aria-labelledby="tp-title"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="tp-handle" onPointerDown={startDrag} aria-hidden="true">
-            <span className="tp-grabber" />
+          <div className="tp-top">
+            <div className="tp-handle" onPointerDown={startDrag} aria-hidden="true">
+              <span className="tp-grabber" />
+            </div>
+            <button type="button" className="tp-round tp-close" onClick={onClose} aria-label="Close">
+              <X strokeWidth={2.4} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`tp-round tp-star${starred ? ' tp-star--on' : ''}`}
+              aria-pressed={starred}
+              aria-label={starred ? 'Remove from My Favorites' : 'Add to My Favorites'}
+              onClick={() => toggleFavorite(id)}
+            >
+              <Star strokeWidth={2.2} aria-hidden="true" />
+            </button>
           </div>
-          <button type="button" className="tp-close" onClick={onClose} aria-label="Close">
-            <X strokeWidth={2.4} aria-hidden="true" />
-          </button>
 
-          <div className="tp-picture">
+          <div className="tp-picture" style={{ '--shape': pictureShape(template) } as CSSProperties}>
+            {/* A blurred copy of it fills whatever the picture itself leaves empty. */}
+            {pictureOf(template) && <img key={`fill-${id}`} className="tp-fill" src={pictureOf(template)} alt="" aria-hidden="true" decoding="async" />}
             {video && template.videoUrl ? (
               <video
                 key={id}
@@ -118,56 +137,55 @@ export default function TemplatePreviewSheet({ template, templates = [], onClose
             )}
           </div>
 
-          <div className="tp-head">
-            <div className="tp-words">
-              <h2 className="tp-title" id="tp-title">{name}</h2>
-              <p className="tp-meta">{[categoryName(template), source].filter(Boolean).join(' · ')}</p>
-            </div>
-            <button
-              type="button"
-              className={`tp-star${starred ? ' tp-star--on' : ''}`}
-              aria-pressed={starred}
-              aria-label={starred ? 'Remove from My Favorites' : 'Add to My Favorites'}
-              onClick={() => toggleFavorite(id)}
-            >
-              <Star strokeWidth={2.2} aria-hidden="true" />
-            </button>
+          <div ref={bodyRef} className="tp-body">
+            <h2 className="tp-title" id="tp-title">{name}</h2>
+
+            <dl className="tp-facts">
+              {facts.map(({ label, value }) => (
+                <div key={label} className="tp-fact">
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {photo && FACE_SWAP && (
+              <div role="group" aria-label="Or start with">
+                <button type="button" className="tp-maker" onClick={() => onOpen({ ...template, editorMode: 'faceswap' })}>
+                  <ScanFace strokeWidth={2.2} aria-hidden="true" />
+                  Face swap
+                </button>
+              </div>
+            )}
+
+            {similar.length > 0 && (
+              <section className="tp-similar" aria-labelledby="tp-similar-title">
+                <h3 className="tp-section" id="tp-similar-title">Similar templates</h3>
+                <ul className="tp-grid">
+                  {similar.map((t) => (
+                    <li key={String(t.id)}>
+                      <button type="button" className="tp-card" onClick={() => onPreview(t)} title={t.name}>
+                        <TemplateThumb
+                          src={pictureOf(t)}
+                          fallbackSrc={t.fallbackUrl}
+                          videoUrl={isVideo(t) ? t.videoUrl : undefined}
+                          className="tp-card-img"
+                        />
+                        <span className="tp-card-name">{t.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
-          <button ref={openRef} type="button" className="tp-edit" onClick={() => onOpen(template)}>
-            <Pencil strokeWidth={2.3} aria-hidden="true" />
-            {video ? 'Edit this video' : 'Edit this meme'}
-          </button>
-
-          {photo && FACE_SWAP && (
-            <div className="tp-makers" role="group" aria-label="Or start with">
-              <button type="button" className="tp-maker" onClick={() => onOpen({ ...template, editorMode: 'faceswap' })}>
-                <ScanFace strokeWidth={2.2} aria-hidden="true" />
-                Face swap
-              </button>
-            </div>
-          )}
-
-          {similar.length > 0 && (
-            <section className="tp-similar" aria-labelledby="tp-similar-title">
-              <h3 className="tp-section" id="tp-similar-title">Similar templates</h3>
-              <ul className="tp-row">
-                {similar.map((t) => (
-                  <li key={String(t.id)}>
-                    <button type="button" className="tp-card" onClick={() => onPreview(t)}>
-                      <TemplateThumb
-                        src={pictureOf(t)}
-                        fallbackSrc={t.fallbackUrl}
-                        videoUrl={isVideo(t) ? t.videoUrl : undefined}
-                        className="tp-card-img"
-                      />
-                      <span className="tp-card-name">{t.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <div className="tp-bar">
+            <button ref={openRef} type="button" className="tp-edit" onClick={() => onOpen(template)}>
+              <Pencil strokeWidth={2.4} aria-hidden="true" />
+              {video ? 'Edit this video' : 'Edit this meme'}
+            </button>
+          </div>
         </div>
       </div>
     </ModalPortal>

@@ -4,7 +4,7 @@
   flex-direction: column;
   min-height: 100dvh;
   display: flex;
-  background: var(--bg-gradient);
+  background: var(--bg-dark);
   color: var(--text-main);
   transition: background-color 0.3s ease, color 0.3s ease;
 }
@@ -12,35 +12,34 @@
 .app-static-bg {
   position: fixed;
   inset: 0;
-  background: var(--bg-gradient);
+  background: var(--bg-dark);
   z-index: -1;
   pointer-events: none;
 }
 
+/* The header is the page's own colour, with no edge or shadow: the logo and the round buttons sit
+   straight on the page. What scrolls under it fades out just below it (::after). Solid, so Safari
+   paints its status bar in the same colour (see --top-edge-header); a desktop's is a bar of its own
+   (components/siteHeader.css). */
 .app-header {
   z-index: 200;
-  border-radius: 0 0 var(--radius-lg, 24px) var(--radius-lg, 24px);
   padding: calc(10px + env(safe-area-inset-top, 0px)) 20px 12px 20px;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  /* Solid, so Safari paints its status bar in the same colour (see --top-edge-header). */
-  background: var(--top-edge-header) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-top: none !important;
-  border-left: none !important;
-  border-right: none !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--top-edge-header);
 }
 
-[data-theme='light'] .app-header {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 10px 30px -10px rgba(100, 116, 139, 0.12) !important;
+.app-header::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: linear-gradient(to bottom, var(--top-edge-header), transparent);
+  pointer-events: none;
 }
 
 .header-container {
@@ -52,22 +51,24 @@
   justify-content: space-between;
 }
 
-.app-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
 /* --- Brand Ribbon & Typography matching mockup --- */
 .app-brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
   flex-shrink: 0;
   user-select: none;
+  border-radius: 12px;
+}
+.app-brand:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 4px;
 }
 
 /* Top Navbar Header Icon Buttons (Dark Version: Matching Aspect Ratio & Back Button UI) */
@@ -77,28 +78,27 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  /* 40px: the smallest comfortable tap. */
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
-  max-width: 40px !important;
-  max-height: 40px !important;
+  /* 44px: a comfortable tap. */
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
   padding: 0 !important;
   margin: 0 !important;
   border-radius: 50% !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: #1d2027 !important;
+  border: 1px solid transparent !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   cursor: pointer !important;
   color: var(--text-main, #f7f3ef) !important;
   position: relative !important;
-  transition: all 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
   box-sizing: border-box !important;
   flex-shrink: 0 !important;
-  outline: none !important;
   user-select: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
@@ -106,22 +106,20 @@
 .header-icon-circle svg,
 .theme-toggle-header-btn svg,
 .account-header-btn svg {
-  width: 16px !important;
-  height: 16px !important;
+  width: 20px !important;
+  height: 20px !important;
   color: var(--text-main, #f7f3ef) !important;
   stroke: currentColor !important;
-  opacity: 0.85 !important;
   display: block !important;
   margin: auto !important;
   flex-shrink: 0 !important;
-  transition: all 0.2s ease !important;
+  transition: color 0.2s ease, transform 0.2s ease !important;
 }
 
 .header-icon-circle:hover,
 .theme-toggle-header-btn:hover,
 .account-header-btn:hover {
-  background: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: #2a2e38 !important;
   color: #ffffff !important;
   box-shadow: none !important;
   transform: none !important;
@@ -131,48 +129,54 @@
 .theme-toggle-header-btn:hover svg,
 .account-header-btn:hover svg {
   color: #ffffff !important;
-  opacity: 1 !important;
+}
+
+[data-theme='light'] :is(.header-icon-circle, .theme-toggle-header-btn, .account-header-btn):hover {
+  background: #f0ebe5 !important;
 }
 
 .header-icon-circle:active,
 .theme-toggle-header-btn:active,
 .account-header-btn:active {
-  background: rgba(255, 255, 255, 0.14) !important;
   transform: scale(0.96) !important;
 }
 
 [data-theme='light'] .header-icon-circle,
 [data-theme='light'] .theme-toggle-header-btn,
 [data-theme='light'] .account-header-btn {
-  background: rgba(255, 255, 255, 0.85) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
-  color: #1e293b !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(23, 19, 15, 0.08) !important;
+  color: #17130f !important;
 }
 
 [data-theme='light'] .header-icon-circle svg,
 [data-theme='light'] .theme-toggle-header-btn svg,
 [data-theme='light'] .account-header-btn svg {
-  color: #1e293b !important;
+  color: #17130f !important;
 }
 
+/* Unread tips: an orange dot, ringed in the button's own colour so it stands clear of the bell. */
 .notif-dot {
   position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  background: #ff3b60;
+  top: 9px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
   border-radius: 50%;
-  box-shadow: 0 0 6px #ff3b60;
+  box-shadow: 0 0 0 2px #1d2027;
+}
+
+[data-theme='light'] .notif-dot {
+  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .desktop-nav {
   display: flex;
   gap: 6px;
   background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   padding: 4px;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -196,7 +200,7 @@
   padding: 8px 18px;
   font-size: var(--fs-base);
   font-weight: 700;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, color 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
 }
 
@@ -206,8 +210,8 @@
 }
 
 .nav-link.active {
-  color: #ffffff !important;
-  background: var(--primary-gradient) !important;
+  color: var(--on-accent) !important;
+  background: var(--accent) !important;
   box-shadow: 0 6px 18px var(--primary-glow);
 }
 
@@ -293,6 +297,7 @@ body.modal-open {
 .modal-backdrop {
   z-index: 999999 !important;
   -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
   box-sizing: border-box !important;
   background: rgba(18, 16, 30, 0.85) !important;
   justify-content: center !important;
@@ -346,7 +351,7 @@ body.modal-open {
   font-weight: 500 !important;
   line-height: 1 !important;
   padding: 0 !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
   flex-shrink: 0 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
 }
@@ -376,170 +381,206 @@ body.modal-open {
   color: #111 !important;
 }
 /* ==========================================================================
-   FLAGSHIP FLOATING ISLAND CAPSULE DOCK (MOBILE & TABLET)
-   5 items: Explore, My Studio, + Creator (center elevated), Social, Profile
+   THE DOCK (app/BottomDock.tsx), on a phone and a tablet: a frosted bar of the pages and, beside it, the
+   round orange + that opens the Creator sheet.
    ========================================================================== */
 .floating-island-dock {
   display: none;
   position: fixed;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 24px);
-  max-width: 400px;
-  height: 68px;
-  box-sizing: border-box;
-  padding: 4px 6px;
-  border-radius: 34px;
-  background: rgba(18, 21, 31, 0.88) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
   z-index: 1000;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  width: max-content;
+  transform: translateX(-50%);
+  /* The gap between the two lets taps through to the page. */
+  pointer-events: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   animation: floatUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-theme='light'] .floating-island-dock {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08) !important;
+.floating-island-dock > * {
+  pointer-events: auto;
 }
 
 @keyframes floatUp {
   from {
     opacity: 0;
-    transform: translate(-50%, 20px) scale(0.96);
+    transform: translate(-50%, 20px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translate(-50%, 0);
   }
 }
 
+/* As wide as its tabs need with the longest name (My Studio) open, so they stay close together, and the
+   same on every page, so the + stays put. */
+.dock-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  width: 250px;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(30, 32, 40, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 16px 36px -10px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme='light'] .dock-bar {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 0 0 1px rgba(23, 19, 15, 0.07),
+    0 16px 36px -12px rgba(60, 40, 20, 0.3);
+}
+
 .dock-nav-item {
-  color: #d4d5db;
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  flex-direction: column;
+  display: flex;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 0;
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  display: flex;
-  flex: 1;
-  height: 100%;
-  border-radius: 20px;
-  position: relative;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #c3c7d2;
+  font: inherit;
+  cursor: pointer;
+  transition: flex-grow 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+[data-theme='light'] .dock-nav-item {
+  color: #5f574e;
+}
+
+/* Before the name, which comes first in the page for screen readers. */
 .dock-nav-item .dock-icon {
-  color: #d4d5db;
+  position: relative;
+  display: grid;
+  flex: none;
+  order: -1;
 }
+
+/* A page's name, folded away until it is the page you're on: then it opens beside the icon. */
 .dock-nav-item .dock-label {
-  color: #d4d5db;
-  /* One line, even "My Studio" on a narrow phone. */
-  white-space: nowrap;
+  max-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 800;
   letter-spacing: -0.01em;
-}
-.dock-nav-item:hover {
-  color: #ffffff;
-}
-
-[data-theme='light'] .dock-nav-item,
-[data-theme='light'] .dock-nav-item .dock-icon,
-[data-theme='light'] .dock-nav-item .dock-label {
-  color: #5b6474;
+  white-space: nowrap;
+  opacity: 0;
+  transition: max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
 }
 
-[data-theme='light'] .dock-nav-item:hover {
-  color: #0f172a;
-}
-
+/* The page you're on takes the room the others leave, whatever its name's length. */
 .dock-nav-item.active {
-  color: #ff5e36 !important;
-}
-
-.dock-nav-item.active .dock-icon {
-  color: #ff5e36 !important;
-  stroke: #ff5e36 !important;
-  transform: translateY(-1px);
+  flex-grow: 1;
+  background: var(--accent-tint);
+  color: var(--accent-text);
 }
 
 .dock-nav-item.active .dock-label {
-  color: #ff5e36 !important;
-  font-weight: 800 !important;
+  max-width: 76px;
+  margin-left: 7px;
+  opacity: 1;
 }
 
-.dock-active-dot {
-  width: 14px;
-  height: 3px;
-  border-radius: 9999px;
-  background: #ff5e36;
-  margin-top: 1px;
+.dock-nav-item:active .dock-icon {
+  transform: scale(0.9);
 }
 
-/* Center Elevated Creator Button matching reference mockup */
-.dock-creator-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  flex: 1.1;
-  margin-top: -18px;
+.dock-nav-item:focus-visible,
+.dock-create:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 
-.dock-creator-squircle {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #ff5e36, #ec4899);
-  color: var(--on-orange, #fff);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 8px 24px rgba(255, 94, 54, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  padding: 0;
-}
-
-.dock-creator-squircle:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(255, 94, 54, 0.7);
-}
-
-.dock-creator-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--text-main);
-  margin-top: 3px;
-  letter-spacing: -0.01em;
-}
-
+/* How many things My Studio has, on its icon's corner. A longer number grows back over the icon, clear of
+   the name beside it. */
 .dock-count-badge {
   position: absolute;
-  top: 4px;
-  right: 15%;
-  background: #ec4899;
-  color: #ffffff;
+  top: -10px;
+  right: -6px;
+  min-width: 16px;
+  padding: 1px 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--fs-xs);
   font-weight: 800;
-  border-radius: 9999px;
-  padding: 1px 5px;
-  min-width: 15px;
+  line-height: 1.2;
   text-align: center;
-  box-shadow: 0 2px 6px rgba(236, 72, 153, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-create {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+[data-theme='light'] .dock-create {
+  box-shadow: 0 16px 30px -12px rgba(120, 40, 10, 0.5);
+}
+
+.dock-create:hover {
+  background: var(--accent-press);
+}
+
+/* The smallest phones: a little less round each icon, so the longest name still fits beside the +. */
+@media (max-width: 344px) {
+  .floating-island-dock {
+    gap: 8px;
+  }
+
+  .dock-bar {
+    width: 222px;
+    height: 58px;
+    padding: 0 5px;
+  }
+
+  .dock-create {
+    width: 58px;
+    height: 58px;
+  }
+
+  .dock-nav-item {
+    min-width: 42px;
+    padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-island-dock,
+  .dock-nav-item,
+  .dock-nav-item .dock-label {
+    animation: none;
+    transition: none;
+  }
 }
 
 @media (width<=900px) {
@@ -550,10 +591,9 @@ body.modal-open {
     display: flex;
   }
   .app-header {
-    margin-bottom: 8px;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px 14px !important;
-    height: calc(62px + env(safe-area-inset-top, 0px)) !important;
-    min-height: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    padding: calc(5px + env(safe-area-inset-top, 0px)) 16px 5px !important;
+    height: calc(54px + env(safe-area-inset-top, 0px)) !important;
+    min-height: calc(54px + env(safe-area-inset-top, 0px)) !important;
     display: flex !important;
     align-items: center !important;
     box-sizing: border-box !important;
@@ -586,52 +626,28 @@ body.modal-open {
     margin: 0 !important;
     padding: 0 !important;
   }
-  .app-header .header-icon-circle,
-  .app-header .theme-toggle-header-btn,
-  .app-header .account-header-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    max-width: 36px !important;
-    max-height: 36px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border-radius: 50% !important;
-    box-sizing: border-box !important;
-    flex-shrink: 0 !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+}
+
+/* The narrowest phones (320px): the logo and its three buttons on one line, and the dock's longest name. */
+@media (max-width: 360px) {
+  .app-header.app-header {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
   }
-  .app-header .header-icon-circle svg,
-  .app-header .theme-toggle-header-btn svg,
-  .app-header .account-header-btn svg {
-    display: block !important;
-    width: 16px !important;
-    height: 16px !important;
-    margin: auto !important;
-    flex-shrink: 0 !important;
-    filter: none !important;
-    opacity: 0.85 !important;
+
+  .app-header .app-brand {
+    transform: scale(0.9);
+    transform-origin: left center;
   }
-  .template-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+
+  .app-header .user-controls.user-controls { gap: 4px !important; }
+
+  .app-header .header-icon-circle {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
   }
-  .icon-layout-grid-3x2 {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-  }
-  
-  /* Smooth workspace transition when dock resizes */
-  
-  /* Fade & slide out tab content cleanly during folding */
-  
-  /* Smooth label collapse for dock buttons on mobile */
 }
 
 /*  Editor layout: the phone layout, used at every width (was inside this media query)  */
@@ -689,7 +705,7 @@ body.modal-open {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background-color 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.32s ease, color 0.32s ease, transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease !important;
 }
 .editor-topbar {
   padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px 14px !important;
@@ -747,8 +763,8 @@ body.modal-open {
 /* --- MOBILE FONT SIZE ENHANCEMENTS --- */
 @media (max-width: 900px) {
   .btn { font-size: var(--fs-base); }
-  .icon-layout-label { font-size: var(--fs-base) !important; }
-  h3:not(:where(.ui-theme *)), h4:not(:where(.ui-theme *)) { font-size: var(--fs-lg) !important; }
+  /* Not on the pages and their sheets (iosLook.css), whose headings each set their own size. */
+  h3:not(:where(.ui-theme *, .ios *, .ios-layer *)), h4:not(:where(.ui-theme *, .ios *, .ios-layer *)) { font-size: var(--fs-lg) !important; }
   .app-header.app-header--hide-mobile {
     display: none !important;
   }
@@ -758,42 +774,6 @@ body.modal-open {
 }
 /*  Editor layout: the phone layout, used at every width (was inside this media query)  */
 .editor-topbar .btn { font-size: var(--fs-base) !important; padding: 6px 12px !important;
-}
-
-/* Responsive heading for custom video builder */
-.choose-layout-heading {
-  font-size: var(--fs-xl);
-}
-
-@media (max-width: 768px) {
-  .choose-layout-heading {
-    font-size: var(--fs-lg);
-    white-space: nowrap;
-  }
-  .layout-structure-word {
-    display: none !important;
-  }
-  .layout-description-mobile {
-    font-size: var(--fs-xs);
-    opacity: 0.7;
-    margin-left: 4px;
-  }
-  .custom-layout-builder {
-    padding: 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  .step-selection-area {
-    padding: 0 16px;
-  }
-}
-
-.custom-layout-builder {
-  padding: 0 !important;
-  margin: 0 !important;
-  width: 100%;
-  box-sizing: border-box;
 }
 
 /* Container Queries for Panel Upload Buttons */
@@ -906,39 +886,6 @@ input:checked + .slider.round:before {
   color-scheme: light;
 }
 
-/* Base Glass Containers */
-[data-theme='light'] .glass-card,
-[data-theme='light'] .glass-panel {
-  background: rgba(220, 225, 235, 0.6) !important;
-  backdrop-filter: blur(20px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.7) !important;
-  box-shadow:
-    0 12px 36px -6px rgba(139, 92, 246, 0.12),
-    0 4px 12px -2px rgba(15, 23, 42, 0.04),
-    inset 0 1px 2px 0 rgba(215, 220, 230, 0.65) !important;
-}
-
-[data-theme='light'] .glass-card.hover-lift:hover {
-  background: rgba(210, 215, 225, 0.7) !important;
-  border-color: rgba(168, 85, 247, 0.5) !important;
-  box-shadow:
-    0 20px 48px -8px rgba(139, 92, 246, 0.18),
-    0 8px 24px -4px rgba(15, 23, 42, 0.06),
-    inset 0 1px 2px 0 rgba(255, 255, 255, 0.9) !important;
-}
-
-/* App Header & Top Navigation */
-[data-theme='light'] .app-header {
-  background: rgba(240, 242, 248, 0.4) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(220%) !important;
-  backdrop-filter: blur(20px) saturate(220%) !important;
-  border-bottom: 1px solid rgba(230, 235, 240, 0.5) !important;
-  box-shadow:
-    0 8px 32px 0 rgba(31, 38, 135, 0.06),
-    inset 0 -1px 0 rgba(215, 220, 230, 0.65) !important;
-}
-
 [data-theme='light'] .nav-link {
   color: #334155 !important;
   background: transparent !important;
@@ -947,6 +894,7 @@ input:checked + .slider.round:before {
 [data-theme='light'] .nav-link:hover {
   color: #0f172a !important;
   background: rgba(240, 242, 248, 0.4) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
   backdrop-filter: blur(12px) !important;
 }
 
@@ -956,71 +904,11 @@ input:checked + .slider.round:before {
   box-shadow: 0 4px 16px rgba(226, 38, 90, 0.35) !important;
 }
 
-/* Hero Banner */
-[data-theme='light'] .hero-banner {
-  background:
-    radial-gradient(ellipse at 50% -10%, rgba(168, 85, 247, 0.16) 0%, transparent 60%),
-    radial-gradient(ellipse at 90% 100%, rgba(168, 85, 247, 0.12) 0%, transparent 50%),
-    radial-gradient(ellipse at 10% 100%, rgba(6, 182, 212, 0.12) 0%, transparent 50%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%) !important;
-  backdrop-filter: blur(20px) saturate(210%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(210%) !important;
-  border: 1px solid rgba(220, 225, 235, 0.6) !important;
-  box-shadow:
-    0 20px 45px -10px rgba(139, 92, 246, 0.12),
-    -10px 14px 32px rgba(6, 182, 212, 0.06),
-    10px 14px 32px rgba(255, 45, 85, 0.06),
-    inset 0 1px 2px rgba(255, 255, 255, 1) !important;
-}
-
-[data-theme='light'] .hero-banner h2 {
-  background: linear-gradient(135deg, #0f172a 40%, #7c3aed 100%) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-}
-
-[data-theme='light'] .hero-banner p {
-  color: #334155 !important;
-}
-
-/* Horizontal Ribbon & Template Cards */
-
-[data-theme='light'] .template-card {
-  background: rgba(255, 255, 255, 0.42) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.68) !important;
-  box-shadow:
-    0 8px 24px -4px rgba(31, 38, 135, 0.06),
-    inset 0 1px 1.5px #ffffff !important;
-}
-
-[data-theme='light'] .template-card:hover {
-  background: rgba(255, 255, 255, 0.62) !important;
-  border-color: rgba(139, 92, 246, 0.6) !important;
-  box-shadow:
-    0 16px 36px -4px rgba(139, 92, 246, 0.18),
-    inset 0 1px 1.5px #ffffff !important;
-}
-
-[data-theme='light'] .template-image-wrapper {
-  background: rgba(220, 225, 235, 0.6) !important;
-}
-
-/* Editor Topbar & Main Workspace */
-[data-theme='light'] .editor-topbar {
-  background: rgba(255, 255, 255, 0.48) !important;
-  backdrop-filter: blur(20px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.68) !important;
-  box-shadow: 0 8px 28px rgba(31, 38, 135, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
-}
-
 /* Forms, Inputs & Controls */
 [data-theme='light'] .form-input {
   background: rgba(240, 242, 248, 0.4) !important;
-  backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
   border: 1px solid rgba(255, 255, 255, 0.70) !important;
   color: #0f172a !important;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.03) !important;
@@ -1032,14 +920,10 @@ input:checked + .slider.round:before {
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
 }
 
-[data-theme='light'] .form-field label {
-  color: #334155 !important;
-}
-
 [data-theme='light'] .btn-secondary {
   background: rgba(240, 242, 248, 0.4) !important;
-  backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
   color: #1e293b !important;
   border: 1px solid rgba(255, 255, 255, 0.70) !important;
   box-shadow: 0 2px 8px rgba(31, 38, 135, 0.04), inset 0 1px 1px #ffffff !important;
@@ -1057,14 +941,15 @@ input:checked + .slider.round:before {
 
 [data-theme='light'] .btn-ghost:hover {
   background: rgba(240, 242, 248, 0.4) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
   backdrop-filter: blur(12px) !important;
   color: #0f172a !important;
 }
 
 [data-theme='light'] .btn-icon {
   background: rgba(240, 242, 248, 0.4) !important;
-  backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
   border: 1px solid rgba(255, 255, 255, 0.68) !important;
   color: #1e293b !important;
 }
@@ -1101,35 +986,8 @@ input:checked + .slider.round:before {
 /* Modals, Overlays & Dialogs */
 [data-theme='light'] .modal-backdrop {
   background: rgba(15, 23, 42, 0.28) !important;
-  backdrop-filter: blur(16px) !important;
   -webkit-backdrop-filter: blur(16px) !important;
-}
-
-[data-theme='light'] .modal-content {
-  background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(20px) saturate(220%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(220%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.80) !important;
-  box-shadow:
-    0 24px 60px rgba(31, 38, 135, 0.15),
-    inset 0 1px 2px #ffffff !important;
-  color: #0f172a !important;
-}
-
-[data-theme='light'] .modal-content h2,
-[data-theme='light'] .modal-content h3,
-[data-theme='light'] .modal-content h4 {
-  color: #0f172a !important;
-}
-
-[data-theme='light'] .modal-content p {
-  color: #334155 !important;
-}
-
-[data-theme='light'] .stat-card {
-  background: rgba(255, 255, 255, 0.40) !important;
   backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.60) !important;
 }
 
 /* Video Editor Timeline & Controls */
@@ -1139,75 +997,9 @@ input:checked + .slider.round:before {
   border-bottom: 1px solid rgba(240, 242, 248, 0.4) !important;
 }
 
-/* Custom Layout Builder Wizard */
-
-[data-theme='light'] .icon-layout-card {
-  background: rgba(255, 255, 255, 0.42) !important;
-  backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(230, 235, 240, 0.5) !important;
-  box-shadow: 0 4px 14px rgba(31, 38, 135, 0.04) !important;
-  border-radius: 16px !important;
-}
-
-[data-theme='light'] .icon-layout-card:hover {
-  background: rgba(255, 255, 255, 0.68) !important;
-  border-color: var(--poster-orange) !important;
-  box-shadow: 0 8px 24px rgba(255, 94, 54, 0.18) !important;
-  transform: translateY(-2px) !important;
-}
-
-[data-theme='light'] .wireframe-container {
-  background: rgba(255, 255, 255, 0.35) !important;
-  border-color: rgba(255, 94, 54, 0.35) !important;
-}
-
-[data-theme='light'] .wf-box {
-  background: rgba(255, 94, 54, 0.1) !important;
-  border-color: var(--poster-orange) !important;
-}
-
-[data-theme='light'] .icon-layout-label {
-  color: #0f172a !important;
-}
-
 /* ==========================================================================
    STUDIO EDITOR ENHANCEMENTS (CANVAS, TOOLBAR, SIDEBAR & TIMELINE)
    ========================================================================== */
-
-/* Studio Canvas Stage Presentation */
-/* Studio Editor Topbar */
-[data-theme='light'] .editor-topbar {
-  background: rgba(255, 255, 255, 0.48) !important;
-  backdrop-filter: blur(20px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-  box-shadow:
-    0 8px 30px rgba(31, 38, 135, 0.06),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.95) !important;
-  border-radius: 18px !important;
-  margin: 6px 12px 10px 12px !important;
-  padding: 8px 16px !important;
-}
-
-[data-theme='light'] .editor-topbar .btn-primary {
-  background: linear-gradient(135deg, #8b5cf6 0%, #8b5cf6 50%, #a855f7 100%) !important;
-  color: #ffffff !important;
-  border: none !important;
-  border-radius: 20px !important;
-  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4) !important;
-  font-weight: 800 !important;
-  padding: 8px 16px !important;
-  transition: all 0.2s ease !important;
-}
-
-[data-theme='light'] .editor-topbar .btn-primary:hover {
-  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
-  transform: translateY(-1px) scale(1.02) !important;
-}
-
-/* Layer Selection Chips */
-
-/* Color Swatches Active Rings */
 
 /* Video Timeline Studio Overhaul */
 
@@ -1239,16 +1031,6 @@ input:checked + .slider.round:before {
   background: rgba(148, 163, 184, 0.7);
 }
 
-/* Modal Windows Studio Overhaul in Light Mode */
-[data-theme='light'] .modal-content {
-  background: rgba(255, 255, 255, 0.82) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1px solid rgba(255, 255, 255, 1) !important;
-  box-shadow: 0 32px 64px -12px rgba(139, 92, 246, 0.15), 0 8px 24px -4px rgba(15, 23, 42, 0.05) !important;
-  border-radius: 24px !important;
-}
-
 /* Inputs & Form Controls in Light Mode. Not in the editors and makers (.ui-theme), which have their own light colours (--lt-*). */
 [data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)),
 [data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)),
@@ -1278,21 +1060,6 @@ input:checked + .slider.round:before {
   background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%) !important;
   border: 2px solid #ffffff !important;
   box-shadow: 0 2px 6px rgba(226, 38, 90, 0.35) !important;
-}
-
-/* --- FINAL IOS GREY GLASS OVERRIDE --- */
-[data-theme='light'] .glass-card,
-[data-theme='light'] .app-header {
-  background: rgba(255, 255, 255, 0.85) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
-  backdrop-filter: blur(20px) saturate(200%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.9) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 1) !important;
-}
-
-[data-theme='light'] .glass-card.hover-lift:hover {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-color: rgba(168, 85, 247, 0.4) !important;
 }
 
 /* ============================================================
@@ -1333,21 +1100,12 @@ body {
 }
 
 /* --- Poster typography (not in the editor, which has the UI kit's) --- */
-h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-theme *)),
-.hero-banner h2 {
+h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-theme *)) {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  letter-spacing: -0.01em !important;
+  /* Only where a heading doesn't set its own: the big titles are tighter. */
+  letter-spacing: -0.01em;
   word-spacing: normal !important;
   text-transform: none !important;
-}
-
-/* --- Surfaces ---------------------------------------------- */
-
-.app-header {
-  border-radius: 0 0 var(--radius-md) var(--radius-md) !important;
-  border-top: none !important;
-  border-left: none !important;
-  border-right: none !important;
 }
 
 /* --- Buttons ----------------------------------------------- */
@@ -1388,46 +1146,6 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   background: var(--poster-orange) !important;
   color: #171310 !important;
 }
-
-/* --- Template cards --------------------------------------- */
-.template-grid {
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 18px;
-}
-@media (max-width: 640px) {
-  .template-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 10px !important;
-  }
-}
-.template-card {
-  background: var(--bg-surface-1) !important;
-  border: 2px solid var(--glass-border) !important;
-  border-radius: var(--radius-md) !important;
-  box-shadow: var(--glass-shadow) !important;
-}
-.template-card:hover {
-  border-color: var(--poster-orange) !important;
-  transform: translate(-2px, -2px) !important;
-  box-shadow: 6px 6px 0 var(--poster-orange) !important;
-}
-/* templates sized dynamically according to each template's aspect ratio */
-.template-image-wrapper {
-  background: var(--bg-surface-3) !important;
-  border-bottom: 2px solid var(--glass-border) !important;
-  width: 100% !important;
-  position: relative !important;
-  overflow: hidden !important;
-}
-.template-image-wrapper img {
-  object-fit: cover !important;
-  object-position: center !important;
-  width: 100% !important;
-  height: 100% !important;
-}
-.template-card:hover .template-image-wrapper img {
-  transform: scale(1.03) !important;
-}
 .badge {
   background: var(--poster-orange) !important;
   color: #171310 !important;
@@ -1455,7 +1173,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   font-weight: 700 !important;
   padding: 8px 18px !important;
   border: 1px solid transparent !important;
-  transition: all 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
 }
 .nav-link:hover {
   color: #ffffff !important;
@@ -1493,14 +1211,6 @@ select:not(:where(.ui-theme *)) {
   border: 2px solid var(--glass-border) !important;
   border-radius: 999px !important;
   color: var(--text-main) !important;
-}
-
-.empty-state {
-  text-align: center;
-}
-.empty-icon svg,
-.empty-icon {
-  color: var(--poster-orange) !important;
 }
 
 /* --- Kill leftover neon glows ----------------------------- */
@@ -1550,13 +1260,12 @@ select:not(:where(.ui-theme *)) {
   font-size: var(--fs-xs) !important;
   font-weight: 600 !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  outline: none !important;
+  backdrop-filter: none !important;
   cursor: pointer !important;
   user-select: none !important;
   -webkit-tap-highlight-color: transparent !important;
-  transition: all 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
   flex-shrink: 0 !important;
 }
 
@@ -1600,48 +1309,6 @@ select:not(:where(.ui-theme *)) {
   stroke: #0f172a !important;
 }
 
-[data-theme='light'] .app-header {
-  background: rgba(255, 255, 255, 0.92) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
-  border-top: none !important;
-  border-left: none !important;
-  border-right: none !important;
-  box-shadow: 0 10px 30px -10px rgba(100, 116, 139, 0.12) !important;
-}
-
-[data-theme='light'] .hero-banner {
-  background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.02) !important;
-  border-radius: 24px !important;
-}
-
-[data-theme='light'] .hero-banner::before {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 100%) !important;
-  opacity: 1 !important;
-}
-
-[data-theme='light'] .hero-banner h2 {
-  background: none !important;
-  -webkit-text-fill-color: #0f172a !important;
-  color: #0f172a !important;
-  text-shadow: none !important;
-  text-align: left !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-[data-theme='light'] .hero-banner p {
-  color: #475569 !important;
-  text-shadow: none !important;
-  text-align: left !important;
-  margin: 0 0 16px !important;
-}
-
 [data-theme='light'] .nav-link {
   color: #6b6259 !important;
   background: transparent !important;
@@ -1670,32 +1337,10 @@ select:not(:where(.ui-theme *)) {
   box-shadow: var(--shadow-card) !important;
 }
 
-[data-theme='light'] .template-card {
-  background: var(--bg-surface-1) !important;
-  border: 1px solid var(--glass-border) !important;
-  box-shadow: var(--shadow-card) !important;
-  border-radius: 24px !important;
-}
-
-[data-theme='light'] .template-card:hover {
-  border-color: rgba(255, 94, 54, 0.35) !important;
-  box-shadow: 0 16px 36px -8px var(--primary-glow), var(--shadow-card) !important;
-}
-
-[data-theme='light'] .template-image-wrapper {
-  background: var(--bg-surface-2) !important;
-  border-bottom: 1px solid var(--glass-border) !important;
-}
-
-[data-theme='light'] .template-image-wrapper img {
-  background: transparent !important;
-  object-fit: cover !important;
-}
-
 [data-theme='light'] .btn-primary,
 [data-theme='light'] .editor-topbar .btn-primary {
-  background: var(--primary-gradient) !important;
-  color: #ffffff !important;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
   border: none !important;
   border-radius: var(--radius-pill) !important;
   box-shadow: 0 6px 20px var(--primary-glow) !important;
@@ -1711,191 +1356,9 @@ select:not(:where(.ui-theme *)) {
   box-shadow: var(--shadow-card) !important;
 }
 
-/* --- quieter placeholder for templates whose image is missing --- */
-.template-image-wrapper {
-  background: var(--bg-surface-3) !important;
-}
-
-[data-theme='light'] .template-image-wrapper {
-  background: #f1e9dd !important;
-}
-
-/* Layout picker (video builder): a 3-column grid of cards, each with a small wireframe preview.
-   These base rules were lost in an earlier CSS refactor, leaving only the phone-width override,
-   so at wider widths the cards stacked and the previews collapsed to thin lines. */
-.icon-layout-grid-3x2 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, auto);
-  gap: 14px;
-  max-width: 480px;
-  margin: 0 auto;
-}
-.icon-layout-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 10px;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-.wireframe-container {
-  width: 60px;
-  height: 60px;
-}
-
-/* --- Builder: Clean, accurate layout icons without overpowering orange --- */
-.wireframe-container {
-  background: transparent !important;
-  border: none !important;
-  padding: 2px !important;
-}
-
-.layout-wireframe {
-  background: transparent !important;
-  border: none !important;
-  gap: 3px !important;
-  width: 100% !important;
-  height: 100% !important;
-  display: grid !important;
-}
-
-/* Accurate Grid Layouts according to labels */
-.grid-1-panel {
-  grid-template-columns: 1fr !important;
-  grid-template-rows: 1fr !important;
-}
-
-.grid-2-vert {
-  grid-template-columns: 1fr !important;
-  grid-template-rows: 1fr 1fr !important;
-}
-
-.grid-2-horiz {
-  grid-template-columns: 1fr 1fr !important;
-  grid-template-rows: 1fr !important;
-}
-
-.grid-3-stacked {
-  grid-template-columns: 1fr !important;
-  grid-template-rows: 1fr 1fr 1fr !important;
-}
-
-.grid-3-horiz {
-  grid-template-columns: 1fr 1fr 1fr !important;
-  grid-template-rows: 1fr !important;
-}
-
-.grid-4-grid {
-  grid-template-columns: 1fr 1fr !important;
-  grid-template-rows: 1fr 1fr !important;
-}
-
-.grid-3-hybrid {
-  grid-template-columns: 1fr 1fr !important;
-  grid-template-rows: 1fr 1fr !important;
-}
-
-.grid-3-hybrid .wf-box:first-child,
-.grid-3-hybrid .wf-full {
-  grid-column: 1 / -1 !important;
-}
-
-.wf-box {
-  background: rgba(255, 94, 54, 0.15) !important;
-  border: 1.8px solid var(--poster-orange) !important;
-  border-radius: 4px !important;
-  box-shadow: 0 0 6px rgba(255, 94, 54, 0.2) !important;
-  transition: all 0.2s ease !important;
-}
-
-.icon-layout-card {
-  background: rgba(22, 27, 40, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32) !important;
-  backdrop-filter: blur(16px) !important;
-  transition: all 0.2s ease !important;
-}
-
-.icon-layout-card svg {
-  color: var(--poster-orange) !important;
-  filter: drop-shadow(0 0 6px rgba(255, 94, 54, 0.35)) !important;
-  transition: all 0.2s ease !important;
-}
-
-.icon-layout-card:hover {
-  background: rgba(30, 36, 52, 0.95) !important;
-  border-color: var(--poster-orange) !important;
-  transform: translate(-2px, -2px) !important;
-  box-shadow: 4px 4px 0 var(--poster-orange) !important;
-}
-
-.icon-layout-card:hover .wireframe-container {
-  border-color: rgba(255, 94, 54, 0.8) !important;
-}
-
-.icon-layout-card:hover .wf-box {
-  background: rgba(255, 94, 54, 0.32) !important;
-  border-color: #ff724e !important;
-  box-shadow: 0 0 12px rgba(255, 94, 54, 0.45) !important;
-}
-
-.icon-layout-card:hover svg {
-  color: #ff724e !important;
-  filter: drop-shadow(0 0 10px rgba(255, 94, 54, 0.6)) !important;
-}
-
-.icon-layout-label {
-  letter-spacing: 0.02em !important;
-  text-transform: uppercase !important;
-  font-size: var(--fs-xs) !important;
-  font-weight: 800 !important;
-  color: var(--text-main) !important;
-}
-
-[data-theme='light'] .wireframe-container {
-  background: transparent !important;
-  border: 1.5px dashed rgba(255, 94, 54, 0.4) !important;
-}
-
-[data-theme='light'] .wf-box {
-  background: rgba(255, 94, 54, 0.1) !important;
-  border: 1.8px solid var(--poster-orange) !important;
-  box-shadow: 0 0 6px rgba(255, 94, 54, 0.15) !important;
-}
-
-[data-theme='light'] .icon-layout-card:hover .wf-box {
-  background: rgba(255, 94, 54, 0.28) !important;
-  border-color: var(--poster-orange) !important;
-  box-shadow: 0 0 10px rgba(255, 94, 54, 0.35) !important;
-}
-
-[data-theme='light'] .icon-layout-card svg {
-  color: var(--poster-orange) !important;
-}
-
-[data-theme='light'] .icon-layout-card {
-  background: #ffffff !important;
-  border: 2px solid #171310 !important;
-  box-shadow: 3px 3px 0 rgba(23, 19, 16, 0.9) !important;
-}
-
-[data-theme='light'] .icon-layout-label {
-  color: #171310 !important;
-}
-
 /* nav icons inherit the label colour (inline white broke light mode) */
 .nav-link svg {
   color: currentColor !important;
-}
-
-/* --- no more gradient-clipped headings (unreadable on cream) --- */
-
-[data-theme='light'] .hero-banner h2 {
-  background: none !important;
-  -webkit-background-clip: border-box !important;
 }
 
 /* Aspect Ratio Dropdown Responsive Display */
@@ -1918,24 +1381,37 @@ button,
   -webkit-tap-highlight-color: transparent !important;
   -webkit-touch-callout: none !important;
 }
-button:not(:where(.ui-theme *)),
-.btn:not(:where(.ui-theme *)),
-.btn-icon:not(:where(.ui-theme *)) {
-  outline: none !important;
-}
 
-button:focus:not(:where(.ui-theme *)),
-button:focus-visible:not(:where(.ui-theme *)),
-button:active:not(:where(.ui-theme *)),
-.btn:focus:not(:where(.ui-theme *)),
-.btn:focus-visible:not(:where(.ui-theme *)),
-.btn:active:not(:where(.ui-theme *)),
-.btn-icon:focus:not(:where(.ui-theme *)),
-.btn-icon:focus-visible:not(:where(.ui-theme *)),
-.btn-icon:active:not(:where(.ui-theme *)) {
+/* No ring or glow left by a click or a tap. The editors (.ui-theme) and the pages (.ios) have their own
+   pressed looks. */
+button:focus:not(:focus-visible):not(:where(.ui-theme *, .ios *, .ios-layer *)),
+button:active:not(:where(.ui-theme *, .ios *, .ios-layer *)),
+.btn:focus:not(:focus-visible):not(:where(.ui-theme *, .ios *, .ios-layer *)),
+.btn:active:not(:where(.ui-theme *, .ios *, .ios-layer *)),
+.btn-icon:focus:not(:focus-visible):not(:where(.ui-theme *, .ios *, .ios-layer *)),
+.btn-icon:active:not(:where(.ui-theme *, .ios *, .ios-layer *)) {
   outline: none !important;
   box-shadow: none !important;
   -webkit-tap-highlight-color: transparent !important;
+}
+
+/* The keyboard's ring, so it is always plain which button is next to be pressed: the accent, never the
+   browser's blue. The pages and sheets draw their own over this one. */
+button:focus-visible:not(:where(.ui-theme *)),
+.btn:focus-visible:not(:where(.ui-theme *)),
+.btn-icon:focus-visible:not(:where(.ui-theme *)) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* None on a touch screen: iOS counts the button a sheet focuses as it opens as the keyboard's too, and
+   would draw a ring round it with no keyboard in sight. */
+@media (hover: none) and (pointer: coarse) {
+  button:focus-visible:not(:where(.ui-theme *)),
+  .btn:focus-visible:not(:where(.ui-theme *)),
+  .btn-icon:focus-visible:not(:where(.ui-theme *)) {
+    outline: none !important;
+  }
 }
 
 /* Specific button click/active states for editor: no bluish gradient */
@@ -1957,241 +1433,11 @@ button:active:not(:where(.ui-theme *)) {
   color: #171310 !important;
   border-color: var(--poster-orange) !important;
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45) !important;
-  outline: none !important;
 }
 
 /* Home Screen Theme Switcher */
 .theme-toggle-header-btn:hover {
   filter: brightness(1.1);
-}
-
-/* ============================================================
-   COLLAGE VIEW — masonry template wall (Compact Spacing Across All Views)
-   ============================================================ */
-.template-grid {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: flex-start !important;
-  gap: 12px !important;
-  width: 100% !important;
-  padding: 4px 0 30px !important;
-  box-sizing: border-box !important;
-  columns: unset !important;
-  column-count: unset !important;
-}
-.template-masonry-col {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  flex: 1 1 0% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-}
-.template-card {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-  margin: 0 !important;
-  position: relative !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-}
-/* mixed natural image heights = true collage rhythm */
-.template-image-wrapper {
-  overflow: hidden !important;
-  border-radius: inherit !important;
-  border-bottom-left-radius: 0 !important;
-  border-bottom-right-radius: 0 !important;
-  width: 100% !important;
-  position: relative !important;
-}
-.template-image-wrapper img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  display: block !important;
-}
-/* --- Duo-Tone Gallery (Dark + Light Cards with Clean Natural Hover) --- */
-/* ==========================================================================
-   MOCKUP MATCHING TEMPLATE CARDS (Continuous 18px Squircles & Dual Frosted Badges)
-   ========================================================================== */
-.template-grid > .template-card {
-  background: rgba(22, 26, 38, 0.75) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 18px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
-  overflow: hidden !important;
-  padding: 0 !important;
-  position: relative !important;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
-}
-
-[data-theme='light'] .template-grid > .template-card {
-  background: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05) !important;
-}
-
-.template-grid > .template-card:hover {
-  transform: translateY(-4px) !important;
-  border-color: rgba(255, 94, 54, 0.5) !important;
-  box-shadow: 0 14px 32px rgba(255, 94, 54, 0.22), 0 8px 24px rgba(0, 0, 0, 0.35) !important;
-}
-
-[data-theme='light'] .template-grid > .template-card:hover {
-  border-color: #ff5e36 !important;
-  box-shadow: 0 12px 28px rgba(255, 94, 54, 0.18) !important;
-}
-
-.template-grid .template-image-wrapper,
-.template-masonry-col .template-image-wrapper {
-  background: rgba(15, 19, 29, 0.6) !important;
-  border-radius: 18px 18px 0 0 !important;
-  border-bottom: none !important;
-  margin: 0 !important;
-  position: relative !important;
-  overflow: hidden !important;
-}
-
-.template-grid > .template-card:hover .template-image-wrapper img {
-  transform: scale(1.05) !important;
-}
-
-/* Top-Left Popular Frosted Badge */
-.template-grid > .template-card .card-sticker-tag {
-  position: absolute !important;
-  top: 8px !important;
-  left: 8px !important;
-  transform: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 3.5px !important;
-  padding: 3px 8px !important;
-  font-size: var(--fs-xs) !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.01em !important;
-  text-transform: capitalize !important;
-  white-space: nowrap !important;
-  color: #ffffff !important;
-  background: rgba(0, 0, 0, 0.65) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
-  border-radius: 999px !important;
-  z-index: 6 !important;
-}
-
-[data-theme='light'] .template-grid > .template-card .card-sticker-tag {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  color: #1e293b !important;
-}
-
-/* Top-Right Favorite Frosted Badge */
-.template-grid > .template-card .card-favorite-btn {
-  position: absolute !important;
-  top: 8px !important;
-  right: 8px !important;
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 0 !important;
-  color: #ffffff !important;
-  background: rgba(0, 0, 0, 0.65) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
-  border-radius: 50% !important;
-  z-index: 6 !important;
-  cursor: pointer !important;
-  transition: all 0.2s ease !important;
-}
-
-[data-theme='light'] .template-grid > .template-card .card-favorite-btn {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  color: #1e293b !important;
-}
-
-.template-grid > .template-card .card-favorite-btn:hover {
-  transform: scale(1.08) !important;
-  border-color: #facc15 !important;
-}
-
-/* ============================================================
-   MODAL TEMPLATE CARDS (Picker modals in Meme Editor, Video Editor, Builder)
-   Ensures uniform card style and high-contrast readable text in both themes
-   ============================================================ */
-.modal-backdrop .template-card {
-  transform: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  position: relative !important;
-}
-
-.modal-backdrop .template-card:hover {
-  transform: translateY(-3px) scale(1.02) !important;
-  z-index: 2 !important;
-}
-
-.modal-backdrop .card-sticker-tag {
-  display: none !important;
-}
-
-/* Dark Mode Modals: Clean dark card background with bright readable white/cream text */
-:root:not([data-theme='light']) .modal-backdrop .template-card,
-[data-theme='dark'] .modal-backdrop .template-card {
-  background: var(--bg-surface-1, #1a1613) !important;
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12)) !important;
-}
-
-/* Light Mode Modals: Clean white card background with crisp dark ink text */
-
-[data-theme='light'] .modal-backdrop .template-card {
-  background: #ffffff !important;
-  border: 2px solid #171310 !important;
-}
-
-/* light mode */
-
-/* mobile: 2 columns with tight spacing between templates */
-@media (max-width: 640px) {
-  .template-grid { 
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 12px !important;
-    padding: 0 0 24px !important; 
-  }
-  .template-masonry-col {
-    gap: 12px !important;
-  }
-  .template-grid > .template-card,
-  .template-masonry-col > .template-card {
-    border-radius: 18px !important;
-    margin: 0 !important;
-    display: flex !important;
-    width: 100% !important;
-  }
-  .template-image-wrapper {
-    border-radius: 18px 18px 0 0 !important;
-  }
-  .template-image-wrapper img { 
-    max-height: none !important;
-    height: 100% !important;
-    width: 100% !important;
-    object-fit: cover !important;
-  }
 }
 
 /* Ensure background color updates dynamically on html, body, and app-root */
@@ -2213,15 +1459,10 @@ body {
   height: 100vh;
   height: 100dvh;
   background-color: var(--bg-dark);
-  background-image: var(--bg-gradient);
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center;
   pointer-events: none;
   z-index: 0;
   transform: translate3d(0, 0, 0);
   -webkit-transform: translate3d(0, 0, 0);
-  will-change: transform;
 }
 
 .app-root {
@@ -2236,8 +1477,8 @@ body {
 /* Dynamic Primary Buttons & Active Elements */
 .btn-primary,
 button.btn-primary {
-  background: var(--primary-gradient) !important;
-  color: var(--on-orange, #fff) !important;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
   box-shadow: 0 4px 14px var(--primary-glow) !important;
 }
 
@@ -2283,7 +1524,7 @@ button.btn-primary:hover {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
-    transition: all 0.2s ease !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
     flex-shrink: 0 !important;
     height: 32px !important;
     min-height: 32px !important;
@@ -2405,16 +1646,11 @@ button.btn-primary:hover {
 
 /* --- Safari's status bar ------------------------------------
    Safari paints its status bar (and the strip by its toolbar) in the colour of a solid fixed bar along
-   the top edge, else in the page's own background colour (--bg-dark); a gradient, like the glow, it
-   ignores. So the header is solid, in the colour it shows over the glow (--top-edge-header, theme.css),
-   over the older glass rules above. On a phone page that hides the header (Explore, Ideas, My Studio,
-   Canvas Layout), .top-edge stands in: a thin strip along the top in the glow's top colour
+   the top edge, else in the page's own background colour (--bg-dark). So the header is solid, in the
+   page's colour (--top-edge-header, theme.css). On a phone page that hides the header (Explore, My Studio,
+   Canvas Layout), .top-edge stands in: a thin strip along the top in the same colour
    (--top-edge-bare). App.tsx copies the strip's colour into <meta name="theme-color">, which older
    iPhones and Chrome on Android use instead. */
-.app-root .app-header.glass-card {
-  background: var(--top-edge-header) !important;
-}
-
 .top-edge {
   display: none;
   position: fixed;

@@ -9,7 +9,7 @@ export interface OlderDraft {
 }
 
 // The "Continue editing?" offer, shown under the top bar until the first edit, in both editors
-// (MemeEditor, VideoEditor): a frosted card with the history mark on a soft orange tile, the
+// (MemeEditor, VideoEditor): a frosted card with the history mark on a soft tile, the
 // question and a short line under it (what it was and when), a compact Restore pill and a round
 // close. The line wraps to a second line rather than cutting a long name short. With drafts from
 // before it (`older`, kept instead of lost when a new one replaced them), "+N older" on its own line

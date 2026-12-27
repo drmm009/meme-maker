@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useMemeEditorStoreApi } from '../store/useMemeEditorStore';
+import { reshape } from '../store/reshape';
 import { applyMemeStyle } from '../memeStyles';
 import type { MemeStyleId } from '../memeStyles';
 
@@ -12,11 +13,14 @@ export function useMemeStyleActions({ canvasRef }: { canvasRef: RefObject<(HTMLC
     const s = docApi.getState();
     const canvasW = canvasRef.current?.imageArea?.w || canvasRef.current?.width || 1080;
     const next = applyMemeStyle(s, id, color, canvasW);
-    s.setCaptions(next.captions);
-    s.setCanvasHeader(next.canvasHeader);
-    s.setCanvasFooter(next.canvasFooter);
-    s.setDemotivational(next.demotivational);
-    s.setMemeStyle(next.memeStyle);
+    // (The rest of the meme stays with its picture, which a frame or bars may move.)
+    reshape(docApi, () => {
+      s.setCaptions(next.captions);
+      s.setCanvasHeader(next.canvasHeader);
+      s.setCanvasFooter(next.canvasFooter);
+      s.setDemotivational(next.demotivational);
+      s.setMemeStyle(next.memeStyle);
+    });
     s.pushHistory();
   };
 

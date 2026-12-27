@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { useMemeEditorStore } from './editor/store/useMemeEditorStore';
+import { useMemeEditorStore, useMemeEditorStoreApi } from './editor/store/useMemeEditorStore';
+import { canvasFacts } from './editor/store/reshape';
 import { useEditorUiStore } from './editor/store/useEditorUiStore';
 import { fitBandsToFrame, fitCaptionsToBands, getBandHeight, getCanvasSize, makeLayerCenters } from './canvas/layout/canvasLayout';
 import { renderScene, type Scene } from './canvas/render/renderScene';
@@ -8,6 +9,7 @@ import type { EditorCanvas } from './canvas/render/sceneTypes';
 import { memeFrame } from './editor/memeStyles';
 import { useCanvasInteraction } from './canvas/interaction/useCanvasInteraction';
 import { useCanvasView } from './canvas/interaction/useCanvasView';
+import { useTextInView } from './canvas/interaction/useTextInView';
 import { isZoomed, MAX_ZOOM } from './canvas/interaction/viewZoom';
 import PictureFailed from './canvas/PictureFailed';
 import ZoomBar from './canvas/interaction/ZoomBar';
@@ -107,6 +109,15 @@ const CanvasEditor = forwardRef<EditorCanvas, CanvasEditorProps>(function Canvas
   // Redraws for changes that live in refs rather than state (e.g. snap guides cleared on release).
   const [redrawTick, requestRedraw] = useReducer((n) => n + 1, 0);
 
+  // How big its picture is and where the layers are, for what changes the canvas's shape (editor/store/reshape).
+  const store = useMemeEditorStoreApi();
+  useEffect(() => {
+    canvasFacts(store, () => {
+      const img = baseImgRef.current as { width?: number; height?: number } | null;
+      return { natural: img?.width && img.height ? { w: img.width, h: img.height } : null, imageFit, boxes: { ...canvasRef.current?.layerBoxes } };
+    });
+  });
+
   // The template's picture that didn't load (offline, or gone): a note with Try again covers the blank.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -133,6 +144,9 @@ const CanvasEditor = forwardRef<EditorCanvas, CanvasEditorProps>(function Canvas
   const { getCaptionCenterY, getStickerCenterY, getImageLayerCenterY } = makeLayerCenters({
     canvasRef, canvasW, canvasH, headerExtH, footerExtH, totalCanvasH
   });
+
+  // A text whose words or size change stays on the picture.
+  useTextInView({ canvasRef, isDragging, getCaptionCenterY, canvasH, headerExtH });
 
   const activeFilters = filters || { brightness: 100, contrast: 100, saturation: 100, grayscale: 0, blur: 0 };
 

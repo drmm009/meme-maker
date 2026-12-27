@@ -14,12 +14,13 @@
   display: flex;
   flex-direction: column;
   background: var(--lt-well, #000);
+  -webkit-user-select: none;
   user-select: none;
   animation: ie-crop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ie-crop--sticker {
-  --crop-accent: var(--lt-green, #2fd39b);
-  --crop-ink: var(--lt-on-green, #062419);
+  --crop-accent: var(--mk-accent, #82e0c2);
+  --crop-ink: var(--mk-on-accent, #002c20);
 }
 
 @keyframes ie-crop-in {

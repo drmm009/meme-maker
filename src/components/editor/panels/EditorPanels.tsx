@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Type, Copy, PenLine, Sparkles, LayoutGrid, ScanFace, Wand2, Download, Palette, Plus } from 'lucide-react';
+import { Fragment, useEffect, useRef } from 'react';
+import { Type, Copy, PenLine, Sparkles, LayoutGrid, ScanFace, Palette } from 'lucide-react';
 import { SocialCardIcon } from './editorIcons';
 import { ToolDock, ToolStrip } from '../../ui';
 import type { DockItem } from '../../ui';
@@ -19,7 +19,11 @@ import DrawSheet from './DrawSheet';
 import FiltersSheet from './FiltersSheet';
 import AiFiltersStrip from './AiFiltersStrip';
 import MediaStrip from './MediaStrip';
-import TextStrip from './TextStrip';
+import TextRow from '../tools/TextRow';
+import MemeWords from '../tools/MemeWords';
+import { DrawArt } from '../tools/toolArt';
+import StartTemplates from '../tools/StartTemplates';
+import { useEmptyCanvas } from '../tools/blankMeme';
 import FaceSwapSheet from './FaceSwapSheet';
 import LayersSheet from './LayersSheet';
 import ExportSheet from '../export/ExportSheet';
@@ -34,7 +38,6 @@ import AiStrip from './AiStrip';
 import StickerStrip, { StickerStyleSheet } from './StickerStrip';
 import FaceSwapStudio from './FaceSwapStudio';
 import StickerStudio, { StickerGallerySheet } from './StickerStudio';
-import { makeStickerTemplate } from '../stickerMaker';
 import { opensOnPrompt } from '../aiMeme';
 import StickersSheet from './StickersSheet';
 import EmojiSheet from './EmojiSheet';
@@ -52,9 +55,8 @@ import type { DockTab } from '../editorModes';
 import './panels.css';
 // After every sheet's own styles: the sheets in the video editor's grey, black and orange.
 import './sheetLook.css';
-// Last: the makers on a desktop (the full editor and Social Card have their own layout there, editor/desktop).
+// Last: the makers' sheets on a desktop (the full editor and Social Card have their own layout there, editor/desktop).
 import './desktopMakers.css';
-import './makerPages.css';
 
 // Text sits in the middle; the open section is the wide gradient pill. A focused maker's dock has
 // only its mode's tabs (editorModes.ts), in its order.
@@ -66,12 +68,8 @@ const DOCK: DockItem[] = [
   { id: 'canvas', label: 'Canvas', Icon: LayoutGrid, title: 'Canvas colour, bands and watermark' },
   { id: 'swap', label: 'Face Swap', Icon: ScanFace, title: 'Your face and the meme' },
   { id: 'card', label: 'Card', Icon: SocialCardIcon, title: 'The social card' },
-  { id: 'ai', label: 'AI', Icon: Wand2, title: 'AI meme ideas' },
-  // The AI Meme maker's New: its page again (the same meme and idea).
-  { id: 'new', label: 'New', Icon: Plus, title: 'Start again', variant: 'secondary' },
-  // The Face Swap, Stickers and AI Meme makers': Move to editor takes the meme into the full editor.
+  // The Face Swap maker's: Move to editor takes the meme into the full editor.
   { id: 'pro', label: 'Move to editor', Icon: Palette, title: 'Keep editing in the full editor', variant: 'secondary' },
-  { id: 'export', label: 'Export', Icon: Download, title: 'Save or share it', variant: 'primary' },
 ];
 
 // Media's Stickers and Emoji in the Templates sheet's look and height (Sticker Studio's, in the
@@ -80,13 +78,18 @@ const EDITOR_LIBRARY_LOOK = 'sst-templates ie-tpl-orange';
 const EditorStickersSheet = (props: { actions: EditorActions; onClose: () => void }) => <StickersSheet {...props} look={EDITOR_LIBRARY_LOOK} />;
 const EditorEmojiSheet = (props: { actions: EditorActions; onClose: () => void }) => <EmojiSheet {...props} look={EDITOR_LIBRARY_LOOK} />;
 
-// The AI Meme maker's caption card and caption style sheets are drawn by its dock (AiStrip), which keeps the captions.
-const DRAWN_BY_DOCK = () => null;
-const SHEETS = { aiCaptionCard: DRAWN_BY_DOCK, aiCaptionStyle: DRAWN_BY_DOCK, text: TextSheet, media: MediaSheet, draw: DrawSheet, canvasColor: CanvasColorSheet, watermark: WatermarkSheet, bands: BandsSheet, memeStyle: MemeStyleSheet, aiCaption: AiCaptionSheet, filters: FiltersSheet, background: BackgroundSheet, layers: LayersSheet, export: ExportSheet, library: LibrarySheet, mediaLink: LinkSheet,
-  templates: TemplatesSheet, memes: MemePickerSheet, stickers: EditorStickersSheet, emoji: EditorEmojiSheet, bubble: BubbleSheet, diecut: DieCutSheet, stickerStyle: StickerStyleSheet, socialCard: SocialCardSheet,
-  card: CardFormSheet, cardLook: CardLookSheet, aiGallery: AiMemeGallerySheet, faceSwap: FaceSwapStudio, stickerGallery: StickerGallerySheet, crop: CropSheet, stickerCrop: StickerCropSheet };
+// On a canvas with nothing on it yet, a template picked is what the meme starts from: it opens in its own shape, with
+// its own words to change. On any other it is added as a photo.
+function EditorTemplatesSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
+  const empty = useEmptyCanvas();
+  return <TemplatesSheet actions={actions} onClose={onClose} pictures={!empty} onPick={empty ? (t) => actions.handleChangeMeme(t) : undefined} />;
+}
+
+const SHEETS = { text: TextSheet, media: MediaSheet, draw: DrawSheet, canvasColor: CanvasColorSheet, watermark: WatermarkSheet, bands: BandsSheet, memeStyle: MemeStyleSheet, aiCaption: AiCaptionSheet, filters: FiltersSheet, background: BackgroundSheet, layers: LayersSheet, export: ExportSheet, library: LibrarySheet, mediaLink: LinkSheet,
+  templates: EditorTemplatesSheet, memes: MemePickerSheet, stickers: EditorStickersSheet, emoji: EditorEmojiSheet, bubble: BubbleSheet, diecut: DieCutSheet, stickerStyle: StickerStyleSheet, socialCard: SocialCardSheet,
+  card: CardFormSheet, cardLook: CardLookSheet, aiGallery: AiMemeGallerySheet, stickerGallery: StickerGallerySheet, crop: CropSheet, stickerCrop: StickerCropSheet };
 // Sheets for browsing a big library, shown full height (the meme needn't stay in view).
-const FULL_SHEETS = new Set<string>(['templates', 'memes', 'stickers', 'emoji', 'aiGallery', 'faceSwap', 'stickerGallery', 'crop']);
+const FULL_SHEETS = new Set<string>(['templates', 'memes', 'stickers', 'emoji', 'aiGallery', 'stickerGallery', 'crop']);
 // Sheets laid over the canvas from the bottom, as tall as they need, on a dim that closes them.
 const OVER_SHEETS = new Set<string>(['export']);
 
@@ -96,12 +99,13 @@ const OVER_SHEETS = new Set<string>(['export']);
 // and above the sheets it opens, and no dock tab is lit.
 export default function EditorPanels({ actions, onBack }: { actions: EditorActions; onBack?: () => void }) {
   // (Any sheet id can be opened; one with no sheet here shows nothing.)
-  const sheet = useEditorUiStore((s) => s.sheet) as keyof typeof SHEETS | null;
+  const sheet = useEditorUiStore((s) => s.sheet) as keyof typeof SHEETS | 'faceSwap' | null;
   const openSheet = useEditorUiStore((s) => s.openSheet);
   const closeSheet = useEditorUiStore((s) => s.closeSheet);
   const openFullEditor = useEditorUiStore((s) => s.openFullEditor);
   const dockTab = useEditorUiStore((s) => s.dockTab);
   const drawTool = useEditorUiStore((s) => s.drawTool);
+  const brushColor = useEditorUiStore((s) => s.brushColor);
   const sheetFromPill = useEditorUiStore((s) => s.sheetFromPill);
   const showDockTab = useEditorUiStore((s) => s.showDockTab);
   const pickDrawTool = useEditorUiStore((s) => s.pickDrawTool);
@@ -109,15 +113,14 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   const busy = Boolean(actions.isRemovingBg);
   const photos = useMemeEditorStore((s) => s.imageLayers);
   const generated = photos.length > 0 && photos.every((l) => Boolean(l.originalUrl));
-  // The Stickers maker shows its page (StickerStudio) until the sticker is made, unless its Gallery
-  // is open over it; then its dock is Move to editor and Export.
+  // The Stickers maker shows its page (StickerStudio) until the sticker is made, unless its Templates
+  // are open over it.
   const stickerPage = mode === 'sticker' && (!generated || busy);
-  // The AI Meme maker shows its page (AiMemeStudio) until Generate makes the meme, unless its Gallery
-  // is open over it; then its dock is New, Move to editor and Export.
+  // The AI Meme maker shows its page (AiMemeStudio) until Generate makes the meme, unless its Templates
+  // are open over it.
   const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
   const aiPage = mode === 'ai' && opensOnPrompt(activeTemplate);
-  // The Face Swap maker's dock: Swap face (its page); once a swap is the meme, Swap again, Move to editor
-  // and Export.
+  // The Face Swap maker's dock: Swap face (its page); once a swap is the meme, Swap again and Move to editor.
   const swapped = useMemeEditorStore((s) => Boolean(s.activeTemplate?.faceSwap));
   const swapDock: Partial<DockItem> = swapped
     ? { label: 'Swap again', title: 'Change the face or the picture', variant: 'secondary' }
@@ -131,14 +134,16 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   const faceMorph = useMemeEditorStore((s) => s.templateFaceMorph);
   const { kind } = useSelection();
+  const empty = useEmptyCanvas();
   // One element in every branch below, so its height can glide between them.
   const panelRef = useRef<HTMLDivElement>(null);
-  const full = Boolean(sheet && FULL_SHEETS.has(sheet));
+  const full = Boolean(sheet && (FULL_SHEETS.has(sheet) || sheet === 'faceSwap'));
   const over = Boolean(sheet && OVER_SHEETS.has(sheet));
   useSmoothHeight(panelRef, full || over);
   // A sheet opened from the pill belongs to its layer: once that layer is gone (deleted, or
-  // deselected) the sheet closes, back to the dock, rather than staying with nothing under it.
-  const orphaned = sheetFromPill && !kind;
+  // deselected) the sheet closes, back to the dock, rather than staying with nothing under it. Not Layers, which is all of
+  // them.
+  const orphaned = sheetFromPill && !kind && sheet !== 'layers';
   useEffect(() => {
     if (orphaned) closeSheet();
   }, [orphaned, closeSheet]);
@@ -168,9 +173,9 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   }
 
   const strip = dockTab === 'draw'
-    ? <ToolStrip ariaLabel="Draw tools" layout="stacked" items={DRAW_TOOLS} active={sheet === 'draw' ? drawTool : null} live={sheet === 'draw' ? null : drawTool} onSelect={(id) => pickDrawTool(id as DrawToolId)} />
+    ? <ToolStrip ariaLabel="Draw tools" layout="stacked" items={DRAW_TOOLS.map((t) => ({ ...t, icon: <DrawArt tool={t.id} color={brushColor} /> }))} active={sheet === 'draw' ? drawTool : null} live={sheet === 'draw' ? null : drawTool} onSelect={(id) => pickDrawTool(id as DrawToolId)} />
     : dockTab === 'media' ? <MediaStrip actions={actions} />
-    : dockTab === 'text' ? <TextStrip actions={actions} />
+    : dockTab === 'text' ? <TextRow actions={actions} social />
     : dockTab === 'fx' ? <AiFiltersStrip actions={actions} />
     : dockTab === 'canvas' ? <CanvasStrip actions={actions} />
     : dockTab === 'swap' ? <FaceSwapStrip actions={actions} />
@@ -182,7 +187,7 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   // then draw rather than select). In the Stickers maker a photo keeps the Sticker strip: its few
   // buttons are the whole job there.
   const layerTools = Boolean(kind) && !isDrawingOn(dockTab, drawTool) && !faceMorph && !(mode === 'sticker' && kind === 'image');
-  // In the Stickers maker the layer's tools take the tools' dock's place.
+  // In the Stickers and AI Meme makers the layer's tools take the place of the row over their dock.
   const layerPill = dockTab === 'sticker'
     ? <StickerStrip actions={actions} tools={<LayerToolbar actions={actions} />} />
     : dockTab === 'ai' ? <AiStrip actions={actions} tools={<LayerToolbar actions={actions} />} />
@@ -196,21 +201,12 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
       items={dock}
       active={layerTools || actionDock ? null : dockTab}
       onSelect={(id) => {
-        if (id === 'new') {
-          actions.handleChangeMeme(makeStickerTemplate());
-          return;
-        }
         if (id === 'pro') {
           openFullEditor();
           return;
         }
         if (id === 'swap' && mode === 'faceswap') {
           openSheet('faceSwap');
-          return;
-        }
-        if (id === 'export') {
-          if (sheet === 'export') closeSheet();
-          else openSheet('export');
           return;
         }
         // Every tab deselects the layer and shows its strip; a strip always shows, so tapping the lit
@@ -220,7 +216,14 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
       }}
     />
   );
-  const SheetComponent = sheet && !orphaned ? SHEETS[sheet] : null;
+  const SheetComponent = sheet && sheet !== 'faceSwap' && !orphaned ? SHEETS[sheet] : null;
+  if (sheet === 'faceSwap') {
+    return (
+      <div ref={panelRef} className="ie-panels ie-panels--sheet ie-panels--full">
+        <FaceSwapStudio actions={actions} onClose={closeSheet} onBack={onBack} />
+      </div>
+    );
+  }
   if (SheetComponent && full) {
     // A browsing sheet takes the editor's whole height, over the meme, with its own close button.
     return (
@@ -241,15 +244,21 @@ export default function EditorPanels({ actions, onBack }: { actions: EditorActio
   if (SheetComponent) {
     return (
       <div ref={panelRef} className={`ie-panels ie-panels--sheet${actionDock ? ' ie-panels--actions' : ''}`} data-sheet-ghosts="">
-        {layerTools && sheetFromPill ? layerPill : strip}
+        <Fragment key="tools">{layerTools && sheetFromPill ? layerPill : strip}</Fragment>
         <SheetComponent actions={actions} onClose={closeSheet} />
       </div>
     );
   }
 
+  // In the full editor, the words on the meme over the Text tab's tools and a selected text's; on a canvas with
+  // nothing on it, not even a layout's captions, templates to start from. (The tools have a key, here and over a sheet
+  // above, so with these over them they are still the same row: where it was scrolled to, and the keyboard's place.)
+  const words = mode === 'full' && (layerTools ? kind === 'caption' : dockTab === 'text');
   return (
     <div ref={panelRef} className={`ie-panels${actionDock ? ' ie-panels--maker' : ''}${actionDock ? ' ie-panels--actions' : ''}`} data-sheet-ghosts="">
-      {layerTools ? layerPill : strip}
+      {words && <MemeWords />}
+      {empty && !layerTools && <StartTemplates actions={actions} />}
+      <Fragment key="tools">{layerTools ? layerPill : strip}</Fragment>
       {!ownDock && tabs}
     </div>
   );

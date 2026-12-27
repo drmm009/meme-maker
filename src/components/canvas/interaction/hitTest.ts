@@ -7,9 +7,9 @@ import { getStickerBoxSize, isInBox, rotatePoint } from './geometry';
 import type { Point } from './geometry';
 import {
   findHandle, getCaptionBox, getCaptionCenterX, getCaptionHandles, getImageLayerBox,
-  getImageLayerHandles, getStickerHandles, screenScaleOf
+  dotSpot, getImageLayerHandles, getStickerHandles, pillSpot, screenScaleOf
 } from './layerBoxes';
-import type { HandleType } from './layerBoxes';
+import type { HandlePlace, HandleType, PillSpot } from './layerBoxes';
 
 // The canvas as hit testing sees it (a real <canvas>, or a stand-in in tests).
 export interface SceneCanvas {
@@ -55,6 +55,8 @@ export interface LayerHit {
   handleRelX?: number;
   handleRelY?: number;
   hasCustomWidth?: boolean;
+  // Where the action pill was when its Rotate was grabbed.
+  pill?: PillSpot;
   baseW?: number;
   baseH?: number;
   fitScale?: number;
@@ -78,27 +80,34 @@ const getScreenScale = (canvas: SceneCanvas) => (canvas.getBoundingClientRect ? 
 export function hitActiveHandle(scene: HitScene, coords: Point, activeLayerId: string | null | undefined, { hover = false }: { hover?: boolean } = {}): LayerHit | null {
   const { canvas, ctx, captions, stickers, imageLayers, imageCache } = scene;
   if (!activeLayerId) return null;
+  const scale = screenScaleOf(canvas);
+  const placeOf = (cx: number, cy: number, rotation: number | undefined): HandlePlace => ({ cx, cy, rotation: rotation || 0, canvasW: canvas.width, canvasH: canvas.height, screenScale: scale });
+  const dotOf = (place: HandlePlace) => (dx: number, dy: number) => dotSpot(place, dx, dy);
 
   const stk = stickers.find((s) => s.id === activeLayerId);
-  if (stk && !stk.locked) {
+  if (stk && !stk.locked && !stk.hidden) {
     const cx = stk.x * canvas.width;
     const cy = scene.getStickerCenterY(stk);
     const p = rotatePoint(coords.x, coords.y, cx, cy, -(stk.rotation || 0));
-    const handle = findHandle(p, getStickerHandles(stk, cx, cy, screenScaleOf(canvas)), { closest: true });
+    const place = placeOf(cx, cy, stk.rotation);
+    const pill = pillSpot({ ...place, hh: getStickerBoxSize(stk) / 2 + 6 });
+    const handle = findHandle(p, getStickerHandles(stk, cx, cy, scale, pill, dotOf(place)), { closest: true });
     if (handle) {
-      return { id: stk.id, type: handle.type, x: stk.x, y: stk.y, scale: stk.scale || 1.0, rotation: stk.rotation || 0 };
+      return { id: stk.id, type: handle.type, x: stk.x, y: stk.y, scale: stk.scale || 1.0, rotation: stk.rotation || 0, pill };
     }
   }
 
   const cap = captions.find((c) => c.id === activeLayerId);
-  if (cap && !cap.locked) {
+  if (cap && !cap.locked && !cap.hidden) {
     const cx = getCaptionCenterX(cap, canvas.width);
     const cy = scene.getCaptionCenterY(cap, canvas);
     const p = rotatePoint(coords.x, coords.y, cx, cy, -(cap.rotation || 0));
     const { boxWidth, boxHeight } = getCaptionBox(ctx, cap, canvas.width, { handles: true });
+    const place = placeOf(cx, cy, cap.rotation);
+    const pill = pillSpot({ ...place, hh: boxHeight / 2 });
     const screenScale = getScreenScale(canvas);
     const hitRadius = hover ? Math.max(38, Math.round(18 * screenScale)) : Math.max(48, Math.round(22 * screenScale));
-    const handle = findHandle(p, getCaptionHandles(cx, cy, boxWidth, boxHeight, hitRadius, screenScaleOf(canvas)), { closest: true });
+    const handle = findHandle(p, getCaptionHandles(cx, cy, boxWidth, boxHeight, hitRadius, scale, pill, dotOf(place)), { closest: true });
     if (handle) {
       const width = cap.width || (boxWidth / canvas.width);
       return {
@@ -121,27 +130,31 @@ export function hitActiveHandle(scene: HitScene, coords: Point, activeLayerId: s
         initialDist: Math.max(15, Math.hypot(handle.x - cx, handle.y - cy)),
         handleRelX: handle.x - cx,
         handleRelY: handle.y - cy,
-        hasCustomWidth: !!cap.hasCustomWidth
+        hasCustomWidth: !!cap.hasCustomWidth,
+        pill
       };
     }
   }
 
   const img = imageLayers.find((l) => l.id === activeLayerId);
   const cached = img && imageCache[img.url];
-  if (img && !img.locked && cached) {
+  if (img && !img.locked && !img.hidden && cached) {
     const cx = img.x * canvas.width;
     const cy = scene.getImageLayerCenterY(img);
-    const { baseW, baseH, fitScale, scale, w, h } = getImageLayerBox(img, cached);
+    const { baseW, baseH, fitScale, scale: size, w, h } = getImageLayerBox(img, cached);
     const p = rotatePoint(coords.x, coords.y, cx, cy, -(img.rotation || 0));
-    const handle = findHandle(p, getImageLayerHandles(img, cx, cy, w, h, screenScaleOf(canvas)), { closest: true });
+    const place = placeOf(cx, cy, img.rotation);
+    const pill = pillSpot({ ...place, hh: h / 2 + 6 });
+    const handle = findHandle(p, getImageLayerHandles(img, cx, cy, w, h, scale, pill, dotOf(place)), { closest: true });
     if (handle) {
       return {
         id: img.id,
         type: handle.type,
         x: img.x,
         y: img.y,
-        scale,
+        scale: size,
         rotation: img.rotation || 0,
+        pill,
         baseW, baseH, fitScale,
         boxWidth: w,
         boxHeight: h,

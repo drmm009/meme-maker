@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isGifUrl, gifPaletteFilter, frameIndexAt, gifFramesRGBA } from './gif';
+import { isAnimatedGif, isGifUrl, gifPaletteFilter, frameIndexAt, gifFramesRGBA } from './gif';
 
 describe('gif helpers', () => {
   it('spots GIF URLs, with or without a query', () => {
@@ -10,10 +10,19 @@ describe('gif helpers', () => {
     expect(isGifUrl(null)).toBe(false);
   });
 
+  it('tells a GIF that moves from one that doesn’t', () => {
+    // A frame: a graphic control block, then its picture.
+    const frame = [0x21, 0xf9, 0x04, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x2c, 1, 2, 3];
+    const gif = (count: number) => new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x00, ...Array.from({ length: count }, () => [...frame, 0x00]).flat(), 0x3b]);
+    expect(isAnimatedGif(gif(1))).toBe(false);
+    expect(isAnimatedGif(gif(2))).toBe(true);
+  });
+
   it('builds a palette GIF chain sized by the long side', () => {
     const wide = gifPaletteFilter('[bg3]', 1280, 720, '[out]');
     expect(wide.startsWith('[bg3]fps=15,scale=480:-2:flags=lanczos,split[gifa][gifb];')).toBe(true);
-    expect(wide).toContain('[gifa]palettegen=stats_mode=diff[gifpal]');
+    // One more frame at the end, so that a still last scene's colours count.
+    expect(wide).toContain('[gifa]tpad=stop=1:stop_mode=add:color=0x010203,palettegen=stats_mode=diff[gifpal]');
     expect(wide.endsWith('[gifb][gifpal]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle[out]')).toBe(true);
     expect(gifPaletteFilter('[0:v]', 720, 1280, '[o]')).toContain('scale=-2:480');
   });

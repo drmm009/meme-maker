@@ -175,18 +175,19 @@ describe('paintCaption: selection handles', () => {
     }
   });
 
-  it('shows a dashed amber outline and no handles when locked', () => {
+  it('shows a dashed amber outline with a padlock, and no handles, when locked', () => {
     const ui = paint({ ...base, text: 'HI', locked: true }, { activeLayerId: 'c1' }).drawHandles();
-    expect(callsNamed(ui, 'strokeRect')[0].state).toMatchObject({ strokeStyle: '#f59e0b', lineDash: [4, 4] });
-    expect(textsDrawn(ui).map((t) => t.text)).toEqual(['🔒 LOCKED']);
-    expect(callsNamed(ui, 'arc')).toHaveLength(0);
+    expect(callsNamed(ui, 'strokeRect')[0].state).toMatchObject({ strokeStyle: '#f59e0b', lineDash: [5, 4] });
+    // One disc, the padlock's.
+    expect(callsNamed(ui, 'arc')).toHaveLength(1);
+    expect(callsNamed(ui, 'roundRect')).toHaveLength(0);
   });
 
   it('labels the size while resizing and the angle while rotating', () => {
     const resizing = paint({ ...base, text: 'HI', fontSize: 64 }, { activeLayerId: 'c1', dragging: { id: 'c1', type: 'resize_caption_br' } });
     expect(textsDrawn(resizing.drawHandles()).map((t) => t.text)).toContain('Font: 64px');
     const widening = paint({ ...base, text: 'HI' }, { activeLayerId: 'c1', dragging: { id: 'c1', type: 'resize_caption_r' } });
-    expect(textsDrawn(widening.drawHandles()).map((t) => t.text)).toContain('Width: 92px');
+    expect(textsDrawn(widening.drawHandles()).map((t) => t.text)).toContain('Width: 200px');
     const rotating = paint({ ...base, text: 'HI', rotation: -90 }, { activeLayerId: 'c1', dragging: { id: 'c1', type: 'rotate_caption' } });
     expect(textsDrawn(rotating.drawHandles()).map((t) => t.text)).toContain('270°');
   });

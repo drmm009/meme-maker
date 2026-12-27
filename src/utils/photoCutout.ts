@@ -23,6 +23,8 @@ const LOOK_SIDE = 1024;
 // The result is never bigger than this on its long edge.
 const MAX_SIDE = 2048;
 
+export type CutOutStage = 'loading-model' | 'finding-subject' | 'refining-edges' | 'cutting-out';
+
 export class NoSubjectError extends Error {
   constructor() {
     super("Couldn't find a person, pet or object to cut out in this picture.");
@@ -61,6 +63,17 @@ function loadSegmenter(which: 'general' | 'people'): Promise<Segmenter> {
     loaded[which] = promise;
   }
   return loaded[which]!;
+}
+
+/** Gets the models while a photo is being looked at, so that cutting it out doesn't wait for them (some 30 MB the first
+    time). Not on a slow line, or where data is being saved: there they come when they are needed. */
+export async function prepareCutOut(): Promise<void> {
+  const line = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (line?.saveData || /2g/.test(line?.effectiveType ?? '')) return;
+  try {
+    await loadSegmenter('general');
+    await loadSegmenter('people');
+  } catch { /* They are asked for again when they are needed. */ }
 }
 
 // What General saw: each pixel's class and how sure it is of the background (copied: MediaPipe
@@ -163,6 +176,19 @@ export function subjectConfidence(general: GeneralLook, peopleBackground?: Float
   return out;
 }
 
+// A bit apart from the subject and smaller than this share of it is a speck: something far off, or the model's mistake.
+const SPECK = 0.05;
+
+/** The subject without its specks. */
+export function withoutSpecks(confidence: Float32Array, width: number, height: number): Float32Array {
+  const { labels, count } = blobs(Uint8Array.from(confidence, (c) => (edgeAlpha(c) > 0 ? 1 : 0)), width, height);
+  if (count < 2) return confidence;
+  const size = new Float32Array(count + 1);
+  for (let i = 0; i < labels.length; i++) if (labels[i] && confidence[i] >= 0.5) size[labels[i]] += 1;
+  const least = size.reduce((a, b) => Math.max(a, b), 0) * SPECK;
+  return confidence.map((c, i) => (labels[i] && size[labels[i]] < least ? 0 : c));
+}
+
 // See-through below the edge band, solid above it, smooth across it.
 export const edgeAlpha = (confidence: number): number => {
   const t = Math.max(0, Math.min(1, (confidence - 0.35) / 0.3));
@@ -201,15 +227,69 @@ function scaled(photo: HTMLCanvasElement, side: number): HTMLCanvasElement {
   return c;
 }
 
-// The photo's subject on a see-through background, as a WebP (or PNG) the size of the photo.
-export async function cutOutPhoto(source: Blob): Promise<Blob> {
+// Fainter than this (of 255) isn't seen: the last wisps of a soft edge.
+const SEEN = 40;
+// A row or column counts once this share of it is seen, so a stray speck doesn't hold the box open.
+const SEEN_SHARE = 0.01;
+// The room left round the subject, as a share of its longer side.
+const ROOM = 0.02;
+
+export interface PixelBox { x: number; y: number; width: number; height: number }
+
+// The box round what can be seen in these pixels (RGBA), with a little room; null when nothing can.
+export function seenBox(pixels: Uint8ClampedArray, width: number, height: number): PixelBox | null {
+  const cols = new Uint32Array(width);
+  const rows = new Uint32Array(height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] <= SEEN) continue;
+      cols[x]++;
+      rows[y]++;
+    }
+  }
+  const across = (n: number) => n > height * SEEN_SHARE;
+  const down = (n: number) => n > width * SEEN_SHARE;
+  const [left, right, top, bottom] = [cols.findIndex(across), cols.findLastIndex(across), rows.findIndex(down), rows.findLastIndex(down)];
+  if (left < 0 || top < 0) return null;
+  const room = Math.ceil(Math.max(right - left, bottom - top) * ROOM);
+  const x = Math.max(0, left - room);
+  const y = Math.max(0, top - room);
+  return { x, y, width: Math.min(width, right + 1 + room) - x, height: Math.min(height, bottom + 1 + room) - y };
+}
+
+const nextPaint = () => new Promise<void>((resolve) => {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+  else setTimeout(resolve, 0);
+});
+
+// The photo's subject on a see-through background, as a WebP (or PNG): the size of the photo, or with
+// `trim` just the subject, the empty room round it gone. `onStatus` reports each real stage so the UI
+// stays visibly alive during first-time model downloads (~30 MB) and synchronous WASM inference.
+export async function cutOutPhoto(
+  source: Blob,
+  { trim = false, onStatus }: { trim?: boolean; onStatus?: (stage: CutOutStage) => void } = {},
+): Promise<Blob> {
+  const report = async (stage: CutOutStage) => {
+    onStatus?.(stage);
+    await nextPaint();
+  };
+  await report(loaded.general ? 'finding-subject' : 'loading-model');
   const photo = await decode(source);
   const look = scaled(photo, LOOK_SIDE);
-  const general = await lookGeneral(await loadSegmenter('general'), look);
+  const generalSeg = await loadSegmenter('general');
+  await report('finding-subject');
+  const general = await lookGeneral(generalSeg, look);
   const shares = subjectShares(general.classes);
   if (shares.subject < MIN_SUBJECT) throw new NoSubjectError();
-  const people = shares.people >= 0.5 ? await lookPeople(await loadSegmenter('people'), look) : null;
-  const confidence = subjectConfidence(general, people);
+  let people: Float32Array | null = null;
+  if (shares.people >= 0.5) {
+    if (!loaded.people) await report('loading-model');
+    const peopleSeg = await loadSegmenter('people');
+    await report('refining-edges');
+    people = await lookPeople(peopleSeg, look);
+  }
+  await report('cutting-out');
+  const confidence = withoutSpecks(subjectConfidence(general, people), general.width, general.height);
 
   // The mask at the models' size, then stretched smoothly over the full photo.
   const mask = document.createElement('canvas');
@@ -220,7 +300,7 @@ export async function cutOutPhoto(source: Blob): Promise<Blob> {
   for (let i = 0; i < confidence.length; i++) data.data[i * 4 + 3] = Math.round(edgeAlpha(confidence[i]) * 255);
   mctx.putImageData(data, 0, 0);
 
-  const out = document.createElement('canvas');
+  let out = document.createElement('canvas');
   out.width = photo.width;
   out.height = photo.height;
   const ctx = out.getContext('2d')!;
@@ -233,6 +313,16 @@ export async function cutOutPhoto(source: Blob): Promise<Blob> {
   if (stretch > 1.5 && 'filter' in ctx) ctx.filter = `blur(${Math.min(3, stretch / 2).toFixed(1)}px)`;
   ctx.drawImage(mask, 0, 0, out.width, out.height);
   ctx.filter = 'none';
+
+  const box = trim ? seenBox(data.data, mask.width, mask.height) : null;
+  if (box) {
+    const [kx, ky] = [photo.width / mask.width, photo.height / mask.height];
+    const part = document.createElement('canvas');
+    part.width = Math.max(1, Math.round(box.width * kx));
+    part.height = Math.max(1, Math.round(box.height * ky));
+    part.getContext('2d')!.drawImage(out, -Math.round(box.x * kx), -Math.round(box.y * ky));
+    out = part;
+  }
 
   // WebP keeps the see-through edges (its alpha is lossless) and encodes about ten times faster and
   // smaller than PNG; a browser that can't write WebP gives a PNG instead.

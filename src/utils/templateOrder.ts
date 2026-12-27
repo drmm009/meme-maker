@@ -7,3 +7,16 @@ export function templateNumericId(t: { id?: string | number; trendingScore?: num
   if (m) return Number(m[1]);
   return t.trendingScore || 0;
 }
+
+export const TRENDING_LIMIT = 10;
+
+// The Trending list, shared by Home and Explore: non-social templates, highest trendingScore first.
+export function trendingTemplates<T extends { category?: string; tags?: string[]; trendingScore?: number }>(
+  list: T[],
+  limit = TRENDING_LIMIT,
+): T[] {
+  return list
+    .filter((t) => t.category !== 'social' && !(t.tags && t.tags.includes('social')))
+    .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
+    .slice(0, limit);
+}

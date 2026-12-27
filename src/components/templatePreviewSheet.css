@@ -1,6 +1,6 @@
-/* The template preview sheet (TemplatePreviewSheet.tsx), on the shared iOS look (pages/iosLook.css),
-   as the Creator sheet (creatorSheet.css): a grabber, the picture, its name with a star, Edit, the
-   makers, then a row of similar templates; the sheet is frosted glass. */
+/* The template preview sheet (TemplatePreviewSheet.tsx), on the pages' shared look (pages/iosLook.css). The
+   picture leads, edge to edge, Close and the star on its corners; the rest is on a panel in the page's
+   colour that laps over the picture's foot, and Edit stays at the sheet's foot. */
 
 .tp-backdrop {
   position: fixed;
@@ -9,233 +9,286 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.62);
   animation: tp-fade 0.22s var(--ios-ease);
 }
 
 .tp-sheet {
+  /* How far the panel laps over the picture, and its corners. */
+  --tp-lap: 30px;
+
   position: relative;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   max-width: 520px;
-  max-height: calc(100dvh - 24px);
+  height: calc(100dvh - 10px - env(safe-area-inset-top, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in srgb, var(--ios-surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  scrollbar-width: none;
+  border-radius: 32px 32px 0 0;
+  background: var(--bg-dark);
   transition: transform 0.24s var(--ios-ease);
-  animation: tp-up 0.34s var(--ios-ease);
+  animation: tp-up 0.42s var(--ios-ease);
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tp-sheet { background: var(--ios-surface); }
+.tp-sheet::-webkit-scrollbar { display: none; }
+
+/* ---- Over the picture: the grabber, Close and the star, in reach however far the sheet is scrolled ---- */
+
+.tp-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  height: 0;
 }
 
 .tp-handle {
-  position: sticky;
+  position: absolute;
   top: 0;
-  z-index: 1;
+  left: 50%;
   display: grid;
   place-items: center;
-  height: 22px;
+  width: 120px;
+  height: 30px;
+  margin-left: -60px;
   cursor: grab;
   touch-action: none;
 }
 
 .tp-grabber {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: var(--ios-fill-strong);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
-.tp-close {
+.tp-round {
   position: absolute;
-  top: 30px;
-  right: 26px;
-  z-index: 2;
+  top: 16px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(12, 13, 17, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
   color: #fff;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s var(--ios-ease);
 }
 
-.tp-close svg { width: 18px; height: 18px; }
+.tp-round:active { transform: scale(0.92); }
+.tp-round svg { width: 21px; height: 21px; }
+.tp-close { left: 16px; }
+.tp-star { right: 16px; }
+.tp-star--on { color: #ffd60a; }
+.tp-star--on svg { fill: currentColor; }
 
-/* ---- The picture, whole, on a dark stage ---- */
+/* ---- The picture ----
+   As wide as the sheet at its own shape (--shape, templatePreview.ts), whole, with a blurred copy of
+   itself behind: darkened where the picture leaves its box empty, as it is in the strip under the
+   panel's corners, so the picture seems to carry on there. */
 
 .tp-picture {
-  display: grid;
-  /* One cell, the stage's own size: left to grow, it takes a square or tall picture's height, and the
-     stage then cuts the picture's bottom off. */
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  margin-top: 4px;
+  position: relative;
+  isolation: isolate;
+  flex: none;
   overflow: hidden;
-  border-radius: 18px;
+  padding-bottom: var(--tp-lap);
   background: #0b0b0c;
-  aspect-ratio: 4 / 3;
+}
+
+.tp-picture::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--tp-lap);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.tp-fill {
+  position: absolute;
+  top: -6%;
+  left: -6%;
+  z-index: -1;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  filter: blur(20px) saturate(1.2);
 }
 
 .tp-media {
+  position: relative;
   display: block;
   width: 100%;
-  height: 100%;
+  max-height: 54dvh;
+  aspect-ratio: var(--shape, 1.333);
   object-fit: contain;
 }
 
-/* ---- Name, category and the star ---- */
+/* ---- The panel: the name, the facts, similar templates ---- */
 
-.tp-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 14px 0 14px;
+.tp-body {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  margin-top: calc(-1 * var(--tp-lap));
+  padding: 26px 20px 8px;
+  border-radius: var(--tp-lap) var(--tp-lap) 0 0;
+  background: var(--bg-dark);
 }
 
-.tp-words { flex: 1; min-width: 0; }
-
+/* Up to three lines, then cut. */
 .tp-title {
-  margin: 0;
+  display: -webkit-box;
+  /* The padding is room for a g's or y's tail, which the line is too short for; the margin takes it back. */
+  margin: 0 0 -0.14em;
+  padding-bottom: 0.14em;
   overflow: hidden;
-  font-size: var(--fs-xl);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: clamp(22px, 7.6vw, 34px);
   font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   color: var(--ios-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.tp-meta {
-  margin: 3px 0 0;
-  font-size: var(--fs-sm);
-  color: var(--ios-label-2);
-}
-
-.tp-star {
+/* Fact tiles: as many as the template has (one to three), sharing the width; the label small and
+   grey over the value. */
+.tp-facts {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--ios-fill);
-  color: var(--ios-label-2);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 18px 0 0;
 }
 
-.tp-star svg { width: 20px; height: 20px; }
+.tp-fact {
+  min-width: 0;
+  padding: 13px 14px 14px;
+  border-radius: 20px;
+  background: var(--ios-field);
+}
 
-.tp-star--on { color: #fbbf24; }
-.tp-star--on svg { fill: currentColor; }
+.tp-fact dt {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--ios-label-2);
+}
 
-/* ---- Edit, then the makers ---- */
+.tp-fact dd {
+  margin: 3px 0 0;
+  font-size: var(--fs-base);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ios-label);
+  overflow-wrap: anywhere;
+}
+
+/* ---- The buttons ---- */
 
 .tp-edit,
 .tp-maker {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 50px;
-  padding: 0 16px;
+  min-height: 58px;
+  padding: 0 20px;
   border: none;
-  border-radius: 14px;
+  border-radius: 999px;
   font: inherit;
-  font-weight: 750;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.015em;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.16s var(--ios-ease), filter 0.2s var(--ios-ease);
+  transition: transform 0.16s var(--ios-ease), background-color 0.2s var(--ios-ease);
 }
 
 .tp-edit {
   background: var(--ios-accent);
-  color: var(--on-orange, #fff);
-  font-size: var(--fs-base);
+  color: var(--on-accent);
 }
 
 .tp-edit svg,
-.tp-maker svg { width: 18px; height: 18px; }
-
-.tp-makers {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-}
+.tp-maker svg { width: 20px; height: 20px; }
 
 .tp-maker {
-  flex: 1;
-  min-height: 44px;
-  background: var(--ios-fill);
+  min-height: 50px;
+  margin-top: 8px;
+  background: var(--ios-field);
   color: var(--ios-label);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
 }
+
+/* Edit stays at the sheet's foot, the panel fading out under it. */
+.tp-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  padding: 26px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--bg-dark) 72%, transparent);
+  pointer-events: none;
+}
+
+.tp-bar > * { pointer-events: auto; }
 
 .tp-edit:active,
 .tp-maker:active,
 .tp-card:active { transform: scale(0.97); }
 
 @media (hover: hover) {
-  .tp-edit:hover { filter: brightness(1.08); }
+  .tp-edit:hover { background: var(--accent-press); }
   .tp-maker:hover { background: var(--ios-fill-strong); }
 }
 
-/* ---- Similar templates: a row that scrolls sideways ---- */
+/* ---- Similar templates: their pictures, three to a row ---- */
 
-.tp-similar { margin-top: 20px; }
+.tp-similar { margin-top: 28px; }
 
 .tp-section {
-  margin: 0 0 10px;
-  font-size: var(--fs-base);
-  font-weight: 800;
+  margin: 0 0 12px;
+  font-size: var(--fs-lg);
+  font-weight: 850;
+  letter-spacing: -0.02em;
   color: var(--ios-label);
 }
 
-.tp-row {
-  display: flex;
-  gap: 10px;
-  margin: 0 -16px;
-  padding: 0 16px 4px;
-  overflow-x: auto;
+.tp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
   list-style: none;
-  scroll-snap-type: x proximity;
-  /* Cards stop at the row's padding; without it the first one sits cut off at the sheet's edge. */
-  scroll-padding: 0 16px;
-  scrollbar-width: none;
 }
 
-.tp-row::-webkit-scrollbar { display: none; }
-
-.tp-row li { flex: none; scroll-snap-align: start; }
-
 .tp-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 104px;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
   padding: 0;
+  overflow: hidden;
   border: none;
-  background: none;
-  color: var(--ios-label-2);
-  font: inherit;
-  text-align: left;
+  border-radius: 20px;
+  background: var(--placeholder);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.16s var(--ios-ease);
@@ -243,33 +296,93 @@
 
 .tp-card-img {
   display: block;
-  width: 104px;
-  height: 104px;
-  border-radius: 12px;
-  background: var(--ios-fill);
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
+/* For screen readers; the picture says it on screen. */
 .tp-card-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-/* A wide screen: the sheet in the middle, rounded all round. */
+/* ---- A tablet: the sheet in the middle, rounded all round ---- */
 @media (min-width: 720px) {
   .tp-backdrop { align-items: center; }
 
   .tp-sheet {
-    padding-top: 16px;
-    border-radius: 28px;
+    height: auto;
+    max-height: min(860px, calc(100dvh - 48px));
+    border-radius: 32px;
     animation-name: tp-pop;
   }
 
   .tp-handle { display: none; }
-  .tp-close { top: 26px; }
+}
+
+/* ---- A desktop: a window, the picture down one side of it, the rest beside it ---- */
+@media (min-width: 1024px) {
+  .tp-sheet {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1.2fr) minmax(0, 1fr);
+    max-width: 1080px;
+    height: min(660px, calc(100dvh - 64px));
+    overflow: hidden;
+  }
+
+  /* The star on the picture's corner, Close on the window's. */
+  .tp-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
+
+  .tp-close {
+    right: 18px;
+    left: auto;
+    background: var(--ios-field);
+    color: var(--ios-label);
+  }
+
+  .tp-star {
+    right: auto;
+    left: 18px;
+  }
+
+  .tp-picture {
+    display: grid;
+    grid-row: 1 / -1;
+    place-items: center;
+    padding: 0;
+  }
+
+  .tp-picture::before { inset: 0; }
+
+  .tp-media {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .tp-body {
+    margin: 0;
+    padding: 28px 32px 8px;
+    overflow-y: auto;
+    border-radius: 0;
+    scrollbar-width: thin;
+  }
+
+  .tp-title {
+    padding-right: 56px;
+    font-size: var(--fs-2xl);
+  }
+
+  .tp-bar { padding: 20px 32px 28px; }
 }
 
 @keyframes tp-fade {
@@ -291,6 +404,7 @@
   .tp-backdrop,
   .tp-sheet { animation: none; }
 
+  .tp-round:active,
   .tp-edit:active,
   .tp-maker:active,
   .tp-card:active { transform: none; }

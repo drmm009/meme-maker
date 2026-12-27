@@ -89,7 +89,7 @@
   font-size: var(--ui-fs-footnote, 13px);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ui-btn:hover:not(:disabled) {
   border-color: rgb(var(--lt-ink, 255 255 255) / 0.5);
@@ -109,35 +109,7 @@
   gap: 8px;
   padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
 }
-.ui-topbar-heading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-}
-.ui-topbar-title {
-  margin: 0;
-  font-size: var(--ui-fs-headline, 17px);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  white-space: nowrap;
-  /* A long title gives way (with an ellipsis) rather than pushing the actions off a narrow screen. */
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ui-topbar-subtitle {
-  margin: 1px 0 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-fs-label, 12px);
-  font-weight: 500;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.ui-topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-/* Back: a solid dark surface circle, identical to the Video Editor's round Back button. */
+/* Back: a solid surface circle used on the mobile Video Editor. */
 .ui-topbar-back {
   width: 40px;
   height: 40px;
@@ -145,15 +117,12 @@
   border-radius: var(--ui-radius-full, 999px);
   background: var(--ui-surface, #1c1c1e);
   color: var(--ui-text);
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease;
 }
 .ui-topbar-back:hover { background: var(--lt-float-hover, rgb(255 255 255 / 0.12)); }
 .ui-topbar-back:active { transform: scale(0.92); background: rgb(var(--lt-ink, 255 255 255) / 0.16); }
 .ui-topbar-back:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .ui-topbar-back svg { margin-left: -2px; }
-.ui-topbar-spacer {
-  min-width: 0;
-}
 
 /* ── Segmented control ───────────────────────────────────── */
 .ui-seg {
@@ -208,12 +177,7 @@
   padding: 9px;
   border: none;
   border-radius: var(--ui-radius-full, 999px);
-  /* A little see-through, with the home page dock's blur behind it; over the pitch black editor
-     it comes out exactly the sheets' grey (--ui-surface, #1c1c1e). */
-  background: rgb(var(--lt-glass, 32 32 34) / 0.88);
-  -webkit-backdrop-filter: blur(20px) saturate(1.9);
-  backdrop-filter: blur(20px) saturate(1.9);
-  box-shadow: 0 14px 34px -10px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1)));
+  background: var(--ui-surface);
 }
 .ui-dock-item {
   flex: 1 1 0;
@@ -243,9 +207,12 @@
 .ui-dock-item span {
   color: var(--lt-text, #d4d5db);
 }
-.ui-dock-item:hover:not(:disabled):not(.is-on) {
-  background: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  color: var(--lt-text, #ffffff);
+/* (Not on a touch screen, where the last button tapped would keep it.) */
+@media (hover: hover) {
+  .ui-dock-item:hover:not(:disabled):not(.is-on) {
+    background: rgb(var(--lt-ink, 255 255 255) / 0.08);
+    color: var(--lt-text, #ffffff);
+  }
 }
 /* The open section: a solid orange capsule, its icon and label black (white in the light theme). */
 .ui-dock-item.is-on {
@@ -327,33 +294,68 @@
 .ui-strip-btn.is-on svg { color: var(--ui-accent, #ff5a36); }
 /* In use with its settings closed (a brush still drawing): a normal button with an orange icon. */
 .ui-strip-btn.is-live svg { color: var(--ui-accent, #ff5a36); }
-/* Five tiles across a phone: slim side padding and gaps, and caption-size labels, so the longest
-   (Watermark, Background) fit without being cut. */
-.ui-strip--stacked { gap: 6px; padding-inline: 10px; }
-.ui-strip--stacked .ui-strip-btn {
-  flex: 1 1 0;
-  flex-direction: column;
-  justify-content: center;
+/* Stacked: each tool a small picture of what it does (or its icon) in a box, its name under it, as an app's icon; in a
+   row that scrolls to the screen's edges when they don't all fit. */
+.ui-strip--stacked {
+  align-items: flex-start;
+  justify-content: safe center;
   gap: 4px;
-  min-width: 0;
-  max-width: 76px;
-  height: 56px;
-  padding: 0 2px;
-  border-radius: var(--ui-radius-lg, 20px);
-  font-size: var(--ui-fs-caption, 11px);
+  padding: 4px 12px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 12px;
+  scrollbar-width: none;
 }
-.ui-strip--stacked .ui-strip-btn span {
-  display: block;
+.ui-strip--stacked::-webkit-scrollbar { display: none; }
+.ui-strip--stacked .ui-strip-btn {
+  flex: 1 0 64px;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 80px;
+  height: auto;
+  padding: 0;
+  border-radius: 17px;
+  background: none;
+  box-shadow: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.ui-strip-art {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 50px;
+  border-radius: 17px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  transition: scale 0.16s ease;
+}
+.ui-strip-label {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+}
+.ui-strip--stacked .ui-strip-btn:active .ui-strip-art { scale: 0.93; }
+.ui-strip--stacked .ui-strip-btn:is(.is-on, .is-live) { background: none; color: var(--ui-text); }
+.ui-strip--stacked .ui-strip-btn.is-on .ui-strip-art { outline: 2px solid var(--ui-accent, #ff5a36); outline-offset: 2px; }
+/* In use with its settings closed (a brush still drawing). */
+.ui-strip--stacked .ui-strip-btn.is-live .ui-strip-art { outline: 2px dashed var(--ui-accent, #ff5a36); outline-offset: 2px; }
+.ui-strip--stacked .ui-strip-btn:is(.is-on, .is-live) .ui-strip-art > svg:not(.ta-svg) { color: inherit; }
+/* Between the tools and the ready-made things after them. */
+.ui-strip-rule {
+  flex: none;
+  width: 1px;
+  height: 34px;
+  margin: 8px 6px 0;
+  background: rgb(var(--lt-ink, 255 255 255) / 0.13);
 }
 
 /* ── Floating toolbar ────────────────────────────────────── */
-/* The selected layer's tools in the tool strip's look (it takes the strip's place): each tool a
-   tile of its own, icon over a white label, the open one tinted orange like the strip's; then the shared
-   actions as small round tiles after a thin divider. */
+/* The selected layer's tools in the stacked tool strip's look (it takes the strip's place): each its icon in a box, its
+   name under it, the open one ringed in the accent; then the shared actions after a thin divider. */
 .ui-float {
   display: flex;
   align-items: stretch;
@@ -364,12 +366,13 @@
 }
 .ui-float-items {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  align-items: flex-start;
+  gap: 4px;
   min-width: 0;
-  padding: 2px 0 6px;
+  padding: 4px 12px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  scroll-padding-inline: 12px;
   scrollbar-width: none;
 }
 .ui-float-items::-webkit-scrollbar { display: none; }
@@ -378,57 +381,51 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 54px;
-  height: 54px;
-  padding: 0 6px;
+  gap: 6px;
+  min-width: 64px;
+  padding: 0;
   border: none;
-  border-radius: var(--ui-radius-lg, 20px);
-  background: var(--ui-surface);
-  color: var(--lt-text, #fff);
-  font-size: var(--ui-fs-caption, 11px);
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / calc(0.8 * var(--lt-shade, 1)));
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-.ui-float-label { color: var(--lt-text, #d4d5db); transition: color 0.15s ease; }
-.ui-float-item:hover:not(.is-on) { background: var(--lt-fill, #26272b); }
-.ui-float-item:active { transform: scale(0.94); }
-.ui-float-item.is-on { background: var(--ui-surface); color: var(--lt-text, #d4d5db); }
-.ui-float-item.is-on svg { color: var(--ui-accent, #ff5a36); }
-.ui-float-item.is-on .ui-float-label { color: var(--lt-text, #d4d5db); }
-.ui-float-item--icon { min-width: 40px; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
-.ui-float-divider { flex: none; width: 1px; height: 28px; margin: 0 2px; background: rgb(var(--lt-ink, 255 255 255) / 0.14); }
-.ui-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+  border-radius: 17px;
+  background: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
+.ui-float-item > svg {
+  box-sizing: border-box;
+  width: 58px;
+  height: 50px;
+  padding: 14px 18px;
+  border-radius: 17px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  transition: scale 0.16s ease, background-color 0.15s ease;
+}
+.ui-float-item:active > svg { scale: 0.93; }
+.ui-float-item.is-on { color: var(--ui-text); }
+.ui-float-item.is-on > svg { outline: 2px solid var(--ui-accent, #ff5a36); outline-offset: 2px; }
+.ui-float-item--danger > svg { color: var(--lt-danger, #ff6961); }
+@media (hover: hover) {
+  .ui-float-item:hover > svg { background: var(--ui-surface-2); }
+}
+.ui-float-divider { flex: none; width: 1px; height: 34px; margin: 8px 6px 0; background: rgb(var(--lt-ink, 255 255 255) / 0.13); }
 /* The pointer at the layer: under the bar, or above it when the bar sits below the layer. */
 .ui-float-tail {
   position: absolute;
   width: 12px;
   height: 12px;
   margin-left: -6px;
-  border: 1px solid rgb(var(--lt-ink, 255 255 255) / 0.1);
-  background: rgb(58, 59, 65);
+  background: var(--ui-surface);
   transform: rotate(45deg);
   pointer-events: none;
 }
-.ui-float-tail--bottom { bottom: -6px; border-top: none; border-left: none; }
-.ui-float-tail--top { top: -6px; border-bottom: none; border-right: none; }
-.ui-float-item--danger { color: #ff6961; }
-.ui-float-item--danger:hover:not(.is-on) { background: rgba(255, 105, 97, 0.16); }
-.ui-float-item--danger svg { color: var(--lt-danger, #ff4d4f); }
-.ui-float-item--danger:hover { color: var(--lt-text, #ffffff); background: rgba(255, 77, 79, 0.22); }
-.ui-float-item--danger:hover svg { color: var(--lt-text, #ffffff); }
+.ui-float-tail--bottom { bottom: -6px; }
+.ui-float-tail--top { top: -6px; }
 
 /* ── Sheet ───────────────────────────────────────────────── */
 .ui-sheet {

@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import { BubblePreview } from '../editor/panels/BubbleSheet';
 import { BUBBLE_PRESETS } from '../editor/panels/bubblePresets';
-import { useEditorStore } from '../../store/useVideoEditorStore';
+import { updateText } from './textPlace';
 import { plainTextPatch, videoBubblePatch } from '../../utils/videoBubbles';
 import type { TextClip } from '../../model/videoProject';
 import '../editor/panels/panels.css';
@@ -13,7 +13,7 @@ export default function VideoBubblePanel({ item }: { item: TextClip }) {
   if (!item || item.type !== 'text') return null;
   const current = item.bubbleStyle;
   const words = typeof item.text === 'string' && item.text.length <= 26 ? item.text : '';
-  const pick = (id: string) => useEditorStore.getState().updateItem(item.id, current === id ? plainTextPatch() : videoBubblePatch(id));
+  const pick = (id: string) => updateText(item.id, current === id ? plainTextPatch() : videoBubblePatch(id));
   return (
     <div className="ie-panels--sheet vt-ie-look">
       <div className="ie-bubble-grid" role="region" aria-label="Bubble styles">

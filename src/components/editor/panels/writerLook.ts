@@ -91,7 +91,7 @@ export function writerLook(c: WriterCaption, px: number): { style: CSSProperties
       ? `${Math.max(2, Math.round(px * 0.05))}px ${hasStroke(c) ? c.stroke : color}`
       : hasStroke(c) ? `0.06em ${c.stroke}` : undefined,
     padding: box ? '0.12em 0.4em' : undefined,
-    background: box || undefined,
+    backgroundColor: box || undefined,
   };
   if (hollow) {
     style.color = 'transparent';

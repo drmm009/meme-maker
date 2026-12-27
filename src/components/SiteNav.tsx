@@ -1,13 +1,12 @@
 // The header's links to the pages, on screens wide enough to do without the dock (siteHeader.css).
 import './siteHeader.css';
 
-export type SiteView = 'templates' | 'explore' | 'social' | 'builder' | 'gallery';
+export type SiteView = 'templates' | 'explore' | 'builder' | 'gallery';
 
 const LINKS: { id: SiteView; label: string }[] = [
   { id: 'templates', label: 'Home' },
   { id: 'explore', label: 'Explore' },
   { id: 'builder', label: 'Builder' },
-  { id: 'social', label: 'Ideas' },
   { id: 'gallery', label: 'My Studio' },
 ];
 

@@ -64,14 +64,23 @@ describe('hitActiveHandle', () => {
     expect(hitActiveHandle(scene, { x: 432, y: 332 }, null)).toBeNull();
   });
 
-  it('gives locked layers no handles', () => {
+  it('gives locked and hidden layers no handles', () => {
     expect(hitActiveHandle(makeScene({ stickers: [{ ...sticker, locked: true }] }), { x: 432, y: 332 }, 's1')).toBeNull();
+    expect(hitActiveHandle(makeScene({ stickers: [{ ...sticker, hidden: true }] }), { x: 432, y: 332 }, 's1')).toBeNull();
+  });
+
+  it('finds the action pill under a layer at the top of the canvas, and remembers where it was', () => {
+    const scene = makeScene({ stickers: [{ ...sticker, y: 0.05 }] });
+    const cy = scene.getStickerCenterY({ ...sticker, y: 0.05 });
+    const hit = hitActiveHandle(scene, { x: 400, y: cy + 32 + 32 }, 's1');
+    expect(hit).toMatchObject({ type: 'rotate_sticker', pill: { dx: 0, dy: 64 } });
+    expect(hitActiveHandle(scene, { x: 400, y: Math.max(0, cy - 64) }, 's1')?.type).not.toBe('rotate_sticker');
   });
 
   it('records where a caption handle sits for corner scaling', () => {
-    // Handle box 82 x 80, so the bottom-right handle is at (441, 340).
-    const hit = hitActiveHandle(makeScene({ captions: [caption] }), { x: 441, y: 340 }, 'c1');
-    expect(hit).toMatchObject({ type: 'resize_caption_br', handleRelX: 41, handleRelY: 40, initialBoxWidth: 82 });
+    // Its frame is 200 x 80 (a quarter of the canvas wide), so the bottom-right handle is at (500, 340).
+    const hit = hitActiveHandle(makeScene({ captions: [caption] }), { x: 500, y: 340 }, 'c1');
+    expect(hit).toMatchObject({ type: 'resize_caption_br', handleRelX: 100, handleRelY: 40, initialBoxWidth: 200 });
   });
 
   it('knows the selected layer\'s body from its handles', () => {

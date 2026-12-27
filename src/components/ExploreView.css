@@ -1,22 +1,6 @@
-/* Explore (ExploreView.tsx): what is its own, on the shared iOS look (pages/iosLook.css): the grid
-   of template cards. Its category chips (pages/CategoryChips.tsx, categoryChips.css), shelves and
-   cards (pages/TemplateShelf.tsx, templateShelf.css) are shared with Home. */
-
-.ex-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 22px 14px;
-  margin-top: 16px;
-}
-
-/* ---- Wider screens ---- */
-
-@media (min-width: 720px) {
-  .ex-grid {
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-    gap: 30px 20px;
-  }
-}
+/* Explore (ExploreView.tsx): what is its own, on the shared look (pages/iosLook.css). Its category
+   chips (pages/CategoryChips.tsx, categoryChips.css), shelves, walls and cards (pages/templateShelf.css)
+   are shared with Home. */
 
 /* The search field kept to a sensible width beside the large title. */
 @media (min-width: 900px) {
@@ -30,8 +14,8 @@
 @media (min-width: 1024px) {
   .ex {
     display: grid;
-    grid-template-columns: 196px minmax(0, 1fr);
-    column-gap: 40px;
+    grid-template-columns: 208px minmax(0, 1fr);
+    column-gap: 44px;
     align-items: start;
   }
 
@@ -49,7 +33,8 @@
     flex-direction: column;
     gap: 2px;
     max-height: calc(100vh - 112px);
-    margin: 0 0 0 -12px;
+    max-height: calc(100dvh - 112px);
+    margin: 0;
     padding: 0;
     overflow-y: auto;
   }
@@ -60,10 +45,10 @@
 
   .ex > .ex-chips > .ex-chip {
     justify-content: flex-start;
-    height: 38px;
-    padding: 0 12px;
-    border-radius: 8px;
+    height: 44px;
+    padding: 0 16px;
     background: none;
+    box-shadow: none;
     color: var(--ios-label-2);
   }
 
@@ -73,12 +58,8 @@
   }
 
   .ex > .ex-chips > .ex-chip[aria-selected='true'] {
-    background: var(--ios-fill-strong);
-    color: var(--ios-label);
-  }
-
-  .ex > .ex-chips > .ex-chip:focus-visible {
-    outline-offset: -2px;
+    background: var(--ios-key);
+    color: var(--ios-key-ink);
   }
 
   .ex-nav {
@@ -89,52 +70,88 @@
 
   .ex-nav .ios-search {
     position: absolute;
-    top: 4px;
-    right: 48px;
-    width: min(360px, 42%);
-    height: 40px;
+    top: 0;
+    right: 60px;
+    width: min(380px, 44%);
     margin: 0;
-    border-radius: 10px;
   }
 
   .ex-nav .ios-menu-wrap {
-    margin-top: 4px;
     align-self: flex-start;
   }
 
   .ex-nav .ios-menu-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
+    width: 50px;
+    height: 50px;
   }
 
-  .ex .ex-shelf,
-  .ex .ex-shelf--ranked {
-    --across: 5;
+  .ex-results {
+    min-width: 0;
   }
 
-  .ex .ex-shelf > :nth-child(n + 6) {
-    display: none;
+  /* Smooth desktop transition when switching categories, sort order, or entering search. */
+  .ex-results > .ex-section {
+    animation: ex-section-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .ex-grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 28px 20px;
+  .ex-results > .ex-section:nth-child(2) { animation-delay: 0.04s; }
+  .ex-results > .ex-section:nth-child(3) { animation-delay: 0.08s; }
+  .ex-results > .ex-section:nth-child(4) { animation-delay: 0.12s; }
+  .ex-results > .ex-section:nth-child(n + 5) { animation-delay: 0.16s; }
+
+  .ex-results .ex-wall .ex-card {
+    animation: ex-card-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--col-d, 0ms) + var(--row-d, 0ms));
+  }
+
+  .ex-results .ex-wall-col:nth-child(2) { --col-d: 35ms; }
+  .ex-results .ex-wall-col:nth-child(3) { --col-d: 70ms; }
+  .ex-results .ex-wall-col:nth-child(4) { --col-d: 105ms; }
+  .ex-results .ex-wall-col:nth-child(5) { --col-d: 140ms; }
+
+  .ex-results .ex-wall-col .ex-card:nth-child(2) { --row-d: 45ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(3) { --row-d: 90ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(4) { --row-d: 135ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(n + 5) { --row-d: 180ms; }
+
+  .ex-results > .ios-empty {
+    animation: ex-section-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes ex-section-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes ex-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
 @media (min-width: 1024px) and (max-width: 1179px) {
   .ex {
-    grid-template-columns: 176px minmax(0, 1fr);
+    grid-template-columns: 184px minmax(0, 1fr);
     column-gap: 28px;
   }
+}
 
-  .ex .ex-shelf,
-  .ex .ex-shelf--ranked {
-    --across: 4;
-  }
-
-  .ex .ex-shelf > :nth-child(n + 5) {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .ex-results > .ex-section,
+  .ex-results .ex-wall .ex-card,
+  .ex-results > .ios-empty {
+    animation: none;
   }
 }

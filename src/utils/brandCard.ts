@@ -5,6 +5,7 @@
 import type { Clip, ImageClip, StickerClip, TextClip, WatermarkSettings, EndCardSettings } from '../model/videoProject';
 import { STAGE_WIDTH } from '../model/videoProject';
 import { isSocialLogo, socialLogoUrl } from './socialLogos';
+import { videoEndMs } from './videoLength';
 
 export const WATERMARK_ID = '__watermark';
 export const WATERMARK_LOGO_ID = '__watermark-logo';
@@ -104,11 +105,8 @@ export const withWatermark = (items: Clip[], wm: WatermarkSettings | null | unde
 
 export const isEndCard = (item: Clip): item is ImageClip => item.type === 'image' && Boolean((item as ImageClip).endCard);
 
-// Where the end card goes: after every other clip.
-export const endCardStart = (items: Clip[]): number => {
-  const ends = items.filter((i) => !isEndCard(i)).map((i) => i.endMs).filter((t) => Number.isFinite(t) && t > 0);
-  return ends.length ? Math.max(...ends) : 0;
-};
+// Where the end card goes: where the video ends without it.
+export const endCardStart = (items: Clip[]): number => videoEndMs(items.filter((i) => !isEndCard(i)));
 
 // The clips with the end card kept after everything else: when an edit moves where the other
 // clips end, a card that was last follows (keeping its length). A card someone moved earlier stays.

@@ -25,7 +25,7 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
     async exec(args: string[]) {
       ff.execs.push(args);
       // The audio probe: "-i file -map 0:a ..." succeeds only for files that have sound.
-      if (args.includes('0:a') && args[0] === '-i') return ff.audioFiles.has(args[1]) ? 0 : 1;
+      if (args.includes('0:a') && args[0] === '-i') return ff.audioFiles.has(args[1]) || args[1].startsWith('audio_') ? 0 : 1;
       return 0;
     }
     async readFile() { return new Uint8Array([1, 2, 3]); }

@@ -13,7 +13,7 @@ export function DieCutControls({ color, width, onChange }: { color: string; widt
         <SwatchRow ariaLabel="Die-cut border colour" colors={DIECUT_COLORS} value={color} onChange={(c) => onChange({ dieCut: true, dieCutColor: c })} />
       </Row>
       <Row label="Width">
-        <Slider label="Border width" min={2} max={20} step={1} value={width} onChange={(w) => onChange({ dieCut: true, dieCutWidth: w })} format={(v) => String(Math.round(v))} />
+        <Slider label="Border width" min={2} max={30} step={1} value={width} onChange={(w) => onChange({ dieCut: true, dieCutWidth: w })} format={(v) => String(Math.round(v))} />
       </Row>
     </>
   );

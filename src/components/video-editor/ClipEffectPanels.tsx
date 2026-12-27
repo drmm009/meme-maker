@@ -83,13 +83,12 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 // Zoom punches: how many, a big button to add one at the playhead, then each one as a pill (tap to
 // go to it, × to remove it). Clear all is the sheet's.
 export function PunchPanel({ item }: { item: EffectClip }) {
-  const playhead = useEditorStore((s) => s.playhead) as number;
-  const inside = playhead >= item.startMs && playhead <= item.endMs;
+  const inside = useEditorStore((s) => s.playhead >= item.startMs && s.playhead <= item.endMs);
   const punches = item.punches || [];
   const times = clipPunchTimes(item);
   const add = () => {
     if (!inside) return;
-    update(item.id, { punches: [...punches, sourceTimeMs(item, playhead)].sort((a, b) => a - b) });
+    update(item.id, { punches: [...punches, sourceTimeMs(item, useEditorStore.getState().playhead)].sort((a, b) => a - b) });
     flashCanvas({ kind: 'punch' });
   };
   const rate = item.playbackRate || 1;

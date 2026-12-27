@@ -1,10 +1,12 @@
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
-import { newLayerPosition } from './newLayerPosition';
-import { useEditorUiStore } from '../store/useEditorUiStore';
+import { newLayerPosition, newTextWidth } from './newLayerPosition';
+import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore';
+import { STICKER_TEXT_SIZE, stickerTextSpot } from '../stickerMaker';
 import { captionBgPatch } from '../panels/captionBox';
 import { primeKeyboard } from '../panels/textWriterKeyboard';
 import type { CaptionBg } from '../panels/captionBox';
 import type { MemeCaption } from '../../../model/memeDocument';
+import { ensureFontLoaded } from './useCustomFonts';
 
 // The caption whose look new text copies: the selected one, else the last on the picture. Never a
 // header or footer bar's caption (white with no outline, made for the black bar, so it would vanish
@@ -26,30 +28,33 @@ export function useCaptionActions({ activeCaption }: { activeCaption: MemeCaptio
   const setActiveTab = useEditorUiStore((s) => s.setActiveTab);
   const openWriter = useEditorUiStore((s) => s.openWriter);
   const docApi = useMemeEditorStoreApi();
+  const uiApi = useEditorUiStoreApi();
 
   // Caption Handlers
-  // New text opens in the writing mode (panels/TextWriter.tsx), "NEW TEXT" selected to type over.
-  const handleAddCaption = () => {
+  // New text opens in the writing mode (panels/TextWriter.tsx), "NEW TEXT" selected to type over. It is in the look of
+  // the last text on the meme, or in a ready-made one (`look`: tools/textLooks.ts).
+  const handleAddCaption = (look?: Partial<MemeCaption>) => {
     primeKeyboard();
-    const pos = newLayerPosition('caption', docApi.getState());
+    const onSticker = uiApi.getState().mode === 'sticker';
+    const pos = (onSticker && stickerTextSpot(captions)) || newLayerPosition('caption', docApi.getState());
     const referenceCap = lookFrom(captions, activeLayerId);
+    if (look?.fontFamily) ensureFontLoaded(look.fontFamily);
     const maxZ = Math.max(-1, ...captions.map(c => c.zIndex ?? -1), ...stickers.map(s => s.zIndex ?? -1), ...(imageLayers || []).map(i => i.zIndex ?? -1));
     const newCap: MemeCaption = {
       id: `cap-${Date.now()}`,
       text: 'NEW TEXT',
       x: pos.x,
       y: pos.y,
-      fontSize: referenceCap ? referenceCap.fontSize : 50,
+      fontSize: referenceCap ? referenceCap.fontSize : onSticker ? STICKER_TEXT_SIZE : 50,
       color: referenceCap ? referenceCap.color : '#ffffff',
       stroke: referenceCap ? referenceCap.stroke : '#000000',
       align: referenceCap ? referenceCap.align : 'center',
       fontFamily: referenceCap ? referenceCap.fontFamily : 'Impact, sans-serif',
       bgColor: referenceCap ? referenceCap.bgColor : undefined,
+      ...look,
       opacity: referenceCap !== null && referenceCap.opacity !== undefined ? referenceCap.opacity : 1,
       rotation: 0,
-      // A box wide enough to tap and type into easily (it still wraps the text).
-      width: 0.25,
-      hasCustomWidth: true,
+      width: newTextWidth(docApi.getState()),
       zIndex: maxZ + 1
     };
     const nextCaps = [...captions, newCap];

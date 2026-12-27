@@ -4,6 +4,7 @@ declare module 'canvas-confetti' {
     particleCount?: number;
     spread?: number;
     origin?: { x?: number; y?: number };
+    disableForReducedMotion?: boolean;
   }
   const confetti: (options?: ConfettiOptions) => Promise<null> | null;
   export default confetti;

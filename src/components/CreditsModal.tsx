@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { ExternalLink, Heart } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import { CREDIT_GROUPS, CREDITS_NOTE } from '../data/credits';
+import './pages/iosLook.css';
 import './CreditsModal.css';
 
 interface CreditsModalProps {
@@ -18,49 +19,50 @@ export default function CreditsModal({ onClose }: CreditsModalProps) {
 
   return (
     <ModalPortal>
-      <div className="modal-backdrop animate-fade-in" onClick={onClose}>
+      <div className="ios ios-layer credits-backdrop" onClick={onClose}>
         <div
-          className="modal-content modal-md animate-scale-up credits-modal"
+          className="credits-sheet"
           role="dialog"
           aria-modal="true"
           aria-labelledby="credits-title"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="modal-header flex-between align-center">
-            <h3 id="credits-title" className="credits-title">
-              <Heart className="icon-sm" aria-hidden="true" />
-              <span>Credits &amp; licences</span>
-            </h3>
-            <button type="button" className="btn-close" onClick={onClose} title="Close" aria-label="Close">✕</button>
+          <div className="credits-head">
+            <h2 id="credits-title" className="credits-title">Credits &amp; licences</h2>
+            <button type="button" className="credits-close" onClick={onClose} aria-label="Close">
+              <X size={20} strokeWidth={2.4} aria-hidden="true" />
+            </button>
           </div>
 
-          <p className="credits-lead">MemeLime is built on these free projects and services. Thank you to everyone who made them.</p>
+          <div className="credits-body">
+            <p className="credits-lead">MemeLime is built on these free projects and services. Thank you to everyone who made them.</p>
 
-          {CREDIT_GROUPS.map((group) => (
-            <section key={group.title} className="credits-group ui-theme" aria-label={group.title}>
-              <h4>{group.title}</h4>
-              <ul>
-                {group.items.map((item) => (
-                  <li key={item.name}>
-                    <a href={item.url} target="_blank" rel="noopener noreferrer">
-                      <span className="credits-name">{item.name}<ExternalLink aria-hidden="true" /></span>
-                      <span className="credits-what">{item.what}</span>
-                    </a>
-                    <span className="credits-license">{item.license}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+            {CREDIT_GROUPS.map((group) => (
+              <section key={group.title} aria-label={group.title}>
+                <h3 className="credits-group-title">{group.title}</h3>
+                <ul className="credits-list">
+                  {group.items.map((item) => (
+                    <li key={item.name} className="credits-item">
+                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                        <span className="credits-name">{item.name}<ExternalLink aria-hidden="true" /></span>
+                        <span className="credits-what">{item.what}</span>
+                      </a>
+                      <span className="credits-license">{item.license}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
 
-          <p className="credits-note">{CREDITS_NOTE}</p>
-          <p className="credits-note">
-            Something here uses your work without permission?{' '}
-            <a href="./report/" target="_blank" rel="noopener">
-              Report it
-            </a>
-            .
-          </p>
+            <p className="credits-note">{CREDITS_NOTE}</p>
+            <p className="credits-note">
+              Something here uses your work without permission?{' '}
+              <a href="./report/" target="_blank" rel="noopener">
+                Report it
+              </a>
+              .
+            </p>
+          </div>
         </div>
       </div>
     </ModalPortal>

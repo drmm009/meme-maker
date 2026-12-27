@@ -1,0 +1,32 @@
+/* A line at the top of an editor, over whatever is open (Note): what just happened, with a tick, in red why something
+   didn't, or what to do first. */
+.ie-note {
+  position: absolute;
+  top: calc(70px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px 10px 14px;
+  border-radius: 999px;
+  background: var(--mk-text, #f5f5f7);
+  color: var(--mk-box, #17191f);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  line-height: 1.35;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.ie-note svg {
+  flex: none;
+}
+
+.ie-note.is-error {
+  border-radius: 20px;
+  background: var(--lt-danger, #c8203a);
+  color: #ffffff;
+}

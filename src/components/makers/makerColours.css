@@ -1,0 +1,115 @@
+/* The makers' colours: one set each, for its card on Home (home/homeTools.css) and the editor the card opens, so
+   the one turns into the other. `data-maker` on an element gives the set to it and to everything in it.
+   Each has five shades: deep, lit, mid, pale and dark. The dark theme's cards are the deep one under white words, what's
+   lit on a page the lit one under dark ink; the light theme's are the pale one under dark words, and the deep one under
+   white. Mid is for what is drawn over a picture (a selection's frame), which may be any colour: 3:1 on white, 6:1 on
+   black. They are shades of the maker's colour in the Creator sheet (creatorSheet.css), toned down, and as light as the
+   other makers' so none shouts over the rest (about 0.42, 0.84, 0.66, 0.855 and 0.26 in OKLCH). */
+
+/* Meme video and the image editor (`image`, which has no card on Home) are the app's own orange: lit and deep are its
+   accents in the dark and the light theme (styles/theme.css), mid the canvas's selection frame
+   (canvas/render/handles.ts). */
+[data-maker='image'],
+[data-maker='video'] {
+  --mk-deep: #d8401c;
+  --mk-lit: #ff5a36;
+  --mk-mid: #ff5a36;
+  --mk-pale: #fca67f;
+  --mk-dark: #1a0b05;
+}
+
+[data-maker='ai'] {
+  --mk-deep: #4d437b;
+  --mk-lit: #c9c2fe;
+  --mk-mid: #8f7ce3;
+  --mk-pale: #cecaf3;
+  --mk-dark: #241f3d;
+}
+
+[data-maker='stickers'] {
+  --mk-deep: #1d5948;
+  --mk-lit: #82e0c2;
+  --mk-mid: #15ab83;
+  --mk-pale: #abdcca;
+  --mk-dark: #002c20;
+}
+
+[data-maker='gif'] {
+  --mk-deep: #455a1c;
+  --mk-lit: #bad78f;
+  --mk-mid: #7ea040;
+  --mk-pale: #c9d6ac;
+  --mk-dark: #202805;
+}
+
+[data-maker='faceswap'] {
+  --mk-deep: #7b372c;
+  --mk-lit: #ffb6a8;
+  --mk-mid: #e66a51;
+  --mk-pale: #f2c3b7;
+  --mk-dark: #3a1911;
+}
+
+[data-maker] {
+  /* A card, and the words on it, the smaller ones a little softer. */
+  --mk: var(--mk-deep);
+  --mk-ink: #ffffff;
+  --mk-ink-2: color-mix(in srgb, var(--mk-ink) 80%, var(--mk));
+  /* The one big button on a card. */
+  --mk-go: #ffffff;
+  --mk-go-ink: var(--mk-dark);
+  /* On a maker's page: the main button and what's picked, the ink on it, and a soft fill of it. */
+  --mk-accent: var(--mk-lit);
+  --mk-on-accent: var(--mk-dark);
+  --mk-soft: color-mix(in srgb, var(--mk-lit) 16%, transparent);
+  /* Behind the picture being worked on: the page's near-black with a breath of the colour. */
+  --mk-stage: color-mix(in srgb, var(--mk-deep) 24%, #0c0d11);
+  --mk-stage-2: color-mix(in srgb, var(--mk-deep) 38%, #0c0d11);
+  /* The greys: a box on the page, a control on either, and the words. As the pages' (pages/iosLook.css). */
+  --mk-box: #17191f;
+  --mk-box-2: #23262e;
+  --mk-text: #f5f5f7;
+  --mk-text-2: #a4a8b6;
+  --mk-line: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme='light'] [data-maker] {
+  --mk: var(--mk-pale);
+  --mk-ink: var(--mk-dark);
+  --mk-ink-2: color-mix(in srgb, var(--mk-ink) 80%, var(--mk));
+  --mk-go: var(--mk-deep);
+  --mk-go-ink: #ffffff;
+  --mk-accent: var(--mk-deep);
+  --mk-on-accent: #ffffff;
+  --mk-soft: color-mix(in srgb, var(--mk-pale) 46%, transparent);
+  --mk-stage: color-mix(in srgb, var(--mk-pale) 48%, #f6f4f1);
+  --mk-stage-2: color-mix(in srgb, var(--mk-pale) 88%, #f6f4f1);
+  --mk-box: #ffffff;
+  --mk-box-2: #ece7e1;
+  --mk-text: #17130f;
+  --mk-text-2: #655c53;
+  --mk-line: rgba(60, 45, 30, 0.14);
+}
+
+/* Meme video's card in the dark theme: an orange between its accents and the other cards' deep shades. As dark as they
+   are it is brown, and as bright as the accent it outshines them all; on it only white reads. */
+[data-maker='video'] {
+  --mk: #c04c12;
+  --mk-ink-2: #ffffff;
+}
+
+/* The editors' kit (ui/ui.css) inside a maker: its greys, and everything lit in its colour, not the app's orange. */
+[data-maker].ui-theme,
+[data-maker] .ui-theme {
+  --ui-surface: var(--mk-box);
+  --ui-surface-2: var(--mk-box-2);
+  --ui-text: var(--mk-text);
+  --ui-muted: var(--mk-text-2);
+  --ui-accent: var(--mk-accent);
+  --ui-accent-hover: color-mix(in srgb, var(--mk-accent) 86%, var(--lt-text, #ffffff));
+  --ui-accent-soft: var(--mk-soft);
+  --ui-accent-text: var(--mk-accent);
+  --ui-accent-tint: color-mix(in srgb, var(--mk-accent) 24%, var(--lt-surface, #1c1c1e));
+  --ui-accent-edge: var(--mk-accent);
+  --ui-on-accent: var(--mk-on-accent);
+}

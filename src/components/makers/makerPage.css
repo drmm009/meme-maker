@@ -1,0 +1,1316 @@
+/* The makers' own pages (Sticker Studio, AI Meme Studio, GIF Studio, Face Swap), which Home's cards open. One frame
+   for all: the pages' plain background with no glow, a quiet header, and the maker's card from Home grown large as
+   the first step (MakerStart), over a row of things to start with (MakerPicks). Once there is a picture or a clip
+   it sits on a stage in a breath of the maker's colour, its settings in plain boxes under it (beside it on a
+   desktop), and the main button in the maker's colour at the foot. The colours and greys are makerColours.css's.
+   Buttons in the editor's panels are all made pills by panels.css; what isn't one says its corners with !important. */
+
+.maker-page {
+  --mk-side: 16px;
+  --mk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) var(--mk-side) calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-dark, #0c0d11);
+  color: var(--mk-text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.maker-page *,
+.maker-page *::before,
+.maker-page *::after {
+  box-sizing: border-box;
+}
+
+/* Inside :where(), so a button's own size and weight win. */
+:where(.maker-page, .maker-start, .maker-head, .maker-row) button {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.maker-page) p {
+  margin: 0;
+}
+
+/* Said for screen readers only. */
+.maker-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- The keyboard: a ring round what is next, a file's round the label it is in ---- */
+
+.maker-page :focus-visible,
+.maker-start :focus-visible {
+  outline: 3px solid var(--mk-accent);
+  outline-offset: 3px;
+}
+
+.maker-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.maker-page .maker-file:focus-visible,
+.maker-start .maker-file:focus-visible {
+  outline: none;
+}
+
+:has(> .maker-file:focus-visible) {
+  outline: 3px solid var(--mk-accent);
+  outline-offset: 3px;
+}
+
+/* On the card itself: the ring goes round the big button, in the card's own ink. */
+.maker-start .maker-start-main:is(:focus-visible, :has(> .maker-file:focus-visible)) {
+  outline: none;
+}
+
+.maker-start-main:is(:focus-visible, :has(> .maker-file:focus-visible)) .maker-go,
+.maker-start .maker-more-btn:is(:focus-visible, :has(> .maker-file:focus-visible)) {
+  outline: 3px solid var(--mk-ink);
+  outline-offset: 3px;
+}
+
+/* ---- Header ---- */
+
+.maker-head {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.maker-head--packed {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.maker-head--packed > .maker-history {
+  justify-self: end;
+}
+
+/* In the image editor it covers everything, the top bar's place too. */
+.ie-panels.ie-panels--full:has(> .maker-page) {
+  inset: 0;
+}
+
+/* The editing screens after a maker's page: the same plain background. */
+.meme-editor-container[data-maker]:not(.meme-editor--desk) {
+  background: var(--bg-dark, #0c0d11) !important;
+}
+
+/* Over the canvas on an editing screen, outside a .maker-page. */
+.meme-editor-container > .maker-head {
+  z-index: 20;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 4px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.maker-back {
+  display: grid;
+  justify-self: start;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, scale 0.16s ease;
+}
+
+.maker-back:active {
+  scale: 0.92;
+}
+
+.maker-title.maker-title {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--mk-text);
+}
+
+.maker-head-end {
+  display: flex;
+  grid-column: 3;
+  gap: 8px;
+  justify-self: end;
+}
+
+/* Undo and redo, in one capsule. */
+.maker-history {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--mk-box-2);
+}
+
+.maker-history button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--mk-text);
+  cursor: pointer;
+}
+
+.maker-history button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+/* The canvas's size (ui/SizeMenu), as tall as the rest, on a phone by its shape alone; and History, for a tablet, which
+   has the room. Its open list hangs over the canvas (App.css's .canvas-wrapper is 60). */
+.meme-editor-container > .maker-head:has(.ui-size-menu-list) {
+  z-index: 70;
+}
+
+.maker-head .ui-size-menu-btn {
+  height: 44px;
+  background: var(--mk-box-2);
+}
+
+@media (max-width: 479.98px) {
+  .maker-head .ui-size-menu-btn > span:not(:first-child) {
+    display: none;
+  }
+}
+
+.maker-head .ie-history-btn {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .maker-head .ie-history-btn {
+    display: grid;
+  }
+}
+
+/* Export, and anything as small and as important. */
+.maker-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px 0 15px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
+  font-size: var(--fs-base);
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale 0.16s ease, filter 0.15s ease;
+}
+
+.maker-export:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.maker-export:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---- Body and foot ---- */
+
+.maker-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  /* Room for a row's rings and for the sticker over the card's top. */
+  margin: 0 calc(var(--mk-side) * -1);
+  padding: 0 var(--mk-side);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.maker-body::-webkit-scrollbar {
+  display: none;
+}
+
+.maker-foot {
+  display: grid;
+  flex: none;
+  gap: 8px;
+}
+
+.maker-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 56px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  transition: scale 0.16s ease, filter 0.15s ease, background-color 0.2s ease;
+}
+
+.maker-main:active:not(:disabled) {
+  scale: 0.98;
+}
+
+.maker-main:disabled {
+  background: var(--mk-box-2);
+  color: var(--mk-text-2);
+  cursor: default;
+}
+
+.maker-note {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--mk-text-2);
+}
+
+/* ---- The start card ---- */
+
+.maker-start {
+  /* How far the character sticks out over the top. */
+  --pop: 24px;
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 330px;
+  margin-top: calc(var(--pop) + 6px);
+  border-radius: 30px;
+  background: var(--mk);
+  color: var(--mk-ink);
+  container: maker-start / inline-size;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.maker-start-in {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 20px 20px;
+}
+
+.maker-start.is-drag-over {
+  outline: 3px dashed var(--mk-ink);
+  outline-offset: -10px;
+}
+
+.maker-start-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.maker-page .maker-start-main.maker-start-main {
+  border-radius: 0 !important;
+}
+
+/* The character: --most of the card's width, its head over the card's top; smaller when the screen is short. */
+.maker-sticker {
+  position: relative;
+  display: block;
+  flex: 0 1 calc(var(--most, 94) * (1cqi - 0.4px) / var(--shape) - var(--pop) + 4px);
+  min-height: 96px;
+  container: maker-sticker / size;
+}
+
+.maker-sticker .mkr-press {
+  inset: auto auto 4px 50%;
+  width: min(calc(var(--most, 94) * 1cqw), calc((100cqh + var(--pop) - 4px) * var(--shape)));
+  aspect-ratio: var(--shape);
+  translate: -50%;
+  rotate: var(--turn, 0deg);
+}
+
+[data-maker='stickers'] .maker-sticker {
+  --turn: -3deg;
+}
+
+/* Doge is the tallest, and shakes: room for his lines at both sides. */
+[data-maker='gif'] .maker-sticker {
+  --most: 76;
+}
+
+.maker-start-words {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.maker-start-title {
+  margin-top: 14px;
+  font-size: clamp(22px, 9.6cqi, 34px);
+  font-weight: 850;
+  line-height: 1.02;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+}
+
+.maker-start-hint {
+  margin-top: 8px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+  color: var(--mk-ink-2);
+}
+
+.maker-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+  height: 56px;
+  margin-top: 18px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--mk-go);
+  color: var(--mk-go-ink);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  transition: scale 0.16s ease;
+}
+
+.maker-start-main:active .maker-go {
+  scale: 0.98;
+}
+
+.maker-start-main:is(.is-disabled, :disabled) {
+  cursor: default;
+}
+
+.maker-start-main:is(.is-disabled, :disabled) .maker-go {
+  opacity: 0.5;
+}
+
+.maker-more {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.maker-more-btn {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mk-ink) 14%, transparent);
+  color: var(--mk-ink);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, scale 0.16s ease;
+}
+
+.maker-more-btn svg {
+  flex: none;
+}
+
+.maker-more-btn:active {
+  scale: 0.97;
+}
+
+.maker-more-btn:is(:disabled, .is-disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .maker-back:hover {
+    background: color-mix(in srgb, var(--mk-text) 9%, var(--mk-box-2));
+  }
+
+  .maker-export:hover:not(:disabled),
+  .maker-main:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .maker-more-btn:hover:not(:disabled, .is-disabled) {
+    background: color-mix(in srgb, var(--mk-ink) 22%, transparent);
+  }
+
+  .maker-start-main:hover .mkr-press {
+    scale: 1.03;
+  }
+
+  .maker-sticker .mkr-press {
+    transition: scale 0.32s var(--mk-ease, ease-out);
+  }
+}
+
+/* A wide card (a tablet, a desktop): the words and buttons at the left, the character at the right, from the card's
+   foot to over its top. */
+@container maker-start (min-width: 640px) {
+  .maker-start:not(.maker-start--canvas) .maker-start-in {
+    justify-content: center;
+    padding: 36px 51% 36px 44px;
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-start-main {
+    flex: none;
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-sticker {
+    position: absolute;
+    inset: 0 14px 0 auto;
+    width: 48cqi;
+    min-height: 0;
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-sticker .mkr-press {
+    bottom: 22px;
+    width: min(100cqw, calc((100cqh + var(--pop) - 22px) * var(--shape)));
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-start-title {
+    margin-top: 0;
+    font-size: clamp(34px, 5.3cqi, 60px);
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-start-hint {
+    margin-top: 12px;
+    font-size: var(--fs-lg);
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-go {
+    margin-top: 26px;
+  }
+
+  .maker-start:not(.maker-start--canvas) .maker-more-btn {
+    flex: 1 1 0;
+  }
+  /* Doge's shaking stays on the card. */
+  .maker-start:not(.maker-start--canvas)[data-maker='gif'] .maker-sticker {
+    right: 5cqi;
+    width: 40cqi;
+  }
+}
+
+/* On an empty canvas (the image and video editors'), in the canvas's own shape: tall, the character over the words;
+   short, beside them. Plain grey with the orange on its one big button: as big as the canvas, an orange card is too
+   loud. (A neutral grey in the dark theme: the pages' own, --mk-box-2, looks blue beside the orange.) */
+[data-maker] .maker-start.maker-start--canvas {
+  --mk: #282728;
+  --mk-ink: var(--mk-text);
+  --mk-go: var(--mk-accent);
+  --mk-go-ink: var(--mk-on-accent);
+}
+
+[data-theme='light'] [data-maker] .maker-start.maker-start--canvas {
+  --mk: var(--mk-box-2);
+}
+
+/* (A computer's stage is darker than a phone's page: there the card is the lighter of the two.) */
+[data-theme='light'] .meme-editor--desk .maker-start.maker-start--canvas {
+  --mk: #faf8f6;
+}
+
+.maker-start.maker-start--canvas {
+  --pop: 0px;
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
+  container-type: size;
+}
+
+.maker-start--canvas .maker-start-in {
+  padding: 16px 18px 18px;
+}
+
+.maker-start--canvas .maker-sticker {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* In the middle of its room, as nothing is over the canvas's top to stick out of. */
+.maker-start--canvas .maker-sticker .mkr-press {
+  top: 50%;
+  bottom: auto;
+  width: min(94cqw, calc(94cqh * var(--shape)));
+  translate: -50% -50%;
+}
+
+.maker-start--canvas .maker-start-title {
+  margin-top: 10px;
+}
+
+.maker-start--canvas :is(.maker-go, .maker-more-btn) {
+  flex: 1 1 0;
+}
+
+.maker-start--canvas .maker-go {
+  flex: none;
+  height: 52px;
+  margin-top: 12px;
+}
+
+.maker-start--canvas .maker-more {
+  gap: 8px;
+}
+
+/* (Each as wide as its word needs, sharing what is left.) */
+.maker-start--canvas .maker-more-btn {
+  flex: 1 1 auto;
+  gap: 7px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+}
+
+/* A big one (a computer's, a tablet's): in the middle of it, no bigger than it needs. */
+@container maker-start (min-width: 480px) and (min-height: 340px) {
+  .maker-start--canvas .maker-start-in {
+    justify-content: center;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding-block: 20px;
+  }
+
+  .maker-start--canvas .maker-start-main {
+    flex: 0 1 auto;
+  }
+
+  .maker-start--canvas .maker-sticker {
+    flex: 0 1 250px;
+  }
+
+  .maker-start--canvas .maker-start-title {
+    margin-top: 16px;
+    text-align: center;
+  }
+
+  .maker-start--canvas .maker-go {
+    margin-top: 18px;
+  }
+}
+
+@container maker-start (min-width: 760px) and (min-height: 620px) {
+  .maker-start--canvas .maker-start-in {
+    max-width: 520px;
+  }
+
+  .maker-start--canvas .maker-sticker {
+    flex-basis: 330px;
+  }
+}
+
+/* A small canvas. */
+@container maker-start (max-height: 339.98px) {
+  .maker-start--canvas .maker-start-in {
+    padding: 12px 14px 14px;
+  }
+
+  .maker-start--canvas .maker-start-title {
+    margin-top: 6px;
+    font-size: clamp(17px, 7.4cqi, 22px);
+  }
+
+  .maker-start--canvas .maker-go {
+    height: 46px;
+    margin-top: 10px;
+    font-size: var(--fs-base);
+  }
+
+  .maker-start--canvas .maker-more {
+    margin-top: 8px;
+  }
+
+  .maker-start--canvas .maker-more-btn {
+    height: 40px;
+  }
+}
+
+@container maker-start (max-height: 249.98px) and (max-aspect-ratio: 5/4) {
+  .maker-start--canvas .maker-sticker {
+    display: none;
+  }
+
+  .maker-start--canvas .maker-start-in {
+    justify-content: center;
+  }
+
+  .maker-start--canvas .maker-start-main {
+    flex: none;
+  }
+}
+
+@container maker-start (max-height: 339.98px) and (min-aspect-ratio: 5/4) {
+  .maker-start--canvas .maker-start-in {
+    justify-content: center;
+    padding: 12px 16px;
+  }
+
+  .maker-start--canvas .maker-start-main {
+    flex: none;
+  }
+
+  .maker-start--canvas .maker-sticker {
+    position: absolute;
+    top: 10px;
+    right: 2px;
+    bottom: 74px;
+    width: 46cqi;
+  }
+
+  .maker-start--canvas .maker-start-title {
+    width: 52cqi;
+    margin-top: 0;
+    font-size: clamp(17px, 6.6cqi, 22px);
+  }
+
+  .maker-start--canvas .maker-go {
+    width: 48cqi;
+    height: 44px;
+    padding: 0 12px;
+    font-size: var(--fs-base);
+    white-space: nowrap;
+  }
+
+  .maker-start--canvas .maker-more-btn {
+    height: 40px;
+  }
+}
+
+/* Narrow (9:16 on a phone): the ways by their names alone. */
+@container maker-start (max-width: 299.98px) {
+  .maker-start--canvas .maker-more-btn svg {
+    display: none;
+  }
+
+  .maker-start--canvas .maker-start-in {
+    padding-inline: 14px;
+  }
+}
+
+/* ---- Things to start with: as many rows of four as the screen has room for; a scrolling row on a short one ---- */
+
+.maker-picks {
+  --pick: 84px;
+  flex: none;
+}
+
+.maker-picks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin: 0 2px 6px;
+}
+
+.maker-picks-title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--mk-text);
+}
+
+.maker-picks .maker-picks-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  margin: -4px -6px -4px 0;
+  padding: 0 6px;
+  border: none;
+  background: none;
+  color: var(--mk-accent);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.maker-picks-row {
+  display: flex;
+  gap: 10px;
+  margin: 0 calc(var(--mk-side) * -1);
+  /* Room for the ring round the one in use. */
+  padding: 5px var(--mk-side);
+  overflow-x: auto;
+  scroll-padding-inline: var(--mk-side);
+  scrollbar-width: none;
+}
+
+.maker-picks-row::-webkit-scrollbar {
+  display: none;
+}
+
+.maker-picks .maker-pick {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--pick);
+  height: var(--pick);
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 22px !important;
+  background: var(--placeholder, #21242c);
+  cursor: pointer;
+  transition: scale 0.16s ease, box-shadow 0.18s ease;
+}
+
+.maker-pick:active:not(:disabled) {
+  scale: 0.95;
+}
+
+.maker-pick:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.maker-pick :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Its name, when its picture can't be had. */
+.maker-pick-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  padding: 8px;
+  color: var(--mk-text-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.maker-picks--wide .maker-pick {
+  width: calc(var(--pick) * 1.5);
+}
+
+.maker-picks--round .maker-picks-row .maker-pick {
+  border-radius: 50% !important;
+}
+
+.maker-pick.is-on {
+  box-shadow: 0 0 0 2px var(--bg-dark, #0c0d11), 0 0 0 5px var(--mk-accent);
+}
+
+.maker-pick-tag {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(12, 13, 17, 0.78);
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A clip's picture, from the libraries (video-editor/ClipsSheet.tsx), filling its tile. */
+.maker-picks .maker-pick .ie-browse-thumb {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--mk-text-2);
+}
+
+.maker-pick--wait {
+  animation: maker-wait 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes maker-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Your own picture, before the others. */
+.maker-picks .maker-pick--own {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+/* ---- With something to work on: a stage, and boxes of settings ---- */
+
+.maker-stage {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-height: 200px;
+  border-radius: 30px;
+  background: var(--mk-stage);
+}
+
+.maker-box {
+  flex: none;
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--mk-box);
+}
+
+.maker-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.maker-box-title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--mk-text);
+}
+
+.maker-box-value {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--mk-text-2);
+}
+
+/* Several of them. */
+.maker-boxes {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A black pill over the picture: what it does, or what is happening. */
+.maker-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 999px;
+  background: #0c0d11;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale 0.16s ease;
+}
+
+.maker-page .maker-chip {
+  color: #ffffff;
+}
+
+.maker-chip svg {
+  flex: none;
+  color: var(--mk-lit);
+}
+
+.maker-chip--round {
+  width: 40px;
+  padding: 0;
+}
+
+.maker-chip:active:not(.is-still) {
+  scale: 0.94;
+}
+
+.maker-chip.is-still {
+  cursor: default;
+}
+
+.maker-spinner {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 2.5px solid color-mix(in srgb, var(--mk-lit) 30%, transparent);
+  border-top-color: var(--mk-lit);
+  border-radius: 50%;
+  animation: maker-spin 0.8s linear infinite;
+}
+
+@keyframes maker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A tall phone has room for two rows of four, all in view. */
+@media (min-height: 800px) and (max-width: 719.98px) {
+  .maker-picks:not(.maker-picks--wide, .maker-picks--row) .maker-picks-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .maker-picks:not(.maker-picks--wide, .maker-picks--row) .maker-pick {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* Clips: two rows of three. */
+  .maker-picks--wide:not(.maker-picks--row) .maker-picks-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .maker-picks--wide:not(.maker-picks--row) .maker-picks-row .maker-pick {
+    width: auto;
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+}
+
+/* ---- Smaller phones ---- */
+
+@media (max-height: 720px) {
+  .maker-page {
+    gap: 10px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .maker-body {
+    gap: 12px;
+  }
+
+  .maker-picks {
+    --pick: 68px;
+  }
+
+  .maker-picks .maker-pick {
+    border-radius: 18px !important;
+  }
+
+  .maker-start {
+    min-height: 280px;
+  }
+
+  .maker-start-in {
+    padding-bottom: 16px;
+  }
+
+  .maker-start-title {
+    margin-top: 10px;
+  }
+
+  .maker-go,
+  .maker-main {
+    height: 50px;
+  }
+
+  .maker-go {
+    margin-top: 14px;
+  }
+
+  .maker-more-btn {
+    height: 44px;
+  }
+}
+
+@media (max-height: 600px) {
+  .maker-start-hint {
+    display: none;
+  }
+}
+
+/* The narrowest phones: slimmer pills, so a header's pieces and a card's two buttons sit side by side. */
+@media (max-width: 359.98px) {
+  .maker-head {
+    gap: 6px;
+  }
+
+  .maker-export {
+    gap: 5px;
+    padding: 0 13px 0 10px;
+  }
+
+  .maker-history button {
+    width: 38px;
+  }
+
+  .maker-start-in {
+    padding-inline: 16px;
+  }
+
+  .maker-more {
+    gap: 8px;
+  }
+
+  .maker-more-btn {
+    gap: 6px;
+    padding: 0 8px;
+    font-size: var(--fs-sm);
+  }
+}
+
+/* ---- A tablet: a wider column, in the middle of the page ---- */
+
+@media (min-width: 720px) {
+  .maker-page {
+    --mk-side: 28px;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .maker-page:not(.maker-page--work) .maker-body {
+    gap: 32px;
+    justify-content: center;
+  }
+
+  .maker-page:not(.maker-page--work) .maker-start {
+    --pop: 40px;
+    flex: 0 1 380px;
+    min-height: 330px;
+  }
+
+  .maker-page--work > :is(.maker-head, .maker-body, .maker-foot) {
+    align-self: center;
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .maker-page--work > .maker-body {
+    max-width: calc(640px + 2 * var(--mk-side));
+  }
+
+  .maker-picks-head {
+    margin-bottom: 10px;
+  }
+
+  .maker-picks-title {
+    font-size: var(--fs-lg);
+  }
+
+  /* One row, across the card's width. */
+  .maker-picks:not(.maker-picks--row) .maker-picks-row {
+    display: grid;
+    grid-template-columns: repeat(var(--count, 8), minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 5px 0;
+    overflow: visible;
+  }
+
+  .maker-picks:not(.maker-picks--row) .maker-picks-row .maker-pick {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .maker-picks--wide:not(.maker-picks--row) .maker-picks-row .maker-pick {
+    aspect-ratio: 3 / 2;
+  }
+}
+
+/* ---- A desktop: the start card and its row in the middle; with something to work on, the stage at the left and
+   the settings with the main button in a column at the right ---- */
+
+@media (min-width: 1024px) {
+  .maker-page > .maker-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+
+  .maker-title.maker-title {
+    font-size: var(--fs-xl);
+    letter-spacing: -0.03em;
+  }
+
+  .maker-page:not(.maker-page--work) :is(.maker-start, .maker-picks) {
+    align-self: center;
+    width: 100%;
+    max-width: 1120px;
+  }
+
+  /* A scrolling row's tiles stand still here, in one level row: as many as leave each a good size; the rest are
+     behind See all. */
+  .maker-page--work .maker-picks--row {
+    container-type: inline-size;
+  }
+
+  .maker-page--work .maker-picks--row .maker-picks-row {
+    display: grid;
+    grid-template-columns: repeat(var(--count, 10), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 5px 0;
+    overflow: visible;
+  }
+
+  .maker-page--work .maker-picks--row .maker-picks-row .maker-pick {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  @container (max-width: 759.98px) {
+    .maker-page--work .maker-picks--square .maker-picks-row {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+
+    .maker-page--work .maker-picks--square .maker-pick:nth-child(n + 9) {
+      display: none;
+    }
+  }
+
+  @container (max-width: 619.98px) {
+    .maker-page--work .maker-picks--square .maker-picks-row {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .maker-page--work .maker-picks--square .maker-pick:nth-child(n + 7) {
+      display: none;
+    }
+  }
+
+  /* A computer's browser has no camera to open here: it would only be the file picker again. */
+  .maker-more-btn--camera {
+    display: none;
+  }
+
+  .maker-more-btn {
+    flex: none;
+    padding: 0 22px;
+  }
+
+  .maker-page--work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 384px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 18px 24px;
+  }
+
+  .maker-page--work > :is(.maker-head, .maker-body, .maker-foot) {
+    align-self: stretch;
+    max-width: none;
+  }
+
+  .maker-page--work > .maker-head {
+    grid-column: 1 / -1;
+  }
+
+  .maker-page--work > .maker-body {
+    display: contents;
+  }
+
+  .maker-page--work .maker-stage {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    min-height: 0;
+  }
+
+  .maker-page--work .maker-side {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .maker-page--work > .maker-foot {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maker-spinner {
+    animation-duration: 2.4s;
+  }
+
+  .maker-pick--wait {
+    animation: none;
+  }
+
+  .maker-back,
+  .maker-export,
+  .maker-main,
+  .maker-go,
+  .maker-more-btn,
+  .maker-pick,
+  .maker-chip,
+  .maker-sticker .mkr-press {
+    transition: none;
+  }
+}

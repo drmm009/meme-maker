@@ -1,10 +1,11 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import Konva from 'konva';
-import { Image as KonvaImage, Transformer, Group, Line } from 'react-konva';
+import { Image as KonvaImage, Transformer, Group } from 'react-konva';
 import { onTextFontsLoaded, textBitmap, textImageAttrs, type TextBitmap } from '../../../utils/textBitmap';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
 import { clipOpacity, type TextClip } from '../../../model/videoProject';
 import { useTextPlayback } from './useTextPlayback';
+import CentreGuides from './CentreGuides';
 import { SELECTION_PROPS, TEXT_ANCHORS, decorateSelection } from './selectionStyle';
 import { useTextGestures } from './useTextGestures';
 import type { Size } from './textGestures';
@@ -84,6 +85,7 @@ const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasD
         onDuplicate: () => useEditorStore.getState().duplicateItem(item.id),
         onDelete: () => useEditorStore.getState().removeItem(item.id),
       });
+      trRef.current.visible(nodeRef.current.visible());
       trRef.current.getLayer()?.batchDraw();
     }
   }, [isSelected, item.id]);
@@ -130,13 +132,7 @@ const CanvasText = ({ item, isSelected, onSelect, onChange, onEditStart, canvasD
           />
         </Group>
       </Group>
-      {/* Centre guides while a drag has snapped the text onto a centre line. */}
-      {guides && canvasDimensions && (
-        <Group listening={false}>
-          {guides.vertical !== null && <Line points={[guides.vertical, 0, guides.vertical, canvasDimensions.height]} stroke="#ff5a36" strokeWidth={1.5} strokeScaleEnabled={false} dash={[6, 4]} />}
-          {guides.horizontal !== null && <Line points={[0, guides.horizontal, canvasDimensions.width, guides.horizontal]} stroke="#ff5a36" strokeWidth={1.5} strokeScaleEnabled={false} dash={[6, 4]} />}
-        </Group>
-      )}
+      <CentreGuides guides={guides} canvas={canvasDimensions} />
       {isSelected && (
         <Transformer
           ref={trRef}

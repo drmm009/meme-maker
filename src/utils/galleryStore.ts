@@ -55,15 +55,47 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
+// WebKit/iOS Safari can throw UnknownError("Error preparing Blob/File data to be stored in object store")
+// when storing raw Blob objects inside IndexedDB records. On that error, we store the image bytes as an
+// ArrayBuffer (+ MIME type) and reconstruct the Blob transparently on read.
+type StoredGalleryRecord = GalleryRecord & { imageBytes?: ArrayBuffer; imageMime?: string };
+
+const isWebKitBlobError = (err: unknown): boolean => {
+  const e = err as { name?: string; message?: string } | null;
+  return Boolean(e && (e.name === 'UnknownError' || e.name === 'DataCloneError') && /blob|file/i.test(e.message || ''));
+};
+
+async function packRecordForFallback(record: GalleryRecord): Promise<StoredGalleryRecord> {
+  if (!(record.imageBlob instanceof Blob)) return record;
+  const imageBytes = await record.imageBlob.arrayBuffer();
+  return { ...record, imageBlob: null, imageBytes, imageMime: record.imageBlob.type || 'image/png' };
+}
+
+function unpackRecord(raw: unknown): GalleryRecord | null {
+  if (raw && typeof raw === 'object') {
+    const rec = raw as StoredGalleryRecord;
+    if (!rec.imageBlob && rec.imageBytes instanceof ArrayBuffer) {
+      return migrateGalleryRecord({ ...rec, imageBlob: new Blob([rec.imageBytes], { type: rec.imageMime || 'image/png' }) });
+    }
+  }
+  return migrateGalleryRecord(raw);
+}
+
 export async function idbPutMeme(record: GalleryRecord): Promise<void> {
-  const store = await tx('readwrite');
-  await reqToPromise(store.put(record));
+  try {
+    const store = await tx('readwrite');
+    await reqToPromise(store.put(record));
+  } catch (err) {
+    if (!isWebKitBlobError(err) || !(record.imageBlob instanceof Blob)) throw err;
+    const packed = await packRecordForFallback(record);
+    const store = await tx('readwrite');
+    await reqToPromise(store.put(packed));
+  }
 }
 
 // Stores several records in one transaction: all of them go in, or none do (when the device runs
 // out of space part way, say), so a failed restore never leaves half a gallery.
-export async function idbPutMemes(records: GalleryRecord[]): Promise<void> {
-  if (!records.length) return;
+async function putBatch(records: StoredGalleryRecord[]): Promise<void> {
   const db = await openDB();
   await new Promise<void>((resolve, reject) => {
     const t = db.transaction(STORE, 'readwrite');
@@ -80,15 +112,25 @@ export async function idbPutMemes(records: GalleryRecord[]): Promise<void> {
   });
 }
 
+export async function idbPutMemes(records: GalleryRecord[]): Promise<void> {
+  if (!records.length) return;
+  try {
+    await putBatch(records);
+  } catch (err) {
+    if (!isWebKitBlobError(err)) throw err;
+    await putBatch(await Promise.all(records.map(packRecordForFallback)));
+  }
+}
+
 export async function idbGetMeme(id: string): Promise<GalleryRecord | null> {
   const store = await tx('readonly');
-  return migrateGalleryRecord(await reqToPromise(store.get(id)));
+  return unpackRecord(await reqToPromise(store.get(id)));
 }
 
 export async function idbGetAllMemes(): Promise<GalleryRecord[]> {
   const store = await tx('readonly');
   const all: unknown = await reqToPromise(store.getAll());
-  return Array.isArray(all) ? all.map(migrateGalleryRecord).filter((r): r is GalleryRecord => r !== null) : [];
+  return Array.isArray(all) ? all.map(unpackRecord).filter((r): r is GalleryRecord => r !== null) : [];
 }
 
 export async function idbDeleteMeme(id: string): Promise<void> {

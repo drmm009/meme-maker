@@ -40,7 +40,7 @@ const STEPS: TourStep[] = [
     body: 'Square for posts, 9:16 for stories, or keep the original picture.',
   },
   {
-    target: '.ui-topbar .ui-btn-accent',
+    target: '.maker-export, .ui-topbar .ui-btn-accent',
     title: 'Share it',
     body: 'Export saves, shares or copies your meme as PNG, JPG or WebP, in the size you want.',
   },
@@ -85,7 +85,7 @@ export default function FirstRunTour() {
   // In document.body: the editor's container is transformed while it animates in, which would
   // make position: fixed follow it instead of the screen.
   return createPortal(
-    <div className="ie-tour ui-theme" role="dialog" aria-label="Editor tour" aria-modal="true">
+    <div className="ie-tour ui-theme" data-maker="image" role="dialog" aria-label="Editor tour" aria-modal="true">
       {rect ? (
         <div className="ie-tour-spot" style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12 }} />
       ) : (

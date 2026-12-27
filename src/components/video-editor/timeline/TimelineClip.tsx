@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Eye, EyeOff, Music, VolumeX } from 'lucide-react';
-import { useEditorStore, type ClipPatch } from '../../../store/useVideoEditorStore';
+import { oneStep, useEditorStore } from '../../../store/useVideoEditorStore';
 import { findSnap, pxToMs } from './timelineMath';
+import { endAt, mainClips, startAt, startOnly } from '../../../utils/retime';
 import { filmstripTiles, loadFilmstrip, type Filmstrip } from '../../../utils/filmstrip';
 import { clipPunchTimes } from '../../../utils/zoomPunch';
 import { loadPeaks, waveBarsFor, type Peaks } from '../../../utils/waveform';
@@ -60,6 +61,12 @@ interface TimelineClipProps {
   direct?: boolean;
 }
 
+// The playhead back inside the video, when a drag made it shorter.
+const keepPlayheadIn = () => {
+  const { playhead, setPlayhead } = useEditorStore.getState();
+  setPlayhead(playhead);
+};
+
 // How long a press picks a clip (to select several), and how far a finger may wander meanwhile.
 const PICK_PRESS_MS = 450;
 const PICK_SLOP_PX = 8;
@@ -70,6 +77,7 @@ const PICK_SLOP_PX = 8;
 // `direct` (the desktop timeline): a mouse press selects the clip and drags it in one go, once it has moved a few
 // pixels, and holding still picks nothing.
 export default function TimelineClip({ item, left, width, selected, picked = false, picking = false, pxPerSec, onSnap, direct = false }: TimelineClipProps) {
+  const [trimming, setTrimming] = useState<DragAction | null>(null);
   const pressRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const skipClickRef = useRef(false);
   // Whichever of these this kind of clip has.
@@ -118,6 +126,7 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     const store = useEditorStore.getState();
     const from = Object.fromEntries(store.items.filter((i) => store.selectedIds.includes(i.id)).map((i) => [i.id, { startMs: i.startMs, endMs: i.endMs }]));
     const startX = e.clientX;
+    const finish = oneStep();
     let moved = false;
     const onMove = (ev: PointerEvent) => {
       if (!moved && Math.abs(ev.clientX - startX) < 3) return;
@@ -126,6 +135,8 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     };
     const onUp = () => {
       if (moved) skipClickRef.current = true;
+      keepPlayheadIn();
+      finish();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
@@ -145,26 +156,37 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     e.stopPropagation();
     e.preventDefault();
     const store = useEditorStore.getState();
+    // Trims work from the clips as they are now, so going back and forth leaves them as they were.
+    const from = store.items;
     const startX = e.clientX;
     const { startMs, endMs } = item;
     const trimStartMs = f.trimStartMs || 0;
-    const points = [0, store.playhead, ...store.items.filter((i) => i.id !== item.id).flatMap((i) => [i.startMs, i.endMs])];
-    const threshold = pxToMs(10, pxPerSec);
-    // Media can't be trimmed past the start of its footage, and a sound can't run past the end of its file.
+    // Media can't be trimmed past the start of its footage, and a sound can't run past the end of its file. (A video can:
+    // its last frame holds. It lines up with the end of its footage on the way.)
     const rate = f.playbackRate || 1;
     const isMedia = item.type === 'video' || item.type === 'audio';
-    const earliestStart = isMedia ? startMs - trimStartMs / rate : 0;
-    const latestEnd = item.type === 'audio' && item.sourceDurationMs
-      ? startMs + (item.sourceDurationMs - trimStartMs) / rate
-      : MAX_MS;
+    // What was cut from a start can be pulled back out: over the clip before it, or for the first one before the video's
+    // start (it closes up after). One standing apart stops there.
+    const main = mainClips(from).some((m) => m.id === item.id);
+    const footageStart = isMedia ? startMs - trimStartMs / rate : 0;
+    const earliestStart = main && startMs <= 0 ? footageStart : Math.max(0, footageStart);
+    const footageEnd = isMedia && f.sourceDurationMs ? startMs + (f.sourceDurationMs - trimStartMs) / rate : MAX_MS;
+    const latestEnd = item.type === 'audio' ? footageEnd : MAX_MS;
+    // What plays after a video moves along with its end, so there is nothing there to line up with.
+    const follows = action === 'trim-end' && main;
+    const points = [0, store.playhead, ...from.filter((i) => i.id !== item.id).flatMap((i) => [i.startMs, i.endMs])].filter((ms) => !follows || ms <= endMs);
+    if (action === 'trim-end') points.push(endMs, footageEnd);
+    const threshold = pxToMs(10, pxPerSec);
 
+    const finish = oneStep();
+    let cutAt: number | null = null; // where the edge being trimmed is
     let moved = !grab;
     const onMove = (ev: PointerEvent) => {
       if (!moved && Math.abs(ev.clientX - startX) < 4) return;
       moved = true;
       const delta = pxToMs(ev.clientX - startX, pxPerSec);
+      const { updateItem, retime } = useEditorStore.getState();
       let snap: number | null = null;
-      let patch: ClipPatch;
       if (action === 'move') {
         const len = endMs - startMs;
         let s = startMs + delta;
@@ -172,26 +194,38 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
         const endSnap = findSnap(s + len, points, threshold);
         if (startSnap !== null) { s = startSnap; snap = startSnap; } else if (endSnap !== null) { s = endSnap - len; snap = endSnap; }
         s = Math.max(0, Math.min(s, MAX_MS - len));
-        patch = { startMs: s, endMs: s + len };
+        updateItem(item.id, { startMs: s, endMs: s + len });
       } else if (action === 'trim-start') {
         let s = startMs + delta;
         const sn = findSnap(s, points, threshold);
         if (sn !== null) { s = sn; snap = sn; }
-        s = Math.max(0, earliestStart, Math.min(s, endMs - MIN_CLIP_MS));
-        patch = isMedia
-          ? { startMs: s, trimStartMs: Math.max(0, trimStartMs + (s - startMs) * rate) }
-          : { startMs: s };
+        const start = Math.max(earliestStart, Math.min(s, endMs - MIN_CLIP_MS));
+        cutAt = start;
+        retime((items) => startOnly(items, item.id, start), from);
       } else {
-        let end = endMs + delta;
-        const sn = findSnap(end, points, threshold);
-        if (sn !== null) { end = sn; snap = sn; }
-        patch = { endMs: Math.min(MAX_MS, latestEnd, Math.max(startMs + MIN_CLIP_MS, end)) };
+        let e = endMs + delta;
+        const sn = findSnap(e, points, threshold);
+        if (sn !== null) { e = sn; snap = sn; }
+        const end = Math.min(MAX_MS, latestEnd, Math.max(startMs + MIN_CLIP_MS, e));
+        cutAt = end;
+        retime((items) => endAt(items, item.id, end), from);
       }
+      setTrimming(action === 'move' ? null : action);
       onSnap(snap);
-      useEditorStore.getState().updateItem(item.id, patch);
     };
     const onUp = () => {
       onSnap(null);
+      setTrimming(null);
+      if (cutAt !== null) {
+        // The start's place closes up now, and the playhead goes back to the moment it was on.
+        const at = cutAt;
+        const cut = (items: Clip[]) => (action === 'trim-start' ? startAt : endAt)(items, item.id, at);
+        const s = useEditorStore.getState();
+        s.retime(cut, from);
+        s.setPlayhead(cut(from).at(s.playhead));
+      }
+      keepPlayheadIn();
+      finish();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
@@ -201,7 +235,7 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
     window.addEventListener('pointercancel', onUp);
   };
 
-  const hasEye = item.type !== 'audio' && (selected || item.hidden);
+  const hasEye = item.type !== 'audio' && (selected || item.hidden) && !trimming;
   return (
     <div
       className={`vt-clip vt-clip--${item.type}${selected ? ' is-selected' : ''}${picked ? ' is-picked' : ''}${item.hidden ? ' is-hidden' : ''}${hasEye ? ' has-eye' : ''}`}
@@ -264,6 +298,7 @@ export default function TimelineClip({ item, left, width, selected, picked = fal
       )}
       {selected && (
         <>
+          {trimming && <span className={`vt-clip-length${trimming === 'trim-start' ? ' is-start' : ''}`} aria-hidden="true">{((item.endMs - item.startMs) / 1000).toFixed(1)}s</span>}
           <span className="vt-clip-handle vt-clip-handle--start" onPointerDown={(e) => startDrag(e, 'trim-start')} aria-label="Trim start" />
           <span className="vt-clip-handle vt-clip-handle--end" onPointerDown={(e) => startDrag(e, 'trim-end')} aria-label="Trim end" />
         </>

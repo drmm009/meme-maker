@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { clientToCanvas, type Point, type PointerLike } from './geometry';
 import { isOverlayControl, usePointerListeners } from './usePointerListeners';
 import { findSlotAt } from './layerBoxes';
@@ -25,7 +25,7 @@ import type { HitScene, LayerHit, SceneCanvas } from './hitTest';
 import type { CanvasViewControls } from './useCanvasView';
 import type { PanelLayout } from '../layout/panels';
 import type { CaptionPlacement } from '../layout/canvasLayout';
-import { pictureAt, type Drawing, type MediaCache, type Ref, type SlotTransform, type SnapLines } from '../render/sceneTypes';
+import { pictureAt, type Drawing, type EditorCanvas, type MediaCache, type Ref, type SlotTransform, type SnapLines } from '../render/sceneTypes';
 
 // What a press grabbed: a layer or one of its handles, a multi-panel layout's panel, or a shape or
 // censor region (or one of its ends or corners).
@@ -526,14 +526,21 @@ export function useCanvasInteraction({
     }
 
     const isHeaderOrFooter = ('isHeaderCaption' in target && target.isHeaderCaption) || ('isFooterCaption' in target && target.isFooterCaption);
+
+    // Only a move past the threshold counts as a drag, so a shaky tap still selects, and leaves the layer exactly where
+    // it is. A drag of the layer starts from the threshold, so it doesn't jump by it.
+    const threshold = (e.touches && e.touches.length > 0 ? 6 : 4) * screenScale(canvas);
+    const moves = target.type === 'caption' || target.type === 'sticker' || target.type === 'imageLayer' || target.type === 'drawing';
+    if (!hasDragged.current) {
+      const from = dragStartCoords.current;
+      const far = Math.hypot(coords.x - from.x, coords.y - from.y);
+      hasDragged.current = far > threshold;
+      if (moves && !hasDragged.current) return;
+      if (moves) dragStartCoords.current = { x: from.x + ((coords.x - from.x) * threshold) / far, y: from.y + ((coords.y - from.y) * threshold) / far };
+    }
+
     const dx = (coords.x - dragStartCoords.current.x) / canvas.width;
     const dy = (coords.y - dragStartCoords.current.y) / (isHeaderOrFooter ? canvas.height : canvasH);
-
-    // Only a move past the threshold counts as a drag, so a shaky tap still selects.
-    const dragThreshold = (e.touches && e.touches.length > 0) ? 18 : 6;
-    if (Math.abs(coords.x - dragStartCoords.current.x) > dragThreshold || Math.abs(coords.y - dragStartCoords.current.y) > dragThreshold) {
-      hasDragged.current = true;
-    }
 
     if (target.type === 'slot') {
       dragSlot(e, target.idx, coords, dx, dy);
@@ -553,7 +560,7 @@ export function useCanvasInteraction({
     const id = target.id;
 
     if (target.type.startsWith('rotate_')) {
-      const rotation = getRotation(getDragCenter(start, canvas.width, headerExtH, canvasH), coords);
+      const rotation = getRotation(getDragCenter(start, canvas.width, headerExtH, canvasH), coords, { coords: dragStartCoords.current, rotation: start.rotation || 0 });
       scheduleDragBatch(() => {
         const type = dragTarget.current?.type;
         if (type === 'rotate_caption' && onUpdateCaptionBounds) onUpdateCaptionBounds(id, { rotation });
@@ -634,6 +641,22 @@ export function useCanvasInteraction({
     }));
     return true;
   };
+
+  // A press just off the canvas, in reach of a handle at its edge, takes hold of it as one on the canvas does. (A plain copy
+  // of the press: a pointerdown that is prevented sends no mouse moves after it.)
+  useEffect(() => {
+    const canvas = canvasRef.current as EditorCanvas | null;
+    if (!canvas) return;
+    canvas.grabHandle = ({ clientX, clientY }) => {
+      const press = { clientX, clientY, target: null, cancelable: false } as unknown as CanvasEvent;
+      const coords = getCanvasCoords(press);
+      const shape = drawings.find((d): d is DragDrawing => d.id === activeLayerId && isDragDrawing(d) && !d.locked);
+      const held = shape ? hitDrawingHandle(shape, coords, DRAWING_HANDLE_PX * screenScale(canvas)) : hitActiveHandle(getScene(canvas), coords, activeLayerId);
+      if (isDrawingMode || !held) return false;
+      handlePointerDown(press);
+      return true;
+    };
+  });
 
   usePointerListeners({
     wrapperRef, isDragging, isDrawingActive, isViewGesture: canvasView.gesture,

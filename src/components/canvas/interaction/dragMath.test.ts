@@ -41,6 +41,15 @@ describe('getRotation', () => {
     const at100 = { x: 100, y: Math.tan((10 * Math.PI) / 180) * 100 };
     expect(getRotation({ x: 0, y: 0 }, at100)).toBeCloseTo(100);
   });
+
+  it('turns by as much as the pointer has gone round since it took hold, wherever that was', () => {
+    const centre = { x: 100, y: 100 };
+    // From under the layer (the pill of one at the top of the canvas) round to its left: a quarter turn.
+    const grab = { coords: { x: 100, y: 200 }, rotation: 0 };
+    expect(getRotation(centre, grab.coords, grab)).toBe(0);
+    expect(getRotation(centre, { x: 0, y: 100 }, grab)).toBe(90);
+    expect(getRotation(centre, { x: 150, y: 150 }, { ...grab, rotation: 20 })).toBeCloseTo(335);
+  });
 });
 
 describe('moveLayer', () => {

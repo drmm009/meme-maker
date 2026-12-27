@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Copy, Image as ImageIcon, Music, Plus, Scissors, SquarePlay, Sticker, Trash2, Type, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy, Image as ImageIcon, Music, Plus, Scissors, SquarePlay, Sticker, Trash2, Type, ZoomIn, ZoomOut } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useEditorStore } from '../../../store/useVideoEditorStore';
 import type { Clip } from '../../../model/videoProject';
 import TimelineClip from '../timeline/TimelineClip';
 import { DEFAULT_PX_PER_SEC, MAX_PX_PER_SEC, formatClock, getContentEnd, getRulerMarks, msToPx, pxToMs, timelineSections } from '../timeline/timelineMath';
+import { canSwap, swapped } from '../../../utils/retime';
 import { canSplitAt, splitAtPlayhead } from './splitClip';
 
 interface Store {
@@ -38,18 +39,27 @@ const ICONS: Record<string, LucideIcon> = { video: SquarePlay, image: ImageIcon,
 
 interface Section { id: string; label: string; add: string; lines: Clip[][] }
 
-// Split, Duplicate and Delete for what's selected. Its own component, so the playhead doesn't redraw the tracks.
+// Split, Play earlier and later, Duplicate and Delete for what's selected. Its own component, so the playhead doesn't redraw the tracks.
 function ClipButtons() {
-  const { activeItemId, selectedIds, split } = useEditorStore(useShallow((s: Store) => ({
+  const { activeItemId, selectedIds, split, sooner, later } = useEditorStore(useShallow((s: Store) => ({
     activeItemId: s.activeItemId,
     selectedIds: s.selectedIds,
     split: canSplitAt(s.items, s.activeItemId, s.playhead),
-  }))) as { activeItemId: string | null; selectedIds: string[]; split: boolean };
+    sooner: canSwap(s.items, s.activeItemId, -1),
+    later: canSwap(s.items, s.activeItemId, 1),
+  }))) as { activeItemId: string | null; selectedIds: string[]; split: boolean; sooner: boolean; later: boolean };
+  const swap = (dir: 1 | -1) => () => useEditorStore.getState().retime((items) => swapped(items, activeItemId as string, dir));
   const none = !activeItemId && !selectedIds.length;
   return (
     <div className="vtd-bar-start" role="toolbar" aria-label="Clip">
       <button type="button" className="de-icon-btn vtd-split" disabled={!split} title="Split at the playhead (S)" onClick={splitAtPlayhead}>
         <Scissors size={16} strokeWidth={2} aria-hidden="true" />Split
+      </button>
+      <button type="button" className="de-icon-btn" disabled={!sooner} aria-label="Play earlier" title="Play before the clip before it" onClick={swap(-1)}>
+        <ArrowLeft size={16} strokeWidth={2} />
+      </button>
+      <button type="button" className="de-icon-btn" disabled={!later} aria-label="Play later" title="Play after the clip after it" onClick={swap(1)}>
+        <ArrowRight size={16} strokeWidth={2} />
       </button>
       <button type="button" className="de-icon-btn" disabled={none} aria-label="Duplicate clip" title="Duplicate (Ctrl+D)" onClick={() => (activeItemId ? store().duplicateItem(activeItemId) : store().duplicateItems(selectedIds))}>
         <Copy size={16} strokeWidth={2} />
@@ -202,6 +212,8 @@ export default function DeskTimeline({ onAdd, children }: { onAdd: (section: str
               <span key={m.ms} className={m.major ? 'vtd-tick' : 'vtd-tick vtd-tick--half'} style={{ left: x(m.ms) }}>{m.major ? formatClock(m.ms) : null}</span>
             ))}
           </div>
+          {/* What runs on past here (a long song) isn't in the video. */}
+          {end > 0 && <div className="vt-past-end" style={{ left: x(end) }} aria-hidden="true" />}
           <div className="vtd-tracks">
             {(timelineSections(items) as Section[]).map((section) => {
               const Icon = ICONS[section.id];

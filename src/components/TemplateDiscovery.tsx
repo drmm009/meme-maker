@@ -1,21 +1,17 @@
-import { useState, useMemo, useEffect, useRef, type ChangeEvent, type MouseEvent } from 'react';
+import { useState, useMemo, useEffect, useRef, type ChangeEvent } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
 import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
-import { Zap, Briefcase, Flame, Heart, Shapes, Share2 } from 'lucide-react';
 import HeroBento from './home/HeroBento';
 import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
 import TemplateSources from './pages/TemplateSources';
 import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
-import { templateNumericId } from '../utils/templateOrder';
+import { templateNumericId, trendingTemplates } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
 import SiteFooter from './home/SiteFooter';
 import { makerTemplate } from './editor/makers';
 import type { AppTemplate } from '../app/appTemplate';
-
-// One card in the grid's columns, with where it stands in the whole list (for its badge).
-export interface GridCell { template: AppTemplate; originalIndex: number }
 
 // A category's row on Home: its templates by the category they're filed under (data/templateCategories.ts),
 // highest score first (the list puts the built-in ones before the catalog's, whatever their score).
@@ -45,38 +41,10 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
   // My Favorites: one list for the whole app (utils/favorites), synced with the account when signed in.
   const favorites = useFavorites();
 
-  // Responsive columns count
-
-  const [columnsCount, setColumnsCount] = useState(() => {
-    if (typeof window !== 'undefined') {
-      if (window.innerWidth >= 1200) return 4;
-      if (window.innerWidth >= 680) return 3;
-      return 2;
-    }
-    return 2;
-  });
-
-  useEffect(() => {
-    const updateDimensions = () => {
-      const w = window.innerWidth;
-      if (w >= 1200) setColumnsCount(4);
-      else if (w >= 680) setColumnsCount(3);
-      else setColumnsCount(2);
-    };
-    updateDimensions();
-    window.addEventListener('resize', updateDimensions);
-    return () => window.removeEventListener('resize', updateDimensions);
-  }, []);
-
   // A template in or out of My Favorites (shared with Explore and the editor).
   const toggleFavoriteId = (templateId: string) => toggleStar(templateId);
 
-  const toggleFavorite = (e: MouseEvent, templateId: string) => {
-    e.stopPropagation();
-    toggleFavoriteId(templateId);
-  };
-
-    // Template List with dynamic fetch
+  // Template List with dynamic fetch
   const [templatesList, setTemplatesList] = useState<AppTemplate[]>(() => [...MEME_TEMPLATES]);
 
   useEffect(() => {
@@ -119,13 +87,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     });
   }, [templatesList, selectedTag, searchQuery, sortBy, favorites]);
 
-  // Curated Shelves Data
-  const trendingShelfTemplates = useMemo(() => {
-    return templatesList
-      .filter(t => t.category !== 'social' && !(t.tags && t.tags.includes('social')))
-      .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
-      .slice(0, 14);
-  }, [templatesList]);
+  // Curated Shelves Data (shared ordering with Explore)
+  const trendingShelfTemplates = useMemo(() => trendingTemplates(templatesList), [templatesList]);
 
   const socialShelfTemplates = useMemo(() => {
     return templatesList.filter(t => t.category === 'social' || (t.tags && t.tags.includes('social'))).slice(0, 6);
@@ -174,14 +137,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
       return () => observer.disconnect();
     }
   }, [visibleCount, filteredTemplates.length]);
-
-  const masonryColumns = useMemo(() => {
-    const cols = Array.from({ length: columnsCount }, (): GridCell[] => []);
-    displayedTemplates.forEach((template, index) => {
-      cols[index % columnsCount].push({ template, originalIndex: index });
-    });
-    return cols;
-  }, [displayedTemplates, columnsCount]);
 
   // The AI Meme maker, with no meme picked yet, its prompt screen starting from `prompt` (or the
   // AI caption generator when there's no editor to open).
@@ -303,7 +258,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           <TemplateShelf
             title="Trending Memes"
             subtitle="Our top picks"
-            Icon={Flame}
             templates={trendingShelfTemplates}
             ranked
             favorites={favorites}
@@ -318,7 +272,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           <TemplateShelf
             title="Social Media Cards"
             subtitle="Twitter, WhatsApp & Instagram"
-            Icon={Share2}
             templates={socialShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
@@ -329,7 +282,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           <TemplateShelf
             title="Meme Formats"
             subtitle="Our own formats, ready to fill in"
-            Icon={Shapes}
             templates={formatsShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
@@ -340,7 +292,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           <TemplateShelf
             title="Work & Office"
             subtitle="Relatable 9-to-5 & tech humor"
-            Icon={Briefcase}
             templates={workShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
@@ -351,7 +302,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           <TemplateShelf
             title="Relationships & Life"
             subtitle="Dating, couples & friendships"
-            Icon={Heart}
             templates={relationshipShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
@@ -362,7 +312,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           <TemplateShelf
             title="Reactions"
             subtitle="Timeless internet gold"
-            Icon={Zap}
             templates={reactionsShelfTemplates}
             favorites={favorites}
             onToggleFavorite={toggleFavoriteId}
@@ -371,19 +320,18 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
           />
         </div>
       ) : (
-        /* VIEW MODE 2: RESPONSIVE MASONRY GRID VIEW (Search, Category Filters, "See All") */
+        /* VIEW MODE 2: what a search or a category finds, as a wall */
         <TemplateGrid
           onSelectTemplate={pickTemplate}
           selectedTag={selectedTag}
+          query={searchQuery.trim()}
           favorites={favorites}
-          visibleCount={visibleCount}
-          setVisibleCount={setVisibleCount}
-          toggleFavorite={toggleFavorite}
-          filteredTemplates={filteredTemplates}
-          PAGE_SIZE={PAGE_SIZE}
+          onToggleFavorite={toggleFavoriteId}
+          templates={displayedTemplates}
+          found={filteredTemplates.length}
           sentinelRef={sentinelRef}
-          masonryColumns={masonryColumns}
-          handleResetToFeatured={handleResetToFeatured}
+          onMore={() => setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredTemplates.length))}
+          onReset={handleResetToFeatured}
         />
       )}
       <TemplateSources />

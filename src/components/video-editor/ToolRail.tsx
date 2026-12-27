@@ -1,7 +1,7 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
 import {
   Type, Sticker, Smile, LayoutGrid, Image as ImageIcon, Clapperboard, Music, Link2,
-  Gauge, Volume1, Volume2, VolumeX, RotateCw, Crop, Copy, Trash2,
+  ArrowLeft, ArrowRight, Gauge, Volume1, Volume2, VolumeX, RotateCw, Crop, Copy, Trash2,
   Scissors, WandSparkles, Sparkles, ImagePlay, PaintBucket, Zap, Snowflake, Rewind, Repeat, ZoomIn, BringToFront, SendToBack, Mic, ArrowRightLeft, Frame, Upload, Library, Video, Captions, Expand, Blend, FlipHorizontal2, Move, ListChecks, X, AtSign, Flag, Layers, ScanFace, Ellipsis, Wand, Settings2, SquarePen, PenLine, LayoutTemplate, Newspaper
 } from 'lucide-react';
 import { Sheet } from '../ui';
@@ -23,6 +23,8 @@ import FaceSwapPanel from './FaceSwapPanel';
 import WatermarkPanel, { WatermarkAside } from './WatermarkPanel';
 import VideoLinkPanel from './VideoLinkPanel';
 import { openVideoWriter } from './videoWriter';
+import { addSound } from './addToTimeline';
+import { sayNote } from './videoNote';
 import { StickerDieCutAside, StickerDieCutPanel, StickerEditPanel, StickerFlipAside } from './StickerLookPanel';
 import { PhotoBackgroundPanel, PhotoFiltersPanel, PhotoMorePanel } from './PhotoLookPanel';
 import { photoFiltered, photoFiltersReset } from './photoFilters';
@@ -44,6 +46,8 @@ import { rotateAboutCenter } from './preview/previewMath';
 import { DEFAULT_CHROMA_KEY } from '../../utils/chromaKey';
 import { FACE_SWAP, SOCIAL_VIDEO_LINKS } from '../../utils/features';
 import { SOUND_EFFECTS } from '../../data/soundEffects';
+import { canSwap, swapped } from '../../utils/retime';
+import { hasGiphyKey } from '../../services/giphy';
 
 type ToolIcon = NonNullable<DeckTool['Icon']>;
 // A tile in a `sources` sheet: where to get something from.
@@ -117,10 +121,12 @@ const QUICK_SFX_IDS = ['vine_boom', 'bruh', 'airhorn', 'emotional_damage', 'meta
 type Sound = (typeof SOUND_EFFECTS)[number];
 const QUICK_SFX = QUICK_SFX_IDS.map((id) => SOUND_EFFECTS.find((s) => s.id === id)).filter((s): s is Sound => Boolean(s));
 
+const shortName = (s: Sound) => s.name.replace(/\s*\(.*\)$/, '');
+
 function SfxPanel({ onMore }: { onMore: () => void }) {
   const [justAdded, setJustAdded] = useState<string | null>(null);
   const add = (sound: Sound) => {
-    useEditorStore.getState().addItem({ type: 'audio', url: sound.url, name: sound.name, durationMs: sound.durationMs || 3000, icon: sound.icon });
+    addSound({ type: 'audio', url: sound.url, name: sound.name, durationMs: sound.durationMs || 3000, icon: sound.icon }, shortName(sound));
     try { new Audio(sound.url).play().catch(() => {}); } catch { /* preview is optional */ }
     setJustAdded(sound.id);
     setTimeout(() => setJustAdded((id) => (id === sound.id ? null : id)), 900);
@@ -130,7 +136,7 @@ function SfxPanel({ onMore }: { onMore: () => void }) {
       {QUICK_SFX.map((s) => (
         <button key={s.id} type="button" className={`vt-chip${justAdded === s.id ? ' is-on' : ''}`} onClick={() => add(s)}>
           <span aria-hidden="true">{s.icon}</span>
-          <span>{s.name.replace(/\s*\(.*\)$/, '')}</span>
+          <span>{shortName(s)}</span>
         </button>
       ))}
       <button type="button" className="vt-chip" onClick={onMore}><Music size={14} /> All sounds</button>
@@ -244,9 +250,11 @@ const ROWS: Partial<Record<ClipType, string[]>> = { image: IMAGE_ROW, sticker: S
 // The selected clip's tools for the bottom bar, all in one row: what this kind of clip can do (each
 // setting opens its sheet, its button lit while open or while the setting is on), then Split,
 // Arrange (a sheet) and Delete; a video's laid out by videoRow.
-interface ToolContext { sheet: string | null; toggle: Toggle; playhead: number; items: Clip[] }
+interface ToolContext { sheet: string | null; toggle: Toggle; items: Clip[] }
 
-function clipTools(item: Clip, { sheet, toggle, playhead, items }: ToolContext): DeckTool[] {
+function clipTools(item: Clip, { sheet, toggle, items }: ToolContext): DeckTool[] {
+  // (Where the playhead is, is only asked for on a tap: it moves with every frame of the video, and the tools are
+  // not to be drawn again for each.)
   const store = useEditorStore.getState;
   // Whichever of these fields this kind of clip has.
   const f: ClipFields = item;
@@ -285,15 +293,18 @@ function clipTools(item: Clip, { sheet, toggle, playhead, items }: ToolContext):
   }
   if (item.type === 'video') {
     const rate = item.playbackRate || 1;
-    const insideClip = playhead >= item.startMs && playhead <= item.endMs;
+    const freeze = () => {
+      const { playhead } = store();
+      if (playhead >= item.startMs && playhead <= item.endMs) freezeAtPlayhead(item, playhead);
+      else sayNote('Play or scroll to a moment of this clip first.', 'hint');
+    };
     tools.push(
       { id: 'speed', label: `${rate}×`, title: 'Speed', Icon: Gauge, ...opens('speed', rate !== 1) },
       { id: 'greenscreen', label: 'Green screen', Icon: WandSparkles, active: sheet === 'greenscreen' || Boolean(item.chromaKey), onClick: () => {
         if (!item.chromaKey) update(item.id, { chromaKey: { ...DEFAULT_CHROMA_KEY, color: 'auto' } });
         toggle('greenscreen', !item.chromaKey);
       } },
-      { id: 'freeze', label: 'Freeze', Icon: Snowflake, title: insideClip ? 'Freeze the frame at the playhead' : 'Move the playhead onto this clip to freeze a frame',
-        onClick: () => insideClip && freezeAtPlayhead(item, playhead) },
+      { id: 'freeze', label: 'Freeze', Icon: Snowflake, title: 'Freeze the frame at the playhead', onClick: freeze },
       { id: 'reverse', label: 'Reverse', Icon: Rewind, active: item.effect === 'reverse', onClick: () => toggleClipEffect(item, 'reverse') },
       { id: 'boomerang', label: 'Boomerang', Icon: Repeat, active: item.effect === 'boomerang', onClick: () => toggleClipEffect(item, 'boomerang') },
       { id: 'punch', label: 'Punch', Icon: ZoomIn, ...opens('punch', Boolean(item.punches?.length)) },
@@ -342,33 +353,43 @@ function clipTools(item: Clip, { sheet, toggle, playhead, items }: ToolContext):
     const opacity = clipOpacity(item);
     tools.push({ id: 'opacity', label: opacity < 1 ? `${Math.round(opacity * 100)}%` : 'Opacity', title: 'Opacity', Icon: Blend, ...opens('opacity', opacity < 1) });
   }
-  const canSplit = playhead > item.startMs + MIN_SPLIT_MS && playhead < item.endMs - MIN_SPLIT_MS;
-  tools.push({ id: 'split', label: 'Split', Icon: Scissors, title: canSplit ? 'Split at the playhead' : 'Move the playhead inside the clip to split it',
-    onClick: () => canSplit && store().splitItem(item.id, playhead) });
+  const split = () => {
+    const { playhead, splitItem } = store();
+    if (playhead > item.startMs + MIN_SPLIT_MS && playhead < item.endMs - MIN_SPLIT_MS) splitItem(item.id, playhead);
+    else sayNote('Play or scroll to where to split this clip first.', 'hint');
+  };
+  tools.push({ id: 'split', label: 'Split', Icon: Scissors, title: 'Split at the playhead', onClick: split });
   tools.push(
     { id: 'duplicate', label: 'Duplicate', title: 'A copy, right after it', Icon: Copy, onClick: () => store().duplicateItem(item.id) },
     { id: 'select', label: 'Select', title: 'Pick several clips', Icon: ListChecks, onClick: () => store().togglePicked(item.id) },
   );
   // A sound has no layer to move.
-  if (item.type !== 'audio') tools.push({ id: 'arrange', label: 'Arrange', title: 'Bring forward or send back', Icon: Layers, ...opens('arrange') });
+  if (item.type !== 'audio') tools.push({ id: 'arrange', label: 'Arrange', title: 'Play it earlier or later, bring it forward or send it back', Icon: Layers, ...opens('arrange') });
   tools.push({ id: 'delete', label: 'Delete', Icon: Trash2, danger: true, onClick: () => store().removeItem(item.id) });
   const row = ROWS[item.type];
   if (row) tools.sort((a, b) => row.indexOf(a.id) - row.indexOf(b.id));
   return tools;
 }
 
-// Arrange: the clip's layer order, as two tiles. They keep the sheet open (tap again to move again).
-// Duplicate and Select are on the toolbar.
+// Arrange: the clip's layer order as two tiles, before them, for one that plays before or after another, its place among
+// them. They keep the sheet open (tap again to move again). Duplicate and Select are on the toolbar.
 function ArrangePanel({ item }: { item: Clip }) {
   const store = useEditorStore.getState;
+  const items = useEditorStore((s) => s.items);
+  const [sooner, later] = [canSwap(items, item.id, -1), canSwap(items, item.id, 1)];
+  const swap = (dir: 1 | -1) => () => store().retime((all) => swapped(all, item.id, dir));
   const tiles = [
+    ...(sooner || later ? [
+      { id: 'sooner', label: 'Play earlier', sub: 'Before the clip before it', Icon: ArrowLeft, run: swap(-1), off: !sooner },
+      { id: 'later', label: 'Play later', sub: 'After the clip after it', Icon: ArrowRight, run: swap(1), off: !later },
+    ] : []),
     { id: 'forward', label: 'Bring forward', sub: 'One layer up', Icon: BringToFront, run: () => store().moveLayer(item.id, 1) },
     { id: 'back', label: 'Send back', sub: 'One layer down', Icon: SendToBack, run: () => store().moveLayer(item.id, -1) },
   ];
   return (
     <div className="vt-sources">
-      {tiles.map(({ id, label, sub, Icon, run }) => (
-        <button key={id} type="button" className="vt-source" onClick={run}>
+      {tiles.map(({ id, label, sub, Icon, run, off }: { id: string; label: string; sub: string; Icon: ToolIcon; run: () => void; off?: boolean }) => (
+        <button key={id} type="button" className="vt-source" onClick={run} disabled={off}>
           <span className="vt-source-icon"><Icon size={18} strokeWidth={2.2} aria-hidden="true" /></span>
           <span className="vt-source-label">{label}</span>
           <span className="vt-source-sub">{sub}</span>
@@ -395,8 +416,10 @@ const SOURCE_SHEETS: Record<string, SheetSpec> = Object.fromEntries(DOCK.filter(
 // A timeline section's add tool (an empty section's icon, TimelinePanel), by section.
 const SECTION_TOOLS: Record<ClipType, string> = { video: 'videos', image: 'image', text: 'text', sticker: 'addsticker', audio: 'addsound' };
 
-// Where to get something from: compact tiles, two side by side, or three as columns.
-function SourcesPanel({ sources, onPick }: { sources: Source[]; onPick: (kind: string) => void }) {
+// Where to get something from: compact tiles, two side by side, or three as columns. (GIFs need the key their search
+// goes by.)
+function SourcesPanel({ sources: all, onPick }: { sources: Source[]; onPick: (kind: string) => void }) {
+  const sources = all.filter((s) => s.kind !== 'gifs' || hasGiphyKey());
   return (
     <div className={`vt-sources${sources.length === 3 ? ' vt-sources--3' : ''}`}>
       {sources.map(({ kind, label, sub, Icon }) => (
@@ -428,7 +451,6 @@ interface ToolRailProps {
 export default function ToolRail({ onAdd, timelineOpen = false, ref }: ToolRailProps) {
   const activeItem = useEditorStore((s) => s.items.find((i) => i.id === s.activeItemId));
   const items = useEditorStore((s) => s.items);
-  const playhead = useEditorStore((s) => s.playhead);
   const selectedIds = useEditorStore((s) => s.selectedIds);
   // Picked clips still on the timeline (undo may have taken some away).
   const picked = selectedIds.filter((id) => items.some((i) => i.id === id));
@@ -512,7 +534,7 @@ export default function ToolRail({ onAdd, timelineOpen = false, ref }: ToolRailP
   };
 
   // The selected clip's tools: its row, and a video's Effects and Adjust tiles.
-  const allTools = activeItem ? clipTools(activeItem, { sheet, toggle, playhead, items }) : [];
+  const allTools = activeItem ? clipTools(activeItem, { sheet, toggle, items }) : [];
 
   // One row at a time: the picked clips' actions, the selected clip's tools, or the add tools.
   let bar;

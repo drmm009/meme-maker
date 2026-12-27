@@ -1,32 +1,40 @@
-@import "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Syne:wght@700;800&family=Space+Mono:wght@700&display=swap";
-
 :root {
   /* Text and icons on an orange button: black in the dark theme, white in the light one. On --ui-accent
-     use --ui-on-accent, which the violet, green and lime makers set with their own accent. */
+     use --ui-on-accent, which each maker sets with its own accent (components/makers/makerColours.css). */
   --on-orange: #000000;
   --ui-on-accent: var(--on-orange);
 
-  /* One type scale for the whole app, six sizes (iOS-like): tiny labels, secondary text, body and
-     buttons, card titles, section headings, page titles. Every font-size uses one of these; a guard
-     test (src/styles/typeScale.test.ts) keeps it so. A page title may grow fluidly up to a step with
-     clamp(), from no less than the step below it. */
+  /* The one accent on the pages outside the editors. Orange marks where a meme starts (Home's hero, the
+     dock's +, a screen's main button), the tab you're on, and links; everything else is grey, the
+     pictures bring the colour, and a picked chip is the page's opposite (--ios-key, iosLook.css). A
+     filled orange control carries --on-accent, a near-black ink (6:1 on the orange; white on it is only
+     3:1), in both themes. --accent-text is orange words on the page's own background, --accent-tint
+     the current tab's soft fill. --placeholder fills a picture's box while it loads. */
+  --accent: #ff5e36;
+  --accent-press: #f04a20;
+  --on-accent: #1a0b05;
+  --accent-text: #ff7652;
+  --accent-tint: rgba(255, 94, 54, 0.16);
+  --placeholder: #21242c;
+
+  /* One type scale for the whole app, seven sizes (iOS-like): tiny labels, secondary text, body and
+     buttons, card titles, section headings, large titles, and those on a wide screen. Every font-size
+     uses one of these; a guard test (src/styles/typeScale.test.ts) keeps it so. A title may grow
+     fluidly up to a step with clamp(), from no less than the step below it. */
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-base: 15px;
   --fs-lg: 17px;
   --fs-xl: 22px;
   --fs-2xl: 34px;
-  --fs-display: 60px; /* Home's headline on a desktop only */
+  --fs-display: 60px;
 
-  /* ==========================================================================
-     ORIGINAL VIBRANT CORAL FLAME THEME (#ff5e36 / #ff3b60 / #ec4899)
-     ========================================================================== */
-  
-  /* Primary Flame Orange & Pink Accents */
+  /* Primary Coral Flame Accent (#ff5e36) */
   --primary-accent: #ff5e36;
 
-  --primary-gradient: linear-gradient(90deg, #ff5e36 0%, #ec4899 100%);
-  
+  /* Once a gradient into pink; now the one orange, solid, for the older rules that still use it. */
+  --primary-gradient: var(--accent);
+
   --poster-orange: #ff5e36;
   --poster-yellow: #ff9100;
   --cyber-cyan: #ff5e36;
@@ -42,24 +50,13 @@
   /* Solid Obsidian Surfaces & High-Contrast Tokens */
   --border-subtle: transparent;
 
-  /* Dark Obsidian Spectrum (Original Default) */
-  --bg-dark: #090a0f;
-  /* The colours at the top of the screen, for Safari to paint its status bar (and toolbar) to match:
-     the header's (solid, as it looks over the glow) and, on a phone page without the header, the
-     glow's own at the very top (App.css's .top-edge, App.tsx's theme-color). */
-  --top-edge-header: #24171b;
-  --top-edge-bare: #75371e;
-  /* Home's dark backdrop (the orange glow at the top), also behind the always-dark image editor. */
-  --bg-gradient-dark:
-    radial-gradient(ellipse 90% 30% at 50% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 60%),
-    radial-gradient(ellipse 110% 70% at 50% -5%, rgba(255, 94, 54, 0.50) 0%, rgba(249, 115, 22, 0.35) 38%, rgba(255, 59, 96, 0.15) 65%, transparent 85%),
-    linear-gradient(180deg, rgba(255, 94, 54, 0.06) 0%, transparent 40%, rgba(9, 10, 15, 0.95) 100%);
-  /* The editors' backdrop: Home's glow at about half the strength and reaching less far down, so
-     the top bar and the picture under it don't sit in an orange haze on a phone. */
-  --bg-gradient-editor:
-    radial-gradient(ellipse 100% 40% at 50% -5%, rgba(255, 94, 54, 0.24) 0%, rgba(249, 115, 22, 0.14) 40%, rgba(255, 59, 96, 0.05) 68%, transparent 88%),
-    linear-gradient(180deg, rgba(255, 94, 54, 0.03) 0%, transparent 30%);
-  --bg-gradient: var(--bg-gradient-dark);
+  /* The pages' background: one plain near-black, no glow, so the pictures are the only colour on it.
+     The header is the same colour, so it has no edge of its own. */
+  --bg-dark: #0c0d11;
+  /* The colour at the top of the screen, for Safari to paint its status bar (and toolbar) to match: the
+     page's own, on every page (App.css's .top-edge, App.tsx's theme-color). */
+  --top-edge-header: var(--bg-dark);
+  --top-edge-bare: var(--bg-dark);
   --bg-surface-1: #13161f;
   --bg-surface-2: #181b24;
   --bg-surface-3: #202432;
@@ -77,16 +74,13 @@
 
 :root[data-theme='light'] {
   --on-orange: #ffffff;
-  --bg-dark: #f8fafc;
-  --top-edge-header: #ffffff;
-  --top-edge-bare: #fdd2d1;
+  --accent-text: #c2410c;
+  --accent-tint: #ffe6de;
+  --placeholder: #e9e4de;
+  --bg-dark: #f6f4f1;
   --bg-surface-1: rgba(255, 255, 255, 0.85);
   --bg-surface-2: rgba(255, 255, 255, 0.92);
   --bg-surface-3: #ffffff;
-  --bg-gradient:
-    radial-gradient(ellipse 85% 55% at 20% -5%, rgba(255, 94, 54, 0.38) 0%, transparent 65%),
-    radial-gradient(ellipse 70% 50% at 85% 10%, rgba(236, 72, 153, 0.26) 0%, transparent 60%),
-    linear-gradient(135deg, #fff5f2 0%, #fdf2f8 50%, #f8fafc 100%);
   --text-main: #171310;
   --text-muted: #6b6259;
   --text-tertiary: #9ca3af;
@@ -95,57 +89,45 @@
   --glass-border-glow: rgba(255, 94, 54, 0.35);
   --glass-shadow: 0 16px 40px -8px rgba(255, 94, 54, 0.15), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
   --primary-accent: #ff5e36;
-  --primary-gradient: linear-gradient(90deg, #ff5e36 0%, #ec4899 100%);
+  --primary-gradient: var(--accent);
   --shadow-card: 0 14px 34px -8px rgba(15, 23, 42, 0.06);
 }
 
 /* The editors' and makers' light theme (components/ui/ui.css says how these are used). They are set only here:
    with no value, each use falls back to its own dark colour. */
 :root[data-theme='light'] {
-  /* Surfaces: round the meme, a panel, a hollow or control on a panel, and two stronger fills. */
-  --lt-stage: #e6e6ec;
+  /* Surfaces: round the meme, a panel, a hollow or control on a panel, and two stronger fills. Warm greys, as the
+     pages' and the makers' (makers/makerColours.css). */
+  --lt-stage: #e6e1db;
   --lt-surface: #ffffff;
-  --lt-well: #f0f0f4;
-  --lt-fill: #ececf1;
-  --lt-fill-2: #dfdfe6;
-  --lt-check: #d3d3dc; /* a see-through canvas, dark enough for a sticker's white edge */
-  --lt-check-2: #e1e1e8;
+  --lt-well: #f3f0ec;
+  --lt-fill: #ece7e1;
+  --lt-fill-2: #e0d9d1;
+  --lt-check: #d6d1ca; /* a see-through canvas, dark enough for a sticker's white edge */
+  --lt-check-2: #e4dfd9;
   --lt-picked: #ffffff; /* the picked one in a switch, on its grey track */
   --lt-glass: 255 255 255;
   /* Buttons floating on the backdrop, over the meme. */
   --lt-float: rgb(255 255 255 / 0.78);
   --lt-float-hover: #ffffff;
   /* Round the meme: a hairline and a soft shadow. */
-  --lt-edge: rgb(23 23 28 / 0.08);
-  --lt-edge-shadow: rgb(23 23 28 / 0.16);
-  --lt-lift: 0 2px 8px rgb(23 23 28 / 0.12); /* short, as the video stage cuts it off */
-  --lt-backdrop: linear-gradient(180deg, #f3e3de 0%, #ebe6ec 34%, #e6e6ec 70%);
+  --lt-edge: rgb(23 19 15 / 0.1);
+  --lt-edge-shadow: rgb(23 19 15 / 0.16);
+  --lt-lift: 0 2px 8px rgb(23 19 15 / 0.12); /* short, as the video stage cuts it off */
   /* Text, and the ink that see-through lines and fills are made of. */
-  --lt-text: #17171c;
+  --lt-text: #17130f;
   --lt-text-strong: #000000;
-  --lt-muted: #5c5c68;
-  --lt-faint: #696975;
-  --lt-ink: 23 23 28;
+  --lt-muted: #655c53;
+  --lt-faint: #6f655b;
+  --lt-ink: 23 19 15;
   /* How much of a dark theme's shadow is left. */
-  --lt-scrim: rgb(230 230 236 / 0.76); /* over the part a crop leaves out */
+  --lt-scrim: rgb(230 225 219 / 0.76); /* over the part a crop leaves out */
   --lt-shade: 0.3;
-  --lt-soft: 0; /* shadows and glows that only work on dark */
   /* Accents deep enough to read on white and carry white text. */
   --lt-accent: #d8401c;
   --lt-accent-strong: #c03512;
   --lt-accent-tint: #ffe6de;
   --lt-danger: #cf2238;
-  --lt-violet: #7446e8;
-  --lt-violet-strong: #5f32cf;
-  --lt-violet-tint: #ece5ff;
-  --lt-on-violet: #ffffff;
-  --lt-green: #0a8059;
-  --lt-green-strong: #076547;
-  --lt-green-tint: #d9f4e9;
-  --lt-on-green: #ffffff;
-  --lt-lime: #567a00;
-  --lt-lime-tint: #e6f2c4;
-  --lt-on-lime: #ffffff;
   /* Text and audio clips on the video timeline: the name, then the outline and the track's icon. */
   --lt-clip-text: #8f4a00;
   --lt-clip-audio: #0b6b60;
@@ -154,14 +136,14 @@
 }
 
 :root[data-theme='dark'] {
-  --bg-dark: #090a0f;
+  --bg-dark: #0c0d11;
   --bg-surface-1: #13161f;
   --bg-surface-2: #181b24;
   --bg-surface-3: #202432;
   --border-subtle: transparent;
 
   --primary-accent: #ff5e36;
-  --primary-gradient: linear-gradient(90deg, #ff5e36 0%, #ec4899 100%);
+  --primary-gradient: var(--accent);
   --poster-orange: #ff5e36;
   --cyber-cyan: #ff5e36;
   --primary-glow: rgba(255, 94, 54, 0.45);
@@ -176,4 +158,62 @@
   --glass-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.7);
   --shadow-card: 0 10px 24px -6px rgba(0, 0, 0, 0.6);
 
+}
+
+/* Shared spinner utility (used across editors, modals, and background removal overlays). */
+.spin {
+  animation: app-spin 0.85s linear infinite;
+}
+
+@keyframes app-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Pulsing ring + indeterminate progress bar shown while cutting out/blurring backgrounds. */
+.cutout-pulse {
+  animation: cutout-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cutout-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.82; }
+}
+
+.cutout-bar {
+  position: relative;
+  width: min(210px, 72%);
+  height: 4px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cutout-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -45%;
+  width: 45%;
+  border-radius: 999px;
+  background: var(--ui-accent, var(--accent, #ff5a36));
+  animation: cutout-slide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes cutout-slide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(330%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .cutout-pulse,
+  .cutout-bar::after {
+    animation: none;
+  }
+
+  .cutout-bar::after {
+    left: 0;
+    width: 40%;
+  }
 }

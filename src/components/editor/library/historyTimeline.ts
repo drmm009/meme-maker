@@ -16,14 +16,22 @@ const NOUN: Record<string, [string, string]> = {
   drawings: ['drawing', 'drawing'],
 };
 
-const OTHER: Record<string, string> = {
+// Changes to the whole meme. What is on it moves along with some, and a canvas colour is its bars' too, so these say what
+// was done; the first that changed names the step.
+const WHOLE: Record<string, string> = {
+  templateFaceMorph: 'Face swap',
   activeTemplate: 'Changed the photo',
+  memeStyle: 'Changed the meme style',
+  aspectRatio: 'Changed the size',
+  canvasFlipX: 'Mirrored',
+  canvasBgGradient: 'Changed the background',
+  canvasBgColor: 'Changed the background',
   canvasHeader: 'Changed the header',
   canvasFooter: 'Changed the footer',
   demotivational: 'Changed the frame',
-  memeStyle: 'Changed the meme style',
-  canvasFlipX: 'Mirrored',
-  templateFaceMorph: 'Face swap',
+  imageFilters: 'Changed the filters',
+  slotImages: 'Changed a panel’s photo',
+  slotTransforms: 'Moved a panel’s photo',
 };
 
 const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
@@ -33,6 +41,7 @@ const changed = (a: unknown, b: unknown) => a !== b && JSON.stringify(a) !== JSO
 
 // What changed from `prev` to `next`, in a few words.
 export function historyLabel(prev: DocState, next: DocState): string {
+  for (const key of Object.keys(WHOLE)) if (changed(prev[key], next[key])) return WHOLE[key];
   for (const key of Object.keys(NOUN)) {
     if (!changed(prev[key], next[key])) continue;
     const [added, edited] = NOUN[key];
@@ -41,7 +50,6 @@ export function historyLabel(prev: DocState, next: DocState): string {
     if (diff < 0) return `Removed ${key === 'captions' ? 'text' : added}`;
     return `Changed ${edited}`;
   }
-  for (const key of Object.keys(OTHER)) if (changed(prev[key], next[key])) return OTHER[key];
   return 'Edit';
 }
 

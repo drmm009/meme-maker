@@ -1,8 +1,13 @@
+import { useRef } from 'react';
 import { useMemeEditorStore, useMemeEditorStoreApi } from '../store/useMemeEditorStore';
 import { newLayerPosition } from './newLayerPosition';
-import { useEditorUiStore } from '../store/useEditorUiStore';
+import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore';
+import { STICKER_BUBBLE_SIZE } from '../stickerMaker';
 import { bubbleLook } from '../panels/bubblePresets';
 import type { MemeCaption } from '../../../model/memeDocument';
+
+// What a bubble changes of a text.
+const LOOK = ['bgColor', 'color', 'stroke', 'strokeWidth', 'fontFamily', 'width', 'hasCustomWidth', 'bgStyle', 'gradient', 'effect', 'curve'] as const satisfies readonly (keyof MemeCaption)[];
 
 export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
   activeCaption: MemeCaption | null | undefined;
@@ -13,11 +18,15 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
   const setShowBubbleLayouts = useEditorUiStore((s) => s.setShowBubbleLayouts);
   const docApi = useMemeEditorStoreApi();
+  const uiApi = useEditorUiStoreApi();
   const setCaptions = useMemeEditorStore((s) => s.setCaptions);
   const setActiveLayerId = useMemeEditorStore((s) => s.setActiveLayerId);
   const setActiveTab = useEditorUiStore((s) => s.setActiveTab);
   const openSheet = useEditorUiStore((s) => s.openSheet);
   const pushHistory = useMemeEditorStore((s) => s.pushHistory);
+
+  // How each text looked before it was made a bubble, for Remove to give back.
+  const before = useRef(new Map<string, Partial<MemeCaption>>());
 
   // A style's look (bubblePresets' bubbleLook, shared with the video editor).
   const getPresetProps = bubbleLook;
@@ -68,7 +77,7 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
       align: 'center',
       x: pos.x,
       y: pos.y,
-      fontSize: 42,
+      fontSize: uiApi.getState().mode === 'sticker' ? STICKER_BUBBLE_SIZE : 42,
       fontFamily: fontFamily,
       width: width,
       zIndex: maxZ + 1,
@@ -91,6 +100,7 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
     const { bgColor, textColor, fontFamily, stroke, strokeWidth, width } = getPresetProps(styleId);
     // Plain text becoming a bubble takes the bubble's width and drops looks a bubble doesn't draw.
     const fromText = !activeCaption.bubbleStyle;
+    if (fromText) before.current.set(activeCaption.id, Object.fromEntries(LOOK.map((k) => [k, activeCaption[k]])));
 
     updateActiveCaptionProps({
       bubbleStyle: styleId,
@@ -105,7 +115,8 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
   };
 
   // Remove on the bubble sheet: a bubble added as one (its id `bubble-…`) goes; text made into a
-  // bubble goes back to plain meme text, its words kept. Returns whether the layer is to be deleted.
+  // bubble goes back to how it looked (plain meme text, if that was in an earlier visit), its words kept.
+  // Returns whether the layer is to be deleted.
   const handleRemoveBubble = () => {
     if (!activeCaption || String(activeCaption.id).startsWith('bubble-')) return true;
     updateActiveCaptionProps({
@@ -115,6 +126,7 @@ export function useBubbleActions({ activeCaption, updateActiveCaptionProps }: {
       stroke: '#000000',
       strokeWidth: undefined,
       fontFamily: 'Impact, sans-serif',
+      ...before.current.get(activeCaption.id),
     });
     return false;
   };

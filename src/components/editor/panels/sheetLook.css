@@ -1,11 +1,12 @@
 /* Every image editor sheet in the video editor's look (video-editor.css, "Every bottom sheet
-   matches the deck"): the dock's grey, solid (no blur), with black controls on it; a picked option
-   orange, or a lighter grey in a switch of tabs. The kit's grey fills become black inside a sheet.
-   The desktop side panels (editor/desktop/desk.css) are darker, so they set lighter controls (--sheet-*).
+   matches the deck"): the dock's grey, solid (no blur), with its controls a step lighter; a picked option
+   in the accent, or a lighter grey in a switch of tabs. The greys are the makers' (makers/makerColours.css).
+   The desktop side panels (editor/desktop/desk.css) have greys of their own (--sheet-*).
    Kept in its own file, after the sheets' own styles (EditorPanels imports it). */
 .meme-editor-container .ui-sheet {
-  --ui-surface-2: var(--sheet-control, var(--lt-well, #000));
-  --ui-surface-3: var(--sheet-control, var(--lt-well, #000));
+  --ie-control: var(--sheet-control, var(--mk-box-2));
+  --ui-surface-2: var(--ie-control);
+  --ui-surface-3: var(--ie-control);
 }
 .meme-editor-container .ui-sheet:not(.ui-sheet-ghost):not(.ie-browse-sheet) {
   background: var(--ui-surface, #1c1c1e);
@@ -13,11 +14,11 @@
   backdrop-filter: none;
 }
 
-/* The heading: just its orange icon beside the title, no circle behind it (as the video sheets'). */
+/* The heading: just its icon in the accent beside the title, no circle behind it (as the video sheets'). */
 .meme-editor-container .ui-sheet .ui-sheet-title-icon { width: auto; height: auto; margin-right: 0; border-radius: 0; background: none; color: var(--ui-accent); }
 .meme-editor-container .ui-sheet .ui-sheet-title-icon svg { width: 20px; height: 20px; }
 
-/* Controls on black. */
+/* Controls. */
 .meme-editor-container .ui-sheet :is(
   .ui-chip,
   .ui-seg--divided,
@@ -27,26 +28,25 @@
   .ui-btn:not(.ui-btn-accent):not(.is-active),
   .ui-tile:not(.is-on):not(.ie-filter-tile),
   .ie-shape-btn:not(.is-on)
-):not(.is-on) { background: var(--sheet-control, var(--lt-well, #000)); }
+):not(.is-on) { background: var(--ie-control); }
 .meme-editor-container .ui-sheet .ui-field { border-color: transparent; }
-.meme-editor-container .ui-sheet .ui-field:focus { box-shadow: inset 0 0 0 2px rgba(255, 90, 54, 0.7); }
+.meme-editor-container .ui-sheet .ui-field:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-accent, #ff5a36) 70%, transparent); }
 
-/* Picked: a lighter grey in a switch of tabs; orange elsewhere (the kit's own). */
+/* Picked: a lighter grey in a switch of tabs; the accent elsewhere (the kit's own). */
 .meme-editor-container .ui-sheet .ui-seg-btn.is-on { background: var(--sheet-picked, var(--lt-picked, #3a3a3c)); color: var(--lt-text, #ffffff); }
 .meme-editor-container .ui-sheet .ui-chip.is-on:not([class*='accent']) { background: var(--ui-accent); color: var(--ui-on-accent, #fff); }
 
-/* Hover on black stays near black. */
 @media (hover: hover) {
-  .meme-editor-container .ui-sheet :is(.ui-chip, .ui-btn, .ui-tile:not(.ie-filter-tile), .ie-shape-btn):not(.is-on):not(:disabled):hover { background: var(--sheet-control-hover, var(--lt-fill-2, #0d0d0e)); }
+  .meme-editor-container .ui-sheet :is(.ui-chip, .ui-btn, .ui-tile:not(.ie-filter-tile), .ie-shape-btn):not(.is-on):not(:disabled):hover { background: var(--sheet-control-hover, color-mix(in srgb, var(--mk-text) 8%, var(--mk-box-2))); }
 }
 
-/* Sliders: orange up to the value, black after. */
+/* Sliders: the accent up to the value, a control's grey after. */
 .meme-editor-container .ui-sheet .ui-slider::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--sheet-track, var(--lt-fill-2, #000)) var(--pct));
+  background: linear-gradient(to right, var(--ui-accent) var(--pct), var(--sheet-track, var(--mk-box-2)) var(--pct));
 }
-.meme-editor-container .ui-sheet .ui-slider::-moz-range-track { background: var(--sheet-control, var(--lt-fill-2, #000)); }
+.meme-editor-container .ui-sheet .ui-slider::-moz-range-track { background: var(--ie-control); }
 
-/* The sheets' own parts on the grey: black too. */
+/* The sheets' own parts on the grey, as the controls. */
 .meme-editor-container .ui-sheet :is(
   .ie-style-save,
   .ui-toggle:not(.is-on),
@@ -67,8 +67,8 @@
   .ie-browse-chip:not(.is-on),
   .ie-browse-item.ie-card,
   .ui-badge
-) { background: var(--sheet-control, var(--lt-well, #000)); }
-.meme-editor-container .ui-sheet input:not([type='range']):not([type='checkbox']):not([type='color']) { background: var(--sheet-control, var(--lt-well, #000)); }
+) { background: var(--ie-control); }
+.meme-editor-container .ui-sheet input:not([type='range']):not([type='checkbox']):not([type='color']) { background: var(--ie-control); }
 .meme-editor-container .ui-sheet .ie-filter-tab.is-on { background: var(--sheet-picked, var(--lt-picked, #3a3a3c)); }
 .meme-editor-container .ui-sheet .ie-filter-tile { background: transparent !important; }
 .meme-editor-container .ui-sheet .ie-aic-pick,

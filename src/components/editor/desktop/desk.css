@@ -2,24 +2,25 @@
    sticker, AI meme or swap is made, from 1024px: MemeEditor puts .meme-editor--desk on the container, so the phone's layout never meets these rules). A top bar, then the tool
    rail and its panel, the stage, and the inspector, edge to edge with hairlines between them. The panels hold
    the phone's own sheets as sections (ui/SheetSection.tsx), drawn here at a mouse's size: 32px controls, small
-   corners, orange only for what's picked and for Export. Loaded after every other editor style. */
+   corners, orange only for what's picked and for Export. The greys are the phone's (makers/makerColours.css).
+   Loaded after every other editor style. */
 
 :is(.meme-editor-container, .vt-editor).meme-editor--desk {
-  --de-stage: var(--lt-stage, #0c0c0e);
-  --de-chrome: var(--lt-surface, #17171a);
-  --de-control: var(--lt-fill, #242429);
-  --de-control-hover: var(--lt-fill-2, #2e2e34);
+  --de-stage: var(--lt-stage, #0c0d11);
+  --de-chrome: var(--mk-box);
+  --de-control: var(--mk-box-2);
+  --de-control-hover: color-mix(in srgb, var(--mk-text) 8%, var(--mk-box-2));
   --de-line: rgb(var(--lt-ink, 255 255 255) / 0.08);
-  --de-muted: var(--lt-muted, #a6a6b0);
+  --de-muted: var(--mk-text-2);
   --de-radius: 8px;
   --sheet-control: var(--de-control);
   --sheet-control-hover: var(--de-control-hover);
-  --sheet-track: var(--lt-fill-2, #3a3a42);
-  --sheet-picked: var(--lt-picked, #3f3f47);
+  --sheet-track: color-mix(in srgb, var(--mk-text) 14%, var(--mk-box-2));
+  --sheet-picked: var(--lt-picked, #3d414c);
   gap: 0 !important;
   background: var(--de-stage) !important;
 }
-.meme-editor--desk ::selection { background: rgba(255, 90, 54, 0.4); color: #fff; }
+.meme-editor--desk ::selection { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 40%, transparent); color: var(--lt-text, #fff); }
 
 :is(.meme-editor-container, .vt-editor).meme-editor--desk .editor-main {
   display: grid !important;
@@ -128,8 +129,8 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 .de-rail-btn:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.06); color: var(--ui-text); }
-.de-rail-btn.is-on { background: rgb(var(--lt-ink, 255 255 255) / 0.1); color: var(--lt-text, #fff); }
-.de-rail-btn.is-on svg { color: var(--ui-accent); }
+/* The open tool, lit as the phone's dock tab. */
+.de-rail-btn.is-on { background: var(--ui-accent); color: var(--ui-on-accent); }
 
 .de-panel {
   display: flex;
@@ -141,7 +142,7 @@
   border-left: 1px solid var(--de-line);
 }
 .de-panel-title { margin: 0; font-size: var(--ui-fs-body, 15px); font-weight: 700; letter-spacing: -0.01em; }
-.de-panel > .de-panel-title { flex: none; padding: 16px 16px 12px; }
+.de-panel > .de-panel-title { flex: none; padding: 16px 16px 8px; }
 .de-panel-body {
   flex: 1;
   min-height: 0;
@@ -156,11 +157,15 @@
 .meme-editor--desk .ie-browse-scroll { scrollbar-width: thin; scrollbar-color: var(--lt-fill-2, #3d3d45) transparent; }
 .de-panel--library > .de-panel-body { display: flex; flex-direction: column; overflow: hidden; }
 
-.de-panel-lead { padding: 0 16px 16px; }
+.de-panel-lead { padding: 4px 16px 16px; }
 .de-block { padding: 16px; border-top: 1px solid var(--de-line); }
 .de-subtitle { margin: 0 0 8px; font-size: var(--ui-fs-footnote, 13px); font-weight: 600; }
 .de-note { margin: 0 0 12px; color: var(--de-muted); font-size: var(--ui-fs-footnote, 13px); line-height: 1.45; }
 .de-note--panel { padding: 0 16px; }
+.de-locked { display: grid; flex: 1; align-content: start; justify-items: center; gap: 12px; padding: 28px 24px; text-align: center; }
+.de-locked p { margin: 0; color: var(--de-muted); font-size: var(--ui-fs-footnote, 13px); line-height: 1.45; }
+.de-locked-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--de-control); color: #f59e0b; }
+.de-inspector-body[hidden] { display: none; }
 .meme-editor--desk .de-wide-btn {
   display: flex;
   align-items: center;
@@ -178,8 +183,8 @@
   transition: background 0.15s ease;
 }
 .meme-editor--desk .de-wide-btn:hover { background: var(--de-control-hover); }
-.meme-editor--desk .de-panel-lead > .de-wide-btn { background: var(--lt-text, #f1f1f4); color: var(--lt-surface, #131316); }
-.meme-editor--desk .de-panel-lead > .de-wide-btn:hover { background: var(--lt-text-strong, #fff); }
+.meme-editor--desk .de-panel-lead > .de-wide-btn { height: 42px; border-radius: 12px !important; background: var(--mk-text); color: var(--mk-box); font-weight: 700; }
+.meme-editor--desk .de-panel-lead > .de-wide-btn:hover { background: color-mix(in srgb, var(--mk-text) 90%, var(--mk-box)); }
 
 .de-drop {
   position: relative;
@@ -212,28 +217,43 @@
   background: var(--de-control);
   cursor: pointer;
 }
-.de-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.de-thumb :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .meme-editor--desk .de-thumb.is-on { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.de-draw-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.meme-editor--desk .de-draw-tool {
+/* Tools as pictures of what they do (tools/toolArt.tsx), as the phone's row of them: the picture in a box, its name
+   under it, a ring round the picked one. */
+.de-draw-tools,
+.de-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
+.de-looks { grid-template-columns: repeat(4, 1fr); margin-top: 14px; }
+.meme-editor--desk :is(.de-draw-tool, .de-look) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 60px;
+  gap: 6px;
+  min-width: 0;
   padding: 0;
   border: none;
-  border-radius: var(--de-radius);
-  background: var(--de-control);
-  color: var(--ui-text);
+  background: none;
+  color: var(--de-muted);
   font-size: var(--ui-fs-caption, 12px);
   font-weight: 600;
   cursor: pointer;
 }
-.meme-editor--desk .de-draw-tool:hover { background: var(--de-control-hover); }
-.meme-editor--desk .de-draw-tool.is-on { background: rgba(255, 90, 54, 0.16); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
-.de-draw-tool.is-on svg { color: var(--ui-accent-text); }
+:is(.de-draw-art, .de-look-art) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--de-control);
+  transition: background 0.15s ease, scale 0.15s ease;
+}
+.de-draw-art .ta-svg { width: 62px; }
+.meme-editor--desk :is(.de-draw-tool, .de-look):hover { color: var(--ui-text); }
+:is(.de-draw-tool, .de-look):hover > :is(.de-draw-art, .de-look-art) { background: var(--de-control-hover); }
+:is(.de-draw-tool, .de-look):active > :is(.de-draw-art, .de-look-art) { scale: 0.95; }
+.meme-editor--desk .de-draw-tool.is-on { color: var(--ui-text); }
+.de-draw-tool.is-on > .de-draw-art { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 
 /* ── Stage ───────────────────────────────────────────────── */
 :is(.meme-editor-container, .vt-editor).meme-editor--desk .editor-workspace {
@@ -305,7 +325,7 @@
   caret-color: var(--ui-accent);
 }
 .meme-editor--desk textarea.de-words::placeholder { color: var(--de-muted); }
-.meme-editor--desk textarea.de-words:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.2); }
+.meme-editor--desk textarea.de-words:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent, #ff5a36) 20%, transparent); }
 .de-arrange { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 12px; }
 .de-arrange .de-icon-btn { color: var(--de-muted); }
 .de-arrange .de-icon-btn:hover { color: var(--lt-text, #fff); }
@@ -404,7 +424,7 @@
 .meme-editor--desk .ui-sheet--section .ie-shapes-row--fill { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .meme-editor--desk .ui-sheet--section .ie-shape-btn { min-width: 0; border-radius: var(--de-radius); font-size: var(--ui-fs-caption, 12px); }
 
-.meme-editor--desk .ui-sheet--section .ie-shape-btn.is-on { background: rgba(255, 90, 54, 0.16) !important; box-shadow: inset 0 0 0 1.5px var(--ui-accent) !important; color: var(--lt-text, #fff); }
+.meme-editor--desk .ui-sheet--section .ie-shape-btn.is-on { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 16%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--ui-accent) !important; color: var(--lt-text, #fff); }
 
 /* Controls. */
 .meme-editor--desk .ui-sheet--section .ui-row { min-height: 32px; gap: 10px; padding: 0; }
@@ -426,7 +446,7 @@
 .meme-editor--desk .ui-sheet--section .ie-swatch-line { padding: 0 !important; }
 .meme-editor--desk .ui-sheet--section .ie-swatch-line > .ui-swatches { flex: 1 0 100%; }
 .meme-editor--desk .ui-sheet--section .ie-swatch-gap { display: none; }
-.meme-editor--desk .ui-sheet--section .ui-swatch { width: 22px; height: 22px; min-width: 22px; border-radius: 6px; }
+.meme-editor--desk .ui-sheet--section .ui-swatch { width: 26px; height: 26px; min-width: 26px; border-radius: 6px; }
 .meme-editor--desk .ui-sheet--section .ui-slider-value { background: transparent !important; color: var(--ui-text); font-size: var(--ui-fs-caption, 12px); font-variant-numeric: tabular-nums; }
 .meme-editor--desk .ui-sheet--section .ui-field { border-radius: var(--de-radius) !important; font-size: var(--ui-fs-footnote, 13px); }
 .meme-editor--desk .ui-sheet--section .ui-tile { border-radius: var(--de-radius); font-size: var(--ui-fs-caption, 12px); }
@@ -474,7 +494,7 @@
   white-space: nowrap;
 }
 .meme-editor--desk .de-text-font .ie-font-row :is(.ui-toggle--tile, .ie-font-upload):hover { background: rgb(var(--lt-ink, 255 255 255) / 0.08) !important; }
-.meme-editor--desk .de-text-font .ie-font-row .ui-toggle--tile.is-on { background: rgba(255, 90, 54, 0.18) !important; box-shadow: inset 0 0 0 1.5px var(--ui-accent); color: var(--lt-text, #fff); }
+.meme-editor--desk .de-text-font .ie-font-row .ui-toggle--tile.is-on { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 18%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--ui-accent); color: var(--lt-text, #fff); }
 .meme-editor--desk .de-text-font .ie-font-row .ie-font-upload { color: var(--ui-accent-text); font-weight: 600; cursor: pointer; }
 .meme-editor--desk .de-text-font .ie-format-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-top: 6px; }
 .meme-editor--desk .de-text-font .ie-format-align { display: flex; gap: 4px; }
@@ -546,7 +566,7 @@
 .meme-editor--desk .de-over--crop > .ui-sheet:not(.ui-sheet-ghost) { width: 600px; }
 .meme-editor--desk .de-over--crop .vt-crop-shapes { margin: 0; padding: 4px 0 4px; gap: 6px; }
 .meme-editor--desk .de-over--crop .vt-crop-shape { flex: 1 1 0; min-width: 0; height: 58px; padding: 6px 2px; border-radius: var(--de-radius) !important; background: var(--de-control-hover); color: var(--ui-text); }
-.meme-editor--desk .de-over--crop .vt-crop-shape.is-on { background: rgba(255, 90, 54, 0.18); box-shadow: inset 0 0 0 1.5px var(--ui-accent); color: var(--lt-text, #fff); }
+.meme-editor--desk .de-over--crop .vt-crop-shape.is-on { background: color-mix(in srgb, var(--ui-accent, #ff5a36) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--ui-accent); color: var(--lt-text, #fff); }
 .meme-editor--desk .de-over--crop .vt-crop-centre { height: 32px; padding: 0 12px; border-radius: var(--de-radius) !important; background: var(--de-control-hover); }
 /* The editor stays in sight behind them; the phone's drag handle is a close button, top right. */
 .meme-editor--desk .de-over > .ie-panels-dim { background: rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -605,35 +625,19 @@
 .meme-editor--desk .ie-ai-input-field { font-size: var(--ui-fs-footnote, 13px) !important; }
 .meme-editor--desk .ie-aic-composer { border-radius: 10px; }
 .meme-editor--desk .ie-bg-card-sub { display: none; }
-.meme-editor--desk :is(.de-draw-tool, .de-wide-btn, .de-thumb) { border-radius: var(--de-radius) !important; }
+.meme-editor--desk :is(.de-wide-btn, .de-thumb) { border-radius: var(--de-radius) !important; }
+.meme-editor--desk :is(.de-draw-tool, .de-look) { border-radius: 14px !important; }
 .meme-editor--desk .ie-browse-chips { gap: 6px; }
 .meme-editor--desk .ie-browse-chip { height: 32px; padding-inline: 9px; gap: 5px; border-radius: var(--de-radius) !important; font-size: var(--ui-fs-caption, 12px); }
 .meme-editor--desk .ie-history { gap: 4px; }
 .meme-editor--desk .ie-history-step { min-height: 36px; border-radius: var(--de-radius) !important; font-size: var(--ui-fs-footnote, 13px); }
 .meme-editor--desk .ie-browse-sheet input { font-size: var(--ui-fs-footnote, 13px) !important; }
 
-/* A made AI meme is in its maker's violet and a sticker in its green, on the see-through checkerboard. */
-.meme-editor--desk-ai,
-.meme-editor--desk-ai .ui-theme {
-  --ui-accent: var(--lt-violet, #a78bfa);
-  --ui-accent-hover: var(--lt-violet-strong, #b9a2fc);
-  --ui-accent-soft: rgba(167, 139, 250, 0.16);
-  --ui-accent-text: var(--lt-violet-strong, #c4b5fd);
-  --ui-accent-tint: var(--lt-violet-tint, #2a2142);
-  --ui-accent-edge: var(--lt-violet, #9575f5);
-  --ui-on-accent: #ffffff;
-}
-.meme-editor--desk-sticker,
-.meme-editor--desk-sticker .ui-theme {
-  --ui-accent: var(--lt-green, #2fd39b);
-  --ui-accent-hover: var(--lt-green-strong, #4fdfae);
-  --ui-accent-soft: rgba(47, 211, 155, 0.16);
-  --ui-accent-text: var(--lt-green-strong, #5fe3b6);
-  --ui-accent-tint: var(--lt-green-tint, #12352a);
-  --ui-accent-edge: var(--lt-green, #1fb482);
-  --ui-on-accent: #ffffff;
-}
-.meme-editor--desk-sticker .canvas-interactive-wrapper { background: repeating-conic-gradient(var(--lt-check, #2a2c31) 0% 25%, var(--lt-check-2, #222428) 0% 50%) 50% 50% / 24px 24px !important; }
+/* A made sticker, AI meme or face swap is in its maker's colours (makers/makerColours.css, data-maker); a sticker on
+   the see-through checkerboard of its own page. */
+.meme-editor--desk-sticker .canvas-interactive-wrapper { background: repeating-conic-gradient(var(--mk-stage-2) 0% 25%, var(--mk-stage) 0% 50%) 50% 50% / 26px 26px !important; }
+
+/* The AI panel's caption card (AiCaptionSheet): the arrows under the words. */
 .meme-editor--desk .ie-ai-caption { display: grid; gap: 12px; min-height: 0; padding: 12px; border-radius: 10px; background: var(--de-control); }
 .meme-editor--desk .ie-ai-caption-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .meme-editor--desk .ie-ai-caption-nav button { width: 100%; height: 34px; border-radius: var(--de-radius) !important; }

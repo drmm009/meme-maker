@@ -1,888 +1,810 @@
-/* Choose Canvas Layout (CustomLayoutBuilder.tsx): what is its own, on the shared iOS look
-   (pages/iosLook.css): the canvas shape picker, the Blank Canvas row, the Grid layouts slider, the
-   Caption layouts, Meme formats, Collages and the Custom Grid panel. Every preview is a frame of the
-   chosen shape on a rounded tile showing the same picture laid out as the layout opens, its words
-   in place in miniature (meme text in Impact, a news bar, a poster's serif title). */
+/* Choose Canvas Layout (CustomLayoutBuilder.tsx), a maker's page (makers/makerPage.css): the canvas big on its stage,
+   its shapes, a tile for each layout, and the button. The memes drawn on the canvases are layouts/layoutArt.css's.
 
-/* Room under the last row, so it scrolls clear of the dock. */
-.clb.ios-page {
-  padding-bottom: 56px;
+   Everything in the canvas's shape, the big canvases and the outlines on the tiles, takes it from one number, --shape
+   (width / height, set on the page), and changes with it as one thing, a little past it and back: the stage's --clb-r and
+   each outline's --clg-r move to it together. (On them, not on the page: every element under a number that moves has its
+   styles worked out again each frame.) The stage works out the canvases' size once (--w, --h, and the units the art is
+   drawn in: layouts/layoutArt.css). */
+
+@property --clb-r {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
 }
 
-.clb-section {
-  margin-top: 28px;
+@property --clg-r {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
 }
 
-.clb-section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+@property --clb-w {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-.clb-section-icon {
-  flex-shrink: 0;
-  color: var(--ios-accent);
+@property --clb-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-/* ---- Canvas shape ----
-   A pill bar of four: a small outline of each shape and its ratio; the picked one widens to say its
-   name, and a black key slides under it. */
-
-.clb-shape {
-  margin-top: 16px;
+@property --clb-u {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-.clb-aspects {
-  position: relative;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--ios-fill);
+@property --clb-un {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-.clb-aspect {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: 40px;
-  padding: 0 6px;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  color: var(--ios-label-2);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  position: relative;
-  z-index: 1;
-  transition: color 0.22s var(--ios-ease), transform 0.16s var(--ios-ease);
+.clb.maker-page {
+  --reshape: 0.48s cubic-bezier(0.34, 1.32, 0.5, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: auto;
+  height: auto;
 }
 
-.clb-aspect:active { transform: scale(0.95); }
+/* It fades in where it is. (Sliding up, as the other kept pages do (App.css), would hold a fixed page to the box that
+   slides, which has no height of its own, until it is done.) */
+.persistent-builder-view.active-view:has(> .clb) {
+  animation-name: clb-in;
+}
 
-.clb-aspect-shape {
+@keyframes clb-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- The header: Back, and Image or Video in the middle ---- */
+
+.clb-head {
   display: grid;
   flex: none;
-  place-items: center;
-  width: 18px;
-  height: 18px;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  min-height: 44px;
 }
 
-.clb-aspect-shape > span {
-  border: 1.75px solid currentColor;
-  border-radius: 3px;
-}
-
-.clb-aspect-ratio {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-/* The picked one's name, after its ratio, lighter. */
-.clb-aspect-name {
+.clb-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
   overflow: hidden;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  opacity: 0.85;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
   white-space: nowrap;
-  animation: clb-name-in 0.25s var(--ios-ease);
 }
 
-@keyframes clb-name-in {
-  from { opacity: 0; transform: translateX(-4px); }
+/* ---- The two pills of choices: the picked one's words on a key that slides to it (pages/useSlidingKey.ts) ---- */
+
+.clb-pill {
+  --key: var(--mk-text);
+  --key-ink: var(--bg-dark, #0c0d11);
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-self: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--mk-box-2);
 }
 
-/* The black key under the picked shape, as the app's other switches (My Studio's tabs): it slides
-   to the shape picked and grows into place when the page opens (useSlidingKey sets --ios-key-x and
-   --ios-key-w). The hairline keeps its edge on the dark track. */
-.clb-aspects-key {
+.clb-pill-key {
   position: absolute;
   top: 4px;
   bottom: 4px;
   left: 0;
   width: var(--ios-key-w, 0);
   border-radius: 999px;
-  background: var(--ios-key, #000000);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 3px 8px rgba(0, 0, 0, 0.3);
+  background: var(--key);
   transform: translateX(var(--ios-key-x, 0));
-  transition: transform 0.34s var(--ios-ease), width 0.34s var(--ios-ease);
+  transition: transform 0.34s var(--mk-ease), width 0.34s var(--mk-ease);
 }
 
-.ios-key-entering > .clb-aspects-key {
-  transition: width 0.42s var(--ios-ease);
+.ios-key-entering > .clb-pill-key {
+  transition: width 0.42s var(--mk-ease);
 }
 
-/* The picked shape: wider (it says its name), white words over the key, its outline in the accent. */
-.clb-aspect.is-on {
-  flex-grow: 2;
+.clb .clb-pill button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--mk-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.22s var(--mk-ease), scale 0.16s ease;
+}
+
+.clb .clb-pill button:active {
+  scale: 0.95;
+}
+
+.clb .clb-pill button[aria-checked='true'] {
+  color: var(--key-ink);
+}
+
+/* The shapes, on the stage: a black pill, as what works a stage is (.maker-chip). */
+.clb .clb-shapes {
+  --key: #ffffff;
+  --key-ink: #0c0d11;
+  background: #0c0d11;
+}
+
+.clb .clb-shapes button {
+  gap: 6px;
+  padding: 0 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.clb-shape-line {
+  flex: none;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+
+@media (hover: hover) {
+  .clb .clb-pill button[aria-checked='false']:hover {
+    color: var(--mk-text);
+  }
+
+  .clb .clb-shapes button[aria-checked='false']:hover {
+    color: #ffffff;
+  }
+}
+
+/* ---- The stage: the canvases side by side, the shapes under them. A breath of the orange, fainter than the other
+   makers' (it is the strongest of their colours), so the pictures are what is bright. ---- */
+
+.clb {
+  --mk-stage: color-mix(in srgb, var(--mk-deep) 13%, #111115);
+}
+
+[data-theme='light'] .clb {
+  --mk-stage: color-mix(in srgb, var(--mk-pale) 22%, #f0ebe5);
+}
+
+.clb-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 232px;
+  padding-bottom: 12px;
+  overflow: hidden;
+}
+
+.cls-room {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+/* As wide as the stage lets one be with a look at the next, or as its height does with the plaque under it. */
+.cls-view {
+  --clb-r: var(--shape);
+  --gap: 18px;
+  --clb-w: min(100cqw - 84px, (100cqh - 58px) * var(--clb-r));
+  --clb-h: calc(var(--clb-w) / var(--clb-r));
+  --clb-u: calc(max(var(--clb-w), var(--clb-h)) / 100);
+  --clb-un: calc(min(var(--clb-w), var(--clb-h)) / 100);
+  --uw: calc(var(--clb-w) / 100);
+  --uh: calc(var(--clb-h) / 100);
+  position: relative;
+  display: flex;
+  gap: var(--gap);
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: pointer;
+  transition: --clb-r var(--reshape);
+}
+
+.cls-view::-webkit-scrollbar {
+  display: none;
+}
+
+/* Room for the first and the last to come to the middle. */
+.cls-view::before,
+.cls-view::after {
+  content: '';
+  flex: none;
+  width: calc((100cqw - var(--clb-w)) / 2 - var(--gap));
+}
+
+.cls-item {
+  display: grid;
+  flex: none;
+  align-content: center;
+  gap: 9px;
+  width: var(--clb-w);
+  padding-top: 6px;
+  scroll-snap-align: center;
+}
+
+.cls-canvas {
+  position: relative;
+  width: var(--clb-w);
+  height: var(--clb-h);
+  border-radius: 12px;
+  background: var(--mk-stage-2);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
+  transition: scale 0.32s var(--mk-ease), opacity 0.32s var(--mk-ease);
+}
+
+.cls-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+[data-theme='light'] .cls-canvas::after {
+  border-color: rgba(23, 19, 15, 0.1);
+}
+
+/* The ones at the sides stand back, close to the one in the middle. */
+.cls-item:not(.is-on) .cls-canvas {
+  scale: 0.9;
+  opacity: 0.45;
+  transform-origin: 100% 50%;
+}
+
+.cls-item.is-on ~ .cls-item .cls-canvas {
+  transform-origin: 0 50%;
+}
+
+/* Under it, as under a print: its name and its shape, as wide as it is. */
+.cls-plaque {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 3px;
+  color: var(--mk-text);
+  font-size: var(--fs-base);
+  line-height: 20px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.cls-item.is-on .cls-plaque {
+  opacity: 1;
+}
+
+.cls-plaque b {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.cls-plaque span {
+  color: color-mix(in srgb, var(--mk-text) 74%, var(--mk-stage));
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom's columns and rows. */
+.clb-size {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 4px 12px 10px;
+  animation: clb-size-in 0.3s var(--mk-ease);
+}
+
+@keyframes clb-size-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+.clb-count {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #0c0d11;
   color: #ffffff;
 }
 
-.clb-aspect.is-on .clb-aspect-shape > span { border-color: var(--ios-accent); }
+.clb-count output {
+  min-width: 78px;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.clb .clb-count button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+  transition: scale 0.16s ease, background-color 0.15s ease;
+}
+
+.clb .clb-count button:active:not(:disabled) {
+  scale: 0.9;
+}
+
+.clb .clb-count button:disabled {
+  background: none;
+  color: rgba(255, 255, 255, 0.34);
+  cursor: default;
+}
+
+/* ---- The tiles: one strip that scrolls, each kind's name staying at the left while its tiles go by ---- */
+
+.clb-groups {
+  display: flex;
+  flex: none;
+  gap: 18px;
+  margin: 0 calc(var(--mk-side) * -1);
+  padding: 0 var(--mk-side);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.clb-groups::-webkit-scrollbar {
+  display: none;
+}
+
+.clb-group {
+  flex: none;
+}
+
+.clb-group-name {
+  position: sticky;
+  left: var(--mk-side);
+  width: max-content;
+  margin: 0 0 8px 2px;
+  color: var(--mk-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.clb-tiles {
+  display: flex;
+  gap: 8px;
+}
+
+.clb .clb-tile {
+  --gmax: 40px;
+  /* The outline's one ink, in three strengths. */
+  --g-0: var(--mk-box-2);
+  --g-3: var(--mk-text);
+  --g-2: color-mix(in srgb, var(--g-3) 46%, var(--g-0));
+  --g-1: color-mix(in srgb, var(--g-3) 24%, var(--g-0));
+  display: grid;
+  flex: none;
+  gap: 6px;
+  width: 74px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.clb-tile-pic {
+  display: grid;
+  place-items: center;
+  height: 62px;
+  border-radius: 20px;
+  background: var(--g-0);
+  transition: background-color 0.2s ease, scale 0.16s ease;
+}
+
+.clb-tile:active .clb-tile-pic {
+  scale: 0.94;
+}
+
+.clb-tile-name {
+  overflow: hidden;
+  color: var(--mk-text-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.clb .clb-tile[aria-checked='true'] {
+  --g-0: var(--mk-accent);
+  --g-3: #ffffff;
+  --g-2: color-mix(in srgb, #ffffff 62%, var(--g-0));
+  --g-1: color-mix(in srgb, #ffffff 38%, var(--g-0));
+}
+
+.clb-tile[aria-checked='true'] .clb-tile-name {
+  color: var(--mk-text);
+  font-weight: 800;
+}
+
+.clb .clb-tile:focus-visible {
+  outline: none;
+}
+
+.clb-tile:focus-visible .clb-tile-pic {
+  outline: 3px solid var(--mk-accent);
+  outline-offset: 3px;
+}
 
 @media (hover: hover) {
-  .clb-aspect:not(.is-on):hover { color: var(--ios-label); }
+  .clb-tile[aria-checked='false']:hover .clb-tile-pic {
+    background: color-mix(in srgb, var(--mk-text) 9%, var(--mk-box-2));
+  }
+
+  .clb-tile:hover .clb-tile-name {
+    color: var(--mk-text);
+  }
 }
 
-.clb-aspect:focus-visible {
-  outline: 2px solid var(--ios-accent);
-  outline-offset: 2px;
-}
-
-/* ---- Frames and their drawings ---- */
-
-.clb-frame {
+/* A layout's outline (layouts/LayoutGlyph.tsx), as large as fits --gmax in the shape picked. */
+.clg {
+  --clg-r: var(--shape);
   position: relative;
   display: block;
+  width: min(var(--gmax), var(--gmax) * var(--clg-r));
+  height: min(var(--gmax), var(--gmax) / var(--clg-r));
   overflow: hidden;
-  border-radius: 9px;
-  background: #2b2b31;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
-  transition: width 0.28s var(--ios-ease), height 0.28s var(--ios-ease);
+  border-radius: 6px;
+  background: var(--g-1);
+  transition: --clg-r var(--reshape);
 }
 
-/* A panel: dark, a hairline gap round it, a photo or play mark in the middle. */
-.clb-panel {
+.clg-bar {
   position: absolute;
-  padding: 1.5px;
-}
-
-.clb-panel-fill {
+  right: 0;
+  left: 0;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 4px;
-  background: #34343b;
+  height: 27%;
+  background: var(--g-3);
 }
 
-.clb-mark {
-  width: 22px;
-  max-width: 60%;
-  height: auto;
-  aspect-ratio: 1;
-  color: rgba(235, 235, 245, 0.45);
+.clg-bar.is-top {
+  top: 0;
 }
 
-.clb-mark--big {
-  width: 30px;
-  max-width: 44%;
+.clg-bar.is-bottom {
+  bottom: 0;
 }
 
-.clb-frame--custom {
+.clg-bar::after {
+  content: '';
+  width: 54%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--g-0);
+}
+
+.clg-line {
+  position: absolute;
+  left: 50%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--g-3);
+  translate: -50% -50%;
+}
+
+.clg-line.is-thin {
+  height: 2.5px;
+}
+
+/* Panels, a line of the tile between them. */
+.clg-panel {
+  position: absolute;
+  border: 1px solid var(--g-0);
+  background: var(--g-1);
+}
+
+.clg-panel:nth-child(even) {
+  background: var(--g-2);
+}
+
+.clg--four-photos .clg-panel:nth-child(3),
+.clg--4-grid .clg-panel:nth-child(3) {
+  background: var(--g-2);
+}
+
+.clg--four-photos .clg-panel:nth-child(4),
+.clg--4-grid .clg-panel:nth-child(4) {
+  background: var(--g-1);
+}
+
+.clg:has(> .clg-panel, > .clg-part) {
+  background: none;
+}
+
+.clg-part {
+  position: absolute;
+  inset: 0 0 27%;
+}
+
+.clg-part.is-low {
+  inset: 27% 0 0;
+}
+
+/* (White paper on any tile.) */
+.clg--blank {
   display: grid;
   place-items: center;
-  background: #34343b;
+  background: #ffffff;
 }
 
-/* The preview picture, cropped to fill its spot. */
-.clb-photo {
+.clg-plus {
+  width: 46%;
+  height: 46%;
+  color: #0c0d11;
+}
+
+.clb-tile[aria-checked='true'] .clg-plus {
+  color: var(--mk-accent);
+}
+
+.clg--poster {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--g-3);
+}
+
+.clg-pic {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
+  inset: 15% 17% 33%;
+  background: var(--g-2);
 }
 
-.clb-panel-fill { position: relative; overflow: hidden; }
+.clg-news {
+  position: absolute;
+  right: 8%;
+  bottom: 12%;
+  left: 8%;
+  height: 26%;
+  border-left: 5px solid var(--g-2);
+  background: var(--g-3);
+}
 
-/* A small frosted play mark, for a video meme's previews. */
-.clb-play {
+/* Then and now: from the one to the other. */
+.clg-turn {
   position: absolute;
   top: 50%;
   left: 50%;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.4);
-  color: #ffffff;
-  transform: translate(-50%, -50%);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: var(--g-3);
+  translate: -50% -50%;
 }
 
-.clb-play svg { width: 10px; height: 10px; margin-left: 1px; }
-
-/* The photo mark: a small frosted dot in the picture's corner, clear of the character's face. */
-.clb-play--photo {
-  top: auto;
-  left: auto;
-  right: 6px;
-  bottom: 6px;
-  width: 20px;
-  height: 20px;
-  transform: none;
-}
-
-.clb-play--photo svg {
-  width: 11px;
-  height: 11px;
-  margin-left: 0;
-}
-
-/* Meme text: Impact, white with a black outline, sized to the card. */
-.clb-meme {
-  position: relative;
-  z-index: 1;
-  max-width: 94%;
-  overflow: hidden;
-  color: #ffffff;
-  font-family: Impact, 'Anton', 'Arial Narrow', sans-serif;
-  font-size: 10px; /* type-scale: art (text drawn inside a picture) */
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  text-align: center;
-  text-overflow: clip;
-  white-space: nowrap;
-  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
-}
-
-.clb-meme--top,
-.clb-meme--bottom,
-.clb-meme--foot {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.clb-meme--top { top: 6%; }
-.clb-meme--bottom { bottom: 6%; }
-.clb-meme--foot { bottom: 8%; font-size: 8.5px; } /* type-scale: art (text drawn inside a picture) */
-
-/* A caption layout as it opens: black bars with white meme text, the picture between them. */
-.clb-frame--caption {
-  display: flex;
-  flex-direction: column;
-}
-
-.clb-bar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  height: 20%;
-  min-height: 15px;
-  padding: 0 6%;
-  background: #000000;
-}
-
-.clb-bar .clb-meme { text-shadow: none; font-size: 9.5px; } /* type-scale: art (text drawn inside a picture) */
-
-.clb-picture {
-  position: relative;
-  display: block;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* White frames (the captioned collages): photos with a hairline gap, the caption in dark text. */
-.clb-frame--white { background: #ffffff; }
-
-.clb-bar--white { background: #ffffff; }
-
-.clb-plain {
-  color: #111111;
-  font-family: Arial, sans-serif;
-  font-size: 9px; /* type-scale: art (text drawn inside a picture) */
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.clb-picture--split,
-.clb-picture--quad {
-  display: grid;
-  gap: 2px;
-  padding: 3px 3px 0;
-}
-
-.clb-picture--split { grid-template-columns: 1fr 1fr; }
-.clb-frame--white .clb-bar--white:first-child + .clb-picture--quad { padding: 0 3px 3px; }
-.clb-picture--quad { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-
-.clb-picture--split > span,
-.clb-picture--quad > span {
-  position: relative;
-  overflow: hidden;
-  border-radius: 2px;
-}
-
-/* Subtitle: small white words near the foot, as a film's subtitles. */
-.clb-subtitle {
-  position: absolute;
-  bottom: 8%;
-  left: 50%;
-  z-index: 1;
-  color: #ffffff;
-  font-family: Arial, sans-serif;
-  font-size: 9px; /* type-scale: art (text drawn inside a picture) */
-  font-weight: 600;
-  white-space: nowrap;
-  transform: translateX(-50%);
-  text-shadow: 0 0 2px #000, 0 1px 2px #000;
-}
-
-/* Poster: the picture in a thin white frame on black, a serif title and a small line under it. */
-.clb-frame--poster {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: #000000;
-}
-
-.clb-poster-pic {
-  position: relative;
-  flex: 1;
-  width: 78%;
-  min-height: 0;
-  margin-top: 9%;
-  overflow: hidden;
-  box-shadow: 0 0 0 1.5px #000, 0 0 0 2.5px #ffffff;
-}
-
-.clb-poster-title {
-  margin-top: 7%;
-  color: #ffffff;
-  font-family: 'Times New Roman', serif;
-  font-size: 10px; /* type-scale: art (text drawn inside a picture) */
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-
-.clb-poster-sub {
-  margin: 3% 0 7%;
-  color: #c7c7cc;
-  font-family: Georgia, serif;
-  font-size: 6.5px; /* type-scale: art (text drawn inside a picture) */
-  font-style: italic;
-  line-height: 1;
-}
-
-/* Breaking news: a LIVE tag, then the red strap, the white headline and the dark ticker. */
-.clb-live {
-  position: absolute;
-  top: 6%;
-  left: 6%;
-  z-index: 1;
-  padding: 1px 4px;
-  border-radius: 2px;
-  background: #dc2626;
-  color: #ffffff;
-  font-family: Arial, sans-serif;
-  font-size: 6.5px; /* type-scale: art (text drawn inside a picture) */
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
-
-.clb-news {
-  position: absolute;
-  right: 4%;
-  bottom: 7%;
-  left: 4%;
-  z-index: 1;
-  display: grid;
-  font-family: Arial, sans-serif;
-}
-
-.clb-news-tag {
-  justify-self: start;
-  padding: 1px 4px;
-  background: #dc2626;
-  color: #ffffff;
-  font-size: 5.5px; /* type-scale: art (text drawn inside a picture) */
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-
-.clb-news-head {
-  overflow: hidden;
-  padding: 2px 4px;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 8px; /* type-scale: art (text drawn inside a picture) */
-  font-weight: 800;
-  text-overflow: clip;
-  white-space: nowrap;
-}
-
-.clb-news-ticker {
-  overflow: hidden;
-  padding: 1px 4px;
-  background: #1e293b;
-  color: #e2e8f0;
-  font-size: 5.5px; /* type-scale: art (text drawn inside a picture) */
-  white-space: nowrap;
-}
-
-/* ---- Blank Canvas ---- */
-
-.clb-start {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  margin-top: 14px;
-  padding: 10px 14px 10px 10px;
-  border: none;
-  border-radius: 20px;
-  background: var(--ios-fill);
-  color: var(--ios-label);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.16s var(--ios-ease), background-color 0.2s var(--ios-ease);
-}
-
-.clb-start:active { transform: scale(0.98); }
-
-.clb-start-pic {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 15px;
-  background: #0d0d10;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-/* An empty frame of the chosen shape, dashed in the accent. */
-.clb-frame--blank {
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--ios-accent) 12%, transparent);
-  box-shadow: none;
-  outline: 2px dashed var(--ios-accent);
-  outline-offset: -2px;
-}
-
-.clb-start-play {
-  width: 40%;
-  height: 40%;
-  color: var(--ios-accent);
-}
-
-.clb-start-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.clb-start-name {
-  font-size: var(--fs-lg);
-  font-weight: 750;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.clb-start-detail {
-  overflow: hidden;
-  font-size: var(--fs-base);
-  line-height: 1.35;
-  color: var(--ios-label-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.clb-start-go {
-  width: 20px;
-  height: 20px;
-  color: var(--ios-label-3);
-}
-
-/* ---- Layout cards ---- */
-
-.clb-card {
-  display: grid;
-  align-content: start;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ios-label);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* The tile the drawing sits on, as in a widget gallery. */
-.clb-card-pic {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 24px;
-  background: var(--ios-fill);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  transition: transform 0.18s var(--ios-ease), background-color 0.2s var(--ios-ease), box-shadow 0.2s var(--ios-ease);
-}
-
-.clb-card:active .clb-card-pic { transform: scale(0.95); }
-
-.clb-card[aria-pressed='true'] .clb-card-pic {
-  box-shadow: inset 0 0 0 2px var(--ios-accent);
-}
-
-.clb-card-name {
-  margin-top: 9px;
-  overflow: hidden;
-  font-size: var(--fs-base);
-  font-weight: 750;
-  line-height: 1.25;
-  letter-spacing: -0.012em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.clb-card-detail {
-  margin-top: 1px;
-  overflow: hidden;
-  font-size: var(--fs-sm);
-  line-height: 1.35;
-  color: var(--ios-label-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.clb-card:focus-visible { outline: none; }
-.clb-card:focus-visible .clb-card-pic { box-shadow: inset 0 0 0 2px var(--ios-accent); }
-
-@media (hover: hover) {
-  .clb-start:hover,
-  .clb-card:hover .clb-card-pic {
-    background: var(--ios-fill-strong);
-  }
-}
-
-/* ---- Every section: one line of cards that slides sideways, to the page's edges ---- */
-
-.clb-slider {
-  display: flex;
-  gap: 12px;
-  margin: 14px calc(-1 * var(--clb-bleed, 16px)) 0;
-  padding: 2px var(--clb-bleed, 16px) 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--clb-bleed, 16px);
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.clb-slider::-webkit-scrollbar { display: none; }
-
-.clb-slide {
-  flex: none;
-  width: 132px;
-  scroll-snap-align: start;
-}
-
-/* ---- Custom Grid ---- */
-
-/* Custom Grid's sheet (CustomGridSheet): from the bottom over a dim on a phone, a centred card on a
-   wide screen; frosted glass with no border, as My Studio's sheets. */
-.clb-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 5000;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  animation: clb-sheet-fade 0.22s ease-out;
-}
-.clb-sheet {
-  box-sizing: border-box;
-  display: grid;
-  gap: 14px;
-  width: 100%;
-  max-width: 520px;
-  padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px));
-  border: none;
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in srgb, var(--ios-surface) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
-  animation: clb-sheet-up 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.clb-sheet-grabber {
-  justify-self: center;
-  width: 38px;
+.clg-turn i {
+  width: 5px;
   height: 5px;
-  border-radius: 999px;
-  background: var(--ios-label-3);
-}
-.clb-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.clb-sheet-title { margin: 0; color: var(--ios-label); font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
-.clb-sheet-close {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: var(--ios-fill);
-  color: var(--ios-label);
-  cursor: pointer;
-}
-.clb-sheet .clb-sheet-create { width: 100%; height: 50px; border-radius: 999px; font-size: var(--fs-lg); font-weight: 750; }
-@keyframes clb-sheet-fade { from { opacity: 0; } }
-@keyframes clb-sheet-up { from { transform: translateY(100%); } }
-@media (min-width: 640px) {
-  .clb-sheet-backdrop { align-items: center; padding: 24px; }
-  .clb-sheet { padding: 18px 20px 20px; border-radius: 28px; animation: clb-sheet-fade 0.22s ease-out; }
-  .clb-sheet-grabber { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .clb-sheet-backdrop, .clb-sheet { animation: none; }
+  margin-top: -3px;
+  border: solid var(--g-0);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
 }
 
-.clb-custom-preview {
-  display: grid;
-  place-items: center;
-  height: 150px;
-  border-radius: 20px;
-  background: var(--ios-fill);
+/* ---- The button ---- */
+
+.clb-foot .maker-note {
+  min-height: 1.35em;
 }
 
-.clb-custom-square {
-  display: grid;
-  place-items: center;
-  height: 140px;
-  aspect-ratio: 1;
-}
+/* ---- Small phones: shapes by their outlines, but for the picked one ---- */
 
-.clb-form {
-  overflow: hidden;
-  border-radius: 18px;
-  background: var(--ios-fill);
-}
-
-.clb-form-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 12px 0 16px;
-}
-
-.clb-form-row + .clb-form-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 16px;
-  height: 0.5px;
-  background: var(--ios-separator);
-}
-
-.clb-form-label {
-  font-size: var(--fs-lg);
-  line-height: 1.3;
-}
-
-.clb-stepper-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.clb-stepper-value {
-  min-width: 1ch;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--ios-label-2);
-}
-
-.clb-stepper {
-  display: inline-flex;
-  border-radius: 9px;
-  background: var(--ios-fill);
-}
-
-.clb-stepper button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  color: var(--ios-label);
-  cursor: pointer;
-}
-
-.clb-stepper button + button::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 1px;
-  background: var(--ios-separator);
-}
-
-.clb-stepper button:active { background: var(--ios-fill-strong); }
-
-.clb-stepper button:disabled {
-  color: var(--ios-label-3);
-  cursor: default;
-}
-
-
-/* ---- Light theme: the drawings keep their dark picture, on a lighter tile ---- */
-
-[data-theme='light'] .clb-start-pic {
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-
-/* Custom Grid's plain frame: white with a grey mark, as the Blank Canvas tile, not a dark block. */
-[data-theme='light'] .clb-frame--custom {
-  background: #ffffff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-
-[data-theme='light'] .clb-frame--custom .clb-mark {
-  color: rgba(60, 60, 67, 0.45);
-}
-
-/* ---- Wider screens ---- */
-
-@media (min-width: 720px) {
-  .clb-section { margin-top: 36px; }
-
-  .clb-shape,
-  .clb-start {
-    max-width: 520px;
+@media (max-width: 379.98px) {
+  .clb-shapes button[aria-checked='false'] .clb-pill-name {
+    display: none;
   }
 
-  .clb-slide { width: 156px; }
+  .clb .clb-shapes button {
+    padding: 0 16px;
+  }
+
+  .clb-count output {
+    min-width: 70px;
+  }
+}
+
+@media (max-height: 720px) {
+  .clb .clb-tile-pic {
+    height: 54px;
+    border-radius: 18px;
+  }
+
+  .clb .clb-tile {
+    --gmax: 35px;
+  }
+}
+
+/* ---- A desktop: under the site's header, the stage at the left, everything else in a column beside it ---- */
+
+@media (min-width: 900.02px) {
+  .clb.maker-page {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    display: grid;
+    grid-template: 'stage head' auto 'stage groups' minmax(0, 1fr) 'stage foot' auto / minmax(0, 1fr) 408px;
+    gap: 22px 32px;
+    height: calc(100vh - 132px);
+    height: calc(100dvh - 132px);
+    min-height: 560px;
+    /* (Of the 64px every page has under it, App.css, only what the window has room for: nothing here needs scrolling to.) */
+    margin-bottom: calc(clamp(0px, 100vh - 652px, 40px) - 64px);
+    margin-bottom: calc(clamp(0px, 100dvh - 652px, 40px) - 64px);
+    padding: 0;
+    background: none;
+  }
+
+  .clb-head {
+    display: flex;
+    grid-area: head;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .clb .clb-kinds button {
+    padding: 0 13px;
+  }
+
+  .clb-head .maker-back {
+    display: none;
+  }
+
+  .clb-title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--mk-text);
+    font-size: 32px; /* type-scale: art (a page's large title: pages/iosLook.css .ios-title) */
+    font-weight: 850;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+  }
+
+  .clb-stage {
+    grid-area: stage;
+    padding-bottom: 20px;
+  }
+
+  .cls-view {
+    --gap: 34px;
+    --clb-w: min(100cqw - 220px, (100cqh - 92px) * var(--clb-r));
+  }
+
+  .cls-canvas {
+    border-radius: 16px;
+  }
+
+  .cls-plaque {
+    font-size: var(--fs-lg);
+    line-height: 26px;
+  }
+
+  /* Down to the button: the rows share the height there is (a group's by how many it has, --rows), the tiles growing
+     with them. */
+  .clb-groups {
+    flex-direction: column;
+    grid-area: groups;
+    margin: -6px -6px 0;
+    padding: 6px 6px 0;
+    overflow: hidden auto;
+  }
+
+  .clb-group {
+    display: flex;
+    flex: var(--rows) 0 auto;
+    flex-direction: column;
+  }
+
+  .clb-group-name {
+    position: static;
+  }
+
+  .clb-tiles {
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 12px 10px;
+  }
+
+  .clb .clb-tile {
+    --gmax: clamp(33px, 11vh - 43px, 64px);
+    display: flex;
+    flex-direction: column;
+    width: auto;
+  }
+
+  /* (A row fewer, so its tiles are taller.) */
+  .clb[data-maker='video'] .clb-tile {
+    --gmax: clamp(44px, 14.6vh - 47px, 64px);
+  }
+
+  .clb .clb-tile-pic {
+    flex: 1 1 50px;
+    height: auto;
+    max-height: 112px;
+    border-radius: 20px;
+  }
+
+  .clb-foot {
+    grid-area: foot;
+  }
+}
+
+@media (min-width: 900.02px) and (max-height: 800px) {
+  .clb.maker-page {
+    gap: 14px 32px;
+  }
+
+  .clb-groups {
+    gap: 12px;
+  }
+
+  .clb-tiles {
+    row-gap: 8px;
+  }
+
+  .clb .clb-tile-pic {
+    flex-basis: 46px;
+    border-radius: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clb-aspect-name { animation: none; }
-  .clb-aspects-key { transition: none; }
-
-  .clb-frame,
-  .clb-card-pic,
-  .clb-start {
+  .cls-view,
+  .clg,
+  .clb-pill-key,
+  .clb .clb-pill button,
+  .cls-canvas,
+  .cls-plaque,
+  .clb-tile-pic,
+  .clb-tile-name,
+  .clb .clb-count button {
     transition: none;
   }
-}
 
-/* ---- A desktop ----
-   Two columns: the title, the canvas shape and a blank canvas in that shape stay at the side, and the
-   layouts are beside them as full grids with nothing to slide. */
-@media (min-width: 1024px) {
-  .clb.ios-page {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    column-gap: 56px;
-    align-items: start;
-    padding-bottom: 0;
+  .clb-size {
+    animation: none;
   }
-
-  .clb-side {
-    position: sticky;
-    top: 96px;
-  }
-
-  .clb-shape { margin-top: 24px; }
-
-  .clb-aspects {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-  }
-
-  .clb-aspects-key,
-  .clb-aspect .clb-aspect-name { display: none; }
-
-  .clb-aspect {
-    flex-direction: column;
-    gap: 8px;
-    height: 72px;
-    border-radius: 10px;
-    background: var(--ios-fill);
-  }
-
-  .clb-aspect:active { transform: none; }
-  .clb-aspect:hover { background: var(--ios-fill-strong); }
-
-  .clb-aspect-shape {
-    width: 24px;
-    height: 24px;
-  }
-
-  .clb-aspect-shape > span { zoom: 1.4; border-width: 1.25px; }
-
-  .clb-aspect.is-on {
-    background: var(--ios-fill-strong);
-    color: var(--ios-label);
-    box-shadow: inset 0 0 0 2px var(--ios-accent);
-  }
-
-  .clb-start {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px 8px;
-    margin-top: 12px;
-    padding: 12px 16px 16px 12px;
-    border-radius: 12px;
-  }
-
-  .clb-start-pic {
-    grid-column: 1 / -1;
-    width: 208px;
-    height: 208px;
-    margin: 8px auto 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .clb-start-text { padding-left: 4px; }
-
-  .clb-section { margin-top: 44px; }
-  .clb-section:first-child { margin-top: 4px; }
-
-  .clb-slider {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px 20px;
-    margin: 16px 0 0;
-    padding: 0;
-    overflow: visible;
-  }
-
-  .clb-slide { width: auto; }
-
-  /* Bigger tiles, their drawings (and the words in them) bigger with them. */
-  .clb-card-pic { zoom: 1.4; border-radius: 9px; }
-  .clb-card:active .clb-card-pic { transform: none; }
-
-  .clb-sheet { max-width: 400px; border-radius: 16px; }
-  .clb-custom-preview { height: 220px; border-radius: 12px; }
 }

@@ -89,18 +89,15 @@ export const getDragCenter = (start: Pick<DragStart, 'x' | 'y'> & Partial<Pick<D
   y: start.centerY ?? (headerExtH + start.y * canvasH)
 });
 
-// Rotation in degrees from the centre to the pointer (the handle sits above the centre), snapped
-// to the nearest right angle within 3.5 degrees.
-export function getRotation(center: Point, coords: Point): number {
-  let angleDeg = (Math.atan2(coords.y - center.y, coords.x - center.x) * 180 / Math.PI) + 90;
-  const normalized = ((angleDeg % 360) + 360) % 360;
-  for (const snap of [0, 90, 180, 270, 360]) {
-    if (Math.abs(normalized - snap) < 3.5) {
-      angleDeg = snap === 360 ? 0 : snap;
-      break;
-    }
-  }
-  return angleDeg;
+// A layer's turn, in degrees from 0 up to 360, as the pointer goes round its centre from where it took hold (`grab`, with the
+// turn the layer had then), wherever Rotate was; without one, as if from straight above. Snapped to the nearest right
+// angle within 3.5 degrees.
+export function getRotation(center: Point, coords: Point, grab?: { coords: Point; rotation: number }): number {
+  const angle = (p: Point) => (Math.atan2(p.y - center.y, p.x - center.x) * 180) / Math.PI;
+  const turned = grab ? grab.rotation + angle(coords) - angle(grab.coords) : angle(coords) + 90;
+  const degrees = ((turned % 360) + 360) % 360;
+  const snap = [0, 90, 180, 270, 360].find((s) => Math.abs(degrees - s) < 3.5);
+  return snap === undefined ? degrees : snap % 360;
 }
 
 export type ImageLayerPatch = Partial<Pick<MemeImageLayer, 'x' | 'y' | 'width' | 'height' | 'boxWidth' | 'boxHeight' | 'scale' | 'crop' | 'fitMode'>>;

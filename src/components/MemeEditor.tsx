@@ -1,11 +1,10 @@
-import { useState, useRef, useEffect, type CSSProperties, type SyntheticEvent } from 'react';
-import { ChevronLeft, Download, Redo2, Undo2 } from 'lucide-react';
-import { createMemeEditorStore, MemeEditorStoreContext, useMemeEditorStore, useMemeEditorHistory, type EditorTemplate, type MemeDocument } from './editor/store/useMemeEditorStore';
+import { useState, useRef, useEffect, type PointerEvent } from 'react';
+import { Download, Redo2, Undo2 } from 'lucide-react';
+import { createMemeEditorStore, MemeEditorStoreContext, useMemeEditorStore, useMemeEditorStoreApi, useMemeEditorHistory, type EditorTemplate, type MemeDocument } from './editor/store/useMemeEditorStore';
 import type { GallerySave } from './editor/hooks/useExport';
 import type { MemeDraftDocument } from '../utils/memeDraftStore';
-import type { EditorMode } from './editor/editorModes';
+import { EDITOR_MODES, type EditorMode } from './editor/editorModes';
 import type { AiTemplate } from './editor/makerStarts';
-import type { MakerBarMode } from './editor/top-bar/makerTones';
 import type { EditorCanvas } from './canvas/render/sceneTypes';
 import { createEditorUiStore, EditorUiStoreContext, useEditorUiStore, useEditorUiStoreApi } from './editor/store/useEditorUiStore';
 import { useEditorSetup } from './editor/hooks/useEditorSetup';
@@ -27,14 +26,18 @@ import { useCaptionActions } from './editor/hooks/useCaptionActions';
 import { useLayerActions } from './editor/hooks/useLayerActions';
 import { useMemeDraft } from './editor/hooks/useMemeDraft';
 import { useStickerMaker } from './editor/hooks/useStickerMaker';
+import { stickerStyleOf } from './editor/stickerMaker';
 import { useCustomFonts } from './editor/hooks/useCustomFonts';
+import { loadEditorFonts } from '../utils/editorFonts';
 import EditorTopBar from './editor/top-bar/EditorTopBar';
-import MakerTopBar from './editor/top-bar/MakerTopBar';
-import { MAKER_TONES } from './editor/top-bar/makerTones';
 import { aiRestart, opensOnPrompt } from './editor/aiMeme';
 import CanvasStage from './editor/CanvasStage';
 import EditorModals from './editor/EditorModals';
 import DraftOffer from './editor/DraftOffer';
+import EditorNote from './editor/EditorNote';
+import { showNote } from './editor/note';
+import { LOCKED, isLocked } from './editor/hooks/useUnlock';
+import MakerHeader from './makers/MakerHeader';
 import { timeAgo } from '../utils/timeLabels';
 import EditorPanels from './editor/panels/EditorPanels';
 import TextWriter from './editor/panels/TextWriter';
@@ -94,6 +97,7 @@ export default function MemeEditor(props: MemeEditorProps) {
 function MemeEditorSession({ initialDocument, changedMeme, onRestoreDraft, ...props }: SessionProps) {
   const [store] = useState(() => createMemeEditorStore(props.template, initialDocument as Partial<MemeDocument> | null));
   const [uiStore] = useState(() => createEditorUiStore(props.template));
+  useEffect(() => { loadEditorFonts(); }, []);
   useEffect(() => () => store.getState().cancelPendingHistory(), [store]);
   return (
     <MemeEditorStoreContext.Provider value={store}>
@@ -124,13 +128,14 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
 
   useEditorSetup(template);
   const uiStore = useEditorUiStoreApi();
-  const draft = useMemeDraft({ restored: restoredDraft || changedMeme, onRestore: onRestoreDraft, getMode: () => uiStore.getState().mode });
+  const docStore = useMemeEditorStoreApi();
+  const draft = useMemeDraft({ restored: restoredDraft || changedMeme, made: changedMeme && Boolean(template?.aiPicked || template?.faceSwap), onRestore: onRestoreDraft, getMode: () => uiStore.getState().mode });
   useCustomFonts();
   const { activeCaption, activeSticker, activeImageLayer } = useActiveLayer();
 
   const canvasRef = useRef<EditorCanvas>(null);
   const { memeName, canvasSize, exportBlob, exportMotion, motionLoops, saveToGallery } = useExport({ canvasRef, template, onSaveToGallery, imageFit, isNativeLayout, layoutDef });
-  const { isRemovingBg, isBlurringBg, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur } = useBackgroundRemoval();
+  const { isRemovingBg, isBlurringBg, bgStage, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur } = useBackgroundRemoval();
   const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers || []);
   const isStickerMode = mode === 'sticker';
@@ -146,9 +151,9 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   const isMade = (isStickerMode && !isStickerPage) || isAiEdit || (mode === 'faceswap' && Boolean(activeTemplate?.faceSwap) && sheet !== 'faceSwap');
   const desk = useWideScreen() && (hasDeskLayout(mode) || isMade);
   useDeskRouting(desk);
-  const handleAroundCanvas = (e: SyntheticEvent) => {
+  const handleAroundCanvas = (e: PointerEvent) => {
     // Only the workspace itself: presses inside CanvasStage's wrapper are its own.
-    if (e.target !== e.currentTarget) return;
+    if (e.target !== e.currentTarget || canvasRef.current?.grabHandle?.(e)) return;
     const ui = uiStore.getState();
     if (ui.sheet) ui.closeSheet();
     else setActiveLayerId(null);
@@ -161,12 +166,20 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
   };
   const canUndo = useMemeEditorHistory((s) => s.pastStates.length > 0);
   const canRedo = useMemeEditorHistory((s) => s.futureStates.length > 0);
-  const showTopBar = !isStickerMode && mode !== 'ai';
-  const hasMakerBar = !desk && (mode === 'ai' || mode === 'faceswap');
+  // Whose colours the editor is in.
+  const { maker } = EDITOR_MODES[mode];
+  // Face Swap's page, or the memes to pick from over it, is a full screen of its own.
+  const isSwapPage = mode === 'faceswap' && (sheet === 'faceSwap' || sheet === 'memes');
+  // The makers' editing screens share a header (makers/MakerHeader); their pages draw their own.
+  const isMakerEdit = (isStickerMode && !isStickerPage) || isAiEdit || (mode === 'faceswap' && !isSwapPage);
+  const backFromMaker = isStickerMode ? () => handleStickerStepBack() : isAiEdit ? () => actions.handleChangeMeme(aiRestart(activeTemplate as AiTemplate)) : onBack;
 
   const handleStickerStepBack = () => {
     const layerWithOriginal = imageLayers.find((l) => Boolean(l.originalUrl));
     if (layerWithOriginal) {
+      // The page has the style it is in lit, and cuts it out in that again.
+      const style = stickerStyleOf(layerWithOriginal);
+      if (style) uiStore.getState().setStickerStyle(style);
       patchLayer('imageLayers', layerWithOriginal.id, {
         url: layerWithOriginal.originalUrl as string,
         originalUrl: null,
@@ -219,16 +232,15 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
     memeName, canvasSize, exportBlob, exportMotion, motionLoops, saveToGallery,
   };
 
-  // On a desktop, Back from a made sticker or AI meme goes to its maker's page, as the phone's header does.
-  const backFromDesk = isStickerMode ? handleStickerStepBack : isAiEdit ? () => actions.handleChangeMeme(aiRestart(activeTemplate as AiTemplate)) : onBack;
-
+  // A locked layer is kept from the keys as from the finger, and says why.
+  const unlessLocked = (act: () => void) => (isLocked(docStore.getState(), activeLayerId) ? showNote(uiStore, LOCKED, true) : act());
   useEditorShortcuts({
     activeLayerId,
     onUndo: handleUndo,
     onRedo: handleRedo,
-    onDelete: () => handleDeleteLayer(),
+    onDelete: () => unlessLocked(() => handleDeleteLayer()),
     onDuplicate: () => handleDuplicateLayer(),
-    onNudge: (dx, dy) => { if (activeLayerId) nudgeLayer(activeLayerId, dx, dy); },
+    onNudge: (dx, dy) => { if (activeLayerId) unlessLocked(() => nudgeLayer(activeLayerId, dx, dy)); },
     onMoveLayer: (action) => moveLayer(activeLayerId, action),
     onDeselect: () => setActiveLayerId(null),
     onPasteImage: (file) => media.addFile(file, 'Image pasted from clipboard!'),
@@ -237,55 +249,30 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
 
   return (
     <div
-      className={`meme-editor-container ui-theme animate-fade-in ${isStickerMode && !desk ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit && !desk ? 'meme-editor--ai-edit' : ''} ${hasMakerBar ? 'maker-glow' : ''} ${desk ? `meme-editor--desk meme-editor--desk-${mode}` : ''}`}
-      style={hasMakerBar ? { '--maker-tone': MAKER_TONES[mode as MakerBarMode] } as CSSProperties : undefined}
+      className={`meme-editor-container ui-theme ${changedMeme ? '' : 'animate-fade-in'} ${isStickerMode && !desk ? 'meme-editor--sticker-mode' : ''} ${isStickerPage ? 'meme-editor--sticker-page' : ''} ${isAiPage ? 'meme-editor--ai-page' : ''} ${isAiEdit && !desk ? 'meme-editor--ai-edit' : ''} ${desk ? `meme-editor--desk meme-editor--desk-${mode}` : ''}`}
+      data-maker={maker}
     >
-      {/* The AI Meme and Face Swap makers have their own top section, on a page that glows in their colour. Sticker mode is a unified single unit without top bar */}
-      {desk ? <DeskTopBar onBack={backFromDesk} /> : showTopBar ? (
-        hasMakerBar ? <MakerTopBar mode={mode} onBack={onBack} /> : <EditorTopBar onBack={onBack} />
-      ) : null}
+      {desk ? <DeskTopBar onBack={backFromMaker} /> : mode === 'full' || mode === 'social' ? <EditorTopBar onBack={onBack} /> : null}
 
-      {/* The Stickers maker's editing screen (after Generate), stickerStudioPage.css: Back (to its
-          page) on the left, undo and redo in one capsule in the middle, Export on the right. The
-          title and where it stands are said for screen readers only. */}
-      {isStickerMode && !isStickerPage && !desk && (
-        <header className="sst-header sst-header--edit">
-          <button type="button" className="sst-back" onClick={handleStickerStepBack} aria-label="Back" title="Back">
-            <ChevronLeft size={22} strokeWidth={2.4} />
-          </button>
-          <div className="sst-history" role="group" aria-label="History">
-            <button type="button" onClick={handleUndo} disabled={!canUndo} aria-label="Undo" title="Undo"><Undo2 size={19} strokeWidth={2.2} /></button>
-            <button type="button" onClick={handleRedo} disabled={!canRedo} aria-label="Redo" title="Redo"><Redo2 size={19} strokeWidth={2.2} /></button>
-          </div>
-          <button type="button" className="sst-export" onClick={toggleExport} aria-pressed={sheet === 'export'}>
-            <Download size={17} strokeWidth={2.4} aria-hidden="true" />
+      {/* The makers' editing screens, once the sticker, AI meme or swap is made: Back (to a sticker's or an AI meme's
+          page, with the same meme, idea and vibe), undo and redo in the middle, Export on the right. */}
+      {!desk && isMakerEdit && (
+        <MakerHeader
+          title={isStickerMode ? 'Sticker Studio' : isAiEdit ? 'AI Meme Studio' : 'Face Swap'}
+          status={mode === 'faceswap' && !activeTemplate?.faceSwap ? 'Pick a face and a picture' : 'Ready to export'}
+          onBack={backFromMaker}
+          middle={(
+            <div className="maker-history" role="group" aria-label="History">
+              <button type="button" onClick={handleUndo} disabled={!canUndo} aria-label="Undo" title="Undo"><Undo2 size={20} strokeWidth={2.2} /></button>
+              <button type="button" onClick={handleRedo} disabled={!canRedo} aria-label="Redo" title="Redo"><Redo2 size={20} strokeWidth={2.2} /></button>
+            </div>
+          )}
+        >
+          <button type="button" className="maker-export" onClick={toggleExport} aria-pressed={sheet === 'export'}>
+            <Download size={18} strokeWidth={2.4} aria-hidden="true" />
             Export
           </button>
-          <h1 className="sst-status ui-topbar-title">Sticker Studio</h1>
-          <p className="sst-status ui-topbar-subtitle" aria-live="polite">Ready to export</p>
-        </header>
-      )}
-
-      {/* The AI Meme maker's editing page, as Sticker Studio's (stickerStudioPage.css, in its violet:
-          aiMemeStudio.css): Back to its page (the same meme, idea and vibe) on the left, undo and redo
-          in one capsule in the middle, Export on the right. The title and where it stands are said
-          for screen readers only. */}
-      {isAiEdit && !desk && (
-        <header className="sst-header sst-header--edit aie-header">
-          <button type="button" className="sst-back" onClick={() => actions.handleChangeMeme(aiRestart(activeTemplate as AiTemplate))} aria-label="Back" title="Back">
-            <ChevronLeft size={22} strokeWidth={2.4} />
-          </button>
-          <div className="sst-history" role="group" aria-label="History">
-            <button type="button" onClick={handleUndo} disabled={!canUndo} aria-label="Undo" title="Undo"><Undo2 size={19} strokeWidth={2.2} /></button>
-            <button type="button" onClick={handleRedo} disabled={!canRedo} aria-label="Redo" title="Redo"><Redo2 size={19} strokeWidth={2.2} /></button>
-          </div>
-          <button type="button" className="sst-export" onClick={toggleExport} aria-pressed={sheet === 'export'}>
-            <Download size={17} strokeWidth={2.4} aria-hidden="true" />
-            Export
-          </button>
-          <h1 className="sst-status ui-topbar-title">AI Meme Studio</h1>
-          <p className="sst-status ui-topbar-subtitle" aria-live="polite">Ready to export</p>
-        </header>
+        </MakerHeader>
       )}
 
       {draft.offer && (
@@ -300,6 +287,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
           onDismiss={draft.dismiss}
         />
       )}
+      <EditorNote />
       {/* The tour explains the full editor's tabs; the makers explain themselves. */}
       {mode === 'full' && <FirstRunTour />}
 
@@ -316,6 +304,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
             isDrawingMode={isDrawingOn(dockTab, drawTool)}
             isRemovingBg={isRemovingBg}
             isBlurringBg={isBlurringBg}
+            bgStage={bgStage}
             onAddDrawing={handleAddDrawing}
             onDeleteLayer={handleDeleteLayer}
             onDuplicateLayer={() => handleDuplicateLayer()}

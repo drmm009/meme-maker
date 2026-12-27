@@ -14,11 +14,11 @@ describe('PageLoader', () => {
   });
 
   it('draws an outline of each page, hidden from screen readers', () => {
-    for (const layout of ['explore', 'social', 'studio', 'builder'] as PageLoaderLayout[]) {
+    for (const layout of ['explore', 'studio', 'builder'] as PageLoaderLayout[]) {
       const { container, unmount } = render(<PageLoader title="Page" layout={layout} />);
-      const outline = container.querySelector('.pl-outline');
-      expect(outline?.getAttribute('aria-hidden')).toBe('true');
-      expect(outline?.querySelectorAll('.pl-bone').length).toBeGreaterThan(3);
+      const parts = [...container.querySelectorAll('.pl-outline')];
+      expect(parts.map((part) => part.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+      for (const part of parts) expect(part.querySelectorAll('.pl-bone').length).toBeGreaterThan(1);
       unmount();
     }
   });

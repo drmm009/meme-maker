@@ -72,14 +72,23 @@ export function reflowPanels<T extends Reflowable>(items: T[], oldSlots: LayoutS
     const to = index >= 0 ? newSlots[index] ?? null : null;
     if (wholeArea && !from) return item;
     if (from && to && (wholeArea || item.slotIndex === index) && (item.type === 'video' || item.type === 'image')) {
+      const w = (item.width || 1) * (item.scaleX || 1);
+      const h = (item.height || 1) * (item.scaleY || 1);
       const mode = currentPanelPlacement(item, from);
+      // Pulled to the panel's shape, or just of that shape (a video the canvas was made for): then it's all of it, unstretched.
+      if (mode === 'stretch' && Math.abs((item.width || 1) / (item.height || 1) / (w / h) - 1) < 0.01) return { ...item, ...panelPlacement({ w, h }, to, 'fit') };
+      if (mode === 'stretch') return { ...item, x: to.x, y: to.y, scaleX: to.width / (item.width || 1), scaleY: to.height / (item.height || 1) };
       if (mode) {
-        const w = (item.width || 1) * (item.scaleX || 1);
-        const h = (item.height || 1) * (item.scaleY || 1);
         const natural = mode === 'cover' && item.crop
           ? { w: w / Math.max(0.001, item.crop.width), h: h / Math.max(0.001, item.crop.height) }
-          : mode === 'fit' ? { w, h } : { w: to.width, h: to.height };
+          : { w, h };
         return { ...item, ...panelPlacement(natural, to, mode) };
+      }
+      // Fill, its edges past the area (PlacePanel): it fills the new one.
+      const middle = Math.abs(centre.x - from.x - from.width / 2) < 1 && Math.abs(centre.y - from.y - from.height / 2) < 1;
+      if (wholeArea && middle && w > from.width - 1 && h > from.height - 1 && Math.min(w - from.width, h - from.height) < 1) {
+        const k = Math.max(to.width / w, to.height / h);
+        return { ...item, scaleX: (item.scaleX || 1) * k, scaleY: (item.scaleY || 1) * k, x: to.x + (to.width - w * k) / 2, y: to.y + (to.height - h * k) / 2 };
       }
     }
     const next = mapPoint(centre, from, to);
@@ -147,17 +156,17 @@ export function dropSlotIndex(
 
 // A photo, sticker or video's Konva.Image attributes, as the preview and the export draw it.
 // A picture clip's Konva attributes. Its crop is in its source's pixels, so applyPunch sets it
-// once the picture has loaded. A flip is a negative scale drawn back into the clip's own box (the
-// offset), so its position, size and turn stay the same.
+// once the picture has loaded. A flip is only in the drawing (mirroredScene): the clip's box, and so its handles, stays
+// the right way round.
 export const mediaAttrs = (item: Placed) => ({
   x: item.x || 0,
   y: item.y || 0,
   width: item.width || 200,
   height: item.height || 200,
-  scaleX: (item.scaleX || 1) * (item.flipX ? -1 : 1),
-  scaleY: (item.scaleY || 1) * (item.flipY ? -1 : 1),
-  offsetX: item.flipX ? item.width || 200 : 0,
-  offsetY: item.flipY ? item.height || 200 : 0,
+  scaleX: item.scaleX || 1,
+  scaleY: item.scaleY || 1,
+  flipX: Boolean(item.flipX),
+  flipY: Boolean(item.flipY),
   rotation: item.rotation || 0,
   opacity: clipOpacity(item),
 });

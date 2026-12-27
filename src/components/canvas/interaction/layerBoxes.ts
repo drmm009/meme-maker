@@ -31,13 +31,22 @@ export interface Handle {
 }
 
 export interface CaptionBox {
+  // Its frame's width; for plain text of no set width, at least MIN_TEXT_FRAME of the canvas.
   boxWidth: number;
+  // The words' own width, with their padding.
+  textWidth: number;
   boxHeight: number;
   lines: string[];
   lineHeight: number;
   padY: number;
   hasBg: boolean;
 }
+
+/** Plain text of no set width is as wide as its words, but its frame is never narrower than this share of the canvas: room
+    to grab a word or two between its handles. */
+export const MIN_TEXT_FRAME = 0.25;
+export const textFrameWidth = (cap: Pick<MemeCaption, 'hasCustomWidth' | 'width'>, hasBg: boolean, boxWidth: number, canvasWidth: number): number =>
+  (hasBg || (cap.hasCustomWidth && cap.width) ? boxWidth : Math.max(boxWidth, MIN_TEXT_FRAME * canvasWidth));
 
 // A caption's centre x. WhatsApp cards are kept inside the canvas, as the painter draws them.
 export const getCaptionCenterX = (cap: Pick<MemeCaption, 'x' | 'isWhatsAppCard' | 'width'>, canvasWidth: number): number => {
@@ -82,7 +91,7 @@ export const getCaptionBox = (
   let boxWidth = (cap.hasCustomWidth && cap.width)
     ? Math.max(maxLineWidth + padX * 2, cap.width * canvasWidth)
     : (maxLineWidth + padX * 2);
-  boxWidth = Math.min(canvasWidth - 16, boxWidth);
+  boxWidth = textFrameWidth(cap, hasBg, Math.min(canvasWidth - 16, boxWidth), canvasWidth);
   const lineHeight = captionLineHeight(cap, fontSize);
   let boxHeight = lines.length * lineHeight + padY * 2;
   if (cap.curve && Math.abs(cap.curve) > 0) {
@@ -103,7 +112,7 @@ export const getCaptionBox = (
     boxWidth = Math.max(180, (cap.width || 0.84) * canvasWidth);
     boxHeight = getWhatsAppCardHeight(ctx, cap, boxWidth);
   }
-  return { boxWidth, boxHeight, lines, lineHeight, padY, hasBg };
+  return { boxWidth, textWidth: Math.min(boxWidth, maxLineWidth + padX * 2), boxHeight, lines, lineHeight, padY, hasBg };
 };
 
 // An image layer's drawn size. `cached` is its loaded image.
@@ -116,6 +125,9 @@ export const getImageLayerBox = (layer: MemeImageLayer, cached: LoadedImage): { 
   const h = layer.boxHeight || layer.height || (baseH * fitScale * scale);
   return { baseW, baseH, fitScale, scale, w, h };
 };
+
+// A part of a picture, as shares of it.
+interface PartOf { x: number; y: number; width: number; height: number }
 
 // The scale (a layer's `scale`) at which a picture of natural size `w` x `h` fits a box (the
 // canvas's image area) whole, as large as it can be: the picture is first sized to IMAGE_LAYER_FIT
@@ -157,6 +169,30 @@ export const panelPlacement = (
   return { ...base, scale, crop, boxWidth: box.w, boxHeight: box.h };
 };
 
+/** A photo layer showing `next` of its picture where it showed `was`: what is left stays where it was, as big as it was.
+    `stage`: the canvas's width and the picture's height, which x and y are shares of. */
+export const cropPlacement = (
+  layer: MemeImageLayer,
+  natural: { w: number; h: number },
+  was: PartOf,
+  next: PartOf,
+  stage: { w: number; h: number } | null
+): Pick<MemeImageLayer, 'x' | 'y'> & { width: number; height: number; boxWidth: number; boxHeight: number } => {
+  const fit = Math.min(IMAGE_LAYER_FIT / natural.w, IMAGE_LAYER_FIT / natural.h) * (layer.scale || 1);
+  // The whole picture at the size the layer shows its part.
+  const w = (layer.boxWidth || layer.width || natural.w * fit * was.width) / was.width;
+  const h = (layer.boxHeight || layer.height || natural.h * fit * was.height) / was.height;
+  const size = { width: next.width * w, height: next.height * h };
+  const dx = (next.x + next.width / 2 - was.x - was.width / 2) * w * (layer.flipX ? -1 : 1);
+  const dy = (next.y + next.height / 2 - was.y - was.height / 2) * h * (layer.flipY ? -1 : 1);
+  const a = ((layer.rotation || 0) * Math.PI) / 180;
+  return {
+    x: layer.x + (stage ? (dx * Math.cos(a) - dy * Math.sin(a)) / stage.w : 0),
+    y: layer.y + (stage ? (dx * Math.sin(a) + dy * Math.cos(a)) / stage.h : 0),
+    ...size, boxWidth: size.width, boxHeight: size.height,
+  };
+};
+
 // Canvas pixels per screen pixel: the selection handles are sized on screen, however big the canvas
 // is drawn (1 where the canvas isn't on screen).
 export const screenScaleOf = (canvas: { width: number; getBoundingClientRect?: () => { width: number } } | null | undefined): number => {
@@ -168,60 +204,108 @@ export const screenScaleOf = (canvas: { width: number; getBoundingClientRect?: (
 // pill (34 tall) clears the frame.
 export const rotateKnobGap = (screenScale = 1): number => Math.max(32, Math.round(32 * screenScale));
 
-// The action pill above a selected layer (render/handles.js drawActionPill): Copy, Rotate and
-// Delete side by side, this many screen pixels apart, on a pill this wide and tall. Rotate is in the
-// middle, straight above the layer's centre, so turning it starts where the layer already points.
-// The pill turns with the layer.
+// The action pill beside a selected layer (render/handles.ts drawActionPill): Copy, Rotate and
+// Delete side by side, this many screen pixels apart, on a pill this wide and tall. It turns with
+// the layer.
 export const PILL_STEP = 38;
 export const PILL_W = PILL_STEP * 2 + 40;
 export const PILL_H = 34;
 
-// A handle's touch radius: at least `r` canvas pixels and 22 on screen.
-const touch = (r: number, screenScale: number) => Math.max(r, Math.round(22 * screenScale));
+// The pill's middle, from its layer's centre in the layer's own turned frame.
+export interface PillSpot { dx: number; dy: number }
 
-// The pill's three buttons over a frame whose top is `topY`. Each reaches halfway to the next.
-const pillHandles = (cx: number, topY: number, rotate: HandleType, screenScale: number): Handle[] => {
-  const y = topY - rotateKnobGap(screenScale);
+/** A layer's middle and turn, and the canvas its handles have to show on. */
+export interface HandlePlace { cx: number; cy: number; rotation?: number; canvasW: number; canvasH: number; screenScale?: number }
+
+// A spot moved just far enough for what is there, reaching `ex` across and `ey` down either side of it, to show whole.
+const ontoCanvas = ({ cx, cy, rotation = 0, canvasW, canvasH }: HandlePlace, { dx, dy }: PillSpot, ex: number, ey: number): PillSpot => {
+  const turn = (rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const onto = (v: number, half: number, size: number) => (size < half * 2 ? size / 2 : Math.min(size - half, Math.max(half, v)));
+  const [x, y] = [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+  const [mx, my] = [onto(x, ex, canvasW) - x, onto(y, ey, canvasH) - y];
+  return { dx: dx + mx * cos + my * sin, dy: dy - mx * sin + my * cos };
+};
+
+/** Where the pill goes: straight above the frame (`hh`: half its height); under it where the canvas ends above it; and
+    where neither has room, over the layer, as near the first as the canvas lets it. It slides sideways to stay on the
+    canvas. (Drawn off the canvas it couldn't be seen or pressed: a meme's top text had no way to be turned.) */
+export function pillSpot(place: HandlePlace & { hh: number }): PillSpot {
+  const { hh, rotation = 0, screenScale = 1 } = place;
+  const turn = (rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+  // Half the room the turned pill takes across and down, with a little to spare.
+  const spare = 4 * screenScale;
+  const at = (dy: number) => ontoCanvas(place, { dx: 0, dy },
+    (PILL_W * cos + PILL_H * sin) * screenScale / 2 + spare, (PILL_W * sin + PILL_H * cos) * screenScale / 2 + spare);
+  const away = hh + rotateKnobGap(screenScale);
+  const above = at(-away);
+  if (Math.abs(above.dy + away) <= spare) return above;
+  const below = at(away);
+  return Math.abs(below.dy - away) <= spare ? below : above;
+}
+
+/** Where the resize dot goes: on the corner at (dx, dy) from the layer's middle, or as near it as shows the dot whole. A
+    photo that fills the canvas, or is bigger, would have it off the edge, out of sight and reach. (The dot is 8 pixels to
+    its rim on screen; the rest clears the phone's rounded canvas corner.) */
+export const dotSpot = (place: HandlePlace, dx: number, dy: number): PillSpot => {
+  const room = 13 * (place.screenScale ?? 1);
+  return ontoCanvas(place, { dx, dy }, room, room);
+};
+type DotAt = (dx: number, dy: number) => PillSpot;
+const onCorner: DotAt = (dx, dy) => ({ dx, dy });
+
+// A handle's touch radius: at least `r` canvas pixels and 22 on screen, but on a small layer never as far as its middle
+// (`away`: how far the handle is from it), which is where a drag moves it.
+const touch = (r: number, screenScale: number, away = Infinity) => Math.max(8, Math.min(Math.max(r, Math.round(22 * screenScale)), away * 0.62));
+
+// The pill's three buttons. Each reaches halfway to the next.
+const pillHandles = (cx: number, cy: number, spot: PillSpot, rotate: HandleType, screenScale: number): Handle[] => {
+  const [x, y] = [cx + spot.dx, cy + spot.dy];
   const step = PILL_STEP * screenScale;
   const r = Math.max(14, Math.round((PILL_STEP / 2) * screenScale));
   return [
-    { type: 'duplicate_layer', x: cx - step, y, r },
-    { type: rotate, x: cx, y, r },
-    { type: 'delete_layer', x: cx + step, y, r },
+    { type: 'duplicate_layer', x: x - step, y, r },
+    { type: rotate, x, y, r },
+    { type: 'delete_layer', x: x + step, y, r },
   ];
 };
+// Straight above a frame, where there is nothing to keep clear of.
+const above = (hh: number, screenScale: number): PillSpot => ({ dx: 0, dy: -(hh + rotateKnobGap(screenScale)) });
 
-export const getStickerHandles = (stk: MemeSticker, cx: number, cy: number, screenScale = 1): Handle[] => {
+export const getStickerHandles = (stk: MemeSticker, cx: number, cy: number, screenScale = 1, spot?: PillSpot, dotAt = onCorner): Handle[] => {
   const size = getStickerBoxSize(stk);
   const hs = size / 2 + 6;
+  const dot = dotAt(hs, hs);
   return [
-    ...pillHandles(cx, cy - hs, 'rotate_sticker', screenScale),
-    { type: 'resize_sticker_br', x: cx + hs, y: cy + hs, r: touch(24, screenScale) },
+    ...pillHandles(cx, cy, spot ?? above(hs, screenScale), 'rotate_sticker', screenScale),
+    { type: 'resize_sticker_br', x: cx + dot.dx, y: cy + dot.dy, r: touch(24, screenScale, Math.hypot(dot.dx, dot.dy)) },
   ];
 };
 
-export const getCaptionHandles = (cx: number, cy: number, boxWidth: number, boxHeight: number, hitRadius: number, screenScale = 1): Handle[] => {
-  const topY = cy - boxHeight / 2;
-  const bottomY = cy + boxHeight / 2;
+export const getCaptionHandles = (cx: number, cy: number, boxWidth: number, boxHeight: number, hitRadius: number, screenScale = 1, spot?: PillSpot, dotAt = onCorner): Handle[] => {
+  const dot = dotAt(boxWidth / 2, boxHeight / 2);
   const leftX = cx - boxWidth / 2;
   const rightX = cx + boxWidth / 2;
   return [
-    ...pillHandles(cx, topY, 'rotate_caption', screenScale),
+    ...pillHandles(cx, cy, spot ?? above(boxHeight / 2, screenScale), 'rotate_caption', screenScale),
     { type: 'resize_caption_l', x: leftX, y: cy, r: hitRadius },
     { type: 'resize_caption_r', x: rightX, y: cy, r: hitRadius },
-    { type: 'resize_caption_br', x: rightX, y: bottomY, r: hitRadius },
+    { type: 'resize_caption_br', x: cx + dot.dx, y: cy + dot.dy, r: hitRadius },
   ];
 };
 
 // Face-swap layers keep their corner handles inside the oval; crop mode only has edge handles.
-export const getImageLayerHandles = (layer: MemeImageLayer, cx: number, cy: number, w: number, h: number, screenScale = 1): Handle[] => {
+export const getImageLayerHandles = (layer: MemeImageLayer, cx: number, cy: number, w: number, h: number, screenScale = 1, spot?: PillSpot, dotAt = onCorner): Handle[] => {
   const hw = w / 2 + 6;
   const hh = h / 2 + 6;
-  const t = (r: number) => touch(r, screenScale);
+  const t = (r: number, away?: number) => touch(r, screenScale, away);
+  const pill = pillHandles(cx, cy, spot ?? above(hh, screenScale), 'rotate_imageLayer', screenScale);
+  const dot = layer.isFaceMorph ? dotAt(hw * 0.72, hh * 0.72) : dotAt(hw, hh);
   if (layer.isFaceMorph) {
     return [
-      ...pillHandles(cx, cy - hh, 'rotate_imageLayer', screenScale),
-      { type: 'resize_imageLayer_br', x: cx + hw * 0.72, y: cy + hh * 0.72, r: t(24) },
+      ...pill,
+      { type: 'resize_imageLayer_br', x: cx + dot.dx, y: cy + dot.dy, r: t(24) },
     ];
   }
   if (layer.fitMode === 'crop') {
@@ -232,15 +316,24 @@ export const getImageLayerHandles = (layer: MemeImageLayer, cx: number, cy: numb
       { type: 'resize_imageLayer_r', x: cx + hw, y: cy, r: t(24) },
     ];
   }
+  const { across, down } = stretchHandles(w, h, screenScale);
   return [
-    ...pillHandles(cx, cy - hh, 'rotate_imageLayer', screenScale),
-    { type: 'resize_imageLayer_br', x: cx + hw, y: cy + hh, r: t(22) },
-    { type: 'resize_imageLayer_t', x: cx, y: cy - hh, r: t(22) },
-    { type: 'resize_imageLayer_b', x: cx, y: cy + hh, r: t(22) },
-    { type: 'resize_imageLayer_l', x: cx - hw, y: cy, r: t(22) },
-    { type: 'resize_imageLayer_r', x: cx + hw, y: cy, r: t(22) },
+    ...pill,
+    { type: 'resize_imageLayer_br', x: cx + dot.dx, y: cy + dot.dy, r: t(22, Math.hypot(dot.dx, dot.dy)) },
+    ...(down ? [
+      { type: 'resize_imageLayer_t' as const, x: cx, y: cy - hh, r: t(22, hh) },
+      { type: 'resize_imageLayer_b' as const, x: cx, y: cy + hh, r: t(22, hh) },
+    ] : []),
+    ...(across ? [
+      { type: 'resize_imageLayer_l' as const, x: cx - hw, y: cy, r: t(22, hw) },
+      { type: 'resize_imageLayer_r' as const, x: cx + hw, y: cy, r: t(22, hw) },
+    ] : []),
   ];
 };
+
+/** Whether a photo is big enough on screen for the bars that stretch it across and down: on a small one they would leave
+    nowhere to take hold of it. (Its corner still resizes it.) */
+export const stretchHandles = (w: number, h: number, screenScale = 1): { across: boolean; down: boolean } => ({ across: w >= 72 * screenScale, down: h >= 72 * screenScale });
 
 // The first handle in reach of `p`, or (closest) the nearest one in reach.
 export const findHandle = (p: Point, handles: Handle[], { closest = false }: { closest?: boolean } = {}): Handle | null => {

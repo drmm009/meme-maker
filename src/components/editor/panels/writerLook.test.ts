@@ -22,7 +22,7 @@ describe('writerLook', () => {
     expect(String(hollow.filter)).toContain('drop-shadow');
     // A gradient fills the letters, unless there's a box behind them.
     expect(writerLook({ gradient: ['#ff5a36', '#ec4899'] }, 40).style.color).toBe('transparent');
-    expect(writerLook({ gradient: ['#ff5a36', '#ec4899'], bgColor: 'black' }, 40).style.background).toBe('#000000');
+    expect(writerLook({ gradient: ['#ff5a36', '#ec4899'], bgColor: 'black' }, 40).style.backgroundColor).toBe('#000000');
   });
 
   it('says how much Arch and Smile bend, and their arc', () => {

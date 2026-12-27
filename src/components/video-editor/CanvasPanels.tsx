@@ -44,6 +44,9 @@ export function EndCardPanel() {
     const { items, canvasAspectRatio, placeEndCard } = useEditorStore.getState();
     const aspect = canvasAspectRatio || 16 / 9;
     placeEndCard(endCardClip(card, renderEndCard(card, aspect), items, aspect));
+    // Onto it, to see it.
+    const { items: placed, setPlayhead } = useEditorStore.getState();
+    setPlayhead((placed.find(isEndCard)?.startMs ?? 0) + 200);
   };
   return (
     <>

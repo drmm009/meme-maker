@@ -100,6 +100,24 @@
   box-shadow: 0 0 0 1px var(--lt-edge, rgba(255, 255, 255, 0.16)), 0 10px 30px var(--lt-edge-shadow, #00000080);
 }
 
+/* On a phone, corners as round as the boxes round it, and flat like them: its room cuts a deep shadow off short. A
+   blank canvas's start card is cut to the corners. */
+.meme-editor-container:not(.meme-editor--desk) :is(.canvas-interactive-wrapper, .meme-canvas) {
+  border-radius: 22px !important;
+}
+
+.meme-editor-container:not(.meme-editor--desk) .canvas-interactive-wrapper {
+  box-shadow: none;
+}
+
+.meme-editor-container:not(.meme-editor--desk) .meme-canvas {
+  box-shadow: 0 0 0 1px var(--lt-edge, rgba(255, 255, 255, 0.12));
+}
+
+.canvas-interactive-wrapper:has(.ie-start) {
+  overflow: hidden;
+}
+
 .editor-main {
   display: flex;
   flex-direction: row;

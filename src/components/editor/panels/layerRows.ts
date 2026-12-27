@@ -1,6 +1,6 @@
-import { Type, Smile, Image as ImageIcon, MessageSquare, MoveUpRight, Circle, Square, Minus, EyeOff, PenLine, Highlighter, MoveHorizontal } from 'lucide-react';
+import { Type, Smile, Film, Image as ImageIcon, MessageSquare, MoveUpRight, Circle, Square, Minus, EyeOff, PenLine, Highlighter, MoveHorizontal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { isSocialCardCaption } from '../memeEditorUtils';
+import { isSocialCardCaption, isVideoUrl } from '../memeEditorUtils';
 import { captionLabel } from './selection';
 import type { MemeCaption, MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
 import { isDragDrawing } from '../../canvas/interaction/drawingHits';
@@ -26,7 +26,7 @@ const rowLabel = (layer: { layerName?: string }, fallback: string) => layer.laye
 // regions among them where they sit (canvas/interaction/layerStack).
 export function layerRows(captions: MemeCaption[], stickers: MemeSticker[], images: MemeImageLayer[], drawings: unknown[] = []): LayerRow[] {
   const rows: LayerRow[] = [
-    ...images.map((l, i) => ({ id: l.id, key: 'imageLayers' as const, label: rowLabel(l, `Image ${i + 1}`), Icon: ImageIcon, zIndex: l.zIndex ?? 0, hidden: !!l.hidden, locked: !!l.locked, groupId: l.groupId })),
+    ...images.map((l, i) => ({ id: l.id, key: 'imageLayers' as const, label: rowLabel(l, `${isVideoUrl(l.url) ? 'Clip' : 'Image'} ${i + 1}`), Icon: isVideoUrl(l.url) ? Film : ImageIcon, zIndex: l.zIndex ?? 0, hidden: !!l.hidden, locked: !!l.locked, groupId: l.groupId })),
     ...stickers.map((s) => ({ id: s.id, key: 'stickers' as const, label: rowLabel(s, s.emoji || s.name || 'Sticker'), Icon: Smile, zIndex: s.zIndex ?? 0, hidden: !!s.hidden, locked: !!s.locked, groupId: s.groupId })),
     ...captions.map((c) => ({
       id: c.id,

@@ -1,46 +1,28 @@
 /* Solid surfaces instead of frosted glass, on a low-end phone or when the system asks for less
-   transparency (`html.no-glass`, set by src/utils/glassMode.ts). With `some-glass` too, the top panel,
-   the floating bar, and the template preview's and a save's sheets keep their glass.
+   transparency (`html.no-glass`, set by src/utils/glassMode.ts). With `some-glass` too, the dock's bar
+   keeps its glass.
 
    In a cascade layer, an !important declaration beats every unlayered one, whatever its selector, so
    this one rule turns off all the app's blurs, the many !important ones included. */
 @layer no-glass {
-  html.no-glass :not(.app-header, .floating-island-dock, .tp-sheet, .mg-sheet),
-  html.no-glass:not(.some-glass) :is(.app-header, .floating-island-dock, .tp-sheet, .mg-sheet),
+  html.no-glass :not(.dock-bar),
+  html.no-glass:not(.some-glass) .dock-bar,
   html.no-glass *::before,
   html.no-glass *::after {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
 
-  /* The two bars, without their blur: opaque, or the page shows sharp through their labels. */
-  html.no-glass:not(.some-glass) :is(.app-header, .floating-island-dock) {
-    background: #12151f !important;
+  /* The dock's bar, without its blur: opaque, or the page shows sharp through its icons. */
+  html.no-glass:not(.some-glass) .dock-bar {
+    background: #1e2028 !important;
   }
 
-  html.no-glass:not(.some-glass) [data-theme='light'] :is(.app-header, .floating-island-dock) {
+  html.no-glass:not(.some-glass) [data-theme='light'] .dock-bar {
     background: #fff !important;
   }
 
-  /* Sheets that were see-through glass go fully opaque, so nothing behind shows through their text. */
-  html.no-glass :is(
-    .sf-profile,
-    .mg-confirm-group,
-    .mg-confirm-cancel,
-    .acc-sheet,
-    .cs-sheet,
-    .mk-sheet,
-    .nt-sheet,
-    .sb-sheet,
-    .clb-sheet
-  ) {
-    background: var(--ios-surface, #1c1c1e) !important;
-  }
-
-  html.no-glass:not(.some-glass) :is(.tp-sheet, .mg-sheet) {
-    background: var(--ios-surface, #1c1c1e) !important;
-  }
-
+  /* A pull-down menu goes fully opaque, so nothing behind shows through its words. */
   html.no-glass .ios-menu {
     background: var(--ios-surface, #1c1c1e) !important;
   }

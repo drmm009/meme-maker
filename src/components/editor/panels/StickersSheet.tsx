@@ -88,7 +88,7 @@ function StickerCard({ sticker, onPick }: { sticker: GraphicSticker; onPick: (s:
 // out like the Explore page, a shelf per category (thug life shades, rage faces, bubbles...) with
 // See all, then the 3D pack (src/utils/stickerPack.ts) a shelf per keyboard group; a category or
 // a search (both kinds) shows a grid; Animated and GIFs come from Giphy (GiphyResults),
-// with mood chips (Trending, Reactions, LOL…) to browse by.
+// with mood chips (Trending, Reactions, LOL…) to browse by. Without a Giphy key there is only Stickers, and no track.
 // `only` narrows it to one job (the video editor's separate Stickers and GIFs sheets): 'stickers'
 // keeps Stickers / Animated without GIFs, 'gifs' is a GIFs sheet with no track.
 // `look`: the image editor's own look for the sheet (the Templates sheet's, EditorPanels).
@@ -128,7 +128,7 @@ export default function StickersSheet({ actions, onClose, only, look }: { action
       total={local ? MEME_TOTAL + pack.length : undefined}
       onClose={onClose}
       search={local || keyed ? { value: query, onChange: setQuery, ...SEARCH[kind] } : undefined}
-      tabs={only === 'gifs' ? undefined : { items: SWITCH_KINDS, extra: only ? undefined : GIF_KIND, active: kind, onPick: switchKind }}
+      tabs={only === 'gifs' || !keyed ? undefined : { items: SWITCH_KINDS, extra: only ? undefined : GIF_KIND, active: kind, onPick: switchKind }}
       chips={!local && keyed ? GIPHY_MOODS.map(({ id, label }) => ({ id, label })) : undefined}
       active={!local && !query.trim() ? mood : null}
       onChip={chooseMood}

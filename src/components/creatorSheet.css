@@ -1,6 +1,6 @@
-/* The Creator sheet (CreatorSheet.tsx), on the shared iOS look (pages/iosLook.css): a grabber, the
-   title with a round close button, the two main makers as photo cards, the AI meme row, then More
-   tools as an inset grouped list; the sheet is frosted glass. */
+/* The Create sheet (CreatorSheet.tsx), on the pages' shared look (pages/iosLook.css): a grabber, a large
+   title with a round close button, the two main makers as tall photo cards, then a row each for the AI
+   meme maker and the other tools. */
 
 .cs-backdrop {
   position: fixed;
@@ -9,8 +9,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  /* Lighter than a plain dim, so the page shows through the glass sheet. */
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.62);
   animation: cs-fade 0.22s var(--ios-ease);
 }
 
@@ -18,28 +17,29 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 520px;
-  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  /* Frosted glass: the sheet's colour, partly see-through, over a strong blur of the page; a light
-     rim along the top edge catches the light. A browser without backdrop blur gets it solid. */
-  background: color-mix(in srgb, var(--ios-surface) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  max-height: calc(100dvh - 10px - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 32px 32px 0 0;
+  background: var(--ios-surface);
   transition: transform 0.24s var(--ios-ease);
-  animation: cs-up 0.34s var(--ios-ease);
+  animation: cs-up 0.42s var(--ios-ease);
 }
+
+.cs-sheet::-webkit-scrollbar { display: none; }
 
 .cs-handle {
   display: grid;
   place-items: center;
-  height: 22px;
+  height: 26px;
   cursor: grab;
   touch-action: none;
 }
 
 .cs-grabber {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 999px;
   background: var(--ios-fill-strong);
@@ -52,15 +52,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 6px 0 16px;
+  margin: 4px 0 18px;
 }
 
 .cs-title {
   margin: 0;
-  font-size: var(--fs-xl);
+  font-size: clamp(22px, 8.6vw, 34px);
   font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
   color: var(--ios-label);
 }
 
@@ -68,24 +68,24 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--ios-fill);
-  color: var(--ios-label-2);
+  background: var(--ios-surface-2);
+  color: var(--ios-label);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.2s var(--ios-ease), transform 0.16s var(--ios-ease);
 }
 
-.cs-close svg { width: 17px; height: 17px; }
-.cs-close:active { transform: scale(0.92); background: var(--ios-fill-strong); }
+.cs-close svg { width: 20px; height: 20px; }
+.cs-close:active { transform: scale(0.92); }
 
-/* Each maker's colour, as on Home's maker cards (homeTools.css). */
+/* Each maker's colour. Home's maker cards (homeTools.css) are calm shades of the same ones. */
 .cs-tone--image { --cs-color: #ff9f0a; }
-.cs-tone--video { --cs-color: #38bdf8; }
+.cs-tone--video { --cs-color: #ff5e36; }
 .cs-tone--ai { --cs-color: #a78bfa; }
 .cs-tone--stickers { --cs-color: #2fd39b; }
 .cs-tone--gif { --cs-color: #c4f04d; }
@@ -93,27 +93,25 @@
 /* On the light sheet the brightest colours wash out: deeper lime and green there. */
 [data-theme='light'] .cs-tone--gif { --cs-color: #5f8f0a; }
 [data-theme='light'] .cs-tone--stickers { --cs-color: #10a06f; }
+[data-theme='light'] .cs-tone--ai { --cs-color: #7446e8; }
+[data-theme='light'] .cs-tone--faceswap { --cs-color: #d8401c; }
 
 /* ---- The two photo cards ---- */
 
 .cs-main {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .cs-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   min-width: 0;
-  aspect-ratio: 1 / 1.08;
-  max-height: 250px;
+  height: clamp(168px, 28dvh, 250px);
   padding: 0;
   overflow: hidden;
   border: none;
-  border-radius: 22px;
+  border-radius: 28px;
   background: #111114;
   color: #ffffff;
   text-align: left;
@@ -123,31 +121,9 @@
   transition: transform 0.18s var(--ios-ease);
 }
 
-/* A hairline round the photo, so a light picture keeps its edge on the sheet. */
-.cs-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  pointer-events: none;
-}
-
-/* The dark fade the name sits on. */
-.cs-card::after {
-  content: '';
-  position: absolute;
-  inset: 40% 0 0;
-  z-index: -1;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.88));
-  pointer-events: none;
-}
-
 .cs-card-picture {
   position: absolute;
   inset: 0;
-  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -156,43 +132,42 @@
   transition: transform 0.45s var(--ios-ease);
 }
 
-/* Batman's slap in the middle; Drake's face high. */
-.cs-card--image .cs-card-picture { object-position: 55% 60%; }
-.cs-card--video .cs-card-picture { object-position: 62% 20%; }
+/* Batman and the slap in frame; Drake's face, high and clear of the name. */
+.cs-card--image .cs-card-picture { object-position: 72% 50%; }
+.cs-card--video .cs-card-picture { object-position: 66% 0; }
 
-/* Frosted chips on the photo: the maker's icon top left, the video's pill top right. */
-.cs-card-badge,
+/* What sits on the photo: dark frosted glass, dark enough to read on without the blur. */
+.cs-card-text,
 .cs-card-pill {
   position: absolute;
-  top: 10px;
-  display: inline-flex;
-  align-items: center;
-  background: rgba(20, 20, 24, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+  background: rgba(12, 13, 17, 0.74);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
 }
 
-.cs-card-badge {
-  left: 10px;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  color: #ffffff;
+.cs-card-text {
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px 13px;
+  border-radius: 20px;
 }
-
-.cs-card-badge svg { width: 18px; height: 18px; }
 
 .cs-card-pill {
+  top: 10px;
   right: 10px;
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px 0 8px;
+  height: 28px;
+  padding: 0 11px 0 9px;
   border-radius: 999px;
   font-size: var(--fs-xs);
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -217,48 +192,36 @@
 .cs-bars i:nth-child(2) { animation-delay: -0.35s; }
 .cs-bars i:nth-child(3) { animation-delay: -0.7s; }
 
-.cs-card-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 0 14px 14px;
-}
-
 .cs-card-label {
   font-size: var(--fs-xl);
   font-weight: 850;
   line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  letter-spacing: -0.03em;
 }
 
 .cs-card-about {
-  overflow: hidden;
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.78);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: #c9ccd6;
 }
 
 .cs-card:active { transform: scale(0.97); }
 
-/* ---- The AI meme row ----
-   A quiet grouped row like an iOS list cell: the wand on a dark tile like the tools' (with a soft
-   violet glow), the name with a small NEW tag and a line, a grey chevron. */
+/* ---- The rows ----
+   Each a card of its own: the maker's icon on a tile tinted in its colour, its name over a short line,
+   and a chevron. */
 
-.cs-ai {
+.cs-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  margin-top: 10px;
-  padding: 10px 14px 10px 10px;
+  min-height: 72px;
+  padding: 11px 16px 11px 12px;
   border: none;
-  border-radius: 20px;
-  background: var(--ios-fill);
+  border-radius: 24px;
+  background: var(--ios-surface-2);
   color: var(--ios-label);
   text-align: left;
   cursor: pointer;
@@ -266,23 +229,47 @@
   transition: transform 0.18s var(--ios-ease), background-color 0.2s var(--ios-ease);
 }
 
-.cs-ai-icon {
+.cs-ai { margin-top: 12px; }
+
+.cs-section {
+  margin: 22px 4px 10px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ios-label-2);
+}
+
+.cs-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-row-icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-  background:
-    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cs-color) 30%, transparent), transparent 70%),
-    #0d0d10;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--cs-color) 20%, transparent);
   color: var(--cs-color);
 }
 
-.cs-ai-icon svg { width: 23px; height: 23px; }
+.cs-row-icon svg { width: 24px; height: 24px; }
 
-.cs-ai-text {
+/* GIF maker's glyph: the word in a small rounded box, the icons' size. */
+.cs-gif-glyph {
+  padding: 3px 4px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.cs-row-text {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -290,155 +277,58 @@
   min-width: 0;
 }
 
-.cs-ai-title {
+.cs-row-label {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: var(--fs-lg);
-  font-weight: 750;
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+}
+
+.cs-row-about {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--ios-label-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cs-ai-new {
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: var(--cs-color);
   color: #15121f;
   font-size: var(--fs-xs);
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.cs-ai-about {
-  overflow: hidden;
-  font-size: var(--fs-sm);
-  line-height: 1.3;
-  color: var(--ios-label-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cs-ai-go {
-  display: grid;
-  flex: none;
-  place-items: center;
-  color: var(--ios-label-3, var(--ios-label-2));
-}
-
-.cs-ai-go svg { width: 20px; height: 20px; }
-
-.cs-ai:active { transform: scale(0.98); background: var(--ios-fill-strong); }
-
-/* ---- More tools ----
-   An inset grouped list, as in iOS Settings: each row the bare icon in its maker's colour, the name
-   and a short line beside it, and a chevron; hairlines between the rows start after the icon. */
-
-.cs-section {
-  margin: 20px 4px 8px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--ios-label-2);
-}
-
-.cs-tools {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-/* A tool: one card with everything inside it, all centred. A plain grey rounded square; the maker's
-   icon, bare, in its colour in the middle of the room above; the name and a short line at the foot. */
-.cs-tool {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-  aspect-ratio: 1;
-  padding: 11px 10px;
-  overflow: hidden;
-  border: none;
-  border-radius: 22px;
-  background: var(--ios-fill);
-  color: var(--ios-label);
-  text-align: center;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.18s var(--ios-ease), background-color 0.2s var(--ios-ease);
-}
-
-.cs-tool-icon {
-  display: grid;
-  place-items: center;
-  /* It takes the room above the text and sits in the middle of it. */
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  color: var(--cs-color);
-}
-
-.cs-tool-icon svg { width: 30px; height: 30px; }
-
-/* GIF maker's glyph: the word in a small rounded box, the icons' size. */
-.cs-gif-glyph {
-  padding: 3px 4px;
-  border: 2.25px solid currentColor;
-  border-radius: 7px;
-  font-size: var(--fs-xs);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.04em;
-}
-
-.cs-tool-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: center; }
-
-.cs-tool-label,
-.cs-tool-about {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cs-tool-label {
-  font-size: var(--fs-base);
-  font-weight: 750;
   line-height: 1.2;
-  letter-spacing: -0.012em;
+  letter-spacing: 0;
 }
 
-.cs-tool-about {
-  font-size: var(--fs-xs);
-  line-height: 1.3;
+[data-theme='light'] .cs-ai-new { color: #ffffff; }
+
+.cs-row-go {
+  flex: none;
+  width: 20px;
+  height: 20px;
   color: var(--ios-label-2);
 }
 
-.cs-tool:active { transform: scale(0.96); }
+.cs-row:active { transform: scale(0.98); }
 
 @media (hover: hover) {
-  .cs-close:hover { background: var(--ios-fill-strong); }
+  .cs-close:hover,
+  .cs-row:hover { background: color-mix(in srgb, var(--ios-label) 8%, var(--ios-surface-2)); }
   .cs-card:hover .cs-card-picture { transform: scale(1.04); }
-  .cs-ai:hover { background: var(--ios-fill-strong); }
-  .cs-tool:hover { background: var(--ios-fill-strong); }
 }
 
 .cs-card:focus-visible,
-.cs-ai:focus-visible,
+.cs-row:focus-visible,
 .cs-close:focus-visible {
-  outline: 2px solid var(--cs-color, var(--ios-accent));
+  outline: 3px solid var(--cs-color, var(--ios-accent));
   outline-offset: 2px;
-}
-
-.cs-tool:focus-visible { outline: 2px solid var(--cs-color); outline-offset: 2px; }
-
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .cs-sheet { background: var(--ios-surface); }
 }
 
 /* A wide screen: the sheet in the middle, rounded all round. */
@@ -446,12 +336,14 @@
   .cs-backdrop { align-items: center; }
 
   .cs-sheet {
-    padding-top: 10px;
-    border-radius: 28px;
+    max-width: 560px;
+    padding: 24px;
+    border-radius: 32px;
     animation-name: cs-pop;
   }
 
   .cs-handle { display: none; }
+  .cs-head { margin-top: 0; }
 }
 
 @keyframes cs-fade {
@@ -482,7 +374,8 @@
   }
 
   .cs-card:active,
-  .cs-ai:active {
+  .cs-row:active,
+  .cs-close:active {
     transform: none;
   }
 }

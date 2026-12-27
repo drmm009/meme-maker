@@ -1,0 +1,169 @@
+/* A small sheet over a maker's page (PickerSheet.tsx): from the bottom on a phone, a window in the middle on a
+   desktop. Flat, in the page's own greys. */
+
+.maker-sheet-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.6);
+  animation: maker-dim-in 0.2s ease-out;
+  transition: background-color 0.3s ease;
+}
+
+/* Closing: the dim fades as the sheet slides down. */
+.maker-sheet-dim.is-closing {
+  background-color: transparent;
+}
+
+.maker-sheet {
+  width: 100%;
+  padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 30px 30px 0 0;
+  background: var(--mk-box);
+  color: var(--mk-text);
+  animation: maker-sheet-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The grip and title row are its drag area. */
+.maker-sheet-grip,
+.maker-sheet-head {
+  touch-action: none;
+  cursor: grab;
+}
+
+.maker-sheet-grip {
+  display: block;
+  width: 64px;
+  height: 20px;
+  margin: -8px auto 0;
+}
+
+.maker-sheet-grip::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 999px;
+  background: var(--mk-line);
+}
+
+.maker-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.maker-sheet-title {
+  margin: 0 0 0 4px;
+  font-size: var(--fs-xl);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.maker-sheet-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  cursor: pointer;
+}
+
+/* Ways to get a picture: big tiles, side by side. */
+.maker-sheet-ways {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+}
+
+.maker-page .maker-sheet-way {
+  position: relative;
+  display: grid;
+  gap: 9px;
+  place-content: center;
+  justify-items: center;
+  height: 104px;
+  padding: 0;
+  border: none;
+  border-radius: 24px !important;
+  background: var(--mk-box-2);
+  color: var(--mk-text);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  cursor: pointer;
+  transition: scale 0.16s ease;
+}
+
+.maker-sheet-way:active {
+  scale: 0.97;
+}
+
+.maker-sheet-way svg {
+  color: var(--mk-accent);
+}
+
+@keyframes maker-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes maker-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (min-width: 1024px) {
+  .maker-sheet-dim {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .maker-sheet {
+    box-sizing: border-box;
+    width: 460px;
+    max-height: calc(100% - 48px);
+    padding: 22px;
+    overflow-y: auto;
+    border-radius: 30px;
+    animation: maker-window-in 0.2s ease-out;
+  }
+
+  .maker-sheet-grip {
+    display: none;
+  }
+
+  .maker-sheet-head {
+    cursor: default;
+  }
+}
+
+@keyframes maker-window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maker-sheet-dim,
+  .maker-sheet {
+    animation: none;
+  }
+
+  .maker-sheet-way {
+    transition: none;
+  }
+}

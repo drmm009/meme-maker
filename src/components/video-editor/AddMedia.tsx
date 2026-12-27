@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useState, type ChangeEvent, ty
 import { useEditorStore, type NewClip } from '../../store/useVideoEditorStore';
 import MediaLibrary from './MediaLibrary';
 import { isLibrary, type LibraryKind } from './libraryKinds';
-import { addMediaFile, type MediaType } from './mediaFile';
+import { addPicked, type MediaType } from './mediaFile';
 import { openVideoWriter } from './videoWriter';
 
 const addItem = (item: NewClip) => useEditorStore.getState().addItem(item);
@@ -11,9 +11,9 @@ const addItem = (item: NewClip) => useEditorStore.getState().addItem(item);
 export interface AddMediaHandle { open: (kind: string) => void }
 type FileKind = 'photo' | 'video' | 'audio';
 
-// Every library, as the image editor's: full height over the whole editor, top bar included, in
-// Sticker Studio's Templates look in the editors' orange (as the image editor's EDITOR_LIBRARY_LOOK).
-const LOOK = 'sst-templates ie-tpl-orange';
+// Every library, as the image editor's: full height over the whole editor, top bar included, in the libraries' look
+// (editor/panels/libraryLook.css) and this editor's colour.
+const LOOK = 'sst-templates';
 
 // Everything that adds to the timeline: file pickers and the library sheets. The tool rail
 // calls ref.open(kind) with one of: text, stickers, emoji, gifs, templates, photo, video, clips, sounds, audio.
@@ -41,16 +41,15 @@ const AddMedia = forwardRef<AddMediaHandle>(function AddMedia(_props, ref) {
 
   const close = () => setSheet(null);
   const onFile = (type: MediaType) => (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // A video onto an empty canvas sets the canvas to its shape (as a link or template does).
-    if (file) addMediaFile(file, type, { fitCanvas: true });
+    // Copied out first: clearing the field, so the same file can be picked again, empties its list.
+    addPicked([...(e.target.files ?? [])], type);
     e.target.value = '';
   };
 
   return (
     <>
       <input type="file" ref={inputs.photo} hidden accept="image/*" onChange={onFile('image')} />
-      <input type="file" ref={inputs.video} hidden accept="video/*" onChange={onFile('video')} />
+      <input type="file" ref={inputs.video} hidden accept="video/*" multiple onChange={onFile('video')} />
       <input type="file" ref={inputs.audio} hidden accept="audio/*" onChange={onFile('audio')} />
       {sheet && <div className="vt-library ie-panels--full"><MediaLibrary kind={sheet} onClose={close} look={LOOK} /></div>}
     </>

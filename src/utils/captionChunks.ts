@@ -91,11 +91,11 @@ export const captionStyle = (styleId: string, item: { text?: string; captionText
   return { ...props, captionStyle: styleId, text: edited ? item.text : (upper ? heard.toUpperCase() : heard) };
 };
 
-// Caption text items for a canvas of `canvas` (preview pixels): centred, in the lower third,
-// wrapped to 84% of the width.
-export const captionItems = (captions: readonly TimedText[], styleId: string, canvas: { width: number; height: number }) => {
-  const w = canvas.width;
-  const h = canvas.height;
+// Caption text items for the picture's part of the canvas, `area` (stage units: utils/videoPanels'
+// pictureArea): centred, in its lower third, wrapped to 84% of the width.
+export const captionItems = (captions: readonly TimedText[], styleId: string, area: { x: number; y: number; width: number; height: number }) => {
+  const w = area.width;
+  const h = area.height;
   const fontSize = Math.round(Math.max(18, Math.min(w, h) * 0.085));
   const width = Math.round(w * 0.84);
   return captions.map((c) => ({
@@ -105,8 +105,8 @@ export const captionItems = (captions: readonly TimedText[], styleId: string, ca
     captionText: c.text,
     startMs: c.startMs,
     endMs: c.endMs,
-    x: Math.round((w - width) / 2),
-    y: Math.round(h * 0.72),
+    x: Math.round(area.x + (w - width) / 2),
+    y: Math.round(area.y + h * 0.72),
     width,
     align: 'center' as const,
     fontSize,

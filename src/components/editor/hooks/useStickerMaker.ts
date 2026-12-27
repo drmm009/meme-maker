@@ -5,10 +5,11 @@ import { STICKER_LOOK_RESET, STICKER_OUTLINE, STICKER_PHOTO, stickerStyleLook } 
 
 // The Stickers maker: a photo added in the 'sticker' mode (Upload image or Gallery) is centred and
 // sized to fill the square, and left selected-free so the sticker shows clean. Generate cuts out
-// every photo not cut out yet and gives it the look of the sticker style picked (stickerStyle); Die-cut
+// every photo not cut out yet, trimmed to its subject so that fills the square however small it was in the
+// photo, and gives it the look of the sticker style picked (stickerStyle); Die-cut
 // turns that outline on or off for the cut-out photos (and later ones). Photos already there when
 // the editor opens (a restored draft) aren't moved; nothing happens in the other modes.
-export function useStickerMaker({ removeBackground }: { removeBackground: () => Promise<void> }) {
+export function useStickerMaker({ removeBackground }: { removeBackground: (options: { trim: boolean }) => Promise<void> }) {
   const store = useMemeEditorStoreApi();
   const ui = useEditorUiStoreApi();
   const removeRef = useRef(removeBackground);
@@ -39,7 +40,7 @@ export function useStickerMaker({ removeBackground }: { removeBackground: () => 
     for (const id of uncut) {
       // Removal works on the selected layer.
       store.getState().setActiveLayerId(id);
-      await removeRef.current();
+      await removeRef.current({ trim: true });
       const layer = store.getState().imageLayers.find((l) => l.id === id);
       if (layer?.originalUrl) {
         const { stickerStyle, stickerDieCut } = ui.getState();

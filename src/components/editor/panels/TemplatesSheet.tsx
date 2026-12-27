@@ -91,9 +91,10 @@ function GridCard({ template, ...rest }: CardProps) {
 // Media > Templates, laid out like the Explore page: shelves by category, trending first, each with
 // See all; a category or a search shows a grid. A pick adds the template's picture as a photo layer;
 // the star is shared with the home screen and Explore. `onPick` and `title` reuse it for another
-// job (the Face Swap maker's meme picker). In the image editor it wears Sticker Studio's Templates
-// look (`sst-templates`, stickerStudioPage.css) in the editor's orange (`ie-tpl-orange`,
-// templatesSheet.css); a maker gives its own (Sticker Studio's green, the AI maker's violet).
+// job (the Face Swap maker's meme picker); `pictures` leaves the social cards out, where the pick is used
+// as a picture: a card is made of words on a plain canvas. It wears the libraries' look (`sst-templates`, libraryLook.css),
+// in the image editor in the editor's orange (`ie-tpl-orange`, templatesSheet.css), in a maker in the
+// maker's colour.
 export default function TemplatesSheet({ className = 'sst-templates ie-tpl-orange', ...props }: Omit<TemplatesBrowserProps, 'templates'>) {
   const templates = useEditorUiStore((s) => s.openSourceTemplates);
   return <TemplatesBrowser {...props} className={className} templates={templates} />;
@@ -105,12 +106,15 @@ interface TemplatesBrowserProps {
   onClose: () => void;
   onPick?: (t: SizedTemplate) => void;
   title?: string;
-  /** A maker's own look for the sheet (Sticker Studio: `sst-templates`, stickerStudioPage.css). */
+  /** The sheet's look: a maker's is `sst-templates` alone, in its colour. */
   className?: string;
+  /** Only templates with a picture of their own. */
+  pictures?: boolean;
 }
 
 // The sheet itself, on any list of templates (the video editor's, outside the image editor's store).
-export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 'Templates', className }: TemplatesBrowserProps) {
+export function TemplatesBrowser({ templates: all, actions, onClose, onPick, title = 'Templates', className, pictures = false }: TemplatesBrowserProps) {
+  const templates = useMemo(() => (pictures ? all.filter((t) => t.category !== 'social') : all), [all, pictures]);
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('all');
   const favorites = useFavorites();
@@ -147,7 +151,7 @@ export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 
       total={counts.all}
       onClose={onClose}
       search={{ value: query, onChange: setQuery, placeholder: 'Search Drake, Doge, Chad…', label: 'Search templates' }}
-      chips={TABS.map((t) => ({ ...t, count: t.id === 'all' ? undefined : counts[t.id] }))}
+      chips={TABS.filter((t) => !pictures || t.id !== 'social').map((t) => ({ ...t, count: t.id === 'all' ? undefined : counts[t.id] }))}
       active={query ? null : tag}
       onChip={choose}
     >
@@ -177,7 +181,9 @@ export function TemplatesBrowser({ templates, actions, onClose, onPick, title = 
   );
 }
 
-// The Face Swap maker's Meme: the same browser, a pick starting the maker afresh on that meme.
-export function MemePickerSheet({ actions, onClose }: { actions: EditorActions; onClose: () => void }) {
-  return <TemplatesSheet actions={actions} onClose={onClose} title="Pick a meme" onPick={(t) => actions.handleChangeMeme(t)} />;
+// The Face Swap maker's memes: the same browser in the makers' look, a pick starting the maker afresh on that meme.
+// Closed without one, it goes back to Face Swap's page, which it opened from.
+export function MemePickerSheet({ actions }: { actions: EditorActions; onClose: () => void }) {
+  const openSheet = useEditorUiStore((s) => s.openSheet);
+  return <TemplatesSheet actions={actions} onClose={() => openSheet('faceSwap')} title="Pick a meme" className="sst-templates" pictures onPick={(t) => actions.handleChangeMeme(t)} />;
 }

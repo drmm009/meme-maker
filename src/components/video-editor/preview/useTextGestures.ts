@@ -6,8 +6,9 @@ import type { TextBitmap } from '../../../utils/textBitmap';
 import type { TextClip } from '../../../model/videoProject';
 import { pinchChange } from '../../canvas/interaction/layerPinch';
 import type { TwoFingers } from '../../canvas/interaction/layerPinch';
-import { holdSelection } from './selectionStyle';
-import { centreOf, cornerForCentre, snapToCentre } from './textGestures';
+import { holdSelection, knobAt } from './selectionStyle';
+import type { Guides } from './CentreGuides';
+import { centreOf, cornerForCentre, fingersOf, snapToCentre } from './textGestures';
 import { nodeCentre, setDragPoint } from './panelDrag';
 import type { Size } from './textGestures';
 
@@ -17,7 +18,6 @@ type Look = Partial<TextClip>;
 interface Pinch { from: TwoFingers; at: TwoFingers; rotation: number; base: Look; centre: { x: number; y: number }; drawn: number }
 type Point = { x: number; y: number };
 type Box = { x: number; y: number; width: number; height: number; rotation: number };
-export interface Guides { vertical: number | null; horizontal: number | null }
 
 interface Options {
   item: Look;
@@ -32,11 +32,6 @@ interface Options {
 
 // How often a scaling gesture draws the text sharp at its new size.
 const CRISP_MS = 120;
-
-const fingers = (touches: TouchList): TwoFingers => ({
-  a: { x: touches[0].clientX, y: touches[0].clientY },
-  b: { x: touches[1].clientX, y: touches[1].clientY },
-});
 
 // The preview text's gestures, as the image editor's captions have them: the text is redrawn at
 // its new size as a handle or pinch moves (never a stretched picture), and saved once on release.
@@ -173,7 +168,8 @@ export function useTextGestures({ item, isSelected, nodeRef, trRef, bitmapRef, s
   const anchorDragBoundFunc = (_old: Point, pos: Point): Point => {
     const tr = trRef.current;
     const name = tr?.getActiveAnchor() || '';
-    if (!tr || !name || name === 'rotater') return pos;
+    if (!tr || !name) return pos;
+    if (name === 'rotater') return knobAt(tr, pos);
     const sx = name.includes('right') ? 1 : name.includes('left') ? -1 : 0;
     const sy = name.includes('bottom') ? 1 : name.includes('top') ? -1 : 0;
     const across = `${sy > 0 ? 'top' : sy < 0 ? 'bottom' : 'middle'}-${sx > 0 ? 'left' : sx < 0 ? 'right' : 'center'}`;
@@ -247,8 +243,8 @@ export function useTextGestures({ item, isSelected, nodeRef, trRef, bitmapRef, s
       const b = bitmapRef.current;
       if (!b) return;
       pinch = {
-        from: fingers(t),
-        at: fingers(t),
+        from: fingersOf(t),
+        at: fingersOf(t),
         rotation: node.rotation(),
         base: { ...itemRef.current, ...liveRef.current, x: node.x(), y: node.y() },
         centre: centreOf(node.x(), node.y(), b.boxWidth, b.boxHeight, node.rotation()),
@@ -281,7 +277,7 @@ export function useTextGestures({ item, isSelected, nodeRef, trRef, bitmapRef, s
       if (!pinch || t.length < 2) return;
       e.preventDefault();
       const p = pinch;
-      p.at = fingers(t);
+      p.at = fingersOf(t);
       if (dueCrisp()) {
         cancelLater();
         schedule(() => sharp(p));

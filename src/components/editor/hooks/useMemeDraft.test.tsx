@@ -30,7 +30,7 @@ const savedDraft = {
   media: {},
 } as unknown as MemeDraft & { document: Partial<MemeDocument> };
 
-const setup = (opts: { restored?: boolean; getMode?: () => EditorMode } = {}) => {
+const setup = (opts: { restored?: boolean; made?: boolean; getMode?: () => EditorMode } = {}) => {
   const store = createMemeEditorStore(template);
   const onRestore = vi.fn();
   const wrapper = ({ children }: { children: ReactNode }) => <MemeEditorStoreContext.Provider value={store}>{children}</MemeEditorStoreContext.Provider>;
@@ -61,6 +61,18 @@ describe('useMemeDraft', () => {
     const { result } = setup({ restored: true });
     await act(async () => {});
     expect(result.current.offer).toBeNull();
+  });
+
+  it('keeps what a maker has just made before anything on it is changed', async () => {
+    vi.useFakeTimers();
+    setup({ restored: true, made: true, getMode: () => 'ai' });
+    await act(async () => { vi.advanceTimersByTime(1100); });
+    expect(io.saveModes).toEqual(['ai']);
+    // Not one that was only opened again.
+    io.saveModes = [];
+    setup({ restored: true });
+    await act(async () => { vi.advanceTimersByTime(1100); });
+    expect(io.saveModes).toEqual([]);
   });
 
   it('saves after an edit, not on setup, and the edit withdraws the offer', async () => {

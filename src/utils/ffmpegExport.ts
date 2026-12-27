@@ -5,7 +5,7 @@ export { fetchFile };
 import { generateGridImage } from './gridHelper';
 import { BANDS, bandsImage, bandsOn, underBands, withBands } from './videoBands';
 import { fitUnderFrame, frameFit } from './videoFrame';
-import { isGifUrl } from './gif';
+import { GIF_MAX_SIDE, isGifUrl } from './gif';
 import { ExportCancelledError, etaSeconds, overallPercent, parseFfmpegTime } from './exportProgress';
 import { downloadBlob } from './shareFile';
 import { drawOrder } from './layerOrder';
@@ -15,7 +15,7 @@ import { clipOpacity } from '../model/videoProject';
 import { audioExtension, createExportGraph, outputSize, textStills, visualSize } from './exportGraph';
 import { voiceSpans } from './ducking';
 import { drawTextClip, loadTextFonts } from './textBitmap';
-import { hasStickerLook, stickerLookPng } from './stickerLook';
+import { hasStickerLook, stickerLookFile } from './stickerLook';
 import { hasPhotoPicture, isPhotoFramed, photoLookFile } from './photoLook';
 import { NEEDS_FRAME_RENDERER, needsFrameRenderer } from './personSegmenter';
 import type { AudioClip, Clip, ImageClip, LayoutSlot, StickerClip, TextClip, VideoClip } from '../model/videoProject';
@@ -77,6 +77,9 @@ export class FFmpegCrashedError extends Error {
 // A running command that prints nothing for this long is taken to be stuck (a render prints
 // progress several times a second).
 const IDLE_LIMIT_MS = 60000;
+// Nor does one that goes on printing the same moment of the video: it waits for something that never comes, and FFmpeg's
+// memory grows until the page dies. (Before the first moment it may be busy with a GIF's colours.)
+const STUCK_LIMIT_MS = 30000;
 
 const discardFFmpeg = (ff: FFmpeg) => {
   if (ffmpeg === ff) {
@@ -96,6 +99,7 @@ const ABORT_GRACE_MS = 1500;
 // command throws FFmpegCrashedError. Cancelling still ends a command with its usual error.
 export const runFFmpeg = async (ff: FFmpeg, args: string[]): Promise<number> => {
   let lastActivity = Date.now();
+  let reached = { sec: 0, at: Date.now() };
   let failure: string | null = null;
   let abortTimer: ReturnType<typeof setTimeout> | undefined;
   const fail = (reason: string) => {
@@ -105,11 +109,13 @@ export const runFFmpeg = async (ff: FFmpeg, args: string[]): Promise<number> => 
   };
   const onLog = ({ message }: { message: string }) => {
     lastActivity = Date.now();
+    const sec = parseFfmpegTime(message || '');
+    if (sec !== null && sec !== reached.sec) reached = { sec, at: lastActivity };
     if (/Aborted\(\)/.test(message || '') && !abortTimer) abortTimer = setTimeout(() => fail('crashed'), ABORT_GRACE_MS);
   };
   ff.on('log', onLog);
   const watchdog = setInterval(() => {
-    if (Date.now() - lastActivity > IDLE_LIMIT_MS) fail('stopped responding');
+    if (Date.now() - lastActivity > IDLE_LIMIT_MS || (reached.sec > 0 && Date.now() - reached.at > STUCK_LIMIT_MS)) fail('stopped responding');
   }, 5000);
   try {
     const code = await ff.exec(args);
@@ -165,6 +171,47 @@ export const loadFFmpeg = async (): Promise<FFmpeg> => {
   })();
 
   return loadPromise;
+};
+
+// What sound a file has: FFmpeg says so about each file it opens.
+const probeSound = async (ff: FFmpeg, fileName: string): Promise<{ hasAudio: boolean; mono: boolean }> => {
+  let mono = false;
+  const onLog = ({ message }: { message: string }) => { if (/Stream #.*Audio:.*\bmono\b/.test(message || '')) mono = true; };
+  ff.on('log', onLog);
+  try {
+    const hasAudio = await runFFmpeg(ff, ['-i', fileName, '-map', '0:a', '-c', 'copy', '-f', 'null', '-']) === 0;
+    return { hasAudio, mono };
+  } catch (e) {
+    if (e instanceof FFmpegCrashedError) throw e;
+    return { hasAudio: false, mono };
+  } finally {
+    try { ff.off('log', onLog); } catch { /* terminated */ }
+  }
+};
+
+// The clips' files, each fetched, written into FFmpeg and asked about its sound once, however many clips play it (the
+// pieces of a split video, one sound used five times): FFmpeg keeps them all in memory. `file` gives null for one that
+// can't be fetched.
+type ClipFile = { name: string; hasAudio: boolean; mono: boolean };
+const clipFiles = (ff: FFmpeg, write: (name: string, data: Uint8Array) => Promise<void>) => {
+  const known = new Map<string, Promise<ClipFile | null>>();
+  return (url: string, name: string, { withSound }: { withSound: boolean }): Promise<ClipFile | null> => {
+    const open = async (): Promise<ClipFile | null> => {
+      let data: Uint8Array;
+      try {
+        data = await fetchFile(url);
+      } catch (err) {
+        console.warn(`[export] Could not fetch ${url}:`, err);
+        return null;
+      }
+      if (!data || data.byteLength === 0) return null;
+      await write(name, data);
+      return { name, ...(withSound ? await probeSound(ff, name) : { hasAudio: false, mono: false }) };
+    };
+    const key = `${withSound} ${url}`;
+    if (!known.has(key)) known.set(key, open());
+    return known.get(key) as Promise<ClipFile | null>;
+  };
 };
 
 // FFmpeg WASM can't decode SVG, so SVG stickers are drawn to a w x h PNG first (null on failure).
@@ -244,6 +291,7 @@ const exportWithFFmpeg = async (
       await ff.writeFile(name, data);
       filesToDelete.push(name);
     };
+    const fileOf = clipFiles(ff, writeFile);
 
     // With a meme style's frame, the clips and photos under the bars are placed fitted to it (as the
     // preview's group, utils/videoFrame).
@@ -270,6 +318,11 @@ const exportWithFFmpeg = async (
       const isVideo = item.type === 'video';
       // Animated GIF stickers are timed like video (they start playing at the clip's start).
       const isGif = !isVideo && ((item.type === 'sticker' && item.isGif) || isGifUrl(item.url));
+      if (isVideo) {
+        const file = await fileOf(item.url, `input_${graph.nextIndex}.mp4`, { withSound: !item.muted && !isGifOut });
+        if (file) graph.addVisual(item, { fileName: file.name, kind: 'video', hasAudio: file.hasAudio, mono: file.mono, ratio: konvaRatio, items });
+        return;
+      }
 
       let fileData: Uint8Array | null | undefined;
       // A framed photo's box grows to hold its frame (photoLookFile).
@@ -283,8 +336,10 @@ const exportWithFFmpeg = async (
           if (look) placed = { ...item, ...look.patch } as ImageClip;
         } else if (hasStickerLook(item)) {
           // Its die-cut border and shadow, drawn as in the preview.
-          fileData = await stickerLookPng(item.url, item);
-        } else if (!isVideo && (item.url.startsWith('data:image/svg') || item.url.toLowerCase().endsWith('.svg'))) {
+          const look = await stickerLookFile(item.url, item);
+          fileData = look?.data;
+          if (look) placed = { ...item, ...look.patch } as StickerClip;
+        } else if (item.url.startsWith('data:image/svg') || item.url.toLowerCase().endsWith('.svg')) {
           const { w, h } = visualSize(item, konvaRatio);
           fileData = await rasterizeSvg(item.url, w, h);
         } else {
@@ -297,20 +352,9 @@ const exportWithFFmpeg = async (
       if (!fileData || fileData.byteLength === 0) return;
 
       const n = graph.nextIndex;
-      const fileName = isVideo ? `input_${n}.mp4` : isGif ? `input_${n}.gif` : `input_${n}.png`;
+      const fileName = isGif ? `input_${n}.gif` : `input_${n}.png`;
       await writeFile(fileName, fileData);
-
-      let hasAudio = false;
-      if (isVideo && !item.muted && !isGifOut) {
-        try {
-          // Use FFmpeg to quickly check if an audio stream exists in this file
-          hasAudio = await runFFmpeg(ff, ['-i', fileName, '-map', '0:a', '-c', 'copy', '-f', 'null', '-']) === 0;
-        } catch (e) {
-          if (e instanceof FFmpegCrashedError) throw e;
-          console.warn(`[FFmpeg Export] FFmpeg probe for audio failed:`, e);
-        }
-      }
-      graph.addVisual(placed, { fileName, kind: isVideo ? 'video' : isGif ? 'gif' : 'still', hasAudio, ratio: konvaRatio, items });
+      graph.addVisual(placed, { fileName, kind: isGif ? 'gif' : 'still', ratio: konvaRatio, items });
     };
 
     // Text goes in as full-canvas PNGs for exact fonts, stroke and rotation; animated text is a run
@@ -383,19 +427,9 @@ const exportWithFFmpeg = async (
     for (const item of audioItems) {
       if (!isGifOut) prepStep();
       if (!item.url || isGifOut) continue;
-      let fileData: Uint8Array;
-      try {
-        fileData = await fetchFile(item.url);
-      } catch (err) {
-        console.warn(`[FFmpeg Export] Could not fetch audio from ${item.url}:`, err);
-        continue;
-      }
-      if (!fileData || fileData.byteLength === 0) continue;
-
       // Recordings and uploads are blob: URLs with no extension; their stored type names the file.
-      const fileName = `audio_${graph.nextIndex}.${audioExtension(item)}`;
-      await writeFile(fileName, fileData);
-      graph.addAudio(item, fileName, { duckUnder: voiceSpans(items) });
+      const file = await fileOf(item.url, `audio_${graph.nextIndex}.${audioExtension(item)}`, { withSound: true });
+      if (file?.hasAudio) graph.addAudio(item, file.name, { duckUnder: voiceSpans(items), mono: file.mono });
     }
 
     const { command, outputFileName, durationSec } = graph.finish({ resolution });
@@ -461,9 +495,9 @@ export const exportFileName = (ext: string, date = new Date()): string => {
 };
 
 // The finished file, saved straight away unless the caller shares or saves it itself.
-const deliver = (data: Uint8Array, download: boolean): ExportResult => {
-  const blob = new Blob([data as Uint8Array<ArrayBuffer>], { type: 'video/mp4' });
-  const fileName = exportFileName('mp4');
+const deliver = (data: Uint8Array, download: boolean, gif = false): ExportResult => {
+  const blob = new Blob([data as Uint8Array<ArrayBuffer>], { type: gif ? 'image/gif' : 'video/mp4' });
+  const fileName = exportFileName(gif ? 'gif' : 'mp4');
   if (download) downloadBlob(blob, fileName);
   return { blob, fileName };
 };
@@ -487,33 +521,15 @@ const mixSound = async (picture: Uint8Array, sounds: (VideoClip | AudioClip)[], 
   };
   try {
     await write('picture.mp4', picture);
+    const fileOf = clipFiles(ff, write);
     for (const item of sounds) {
       checkCancel();
-      let data: Uint8Array;
-      try {
-        data = await fetchFile(item.url);
-      } catch (err) {
-        console.warn(`[export] Could not fetch the sound of ${item.url}:`, err);
-        continue;
-      }
-      if (!data || data.byteLength === 0) continue;
-      if (item.type === 'video') {
-        const name = `input_${graph.nextIndex}.mp4`;
-        await write(name, data);
-        let hasAudio = false;
-        try {
-          hasAudio = await runFFmpeg(ff, ['-i', name, '-map', '0:a', '-c', 'copy', '-f', 'null', '-']) === 0;
-        } catch (e) {
-          if (e instanceof FFmpegCrashedError) throw e;
-          // No sound track.
-        }
-        if (hasAudio) graph.addVideoSoundtrack(item, name);
-      } else {
-        // Recordings and uploads are blob: URLs with no extension; their stored type names the file.
-        const name = `audio_${graph.nextIndex}.${audioExtension(item)}`;
-        await write(name, data);
-        graph.addAudio(item, name, { duckUnder: voiceSpans(sounds) });
-      }
+      // Recordings and uploads are blob: URLs with no extension; their stored type names the file.
+      const name = item.type === 'video' ? `input_${graph.nextIndex}.mp4` : `audio_${graph.nextIndex}.${audioExtension(item)}`;
+      const file = await fileOf(item.url, name, { withSound: true });
+      if (!file?.hasAudio) continue;
+      if (item.type === 'video') graph.addVideoSoundtrack(item, file.name, file.mono);
+      else graph.addAudio(item, file.name, { duckUnder: voiceSpans(sounds), mono: file.mono });
     }
     const { command, outputFileName, durationSec } = graph.finish();
     if (import.meta.env?.DEV) console.log('[FFmpeg mix]', command.join(' '));
@@ -541,17 +557,25 @@ const mixSound = async (picture: Uint8Array, sounds: (VideoClip | AudioClip)[], 
   }
 };
 
-// MP4 drawn frame by frame with the preview's own renderer and encoded by the browser
+// A GIF's size: GIF_MAX_SIDE on its longer side.
+const gifSize = (aspect: number): { width: number; height: number } => {
+  const { width, height } = outputSize(aspect, 720);
+  const k = GIF_MAX_SIDE / Math.max(width, height);
+  return { width: Math.round((width * k) / 2) * 2, height: Math.round((height * k) / 2) * 2 };
+};
+
+// An MP4 drawn frame by frame with the preview's own renderer and encoded by the browser
 // (webCodecsExport), with the sound mixed in by FFmpeg (skipped, with FFmpeg never loaded, when
-// the project is silent).
-const exportWithWebCodecs = async (
+// the project is silent). A GIF drawn the same way and written as it is drawn (projectGif).
+const exportFrameByFrame = async (
   items: Clip[],
   durationMs: number,
   canvasAspectRatio: number,
   layoutId: string | null,
   onProgress: ExportProgressHandler,
-  { backgroundColor = '#ffffff', download = true, resolution = 720, layoutSlots = [], videoHeader = null, videoFooter = null, videoFrame = null }: ExportOptions = {},
+  { format = 'mp4', backgroundColor = '#ffffff', download = true, resolution = 720, layoutSlots = [], videoHeader = null, videoFooter = null, videoFrame = null }: ExportOptions = {},
 ): Promise<ExportResult> => {
+  const gif = format === 'gif';
   cancelRequested = false;
   let phaseStart = performance.now();
   const report = (phase: ExportPhase, fraction: number) => onProgress(overallPercent(phase, fraction), { phase, etaSec: etaSeconds(performance.now() - phaseStart, fraction) });
@@ -560,13 +584,13 @@ const exportWithWebCodecs = async (
 
   const safeDurationMs = safeDuration(durationMs);
   const aspect = (typeof canvasAspectRatio === 'number' && canvasAspectRatio > 0) ? canvasAspectRatio : 16 / 9;
-  const { width, height } = outputSize(aspect, resolution);
-  const sounds = items.filter((i): i is VideoClip | AudioClip => (i.type === 'video' || i.type === 'audio') && !i.hidden && !i.muted && Boolean(i.url));
+  const { width, height } = gif ? gifSize(aspect) : outputSize(aspect, resolution);
+  const sounds = gif ? [] : items.filter((i): i is VideoClip | AudioClip => (i.type === 'video' || i.type === 'audio') && !i.hidden && !i.muted && Boolean(i.url));
   // With sound to mix, drawing the picture is most of the work and the mix the last 10%.
   const pictureShare = sounds.length ? 0.9 : 1;
 
-  const { encodeProjectVideo } = await import('./webCodecsExport');
-  const picture = await encodeProjectVideo({
+  const encode = gif ? (await import('./projectGif')).encodeProjectGif : (await import('./webCodecsExport')).encodeProjectVideo;
+  const picture = await encode({
     items, width, height, aspect, durationMs: safeDurationMs, backgroundColor, layoutId, layoutSlots, videoHeader, videoFooter, videoFrame,
     onLoaded: () => {
       report('preparing', 1);
@@ -576,21 +600,17 @@ const exportWithWebCodecs = async (
     isCancelled: () => cancelRequested,
   });
   checkCancel();
-  const file = sounds.length
-    ? await mixSound(picture, sounds, {
-      width, height, durationMs: safeDurationMs, checkCancel,
-      onProgress: (f: number) => report('rendering', pictureShare + (1 - pictureShare) * Math.min(1, f)),
-    })
-    : picture;
+  const after = (f: number) => report('rendering', pictureShare + (1 - pictureShare) * Math.min(1, f));
+  const file = sounds.length ? await mixSound(picture, sounds, { width, height, durationMs: safeDurationMs, checkCancel, onProgress: after }) : picture;
   report('rendering', 1);
-  return deliver(file, download);
+  return deliver(file, download, gif);
 };
 
-// Renders the project to an MP4 (or, with format 'gif', a silent palette-optimised GIF) and returns
-// { blob, fileName }. MP4s are drawn frame by frame with the preview's own renderer and encoded by
-// the browser (WebCodecs) when it can; otherwise, or if that fails part-way, FFmpeg renders the
-// whole thing. A project with background removal is drawn frame by frame only (FFmpeg can't do
-// it), so it fails with a message rather than lose it. Options: { format, resolution,
+// Renders the project to an MP4 (or, with format 'gif', a silent GIF) and returns { blob, fileName }.
+// Both are drawn frame by frame with the preview's own renderer, the MP4 where the browser can encode
+// one (WebCodecs); otherwise, or if that fails part-way, FFmpeg renders the whole thing. A project with
+// background removal is drawn frame by frame only (FFmpeg can't do it), so it fails with a message
+// rather than lose it. Options: { format, resolution,
 // backgroundColor, download, layoutSlots, encoder: 'auto' | 'ffmpeg' }.
 export const exportVideoFFmpeg = async (
   items: Clip[] = [],
@@ -603,13 +623,12 @@ export const exportVideoFFmpeg = async (
 ): Promise<ExportResult> => {
   const { format = 'mp4', resolution = 720, encoder = 'auto' } = options;
   const frameOnly = items.some(needsFrameRenderer);
-  if (frameOnly && (format === 'gif' || encoder === 'ffmpeg')) throw new Error(NEEDS_FRAME_RENDERER);
-  if (format !== 'gif' && encoder !== 'ffmpeg') {
+  if (frameOnly && encoder === 'ffmpeg') throw new Error(NEEDS_FRAME_RENDERER);
+  if (encoder !== 'ffmpeg') {
     const { width, height } = outputSize(canvasAspectRatio, resolution);
-    const { canEncodeMp4 } = await import('./webCodecsExport');
-    if (await canEncodeMp4(width, height)) {
+    if (format === 'gif' || await (await import('./webCodecsExport')).canEncodeMp4(width, height)) {
       try {
-        return await exportWithWebCodecs(items, durationMs, canvasAspectRatio, layoutId, onProgress, options);
+        return await exportFrameByFrame(items, durationMs, canvasAspectRatio, layoutId, onProgress, options);
       } catch (error) {
         if (cancelRequested || error instanceof ExportCancelledError) throw new ExportCancelledError();
         if (frameOnly) throw error;

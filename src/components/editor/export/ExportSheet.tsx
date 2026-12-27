@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Share2, Copy, Save, X, PenLine, FolderHeart } from 'lucide-react';
 import { Sheet, Row, Slider, SegmentedControl, Switch } from '../../ui';
-import { useEditorUiStore } from '../store/useEditorUiStore';
+import { useEditorUiStore, useEditorUiStoreApi } from '../store/useEditorUiStore';
+import { showNote } from '../note';
 import { useMemeEditorStore } from '../store/useMemeEditorStore';
+import { isPlaceholder } from '../sampleText';
 import { recordTemplateEvent } from '../../../services/backend/catalog';
 import { downloadImageHelper } from '../../../utils/downloadHelper';
+import { canShareFile } from '../../../utils/shareFile';
 import { triggerConfetti } from '../hooks/useExport';
 import { fileNameFor, formatBytes, outputSize } from './exportImage';
 import { isMotionFormat, motionDuration, motionSize } from './motionExport';
@@ -36,15 +39,29 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
   const { w, h } = actions.canvasSize();
   const loops: number[] | null = actions.motionLoops?.() || null;
   const moving = Boolean(loops?.length);
-  // A remembered GIF/MP4 choice means PNG on a meme that doesn't move.
-  const format = isMotionFormat(prefs.format) && !moving ? 'png' : prefs.format;
+  // A meme that moves opens on MP4, or the GIF chosen last: a still of it is a choice to make, not to find out about
+  // afterwards. A remembered GIF or MP4 means PNG on one that doesn't.
+  const [still, setStill] = useState(false);
+  const format = moving
+    ? isMotionFormat(prefs.format) ? prefs.format : still ? prefs.format : 'mp4'
+    : isMotionFormat(prefs.format) ? 'png' : prefs.format;
   const motion = isMotionFormat(format) ? format : null;
   const size = motion ? motionSize(w, h, motion, prefs.width) : outputSize(w, h, prefs.width);
   const set = (patch: Partial<ExportPrefs>) => setExportPrefs({ ...prefs, ...patch });
+  const pickFormat = (f: ExportPrefs['format']) => {
+    setStill(!isMotionFormat(f));
+    set({ format: f });
+  };
+  const ui = useEditorUiStoreApi();
+  // (No Share where the browser can't: it would only be a second Download.)
+  const [shareable] = useState(() => canShareFile(new File([''], 'meme.png', { type: 'image/png' })));
   const sticker = useEditorUiStore((s) => s.mode) === 'sticker';
   // The template this meme started from, for the catalog's use counts.
   const templateId = useMemeEditorStore((s) => s.activeTemplate?.id);
   const ext = motion || (format === 'jpeg' ? 'jpg' : format);
+  // Texts still only asking for words stay out of the picture (canvas/render/renderScene), which is said here.
+  const unwritten = useMemeEditorStore((s) => s.captions.filter(isPlaceholder).length);
+  const leftOut = unwritten === 1 ? 'One text has no words of yours yet, so it is left out.' : `${unwritten} texts have no words of yours yet, so they are left out.`;
 
   // What the file will be like with these choices (GIFs and MP4s only once they are made).
   useEffect(() => {
@@ -78,7 +95,10 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
       recordTemplateEvent(templateId, 'export');
       triggerConfetti();
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') console.warn('[export] copy', e);
+      if ((e as Error)?.name !== 'AbortError') {
+        console.warn('[export] copy', e);
+        showNote(ui, "Couldn't copy it here. Download it instead.", true);
+      }
     } finally {
       setBusy(false);
     }
@@ -95,24 +115,21 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
       } else {
         blob = await actions.exportBlob({ ...prefs, format });
       }
-      const rawName = name.trim() || `${sticker ? 'sticker' : 'meme'}-${actions.memeName() || 'custom'}`;
-      const slug = rawName.toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'meme';
-      const fileName = fileNameFor(slug, blob.type);
+      const fileName = fileNameFor(name.trim() || actions.memeName() || (sticker ? 'sticker' : 'meme'), blob.type);
       if (what === 'share') {
         const file = new File([blob], fileName, { type: blob.type });
         const shareTitle = name.trim() || actions.memeName() || 'Check out this meme!';
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ title: shareTitle, text: 'Check out this meme! 😂', files: [file] });
-        } else {
-          await downloadImageHelper(blob, fileName);
-        }
-      } else {
-        await downloadImageHelper(blob, fileName);
+        await navigator.share({ title: shareTitle, text: 'Check out this meme! 😂', files: [file] });
+      } else if (!await downloadImageHelper(blob, fileName)) {
+        return;
       }
       recordTemplateEvent(templateId, 'export');
       triggerConfetti();
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') console.warn('[export]', e);
+      if ((e as Error)?.name !== 'AbortError') {
+        console.warn('[export]', e);
+        showNote(ui, motion ? `Couldn't make the ${motion.toUpperCase()}. Try the other one, or a still.` : `Couldn't ${what} it. Try a smaller size.`, true);
+      }
     } finally {
       setBusy(false);
       setProgress(null);
@@ -158,6 +175,7 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
           <SegmentedControl ariaLabel="File format" variant="fill" value={format} options={FORMATS.filter((f) => f.value !== 'jpeg')} onChange={(f) => set({ format: f })} />
           <SegmentedControl ariaLabel="Image width" variant="fill" value={prefs.width === 512 ? '512' : 'full'} options={[{ value: '512', label: '512 px' }, { value: 'full', label: `${w} px` }]} onChange={(v) => set({ width: v === 'full' ? 'full' : 512 })} />
         </div>
+        {unwritten > 0 && <p className="ie-sticker-export-info">{leftOut}</p>}
         <p className="ie-sticker-export-info" aria-live="polite">
           {`${typeLabel} · ${size.w} × ${size.h} · ${info ? `≈ ${formatBytes(info.bytes)}` : 'measuring…'}`}
         </p>
@@ -166,9 +184,11 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
             <Download size={18} strokeWidth={2.2} aria-hidden="true" />
             Download
           </button>
-          <button type="button" className="ui-icon-btn ie-sticker-export-icon" disabled={busy} onClick={() => run('share')} title="Share" aria-label="Share">
-            <Share2 size={19} />
-          </button>
+          {shareable && (
+            <button type="button" className="ui-icon-btn ie-sticker-export-icon" disabled={busy} onClick={() => run('share')} title="Share" aria-label="Share">
+              <Share2 size={19} />
+            </button>
+          )}
           <button type="button" className="ui-icon-btn ie-sticker-export-icon" disabled={busy} onClick={copy} title="Copy as PNG" aria-label="Copy">
             <Copy size={19} />
           </button>
@@ -202,8 +222,8 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
           ) : null}
           <span className="ie-export-name-ext">.{ext}</span>
         </label>
-        <SegmentedControl ariaLabel="File format" variant="fill" value={format} options={moving ? [...FORMATS, ...MOTION_FORMATS] : FORMATS} onChange={(f) => set({ format: f })} />
-        {moving && !motion && <p className="ie-export-note">Your meme moves: GIF and MP4 keep it moving.</p>}
+        <SegmentedControl ariaLabel="File format" variant="fill" value={format} options={moving ? [...FORMATS, ...MOTION_FORMATS] : FORMATS} onChange={pickFormat} />
+        {moving && !motion && <p className="ie-export-note">This is a still. GIF and MP4 keep it moving.</p>}
         {motion !== 'gif' && (
           <SegmentedControl ariaLabel="Image width" variant="fill" value={String(prefs.width)} options={widths} onChange={(v) => set({ width: (v === 'full' ? 'full' : Number(v)) as ExportWidth })} />
         )}
@@ -217,6 +237,7 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
             <Switch label="Transparent background" checked={Boolean(prefs.transparent)} onChange={(transparent) => set({ transparent })} />
           </Row>
         )}
+        {unwritten > 0 && <p className="ie-export-note">{leftOut}</p>}
         <p className="ie-export-info" aria-live="polite">
           {motion
             ? `${motion.toUpperCase()} · ${size.w} × ${size.h} · ${seconds} s${motion === 'mp4' ? ' · no sound' : ''}${progress !== null ? ` · making it… ${Math.round(progress * 100)}%` : ''}`
@@ -230,9 +251,11 @@ export default function ExportSheet({ actions, onClose }: { actions: EditorActio
           <Download size={18} strokeWidth={2.2} aria-hidden="true" />
           <span>Download</span>
         </button>
-        <button type="button" className="ie-export-icon-btn" disabled={busy} onClick={() => run('share')} aria-label="Share" title="Share">
-          <Share2 size={19} strokeWidth={2} aria-hidden="true" />
-        </button>
+        {shareable && (
+          <button type="button" className="ie-export-icon-btn" disabled={busy} onClick={() => run('share')} aria-label="Share" title="Share">
+            <Share2 size={19} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
         {!motion && (
           <button type="button" className="ie-export-icon-btn" disabled={busy} onClick={copy} aria-label="Copy" title="Copy as PNG">
             <Copy size={19} strokeWidth={2} aria-hidden="true" />

@@ -1,5 +1,5 @@
-/* Meet the maker (MakerSheet.tsx), in the pages' iOS look (pages/iosLook.css): frosted glass from the
-   bottom (centred on a wide screen), the maker's photo in an orange ring with sparkles (popping in when
+/* Meet the maker (MakerSheet.tsx), in the pages' shared look (pages/iosLook.css): from the bottom
+   (centred on a wide screen), solid, the maker's photo in an orange ring with sparkles (popping in when
    found by the secret taps), a burst of confetti in the makers' colours, a quote pill, a tilted sign-off
    pill, ideas, wishes and complaints by email, the maker's links, and Help keep it free (hidden for
    now): amount pills for UPI (or the UPI ID with Copy), and Buy me a coffee. */
@@ -11,7 +11,7 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  background: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 0, 0, 0.62);
   animation: mk-fade 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -19,16 +19,14 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
   max-height: 94dvh;
   padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  background: color-mix(in srgb, var(--ios-surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 32px 32px 0 0;
+  background: var(--ios-surface);
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: none;
   outline: none;
   transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
   animation: mk-up 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -45,10 +43,10 @@
 }
 
 .mk-grabber {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: var(--ios-label-3);
+  background: var(--ios-fill-strong);
 }
 
 /* ---- Confetti ---- */
@@ -143,8 +141,8 @@
   margin: 4px 0 0;
   font-size: var(--fs-2xl);
   font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
   color: var(--ios-label);
 }
 
@@ -269,10 +267,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 18px;
   border-radius: 999px;
-  background: var(--ios-fill);
+  background: var(--ios-surface-2);
   color: var(--ios-label);
   font-size: var(--fs-base);
   font-weight: 700;
@@ -291,7 +289,8 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: var(--fs-xl);
+  /* On one line beside its icon, on a narrow phone too. */
+  font-size: clamp(17px, 5.2vw, 22px);
   font-weight: 850;
   letter-spacing: -0.015em;
   color: var(--ios-label);
@@ -317,10 +316,10 @@
 .mk-amount {
   display: grid;
   place-items: center;
-  height: 48px;
-  border-radius: 16px;
+  height: 52px;
+  border-radius: 999px;
   background: var(--ios-accent);
-  color: #000000;
+  color: var(--on-accent);
   font-size: var(--fs-lg);
   font-weight: 800;
   text-decoration: none;
@@ -336,9 +335,9 @@
   align-items: center;
   gap: 10px;
   margin-top: 14px;
-  padding: 8px 8px 8px 14px;
-  border-radius: 16px;
-  background: var(--ios-fill);
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: var(--ios-surface-2);
   text-align: left;
 }
 
@@ -365,12 +364,12 @@
   flex: none;
   align-items: center;
   gap: 5px;
-  height: 36px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--ios-label);
-  color: var(--ios-surface);
+  background: var(--ios-key);
+  color: var(--ios-key-ink);
   font-size: var(--fs-base);
   font-weight: 750;
   cursor: pointer;
@@ -381,11 +380,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 52px;
+  height: 56px;
   margin-top: 10px;
-  border-radius: 16px;
+  border-radius: 999px;
   background: var(--ios-accent);
-  color: #000000;
+  color: var(--on-accent);
   font-size: var(--fs-lg);
   font-weight: 800;
   text-decoration: none;
@@ -459,9 +458,8 @@ button.mk-coffee {
   }
 
   .mk-sheet {
-    padding-top: 8px;
-    border-radius: 28px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    padding-top: 24px;
+    border-radius: 32px;
     animation-name: mk-in;
     animation-duration: 0.3s;
   }

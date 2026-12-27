@@ -1,0 +1,296 @@
+/* A layout as a finished meme (LayoutArt.tsx), filling the canvas it is drawn on. Every size here is a share of that
+   canvas, as the editor's own are: --clb-u is a hundredth of its longer side (10.8 of the pixels of the editor's canvas, 1080
+   on that side), --clb-un of its shorter one, --uw of its width and --uh of its height, all set once for the whole stage
+   (CustomLayoutBuilder.css), with --clb-r, its shape. (Not container units: every canvas would then have its styles worked
+   out by itself, many times a second, as they change shape.) */
+
+.cla {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #ffffff;
+}
+
+.cla-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Per-photo horizontal and vertical focal point so faces stay framed on any canvas shape. */
+  object-position: var(--face, 50% 30%);
+}
+
+/* Frosted video duration pill matching Home/Explore cards, tucked clear of faces. */
+.cla-play {
+  position: absolute;
+  bottom: calc(3.2 * var(--clb-un));
+  right: calc(3.2 * var(--clb-un));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.8 * var(--clb-un));
+  padding: calc(1.4 * var(--clb-un)) calc(3.2 * var(--clb-un));
+  border-radius: 999px;
+  background: rgba(12, 13, 17, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: calc(4.2 * var(--clb-un)); /* type-scale: art (video duration badge) */
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.cla-play svg {
+  width: calc(3.4 * var(--clb-un));
+  height: calc(3.4 * var(--clb-un));
+  flex: none;
+}
+
+.cla-play--compact {
+  display: grid;
+  place-items: center;
+  width: min(10 * var(--clb-un), 34%);
+  aspect-ratio: 1;
+  padding: 0;
+}
+
+.cla-play--compact svg {
+  width: 44%;
+  height: 44%;
+  margin-left: 6%;
+}
+
+/* ---- Words: Impact in white with a black edge, as big as asked (--s, in hundredths of the longer side) or as the
+   canvas's width allows for this many letters (--n) ---- */
+
+.cla-words {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #ffffff;
+  font-family: Impact, Anton, 'Arial Black', sans-serif;
+  font-size: min(calc(var(--s) * 1 * var(--clb-u)), calc(184 * var(--uw) / var(--n))); /* type-scale: art (words drawn on the meme) */
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.2em #000000;
+  paint-order: stroke fill;
+  translate: -50% -50%;
+}
+
+/* Type the editor opens smaller on a narrow canvas (layoutList's narrow). */
+.cla-words:is(.cla-words--title, .cla-words--line, .cla-words--film) {
+  font-size: min(calc(var(--s) * clamp(0.62, var(--clb-r, 1), 1) * 1 * var(--clb-u)), calc(184 * var(--uw) / var(--n))); /* type-scale: art (words drawn on the meme) */
+}
+
+.cla-words:is(.cla-words--bar, .cla-words--plain, .cla-words--title, .cla-words--line) {
+  -webkit-text-stroke: 0;
+}
+
+.cla-words--plain {
+  color: #000000;
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+}
+
+.cla-words--film {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  -webkit-text-stroke-width: 0.16em;
+}
+
+/* ---- Bars above and below the picture ---- */
+
+.cla-column {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cla-bar {
+  position: relative;
+  flex: none;
+  height: min(15.6 * var(--clb-u), 24 * var(--uh));
+  background: #000000;
+}
+
+.cla-column.is-white .cla-bar {
+  height: min(13.8 * var(--clb-u), 24 * var(--uh));
+  background: #ffffff;
+}
+
+.cla-middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- Panels, a thin white line between them ---- */
+
+.cla-panel {
+  position: absolute;
+  padding: calc(0.35 * var(--clb-u));
+}
+
+.cla-panel-in {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cla-panel .cla-play {
+  bottom: calc(2 * var(--clb-un));
+  right: calc(2 * var(--clb-un));
+}
+
+/* ---- Poster: the picture in a thin white frame on black, a serif title and a line under it ---- */
+
+.cla-poster {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+}
+
+.cla-poster-pic {
+  position: absolute;
+  inset: 8% 8% 28%;
+  outline: calc(0.4 * var(--clb-u)) solid #ffffff;
+  outline-offset: calc(0.7 * var(--clb-u));
+}
+
+.cla-words--title {
+  font-family: 'Times New Roman', serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cla-words--line {
+  color: #cccccc;
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+
+/* ---- The news bar, as canvas/draw/chyron.ts draws it (--px: one of its pixels, as large as layoutList opens it) ---- */
+
+.cla-news-stage {
+  position: absolute;
+  inset: 0;
+  background: #0f172a;
+}
+
+.cla-news-stage .cla-photo {
+  top: 0;
+  bottom: auto;
+  height: 78%;
+}
+
+.cla-news {
+  --px: calc(clamp(0.62, var(--clb-r, 1), 1) * 0.176 * min(var(--clb-u), calc(1.18 * var(--clb-un))));
+  position: absolute;
+  bottom: 3%;
+  left: 3%;
+  right: 3%;
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.cla-news > span {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.cla-news-top {
+  justify-content: space-between;
+  height: calc(26 * var(--px));
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: calc(12.5 * var(--px)); /* type-scale: art (words drawn on the meme) */
+}
+
+.cla-news-top b {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: calc(130 * var(--px));
+  background: #dc2626;
+}
+
+.cla-news-top i {
+  padding-right: calc(14 * var(--px));
+  font-style: normal;
+}
+
+.cla-news-head {
+  height: calc(52 * var(--px));
+  padding-left: calc(12 * var(--px));
+  border-left: calc(6 * var(--px)) solid #facc15;
+  background: #0f172a;
+  color: #ffffff;
+  font-family: 'Arial Black', Impact, sans-serif;
+  font-size: calc(27 * var(--px)); /* type-scale: art (words drawn on the meme) */
+  font-weight: 900;
+}
+
+.cla-news-foot {
+  height: calc(22 * var(--px));
+  padding-left: calc(14 * var(--px));
+  background: #eab308;
+  color: #000000;
+  font-size: calc(12 * var(--px)); /* type-scale: art (words drawn on the meme) */
+}
+
+/* ---- Blank: clean studio empty canvas with subtle dot-grid, dashed inner frame, and centered prompt ---- */
+
+.cla--blank {
+  background-color: #faf9f7;
+  background-image: radial-gradient(rgba(23, 19, 15, 0.14) calc(0.32 * var(--clb-un)), transparent calc(0.32 * var(--clb-un)));
+  background-size: calc(6.5 * var(--clb-un)) calc(6.5 * var(--clb-un));
+}
+
+.cla-blank-frame {
+  position: absolute;
+  inset: calc(5.5 * var(--clb-un));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--clb-un));
+  border: calc(0.55 * var(--clb-un)) dashed rgba(23, 19, 15, 0.22);
+  border-radius: calc(3 * var(--clb-un));
+}
+
+.cla-blank-plus {
+  display: grid;
+  place-items: center;
+  width: calc(16 * var(--clb-un));
+  height: calc(16 * var(--clb-un));
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(23, 19, 15, 0.1);
+  color: var(--accent);
+  box-shadow: 0 calc(1 * var(--clb-un)) calc(3.2 * var(--clb-un)) rgba(23, 19, 15, 0.08);
+}
+
+.cla-blank-plus svg {
+  width: 48%;
+  height: 48%;
+}
+
+.cla-blank-label {
+  color: rgba(23, 19, 15, 0.66);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: calc(4.8 * var(--clb-un)); /* type-scale: art (canvas empty-state cue) */
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}

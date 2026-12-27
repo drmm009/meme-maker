@@ -13,6 +13,11 @@ import { STAGE_WIDTH } from '../model/videoProject';
 import type { TextClip } from '../model/videoProject';
 import type { TextFrame } from './textAnimation';
 
+// Text is laid out on a canvas this many times the stage's size (a 720p file's), then drawn from there at whatever size is
+// asked for. The painter's least paddings, corners and bubble tails are in pixels: laid out at the size it is drawn, a
+// text had a bigger box on a small preview than in the exported file, and sat in another place.
+const LAYOUT = 1.6;
+
 // Wrap width when a clip has none of its own: as the image editor's captions, 90% of the canvas.
 const DEFAULT_WRAP = 0.9;
 const MAX_CACHED = 160;
@@ -106,7 +111,7 @@ let scratch: HTMLCanvasElement | null = null;
 export function textBitmap(item: Partial<TextClip>, scale: number, chars = Infinity): TextBitmap {
   // A typed part breaks its lines where the whole text does, so words don't jump between lines.
   const typing = Number.isFinite(chars);
-  const full = typing ? wrappedText(item, scale) : item.text ?? '';
+  const full = typing ? wrappedText(item) : item.text ?? '';
   const shown = typing ? full.slice(0, Math.max(0, visibleIndex(full, chars))) : full;
   if (typing && shown === full) return textBitmap(item, scale);
   const key = JSON.stringify([captionOf(item, 1, item.text ?? ''), shown, typing, scale, fontEpoch]);
@@ -125,11 +130,12 @@ export function textBitmap(item: Partial<TextClip>, scale: number, chars = Infin
 }
 
 // The clip's text with a line break wherever the painter wraps it.
-function wrappedText(item: Partial<TextClip>, scale: number): string {
+function wrappedText(item: Partial<TextClip>): string {
   scratch = scratch || document.createElement('canvas');
   const ctx = scratch.getContext('2d') as CanvasRenderingContext2D;
-  const cap = captionOf(item, scale);
-  const maxWidth = (cap.width ?? DEFAULT_WRAP) * STAGE_WIDTH * scale;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const cap = captionOf(item, LAYOUT);
+  const maxWidth = (cap.width ?? DEFAULT_WRAP) * STAGE_WIDTH * LAYOUT;
   applyCaptionFont(ctx, cap, fittedFontSize(ctx, cap, maxWidth));
   return (wrapText(ctx, cap.text, maxWidth) as string[]).join('\n');
 }
@@ -144,26 +150,40 @@ const visibleIndex = (text: string, chars: number) => {
   return text.length;
 };
 
+// A canvas's shadows are in its own pixels, whatever it is scaled by; these grow with the drawing.
+const SHADOWS = new Set<PropertyKey>(['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']);
+const withShadowsAt = (ctx: CanvasRenderingContext2D, k: number): CanvasRenderingContext2D => new Proxy(ctx, {
+  get: (target, key) => {
+    const value: unknown = Reflect.get(target, key, target);
+    return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+  },
+  set: (target, key, value) => Reflect.set(target, key, SHADOWS.has(key) ? Number(value) * k : value, target),
+});
+
 function draw(item: Partial<TextClip>, scale: number, text: string, whole: TextBitmap | null): TextBitmap {
-  const width = Math.ceil(STAGE_WIDTH * scale);
-  const fontSize = (item.fontSize || 32) * scale;
+  // Laid out in LAYOUT pixels, drawn at `k` of that.
+  const k = scale / LAYOUT;
+  const width = Math.ceil(STAGE_WIDTH * LAYOUT);
+  const fontSize = (item.fontSize || 32) * LAYOUT;
   // Room for the shadow, the outline and the effects past the box.
-  const margin = Math.ceil(fontSize * 0.5 + ((item.shadowSize || 0) * 2 + (item.strokeWidth || fontSize / scale / 7)) * scale + 6);
+  const margin = Math.ceil(fontSize * 0.5 + ((item.shadowSize || 0) * 2 + (item.strokeWidth || fontSize / LAYOUT / 7)) * LAYOUT + 6);
   const height = Math.ceil(Math.max(width, fontSize * 12));
   scratch = scratch || document.createElement('canvas');
-  if (scratch.width !== width || scratch.height < height) {
-    scratch.width = width;
-    scratch.height = height;
+  const [w, h] = [Math.ceil(width * k), Math.ceil(height * k)];
+  if (scratch.width !== w || scratch.height < h) {
+    scratch.width = w;
+    scratch.height = h;
   }
   const ctx = scratch.getContext('2d') as CanvasRenderingContext2D;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, scratch.width, scratch.height);
-  const cap = captionOf(item, scale, text);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const cap = captionOf(item, LAYOUT, text);
   if (whole) Object.assign(cap, { width: whole.boxWidth / STAGE_WIDTH, hasCustomWidth: true });
   let box = { x: width / 2, y: height / 2, w: 0, h: 0 };
   paintCaption({
     activeLayerId: null,
-    canvas: scratch,
+    canvas: { width, height },
     dragTarget: { current: null },
     getCaptionCenterY: () => height / 2,
     isDragging: { current: false },
@@ -172,15 +192,16 @@ function draw(item: Partial<TextClip>, scale: number, text: string, whole: TextB
     reportActiveBox: null,
     reportBox: (_id: string, b: { x: number; y: number; w: number; h: number }) => { box = b; },
     setActiveHandleDrawer: () => {},
-    targetCtx: ctx,
+    targetCtx: k === 1 ? ctx : withShadowsAt(ctx, k),
   });
   // A typed part sits where it does in the whole text's box (top-left of the same box).
-  const boxW = whole ? whole.boxWidth * scale : box.w;
-  const boxH = whole ? whole.boxHeight * scale : box.h;
-  const left = Math.max(0, Math.floor(box.x - boxW / 2 - margin));
-  const top = Math.max(0, Math.floor(box.y - box.h / 2 - margin));
-  const right = Math.min(width, Math.ceil(box.x + boxW / 2 + margin));
-  const bottom = Math.min(scratch.height, Math.ceil(box.y - box.h / 2 + boxH + margin));
+  const boxW = whole ? whole.boxWidth * LAYOUT : box.w;
+  const boxH = whole ? whole.boxHeight * LAYOUT : box.h;
+  // The part of the drawing kept, in its own pixels.
+  const left = Math.max(0, Math.floor((box.x - boxW / 2 - margin) * k));
+  const top = Math.max(0, Math.floor((box.y - box.h / 2 - margin) * k));
+  const right = Math.min(w, Math.ceil((box.x + boxW / 2 + margin) * k));
+  const bottom = Math.min(scratch.height, Math.ceil((box.y - box.h / 2 + boxH + margin) * k));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, right - left);
   canvas.height = Math.max(1, bottom - top);
@@ -189,10 +210,10 @@ function draw(item: Partial<TextClip>, scale: number, text: string, whole: TextB
     canvas,
     width: canvas.width / scale,
     height: canvas.height / scale,
-    boxX: (box.x - boxW / 2 - left) / scale,
-    boxY: (box.y - box.h / 2 - top) / scale,
-    boxWidth: boxW / scale,
-    boxHeight: boxH / scale,
+    boxX: (box.x - boxW / 2) / LAYOUT - left / scale,
+    boxY: (box.y - box.h / 2) / LAYOUT - top / scale,
+    boxWidth: boxW / LAYOUT,
+    boxHeight: boxH / LAYOUT,
   };
 }
 

@@ -1,11 +1,12 @@
 // A row of category chips on the pages' iOS look (categoryChips.css), shared by Explore and Home so
-// they look the same: just the names, in grey pills, the picked one on a black key that slides
+// they look the same: an icon and the name, in grey pills, the picked one on a black key that slides
 // between chips (useSlidingKey) and is kept in view, centred in the row. The row scrolls sideways
 // and runs off the screen's edge (--chips-bleed, the page's side margin).
 //
 // Explore's chips are tabs (they switch what the page shows). Home's open Explore instead, so they
 // are plain buttons, the picked one pressed (`mode="toggles"`).
 import { useEffect, useRef } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import useSlidingKey from './useSlidingKey';
 import './iosLook.css';
 import './categoryChips.css';
@@ -13,6 +14,7 @@ import './categoryChips.css';
 export interface CategoryChip {
   id: string;
   label: string;
+  icon?: LucideIcon;
 }
 
 interface CategoryChipsProps {
@@ -53,6 +55,7 @@ export default function CategoryChips({ items, selected, onSelect, label, mode =
       <span className="ex-chips-key" aria-hidden="true" />
       {items.map((item) => {
         const on = item.id === selected;
+        const Icon = item.icon;
         return (
           <button
             key={item.id}
@@ -60,9 +63,10 @@ export default function CategoryChips({ items, selected, onSelect, label, mode =
             role={tabs ? 'tab' : undefined}
             aria-selected={tabs ? on : undefined}
             aria-pressed={tabs ? undefined : on}
-            className="ex-chip"
+            className={Icon ? 'ex-chip ex-chip--icon' : 'ex-chip'}
             onClick={() => onSelect(item.id)}
           >
+            {Icon && <Icon size={16} strokeWidth={2.2} aria-hidden="true" />}
             {item.label}
           </button>
         );

@@ -1,6 +1,6 @@
 // The GIF maker (GifMaker.tsx): a video clip made into a looping GIF with an optional meme caption.
 // The rules here are pure: how long a clip may be, how a trim handle moves, the GIF's size, how long
-// it plays, and the FFmpeg command that makes it.
+// it plays, and which of the video's frames are in it.
 import { GIF_FPS } from '../../utils/gif';
 
 // The GIF maker's link (as in location.hash): App opens the page on it.
@@ -62,33 +62,12 @@ export function gifSeconds(o: { clip: number; speed: number; loop: Loop }): numb
   return o.loop === 'bounce' ? once * 2 : once;
 }
 
-// The FFmpeg filter that turns frames into a good-looking GIF: a palette built from them all,
-// applied with light dithering.
-const palette = (input: string) =>
-  `${input}split[ga][gb];[ga]palettegen=stats_mode=diff[gp];[gb][gp]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle[gif]`;
-
-// The command for a video clip: cut from `start` for the clip's length, sped up or slowed down,
-// GIF_FPS frames a second at the GIF's size, played back again for a bounce, the caption (a PNG the
-// GIF's size, `caption`) laid over it.
-export function videoGifArgs(o: { input: string; output: string; trim: Trim; speed: number; loop: Loop; w: number; h: number; caption?: string }): string[] {
-  const len = Math.max(0.1, o.trim.end - o.trim.start);
-  const chain: string[] = [`[0:v]setpts=PTS/${o.speed},fps=${GIF_FPS},scale=${o.w}:${o.h}:flags=lanczos,setsar=1[v0]`];
-  let last = 'v0';
-  if (o.loop === 'bounce') {
-    chain.push(`[${last}]split[fw][bk];[bk]reverse[rv];[fw][rv]concat=n=2:v=1:a=0[v1]`);
-    last = 'v1';
-  }
-  if (o.caption) {
-    chain.push(`[${last}][1:v]overlay=0:0[v2]`);
-    last = 'v2';
-  }
-  chain.push(palette(`[${last}]`));
-  return [
-    '-ss', o.trim.start.toFixed(3), '-t', len.toFixed(3), '-i', o.input,
-    ...(o.caption ? ['-i', o.caption] : []),
-    '-filter_complex', chain.join(';'),
-    '-map', '[gif]', '-an', '-loop', '0', '-y', o.output,
-  ];
+// When each of the GIF's frames is in the video, in seconds: GIF_FPS of them a second at the clip's speed, each from the
+// middle of its own moment, so a clip that starts or ends on a cut shows nothing of the other shot.
+export function frameTimes(trim: Trim, speed: number): number[] {
+  const step = speed / GIF_FPS;
+  const count = Math.max(1, Math.round((trim.end - trim.start) / step));
+  return Array.from({ length: count }, (_, i) => trim.start + (i + 0.5) * step);
 }
 
 // A caption's lines: upper case, broken between words so none is wider than `maxWidth` by

@@ -160,16 +160,6 @@ export function pictureSize(src: string): Promise<{ width?: number; height?: num
   });
 }
 
-// A file the person picked, as a data URL.
-export function readFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
 // The meme a swap makes: the swapped picture (the target's size), the target's captions, and the
 // inputs, so Swap again opens on them.
 export function faceSwapTemplate(image: string, inputs: FaceSwapInputs) {

@@ -34,10 +34,10 @@ export default function BrandLogo({ onTap, markClassName = '' }: Props) {
       <span className={`brand-logo-mark ${markClassName}`.trim()}>
         <LimeMark size={34} playKey={playKey} />
       </span>
-      <h1 className="brand-wordmark" aria-label="MemeLime">
-        <span className="brand-wordmark-meme" aria-hidden="true">meme</span>
-        <span className="brand-wordmark-lime" aria-hidden="true">lime</span>
-      </h1>
+      <span className="brand-wordmark" aria-hidden="true">
+        <span className="brand-wordmark-meme">meme</span>
+        <span className="brand-wordmark-lime">lime</span>
+      </span>
     </span>
   );
 }

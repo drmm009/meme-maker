@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { createMemeEditorStore, MemeEditorStoreContext } from '../store/useMemeEditorStore';
 import type { EditorTemplate } from '../store/useMemeEditorStore';
-import { as } from '../../canvas/testing/fixtures';
+import { LoadingImage, as } from '../../canvas/testing/fixtures';
 import { createEditorUiStore, EditorUiStoreContext } from '../store/useEditorUiStore';
-import { makeStickerTemplate } from '../stickerMaker';
+import { STICKER_PHOTO, makeStickerTemplate } from '../stickerMaker';
 import StickerStudio from './StickerStudio';
 import type { EditorActions } from './selection';
 
-afterEach(cleanup);
+beforeEach(() => vi.stubGlobal('Image', LoadingImage));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderStudio(imageLayers: object[] = [], actions: Partial<EditorActions> = {}) {
   // (The layers are written with only what each case needs.)
@@ -19,7 +23,7 @@ function renderStudio(imageLayers: object[] = [], actions: Partial<EditorActions
   render(
     <MemeEditorStoreContext.Provider value={doc}>
       <EditorUiStoreContext.Provider value={ui}>
-        <StickerStudio actions={{ handleGenerateSticker: vi.fn(), handleFileUploadImageLayer: vi.fn(), ...actions } as unknown as EditorActions} />
+        <StickerStudio actions={{ handleGenerateSticker: vi.fn(), ...actions } as unknown as EditorActions} />
       </EditorUiStoreContext.Provider>
     </MemeEditorStoreContext.Provider>,
   );
@@ -27,57 +31,80 @@ function renderStudio(imageLayers: object[] = [], actions: Partial<EditorActions
 }
 
 describe('StickerStudio', () => {
-  it('with no photo: one card to add one, Upload, Camera and Templates above the outline styles, and the styles to pick already', () => {
-    const { ui } = renderStudio();
-    const page = screen.getByRole('region', { name: 'Make a sticker' });
-    // The card itself uploads.
-    expect(within(page).getByLabelText('Add your photo')).toBeTruthy();
-    // The stage invites the photo; a line under Generate says what comes first.
-    expect(within(page).getByText('Turn a photo into a sticker')).toBeTruthy();
-    expect(within(page).getByText('Add a photo to start')).toBeTruthy();
-    expect(within(page).queryByText('Choose photo')).toBeNull();
-    expect(within(page).queryByRole('radiogroup', { name: 'Preview backdrop' })).toBeNull();
-    // Where the photo comes from, on the page, before the outline styles.
-    const sources = within(page).getByRole('group', { name: 'Add a photo' });
-    expect(within(sources).getByLabelText('Upload a photo')).toBeTruthy();
-    expect(within(sources).getByLabelText('Take a photo')).toBeTruthy();
-    const styles = within(page).getByRole('radiogroup', { name: 'Sticker style' });
-    expect(sources.compareDocumentPosition(styles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The styles are there from the start, on a sample picture; the pick is kept for Generate.
-    expect(within(styles).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Classic', 'Bold', 'Comic', 'Pop', 'Clean', 'Retro']);
-    fireEvent.click(within(styles).getByRole('radio', { name: 'Comic' }));
-    expect(ui.getState().stickerStyle).toBe('comic');
-    expect((within(page).getByRole('button', { name: 'Generate sticker' }) as HTMLButtonElement).disabled).toBe(true);
+  const page = () => screen.getByRole('region', { name: 'Make a sticker' });
+
+  const photos = (doc: ReturnType<typeof renderStudio>['doc']) => doc.getState().imageLayers.map((l) => l.url);
+
+  it('with no photo: the card uploads one, with Camera and Templates under its button, and photos to try it on', async () => {
+    const { doc, ui } = renderStudio();
+    expect(within(page()).getByText('Turn a photo into a sticker')).toBeTruthy();
+    // All of the card is the upload's label, and the keyboard can reach it.
+    const upload = within(page()).getByLabelText<HTMLInputElement>('Upload a photo');
+    expect(upload.closest('label')?.textContent).toContain('Turn a photo into a sticker');
+    expect(upload.hidden).toBe(false);
+    expect(within(page()).getByLabelText('Take a photo').getAttribute('capture')).toBe('environment');
+    // Nothing to set or to press yet.
+    expect(within(page()).queryByRole('radiogroup')).toBeNull();
+    expect(within(page()).queryByRole('button', { name: 'Generate sticker' })).toBeNull();
     // Templates is the Templates browser; its pick becomes the photo.
-    fireEvent.click(within(sources).getByRole('button', { name: 'Templates' }));
+    fireEvent.click(within(page()).getByRole('button', { name: 'Templates' }));
     expect(ui.getState().sheet).toBe('stickerGallery');
+    // A photo to try, at one tap: eight of them, each found among our animals.
+    const tries = within(within(page()).getByRole('region', { name: 'Or try it on one of these' })).getAllByRole('button');
+    expect(tries).toHaveLength(8);
+    const src = tries[0].querySelector('img')?.getAttribute('src');
+    fireEvent.click(tries[0]);
+    await waitFor(() => expect(photos(doc)).toEqual([src]));
+    // Centred, and as big as a sticker's photo is.
+    expect(doc.getState().imageLayers[0]).toMatchObject(STICKER_PHOTO);
   });
 
-  it('with a photo: the styles are small pictures of it, and the pick shows on the big one', () => {
-    renderStudio([{ id: 'p', url: 'photo.png', x: 0.5, y: 0.5 }]);
-    const page = screen.getByRole('region', { name: 'Make a sticker' });
-    const preview = page.querySelector('img.sst-preview') as HTMLImageElement;
-    expect(preview.getAttribute('src')).toBe('photo.png');
-    expect(preview.className).toContain('ie-stk-look--classic');
-    const styles = within(page).getByRole('radiogroup', { name: 'Sticker style' });
+  it('takes a picture dropped on the card, and nothing else', async () => {
+    const { doc } = renderStudio();
+    const card = page().querySelector('.maker-start')!;
+    const drop = (type: string) => fireEvent.drop(card, { dataTransfer: { files: [new File(['x'], 'x', { type })] } });
+    fireEvent.dragOver(card);
+    expect(within(page()).getByText('Drop it here')).toBeTruthy();
+    drop('text/plain');
+    expect(within(page()).getByText('Turn a photo into a sticker')).toBeTruthy();
+    drop('image/png');
+    await waitFor(() => expect(photos(doc)).toEqual([expect.stringMatching(/^data:image\/png/)]));
+  });
+
+  it('says so when a photo can’t be opened, and keeps the one there is', async () => {
+    const { doc, ui } = renderStudio([{ id: 'p', url: 'photo.png', x: 0.5, y: 0.5 }]);
+    fireEvent.change(screen.getByLabelText('Change the photo'), { target: { files: [new File(['broken'], 'a.heic', { type: 'image/heic' })] } });
+    await waitFor(() => expect(ui.getState().pasteToast).toMatchObject({ error: true, text: expect.stringContaining('can’t be opened here') }));
+    expect(photos(doc)).toEqual(['photo.png']);
+  });
+
+  it('with a photo: the outline styles, each on a finished sticker, and Generate', () => {
+    const handleGenerateSticker = vi.fn();
+    const { ui } = renderStudio([{ id: 'p', url: 'photo.png', x: 0.5, y: 0.5 }], { handleGenerateSticker });
+    expect(within(page()).getByRole('img', { name: 'Your photo' }).getAttribute('src')).toBe('photo.png');
+    const styles = within(page()).getByRole('radiogroup', { name: 'Sticker style' });
     const radios = within(styles).getAllByRole('radio');
     expect(radios.map((r) => r.textContent)).toEqual(['Classic', 'Bold', 'Comic', 'Pop', 'Clean', 'Retro']);
-    expect(radios.every((r) => r.querySelector('img')?.getAttribute('src') === 'photo.png')).toBe(true);
+    // Not on the photo: it has no outline until it is cut out.
+    expect(radios.some((r) => r.querySelector('img')?.getAttribute('src') === 'photo.png')).toBe(false);
     fireEvent.click(within(styles).getByRole('radio', { name: 'Retro' }));
-    expect(preview.className).toContain('ie-stk-look--retro');
+    expect(ui.getState().stickerStyle).toBe('retro');
     expect(within(styles).getByRole('radio', { name: 'Retro' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(page()).getByRole('button', { name: 'Generate sticker' }));
+    expect(handleGenerateSticker).toHaveBeenCalledTimes(1);
   });
 
-  it('with a photo the sources stay to change it; Remove goes back to the empty card', () => {
+  it('with a photo, Change puts another in its place, in one step to undo, and Remove goes back to the start card', async () => {
     const { doc } = renderStudio([{ id: 'p', url: 'photo.png', x: 0.5, y: 0.5 }]);
-    const sources = screen.getByRole('group', { name: 'Add a photo' });
-    expect(within(sources).getByLabelText('Upload a photo')).toBeTruthy();
-    expect(within(sources).getByRole('button', { name: 'Templates' })).toBeTruthy();
-    // Only Remove sits on the photo: the sources below change it, so there's no Change.
-    expect(screen.queryByLabelText('Change the photo')).toBeNull();
+    const steps = doc.temporal.getState().pastStates.length;
+    for (const name of ['one', 'two']) {
+      fireEvent.change(screen.getByLabelText('Change the photo'), { target: { files: [new File([name], `${name}.png`, { type: 'image/png' })] } });
+      await waitFor(() => expect(photos(doc)).toEqual([`data:image/png;base64,${btoa(name)}`]));
+    }
+    expect(doc.temporal.getState().pastStates.length).toBe(steps + 2);
     fireEvent.click(screen.getByRole('button', { name: 'Remove the photo' }));
     expect((doc.getState() as { imageLayers: unknown[] }).imageLayers).toHaveLength(0);
-    expect(screen.getByLabelText('Add your photo')).toBeTruthy();
+    expect(screen.getByLabelText('Upload a photo')).toBeTruthy();
   });
 
   it('while cutting out, says so and holds every control', () => {
@@ -86,7 +113,6 @@ describe('StickerStudio', () => {
     expect((screen.getByRole('button', { name: 'Generating…' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('radio', { name: 'Classic' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Remove the photo' })).toBeNull();
-    expect((screen.getByRole('button', { name: 'Templates' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByLabelText('Upload a photo') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('Change the photo')).toBeNull();
   });
 });

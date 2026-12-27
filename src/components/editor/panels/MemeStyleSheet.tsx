@@ -26,13 +26,11 @@ export function StylePreview({ def, picture, words, color }: { def: MemeStyleDef
       {def.id === 'classic' && <span className="ms-over ms-over--top ms-words ms-words--impact ms-words--outline">{words}</span>}
       {def.id === 'subtitle' && <span className="ms-over ms-over--foot ms-words ms-words--sub">{words}</span>}
       {def.id === 'news' && (
-        <>
-          <span className="ms-live">LIVE</span>
-          <span className="ms-news">
-            <span className="ms-news-tag">BREAKING NEWS</span>
-            <span className="ms-news-head">{words}</span>
-          </span>
-        </>
+        <span className="ms-news">
+          <span className="ms-news-top"><span className="ms-news-tag">● BREAKING</span></span>
+          <span className="ms-news-head">{words}</span>
+          <span className="ms-news-ticker">LIVE ▶ MORE AT ELEVEN</span>
+        </span>
       )}
       {def.id === 'poster' && <span className="ms-words ms-words--serif">{words}</span>}
     </span>

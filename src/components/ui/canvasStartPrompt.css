@@ -1,4 +1,4 @@
-/* CanvasStartPrompt: fills the canvas box it sits in. --ink is the canvas's text colour (rgb). */
+/* CanvasStartPrompt: fills the canvas box (or the grid panel) it sits in. --ink is the canvas's text colour (rgb). */
 .ui-start {
   position: absolute;
   inset: 0;
@@ -20,69 +20,47 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  border: 1.5px dashed rgba(var(--ink), 0.24);
-  border-radius: 18px;
+  border: 1.5px dashed rgba(var(--ink), 0.22);
+  border-radius: 16px;
 }
 
 .ui-start-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - 20px);
   text-align: center;
 }
 .ui-start-body button { pointer-events: auto; }
 
+/* The one big button, as the start cards' (makers/MakerStart). */
 .ui-start-primary {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px;
+  justify-content: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 26px 0 22px;
   border: none;
-  border-radius: var(--ui-radius-md, 16px);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.ui-start-plus {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--ui-accent, #ff5a36);
-  color: var(--ui-on-accent, #fff);
-  box-shadow: 0 0 0 6px rgba(255, 90, 54, 0.16), 0 8px 20px -6px rgba(255, 90, 54, 0.55);
-  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+  color: var(--ui-on-accent, #1a0b05);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale 0.16s ease;
 }
-.ui-start-plus-badge {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--ui-accent, #ff5a36);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-.ui-start-label {
-  font-size: var(--ui-fs-headline, 17px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.ui-start-primary:active .ui-start-plus { transform: scale(0.93); }
+.ui-start-primary:active { scale: 0.96; }
 
 .ui-start-hint {
   max-width: 28ch;
-  margin: 2px 0 0;
-  color: rgba(var(--ink), 0.6);
+  margin: 12px 0 0;
+  color: rgba(var(--ink), 0.84);
   font-size: var(--ui-fs-footnote, 13px);
+  font-weight: 550;
   line-height: 1.4;
 }
 
@@ -96,59 +74,49 @@
 .ui-start-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 14px;
+  gap: 7px;
+  height: 42px;
+  padding: 0 16px 0 13px;
   border: none;
   border-radius: 999px;
-  background: rgba(var(--ink), 0.07);
+  background: rgba(var(--ink), 0.08);
   color: inherit;
   font: inherit;
   font-size: var(--ui-fs-footnote, 13px);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s, transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background-color 0.15s, scale 0.16s ease;
 }
-.ui-start-pill:active { transform: scale(0.96); }
+.ui-start-pill:active { scale: 0.96; }
 @media (hover: hover) {
-  .ui-start-pill:hover { background: rgba(var(--ink), 0.12); }
-  .ui-start-primary:hover .ui-start-plus { transform: scale(1.04); }
+  .ui-start-pill:hover { background: rgba(var(--ink), 0.13); }
 }
 .ui-start-primary:focus-visible,
-.ui-start-pill:focus-visible { outline: 2px solid var(--ui-accent, #ff5a36); outline-offset: 2px; }
+.ui-start-pill:focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 2px; }
 
-/* Shorter canvases keep clear of the top and bottom captions: 4:3 on a phone drops the hint and
-   shrinks the button; 16:9 puts the button beside its label. */
+/* Shorter canvases keep clear of the top and bottom captions. */
 @container (max-height: 260px) {
   .ui-start-hint { display: none; }
-  .ui-start-primary { gap: 8px; }
-  .ui-start-plus { width: 48px; height: 48px; }
+  .ui-start-primary { height: 46px; }
   .ui-start-pills { margin-top: 10px; }
-  .ui-start-pill { min-height: 34px; padding: 0 12px; }
-}
-@container (max-height: 190px) {
-  .ui-start-primary { flex-direction: row; gap: 10px; padding: 2px 8px; }
-  .ui-start-plus { width: 40px; height: 40px; box-shadow: 0 0 0 4px rgba(255, 90, 54, 0.16); }
-  .ui-start-plus svg { width: 19px; height: 19px; }
-  .ui-start-plus-badge { width: 17px; height: 17px; right: -3px; bottom: -3px; }
-  .ui-start-plus-badge svg { width: 10px; height: 10px; }
-  .ui-start-hint { display: none; }
-  .ui-start-pills { margin-top: 8px; }
-  .ui-start-pill { min-height: 34px; padding: 0 12px; }
+  .ui-start-pill { height: 36px; }
 }
 
 /* A narrow space (a grid panel two or three across): a smaller button and round icon pills, their
    names still read out. */
 @container (max-width: 190px) {
-  .ui-start-primary { flex-direction: column; gap: 6px; padding: 2px 4px; }
-  .ui-start-plus { width: 44px; height: 44px; box-shadow: 0 0 0 4px rgba(255, 90, 54, 0.16); }
-  .ui-start-plus svg { width: 20px; height: 20px; }
-  .ui-start-plus-badge { width: 17px; height: 17px; right: -3px; bottom: -3px; }
-  .ui-start-plus-badge svg { width: 10px; height: 10px; }
-  .ui-start-label { font-size: 13px; white-space: nowrap; }
+  .ui-start-primary { gap: 6px; height: 40px; padding: 0 14px 0 12px; font-size: var(--fs-sm); }
+  .ui-start-primary svg { width: 17px; height: 17px; }
   .ui-start-hint { display: none; }
   .ui-start-pills { flex-wrap: nowrap; gap: 6px; margin-top: 8px; }
-  .ui-start-pill { width: 34px; min-height: 34px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+  .ui-start-pill { width: 38px; height: 38px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+}
+
+/* Narrower still: the button by its icon. */
+@container (max-width: 122px) {
+  .ui-start-primary { width: 42px; padding: 0; gap: 0; font-size: 0; }
+  .ui-start-pills { gap: 4px; margin-top: 6px; }
+  .ui-start-pill { width: 32px; height: 32px; }
 }
 
 @keyframes ui-start-in {
@@ -157,5 +125,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ui-start { animation: none; }
-  .ui-start-plus, .ui-start-pill { transition: none; }
+  .ui-start-primary, .ui-start-pill { transition: none; }
 }

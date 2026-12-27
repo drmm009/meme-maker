@@ -35,20 +35,18 @@ describe('TemplateDiscovery', () => {
     const onNavigateExplore = vi.fn();
     render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
     expect(screen.getByPlaceholderText(/search memes, templates/i)).toBeTruthy();
-    // The headline: its pill over its title (the second, No sign-up required, hidden till its turn).
-    expect(screen.getByText('100% free app')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Meme anything in seconds.' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Cook memes that slap. No cap.' })).toBeNull();
-    expect(screen.queryByText('Free, no sign-up. Your saves stay on this device.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Create now' })).toBeTruthy();
+    // The headline, free pill badge, and primary CTA.
+    expect(screen.getByRole('heading', { name: 'The internet’s meme studio.' })).toBeTruthy();
+    expect(document.querySelector('.hb-pill')?.textContent).toBe('100% free · Zero sign-up');
+    expect(screen.getByRole('button', { name: 'Start creating' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /trending memes/i })).toBeTruthy();
 
     // A chip's key slides over to it first, as on Explore; Explore opens as it lands.
-    const desi = screen.getByRole('button', { name: /desi/i });
-    fireEvent.click(desi);
-    expect(desi.getAttribute('aria-pressed')).toBe('true');
+    const work = screen.getByRole('button', { name: 'Work' });
+    fireEvent.click(work);
+    expect(work.getAttribute('aria-pressed')).toBe('true');
     expect(onNavigateExplore).not.toHaveBeenCalled();
-    await waitFor(() => expect(onNavigateExplore).toHaveBeenLastCalledWith('desi'));
+    await waitFor(() => expect(onNavigateExplore).toHaveBeenLastCalledWith('work'));
   }, 60000);
 
   it('uses the same search field and category chips as Explore', () => {
@@ -59,7 +57,7 @@ describe('TemplateDiscovery', () => {
     expect(chips.classList.contains('ex-chips')).toBe(true);
     expect(chips.querySelector('.ex-chips-key')).toBeTruthy();
     const names = Array.from(chips.querySelectorAll('.ex-chip')).map((b) => b.textContent);
-    expect(names).toEqual(['Trending', 'Desi', 'Reaction', 'Formats', 'Relatable']);
+    expect(names).toEqual(['Trending', 'Social', 'Formats', 'Work', 'Relationships', 'Reactions']);
     expect(within(chips).getByRole('button', { name: 'Trending' }).getAttribute('aria-pressed')).toBe('true');
     // Searching picks none.
     fireEvent.change(search, { target: { value: 'drake' } });
@@ -82,7 +80,7 @@ describe('TemplateDiscovery', () => {
     expect(screen.getByRole('button', { name: /back to featured/i })).toBeTruthy();
   });
 
-  it('renders the full-width hero banner: the lime cut over meme templates, and the Create now CTA', () => {
+  it('renders the filmstrip hero banner with opposing meme reels and the Start creating button', () => {
     const onOpenCreator = vi.fn();
     const { container } = render(
       <TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} onOpenCreator={onOpenCreator} />
@@ -90,13 +88,12 @@ describe('TemplateDiscovery', () => {
     expect(container.querySelector('.hb-bento')).toBeTruthy();
     expect(container.querySelector('.hb-main')).toBeTruthy();
     expect(container.querySelector('.hb-side')).toBeNull();
-    // The cat, the doge and the lime ring are retired.
-    expect(container.querySelector('.hb-main-art, .hb-cast-frame, .hb-cast-ring, .hb-eyebrow')).toBeNull();
-    // The lime: cut over the catalog's templates, decorative.
-    const lime = container.querySelector('.hb-main .hr-stage');
-    expect(lime?.getAttribute('aria-hidden')).toBe('true');
-    expect(lime?.querySelector('svg.hl-lime .hl-mosaic image')?.getAttribute('href')).toMatch(/^(\.\/images\/|https:\/\/i\.imgflip\.com\/)/);
-    fireEvent.click(screen.getByRole('button', { name: 'Create now' }));
+    // Decorative filmstrip reels (hidden from screen readers): two opposing rows of real meme frames.
+    const reel = container.querySelector('.hb-main .hb-reel');
+    expect(reel?.getAttribute('aria-hidden')).toBe('true');
+    expect(reel?.querySelectorAll('.hb-reel-row')).toHaveLength(2);
+    expect(reel?.querySelectorAll('.hb-reel-card img').length).toBeGreaterThanOrEqual(12);
+    fireEvent.click(screen.getByRole('button', { name: 'Start creating' }));
     expect(onOpenCreator).toHaveBeenCalledTimes(1);
   });
 
@@ -111,7 +108,7 @@ describe('TemplateDiscovery', () => {
     expect(screen.queryByRole('region', { name: 'Featured Studio Showcases' })).toBeNull();
     expect(container.querySelector('.ms-card')).toBeNull();
     const makers = screen.getByRole('navigation', { name: 'Makers' });
-    expect(makers.querySelector('.mf-card--video .mo-vid')).toBeTruthy();
+    expect(makers.querySelector('.mkr-card--video img')).toBeTruthy();
   });
 
   it('navigates to explore when See all is clicked', () => {
@@ -148,6 +145,11 @@ describe('TemplateDiscovery', () => {
     fireEvent.click(star);
     expect(star.getAttribute('aria-pressed')).toBe('true');
   }, 30000);
+
+  it('does not show a Remix a meme shelf on Home', () => {
+    render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    expect(screen.queryByRole('region', { name: 'Remix a meme' })).toBeNull();
+  });
 
   it('shows the makers as tiles on Home', () => {
     const onSelectTemplate = vi.fn();
@@ -190,7 +192,7 @@ describe('TemplateDiscovery', () => {
 
     // Verify hero banner CTA and maker tiles render
     const hero = screen.getByRole('region', { name: 'Studio Features Showcase' });
-    expect(within(hero).getByRole('button', { name: 'Create now' })).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Start creating' })).toBeTruthy();
     expect(within(hero).queryByRole('button', { name: 'Image' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'Video' })).toBeNull();
     expect(within(hero).queryByRole('button', { name: 'AI' })).toBeNull();
@@ -214,8 +216,8 @@ describe('TemplateDiscovery', () => {
       expect.objectContaining({ editorMode: 'sticker', canvasBgColor: 'transparent', defaultCaptions: [] })
     );
 
-    // Click Create now falls back to custom image when onOpenCreator is omitted
-    fireEvent.click(within(hero).getByRole('button', { name: 'Create now' }));
+    // Start creating falls back to a custom image when onOpenCreator is omitted
+    fireEvent.click(within(hero).getByRole('button', { name: 'Start creating' }));
     expect(onCreateCustom).toHaveBeenCalledWith('image');
 
     // Click AI meme maker tile: opens the AI Meme maker on an image meme (not a social card)
