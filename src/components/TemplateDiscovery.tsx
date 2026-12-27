@@ -7,7 +7,7 @@ import TemplateShelf from './pages/TemplateShelf';
 import TemplateGrid from './home/TemplateGrid';
 import TemplateSources from './pages/TemplateSources';
 import { toggleFavorite as toggleStar, useFavorites } from '../utils/favorites';
-import { templateNumericId } from '../utils/templateOrder';
+import { templateNumericId, trendingTemplates } from '../utils/templateOrder';
 import './TemplateDiscovery.css';
 import HomeTools from './home/HomeTools';
 import SiteFooter from './home/SiteFooter';
@@ -94,13 +94,8 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     });
   }, [templatesList, selectedTag, searchQuery, sortBy, favorites]);
 
-  // Curated Shelves Data
-  const trendingShelfTemplates = useMemo(() => {
-    return templatesList
-      .filter(t => t.category !== 'social' && !(t.tags && t.tags.includes('social')))
-      .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
-      .slice(0, 14);
-  }, [templatesList]);
+  // Curated Shelves Data (shared ordering with Explore)
+  const trendingShelfTemplates = useMemo(() => trendingTemplates(templatesList), [templatesList]);
 
   const socialShelfTemplates = useMemo(() => {
     return templatesList.filter(t => t.category === 'social' || (t.tags && t.tags.includes('social'))).slice(0, 6);

@@ -5,7 +5,8 @@
 // wall of them (pages/TemplateWall.tsx). A card opens its template's sheet (App's preview, or the editor
 // without one); its star keeps it under My Favorites (on this device). A template with a `previewUrl`
 // (the social cards: their own picture is a plain white mock-up) shows that on its card instead.
-// Trending leaves out the social cards (they have their own shelf). Remix is our finished memes
+// Trending uses the exact same list and order as Home (utils/templateOrder.ts trendingTemplates),
+// leaving out the social cards (they have their own shelf). Remix is our finished memes
 // (data/remixMemes.ts), which a search finds too; a tap opens one in the editor at once.
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ArrowUpDown, Search, Star } from 'lucide-react';
@@ -13,7 +14,7 @@ import { MEME_TEMPLATES } from '../data/templates';
 import { REMIX_CARDS, type RemixMeme } from '../data/remixMemes';
 import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
 import { toggleFavorite, useFavorites } from '../utils/favorites';
-import { templateNumericId } from '../utils/templateOrder';
+import { templateNumericId, TRENDING_LIMIT, trendingTemplates } from '../utils/templateOrder';
 import { EXPLORE_CATEGORIES } from '../data/exploreCategories';
 import SearchField from './pages/SearchField';
 import TemplateShelf from './pages/TemplateShelf';
@@ -45,7 +46,7 @@ const SORT_OPTIONS = [
 
 // The shelves shown under All, in order, with how many each holds.
 const SHELVES = [
-  { id: 'trending', label: 'Trending Memes', size: 10, subtitle: 'Our top picks' },
+  { id: 'trending', label: 'Trending Memes', size: TRENDING_LIMIT, subtitle: 'Our top picks' },
   { id: 'remix', label: 'Remix a meme', size: 10, subtitle: 'Finished memes to make your own' },
   { id: 'social', label: 'Social Media Cards', size: 8, subtitle: 'Twitter, WhatsApp & Instagram' },
   { id: 'formats', label: 'Meme Formats', size: 15, subtitle: 'Our own formats, ready to fill in' },
@@ -60,7 +61,7 @@ const SHELVES = [
 ];
 
 // The shelves that keep the list's order rather than sorting by score.
-const LIST_ORDER = new Set(['trending', 'remix', 'social', 'formats']);
+const LIST_ORDER = new Set(['remix', 'social', 'formats']);
 
 export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRemix, initialCategory = 'all' }: ExploreViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,9 +105,11 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRem
   }, []);
 
 
-  // Which templates a category holds: Trending, Popular, Social Cards, Video Memes and My Favorites
-  // are worked out here; every other category is the one each template is filed under
-  // (data/templateCategories.ts), the same as on Home and in the editor's Templates sheet.
+  // Which templates a category holds: Trending matches Home (trendingTemplates), Popular, Social Cards,
+  // Video Memes and My Favorites are worked out here; every other category is the one each template is
+  // filed under (data/templateCategories.ts), the same as on Home and in the editor's Templates sheet.
+  const trendingList = useMemo(() => trendingTemplates(templatesList), [templatesList]);
+
   const matchesCategory = useCallback((t: Template, catId: string) => {
     if (!t) return false;
     const tags = t.tags || [];
@@ -115,9 +118,7 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRem
       case 'all':
         return true;
       case 'trending':
-        // Memes only: the social cards have their own shelf.
-        if (t.category === 'social' || tags.includes('social')) return false;
-        return (t.trendingScore && t.trendingScore >= 140) || t.tag === 'trending';
+        return trendingList.includes(t);
       case 'social':
         return t.category === 'social' || tags.includes('social');
       case 'popular':
@@ -129,12 +130,12 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRem
       default:
         return t.category === catId;
     }
-  }, [favorites]);
+  }, [favorites, trendingList]);
 
   const filteredTemplates = useMemo(() => {
-    let result = everything;
+    let result = selectedCategory === 'trending' ? trendingList : everything;
 
-    if (selectedCategory !== 'all') {
+    if (selectedCategory !== 'all' && selectedCategory !== 'trending') {
       result = result.filter((t) => matchesCategory(t, selectedCategory));
     }
 
@@ -160,22 +161,22 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRem
     }
 
     return sorted;
-  }, [everything, selectedCategory, searchQuery, sortBy, matchesCategory]);
+  }, [everything, trendingList, selectedCategory, searchQuery, sortBy, matchesCategory]);
 
-  // The shelves, shown only under All with nothing searched: each its category's highest by score, as
-  // the grid sorts them (the list puts the built-in templates before the database's, whatever their
-  // score). Trending, Remix a meme, Social Media Cards and Meme Formats keep the list's own order, which
-  // we picked.
+  // The shelves, shown only under All with nothing searched: Trending matches Home's exact list and
+  // order; every other category shows its highest by score, as the grid sorts them (except Remix a meme,
+  // Social Media Cards and Meme Formats, which keep the list's own order).
   const shelves = useMemo(() => {
     if (searchQuery.trim().length > 0 || selectedCategory !== 'all') return null;
     const byScore = (a: Template, b: Template) => (b.trendingScore || 0) - (a.trendingScore || 0);
     return SHELVES
       .map((s) => {
+        if (s.id === 'trending') return { ...s, templates: trendingList };
         const held = everything.filter((t) => matchesCategory(t, s.id));
         return { ...s, templates: (LIST_ORDER.has(s.id) ? held : held.sort(byScore)).slice(0, s.size) };
       })
       .filter((s) => s.templates.length > 0);
-  }, [everything, searchQuery, selectedCategory, matchesCategory]);
+  }, [everything, trendingList, searchQuery, selectedCategory, matchesCategory]);
 
   const categoryLabel = (EXPLORE_CATEGORIES.find((c) => c.id === selectedCategory) || EXPLORE_CATEGORIES[0]).label;
   const query = searchQuery.trim();

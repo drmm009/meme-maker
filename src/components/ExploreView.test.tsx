@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import ExploreView from './ExploreView';
 import { REMIX_MEMES } from '../data/remixMemes';
+import { MEME_TEMPLATES } from '../data/templates';
+import { trendingTemplates } from '../utils/templateOrder';
 import * as memeService from '../services/memeService';
 
 afterEach(() => {
@@ -179,7 +181,41 @@ describe('ExploreView', () => {
       { id: 'classic-top', name: 'Top Work Pick', category: 'work', trendingScore: 120, imageUrl: 'https://cdn.test/t.webp', tags: [] },
     ]);
     render(<ExploreView onSelectTemplate={() => {}} />);
-    const shelf = (await screen.findByText('Top Work Pick')).closest('section')!;
+    const shelf = screen.getByRole('region', { name: 'Work & 9-to-5 Memes' });
+    expect(await within(shelf).findByText('Top Work Pick')).toBeTruthy();
     expect(shelf.querySelector('article')!.textContent).toContain('Top Work Pick');
+  });
+
+  it('shows the exact same Trending templates and order as Home on both the shelf and Trending tab', () => {
+    const expectedNames = trendingTemplates(MEME_TEMPLATES).map((t) => t.name);
+    expect(expectedNames).toHaveLength(14);
+
+    render(<ExploreView onSelectTemplate={() => {}} initialCategory="all" />);
+    const shelf = screen.getByRole('region', { name: 'Trending Memes' });
+    const shelfNames = [...shelf.querySelectorAll('.ex-card-name')].map((el) => el.textContent);
+    expect(shelfNames).toEqual(expectedNames);
+
+    fireEvent.click(screen.getByRole('button', { name: 'See all Trending Memes' }));
+    const wallCols = [...document.querySelectorAll('.ex-wall-col')];
+    const wallNames = [...document.querySelectorAll('.ex-card-name')].map((el) => el.textContent);
+    expect(wallNames).toHaveLength(14);
+    expect(new Set(wallNames)).toEqual(new Set(expectedNames));
+    expect(wallCols.map((col) => col.querySelector('.ex-card-name')?.textContent)).toEqual(expectedNames.slice(0, wallCols.length));
+  });
+
+  it('ranks late high-score templates into Trending even without a trending tag', async () => {
+    vi.spyOn(memeService, 'fetchOpenSourceMemes').mockResolvedValue([
+      { id: 'low-tagged', name: 'Low Tagged', category: 'classic', tag: 'trending', trendingScore: 90, imageUrl: 'https://cdn.test/a.webp', tags: [] },
+      ...Array.from({ length: 14 }, (_, i) => ({ id: `mid-${i}`, name: `Mid ${i}`, category: 'classic', trendingScore: 50 + i, imageUrl: `https://cdn.test/m${i}.webp`, tags: [] })),
+      { id: 'social-top', name: 'Top Social', category: 'social', trendingScore: 999, imageUrl: 'https://cdn.test/s.webp', tags: ['social'] },
+      { id: 'late-top', name: 'Late Viral', category: 'desi', trendingScore: 250, imageUrl: 'https://cdn.test/v.webp', tags: [] },
+    ]);
+    render(<ExploreView onSelectTemplate={() => {}} initialCategory="trending" />);
+    expect(await screen.findByText('Late Viral')).toBeTruthy();
+    const names = [...document.querySelectorAll('.ex-card-name')].map((el) => el.textContent);
+    const firstRow = [...document.querySelectorAll('.ex-wall-col')].map((col) => col.querySelector('.ex-card-name')?.textContent);
+    expect(names).toHaveLength(14);
+    expect(firstRow.slice(0, 2)).toEqual(['Late Viral', 'Low Tagged']);
+    expect(names).not.toContain('Top Social');
   });
 });
