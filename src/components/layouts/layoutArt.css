@@ -20,8 +20,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* The faces are over the middle, some to one side of it: a wide canvas and a tall one keep them. */
-  object-position: var(--face, 50%) 34%;
+  /* Per-photo horizontal and vertical focal point so faces stay framed on any canvas shape. */
+  object-position: var(--face, 50% 30%);
 }
 
 /* Frosted video duration pill matching Home/Explore cards, tucked clear of faces. */
@@ -179,6 +179,17 @@
 }
 
 /* ---- The news bar, as canvas/draw/chyron.ts draws it (--px: one of its pixels, as large as layoutList opens it) ---- */
+
+.cla-news-stage {
+  position: absolute;
+  inset: 0;
+  background: #0f172a;
+}
+
+.cla-news-stage .cla-photo {
+  bottom: 18%;
+  height: 82%;
+}
 
 .cla-news {
   --px: calc(clamp(0.62, var(--clb-r, 1), 1) * 0.176 * var(--clb-u));
