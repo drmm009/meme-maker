@@ -24,21 +24,42 @@
   object-position: var(--face, 50%) 34%;
 }
 
-/* In a corner, clear of the face. */
+/* Frosted video duration pill matching Home/Explore cards, tucked clear of faces. */
 .cla-play {
   position: absolute;
-  bottom: calc(3 * var(--clb-un));
-  left: calc(3 * var(--clb-un));
-  display: grid;
-  place-items: center;
-  width: calc(13 * var(--clb-un));
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #0c0d11;
+  bottom: calc(3.2 * var(--clb-un));
+  right: calc(3.2 * var(--clb-un));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.8 * var(--clb-un));
+  padding: calc(1.4 * var(--clb-un)) calc(3.2 * var(--clb-un));
+  border-radius: 999px;
+  background: rgba(12, 13, 17, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: #ffffff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: calc(4.2 * var(--clb-un)); /* type-scale: art (video duration badge) */
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .cla-play svg {
+  width: calc(3.4 * var(--clb-un));
+  height: calc(3.4 * var(--clb-un));
+  flex: none;
+}
+
+.cla-play--compact {
+  display: grid;
+  place-items: center;
+  width: min(10 * var(--clb-un), 34%);
+  aspect-ratio: 1;
+  padding: 0;
+}
+
+.cla-play--compact svg {
   width: 44%;
   height: 44%;
   margin-left: 6%;
@@ -127,8 +148,7 @@
 
 .cla-panel .cla-play {
   bottom: calc(2 * var(--clb-un));
-  left: calc(2 * var(--clb-un));
-  width: min(10 * var(--clb-un), 36%);
+  right: calc(2 * var(--clb-un));
 }
 
 /* ---- Poster: the picture in a thin white frame on black, a serif title and a line under it ---- */
@@ -219,29 +239,47 @@
   font-size: calc(12 * var(--px)); /* type-scale: art (words drawn on the meme) */
 }
 
-/* ---- Blank: a white canvas, a plus where the first thing goes, and somebody sitting on it, wider than it is ---- */
+/* ---- Blank: clean studio empty canvas with subtle dot-grid, dashed inner frame, and centered prompt ---- */
 
-.cla-plus {
-  position: absolute;
-  top: 24%;
-  left: 50%;
-  width: calc(20 * var(--clb-un));
-  height: calc(20 * var(--clb-un));
-  color: #b9b5b0;
-  translate: -50% -50%;
+.cla--blank {
+  background-color: #faf9f7;
+  background-image: radial-gradient(rgba(23, 19, 15, 0.14) calc(0.32 * var(--clb-un)), transparent calc(0.32 * var(--clb-un)));
+  background-size: calc(6.5 * var(--clb-un)) calc(6.5 * var(--clb-un));
 }
 
-.cla-sitter {
+.cla-blank-frame {
   position: absolute;
-  bottom: calc(-5 * var(--clb-un));
-  left: 50%;
-  display: block;
-  width: min(98 * var(--uw), 88 * var(--uh));
-  height: auto;
-  filter: drop-shadow(0 calc(1.4 * var(--clb-un)) calc(1.6 * var(--clb-un)) rgba(20, 12, 8, 0.28));
-  translate: -50%;
+  inset: calc(5.5 * var(--clb-un));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--clb-un));
+  border: calc(0.55 * var(--clb-un)) dashed rgba(23, 19, 15, 0.22);
+  border-radius: calc(3 * var(--clb-un));
 }
 
-.cla-sitter--video {
-  width: min(94 * var(--uw), 86 * var(--uh));
+.cla-blank-plus {
+  display: grid;
+  place-items: center;
+  width: calc(16 * var(--clb-un));
+  height: calc(16 * var(--clb-un));
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(23, 19, 15, 0.1);
+  color: var(--accent);
+  box-shadow: 0 calc(1 * var(--clb-un)) calc(3.2 * var(--clb-un)) rgba(23, 19, 15, 0.08);
+}
+
+.cla-blank-plus svg {
+  width: 48%;
+  height: 48%;
+}
+
+.cla-blank-label {
+  color: rgba(23, 19, 15, 0.56);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: calc(4.8 * var(--clb-un)); /* type-scale: art (canvas empty-state cue) */
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }

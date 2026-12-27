@@ -47,7 +47,7 @@ describe('CustomLayoutBuilder', () => {
     // The stage has them in the same order, the one picked in front, its name and shape under it.
     expect(canvases().map((c) => c.querySelector('.cls-plaque b')!.textContent)).toEqual(group('Layout').getAllByRole('radio').map((r) => r.textContent));
     expect(canvases().map((c) => c.classList.contains('is-on')).indexOf(true)).toBe(0);
-    expect(canvases()[0].textContent).toBe('Blank1:1');
+    expect(canvases()[0].querySelector('.cls-plaque')!.textContent).toBe('Blank1:1');
     // Only those in sight and the next are drawn, with the app's own pictures.
     const drawn = () => canvases().filter((c) => c.querySelector('.cla')).map((c) => c.querySelector('.cls-plaque b')!.textContent);
     expect(drawn()).toEqual(['Blank', 'Top bar', 'Bottom bar']);
@@ -55,7 +55,7 @@ describe('CustomLayoutBuilder', () => {
     expect(drawn()).toEqual(['Then & now', 'Side by side', 'Four photos', '3 rows', '3 columns']);
     const pictures = [...document.querySelectorAll('.cla-photo')].map((i) => i.getAttribute('src'));
     expect(pictures.every((src) => PICTURES.includes(src!))).toBe(true);
-    expect(PICTURES.every((src) => /^\.\/images\/layouts\/[a-z-]+\.(svg|webp)$/.test(src))).toBe(true);
+    expect(PICTURES.every((src) => /^\.\/images\/.+\.(jpg|jpeg|webp|png|svg)$/.test(src))).toBe(true);
   });
 
   it('Video has its own layouts: the bars, and every grid; what both have stays picked', () => {

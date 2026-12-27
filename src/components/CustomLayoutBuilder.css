@@ -248,8 +248,21 @@
   height: var(--clb-h);
   border-radius: 12px;
   background: var(--mk-stage-2);
-  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   transition: scale 0.32s var(--mk-ease), opacity 0.32s var(--mk-ease);
+}
+
+.cls-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+[data-theme='light'] .cls-canvas::after {
+  border-color: rgba(23, 19, 15, 0.1);
 }
 
 /* The ones at the sides stand back, close to the one in the middle. */
