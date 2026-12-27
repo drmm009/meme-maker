@@ -365,10 +365,6 @@
   visibility: hidden;
 }
 
-[data-theme='light'] .hb-slot-word {
-  color: var(--accent-text);
-}
-
 .hb-slot-word.is-on {
   opacity: 1;
   transform: none;
