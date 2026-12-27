@@ -277,7 +277,7 @@
 }
 
 .cla-blank-label {
-  color: rgba(23, 19, 15, 0.56);
+  color: rgba(23, 19, 15, 0.66);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: calc(4.8 * var(--clb-un)); /* type-scale: art (canvas empty-state cue) */
   font-weight: 700;

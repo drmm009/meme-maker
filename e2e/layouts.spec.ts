@@ -14,7 +14,7 @@ const canvas = (page: Page) => page.evaluate(() => {
 
 test('a layout is picked on the stage or by its tile, shaped, opened, and still there after Back', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create a meme', exact: true }).last().click();
+  await page.getByRole('button', { name: /^(Create Now|Start creating)$/ }).last().click();
   await page.locator('.cs-card').first().click();
   await expect(tile(page, 'Blank')).toHaveAttribute('aria-checked', 'true');
 

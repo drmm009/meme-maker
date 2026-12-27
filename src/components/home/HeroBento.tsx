@@ -1,8 +1,9 @@
 // Home's hero banner: a Cinematic Filmstrip Wall of real captioned meme frames scrolling gently in
-// opposite directions behind a radial scrim + seamless edge fades, with a kinetic rotating headline
-// ("The internet’s meme studio. / GIF machine. / reaction lab. / sticker shop. / caption engine."),
-// floating feature tags on desktop, the "100% free · Zero sign-up" pill badge, and primary CTA buttons;
-// followed by the shared search & category chips (Explore's).
+// opposite directions behind a radial scrim + seamless edge fades (no side fades on edge-to-edge mobile),
+// with a kinetic rotating headline ("The internet’s meme studio. / GIF machine. / reaction lab. / caption
+// engine. / sticker shop."), the "100% free · Zero sign-up" pill badge, primary CTAs ("Create Now" on
+// mobile, "Start creating" on tablet/desktop), and an infinite bottom feature ticker; followed by the
+// shared search & category chips (Explore's).
 // On desktop, dropping a photo or video directly onto the hero opens it in the editor.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEventHandler, DragEvent, RefObject } from 'react';
