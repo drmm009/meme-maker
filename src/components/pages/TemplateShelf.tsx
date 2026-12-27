@@ -1,7 +1,7 @@
 // A shelf of templates, as Explore and Home show them (templateShelf.css): a heading with a line under it
 // and See all, then the templates in a row that scrolls sideways off the screen's edge, all as tall as
 // each other and each at its picture's own width (templateShape.ts), so the whole meme shows. A chart
-// (Trending) is taller, each card with its place on the picture's corner.
+// (Trending) is taller, each card with a big chart numeral on the picture's bottom-left corner.
 // TemplateCard is one template: its picture (a video's frame with its length; a social card's livelier
 // preview), its name, and a star on the picture that keeps it as a favourite. Or it is one of our finished
 // memes (data/remixMemes.ts): its own words drawn on its picture and nothing else over it, so no star, and
@@ -34,7 +34,7 @@ export interface ShelfTemplate {
 
 interface TemplateCardProps<T extends ShelfTemplate> {
   template: T;
-  // Its place in a chart (the Trending shelf), shown before the name.
+  // Its place in a chart (the Trending shelf and tab), shown as a big numeral on the picture's corner.
   rank?: number;
   isFavorite: boolean;
   onToggleFavorite: (templateId: string) => void;
@@ -52,27 +52,30 @@ export function TemplateCard<T extends ShelfTemplate>({
   const hasLength = typeof template.durationMs === 'number' && Number.isFinite(template.durationMs);
   const shape = cardShape(template, rank !== undefined ? WIDEST_RANKED : WIDEST);
   const { remix } = template;
+  const rankClass = `ex-rank${rank === 1 ? ' ex-rank--top' : ''}${rank !== undefined && rank >= 10 ? ' ex-rank--wide' : ''}`;
 
   return (
     <article className={`ex-card${rank !== undefined ? ' ex-card--ranked' : ''}${remix ? ' ex-card--meme' : ''}`} style={{ '--shape': shape } as CSSProperties}>
-      {rank !== undefined && <span className="ex-rank" aria-hidden="true">#{rank}</span>}
       <button
         type="button"
         className="ex-card-open"
         aria-label={remix && `Remix ${remix.title}: ${remix.captions.map((c) => c.text).join(' ')}`}
         onClick={() => onSelectTemplate?.(template)}
       >
-        <span className="ex-card-pic">
-          <TemplateThumb
-            src={isVideo ? template.thumbnailUrl : (template.previewUrl || template.imageUrl || template.thumbnailUrl)}
-            videoUrl={isVideo ? template.videoUrl : undefined}
-            className="ex-card-img"
-            focus={remix?.focus}
-          />
-          {remix?.captions.map((c, i) => (
-            <span key={i} className="ex-card-caption" style={{ '--y': c.y } as CSSProperties}>{c.text}</span>
-          ))}
-          {isVideo && <span className="ex-card-time">{hasLength ? durationClock(template.durationMs as number) : 'Video'}</span>}
+        <span className="ex-card-pic-wrap">
+          <span className="ex-card-pic">
+            <TemplateThumb
+              src={isVideo ? template.thumbnailUrl : (template.previewUrl || template.imageUrl || template.thumbnailUrl)}
+              videoUrl={isVideo ? template.videoUrl : undefined}
+              className="ex-card-img"
+              focus={remix?.focus}
+            />
+            {remix?.captions.map((c, i) => (
+              <span key={i} className="ex-card-caption" style={{ '--y': c.y } as CSSProperties}>{c.text}</span>
+            ))}
+            {isVideo && <span className="ex-card-time">{hasLength ? durationClock(template.durationMs as number) : 'Video'}</span>}
+          </span>
+          {rank !== undefined && <span className={rankClass} aria-hidden="true">{rank}</span>}
         </span>
         <span className="ex-card-words">
           {rank !== undefined && <span className="ex-sr">Number {rank}: </span>}

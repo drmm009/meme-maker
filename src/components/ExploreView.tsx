@@ -234,7 +234,14 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, onRem
               </span>
             </div>
           </div>
-          <TemplateWall templates={filteredTemplates} large={selectedCategory === 'remix'} favorites={favorites} onToggleFavorite={toggleFavorite} onSelectTemplate={pickTemplate} />
+          <TemplateWall
+            templates={filteredTemplates}
+            large={selectedCategory === 'remix'}
+            ranked={selectedCategory === 'trending' && !query && sortBy === 'trending'}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onSelectTemplate={pickTemplate}
+          />
         </section>
       ) : (
         <div className="ios-empty">

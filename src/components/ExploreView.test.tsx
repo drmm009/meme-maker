@@ -198,9 +198,17 @@ describe('ExploreView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See all Trending Memes' }));
     const wallCols = [...document.querySelectorAll('.ex-wall-col')];
     const wallNames = [...document.querySelectorAll('.ex-card-name')].map((el) => el.textContent);
+    const wallRanks = [...document.querySelectorAll('.ex-rank')].map((el) => Number(el.textContent));
     expect(wallNames).toHaveLength(14);
     expect(new Set(wallNames)).toEqual(new Set(expectedNames));
+    expect(new Set(wallRanks)).toEqual(new Set(Array.from({ length: 14 }, (_, i) => i + 1)));
     expect(wallCols.map((col) => col.querySelector('.ex-card-name')?.textContent)).toEqual(expectedNames.slice(0, wallCols.length));
+    expect(wallCols.map((col) => Number(col.querySelector('.ex-rank')?.textContent))).toEqual(wallCols.map((_, i) => i + 1));
+
+    // Re-sorting hides chart ranks so A-Z doesn't show misleading positions.
+    fireEvent.click(screen.getByRole('button', { name: 'Sort templates' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Name' }));
+    expect(document.querySelectorAll('.ex-rank')).toHaveLength(0);
   });
 
   it('ranks late high-score templates into Trending even without a trending tag', async () => {

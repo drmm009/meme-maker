@@ -18,9 +18,12 @@ const shelf = (templates: { id: string; name: string }[]) => (
 describe('TemplateShelf', () => {
   afterEach(cleanup);
 
-  it('shows each place as a small #n badge', () => {
+  it('shows each place as a big chart numeral, highlighting #1', () => {
     const { container } = render(shelf([{ id: 'a', name: 'Drake' }, { id: 'b', name: 'Two Buttons' }]));
-    expect([...container.querySelectorAll('.ex-rank')].map((el) => el.textContent)).toEqual(['#1', '#2']);
+    const ranks = [...container.querySelectorAll('.ex-rank')];
+    expect(ranks.map((el) => el.textContent)).toEqual(['1', '2']);
+    expect(ranks[0].classList.contains('ex-rank--top')).toBe(true);
+    expect(ranks[1].classList.contains('ex-rank--top')).toBe(false);
     expect(screen.getByText('Number 1:')).toBeTruthy();
   });
 

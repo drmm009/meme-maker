@@ -61,9 +61,13 @@
   scroll-padding-left: var(--shelf-bleed, 16px);
 }
 
-/* A chart: the page's biggest pictures, but for the memes whose words are to be read. */
+/* A chart: the page's biggest pictures, with overhanging hollow orange-outlined numerals at the left. */
 .ex-shelf--ranked {
-  --shelf-h: 212px;
+  --shelf-h: 204px;
+  --rank-size: 88px;
+  --rank-over: 26px;
+
+  gap: 8px;
 }
 
 .ex-shelf--large {
@@ -80,6 +84,10 @@
   scroll-snap-align: start;
 }
 
+.ex-shelf--ranked .ex-card {
+  width: calc(var(--shelf-h) * var(--shape) + var(--rank-over));
+}
+
 /* ---- A wall ---- */
 
 .ex-wall {
@@ -87,6 +95,13 @@
   align-items: flex-start;
   gap: 12px;
   margin-top: 16px;
+}
+
+.ex-wall--ranked {
+  --rank-size: 64px;
+  --rank-over: 20px;
+
+  gap: 8px;
 }
 
 .ex-wall-col {
@@ -104,6 +119,12 @@
   min-width: 0;
 }
 
+/* Make room on the left of a ranked card so the overhanging chart numeral never clips or overlaps. */
+.ex-card--ranked {
+  box-sizing: border-box;
+  padding-left: var(--rank-over, 0px);
+}
+
 .ex-card-open {
   display: block;
   width: 100%;
@@ -114,6 +135,12 @@
   color: var(--ios-label);
   text-align: left;
   cursor: pointer;
+}
+
+/* Anchors overhanging elements (chart numeral) to the picture itself, independent of title wrapping. */
+.ex-card-pic-wrap {
+  position: relative;
+  display: block;
 }
 
 .ex-card-pic {
@@ -230,6 +257,7 @@
 
 /* ---- A finished meme's card (data/remixMemes.ts): its words on its picture ---- */
 
+/* A finished meme's card (data/remixMemes.ts): its words size off the picture's width. */
 .ex-card--meme .ex-card-pic {
   container-type: inline-size;
 }
@@ -290,27 +318,22 @@
   }
 }
 
-/* The star, and a chart's place (Trending) across from it: small, dark and frosted, so they read on any
-   picture and cover little of it. */
-.ex-card-star,
-.ex-rank {
+/* The star on a template card's top-right corner: small, dark and frosted, so it reads on any picture. */
+.ex-card-star {
   position: absolute;
   top: 9px;
+  right: 9px;
   display: grid;
   place-items: center;
+  width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: rgba(12, 13, 17, 0.62);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #fff;
-}
-
-.ex-card-star {
-  right: 9px;
-  width: 36px;
-  padding: 0;
-  border: 0;
   cursor: pointer;
   transition: transform 0.2s var(--ios-ease), color 0.2s var(--ios-ease);
 }
@@ -340,18 +363,36 @@
   }
 }
 
+/* A chart's place (Trending shelf & Trending wall): tall hollow numeral filled with the page background
+   and outlined in MemeLime orange, overlapping the picture's bottom-left edge. */
 .ex-rank {
-  left: 9px;
+  position: absolute;
+  bottom: -0.05em;
+  left: calc(var(--rank-over, 0px) * -0.94);
   z-index: 2;
-  min-width: 36px;
-  padding: 0 11px;
-  box-sizing: border-box;
-  font-size: var(--fs-base);
+  font-size: var(--rank-size, 96px); /* type-scale: art (chart rank numeral) */
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.78;
+  letter-spacing: -0.06em;
   font-variant-numeric: tabular-nums;
+  color: var(--bg-dark, #0c0d11);
+  -webkit-text-stroke: 0.045em var(--accent, #ff5e36);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
+}
+
+[data-theme='light'] .ex-rank {
+  -webkit-text-stroke-color: var(--accent-text, #c2410c);
+  text-shadow: 0 1px 6px rgba(23, 19, 15, 0.16);
+}
+
+.ex-rank--wide {
+  font-size: calc(var(--rank-size, 96px) * 0.72); /* type-scale: art (two-digit chart rank numeral) */
+  letter-spacing: -0.085em;
+  left: calc(var(--rank-over, 0px) * -0.88);
 }
 
 /* Said to screen readers only. */
@@ -382,7 +423,9 @@
   }
 
   .ex-shelf--ranked {
-    --shelf-h: 240px;
+    --shelf-h: 228px;
+    --rank-size: 98px;
+    --rank-over: 30px;
   }
 
   .ex-shelf--large {
@@ -392,6 +435,13 @@
   .ex-wall,
   .ex-wall-col {
     gap: 18px;
+  }
+
+  .ex-wall--ranked {
+    --rank-size: 80px;
+    --rank-over: 26px;
+
+    gap: 10px;
   }
 
   .ex-wall-col {
@@ -418,6 +468,14 @@
     width: auto;
     /* A short shelf's cards don't blow up to fill the row. */
     max-width: calc(300px * var(--shape));
+  }
+
+  .ex-shelf--ranked {
+    gap: 10px;
+  }
+
+  .ex-shelf--ranked .ex-card {
+    max-width: calc(300px * var(--shape) + var(--rank-over));
   }
 
   .ex-shelf > :nth-child(n + 6) {
