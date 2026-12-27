@@ -8,7 +8,7 @@ export function templateNumericId(t: { id?: string | number; trendingScore?: num
   return t.trendingScore || 0;
 }
 
-export const TRENDING_LIMIT = 14;
+export const TRENDING_LIMIT = 10;
 
 // The Trending list, shared by Home and Explore: non-social templates, highest trendingScore first.
 export function trendingTemplates<T extends { category?: string; tags?: string[]; trendingScore?: number }>(

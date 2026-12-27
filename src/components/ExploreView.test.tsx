@@ -188,7 +188,7 @@ describe('ExploreView', () => {
 
   it('shows the exact same Trending templates and order as Home on both the shelf and Trending tab', () => {
     const expectedNames = trendingTemplates(MEME_TEMPLATES).map((t) => t.name);
-    expect(expectedNames).toHaveLength(14);
+    expect(expectedNames).toHaveLength(10);
 
     render(<ExploreView onSelectTemplate={() => {}} initialCategory="all" />);
     const shelf = screen.getByRole('region', { name: 'Trending Memes' });
@@ -199,9 +199,9 @@ describe('ExploreView', () => {
     const wallCols = [...document.querySelectorAll('.ex-wall-col')];
     const wallNames = [...document.querySelectorAll('.ex-card-name')].map((el) => el.textContent);
     const wallRanks = [...document.querySelectorAll('.ex-rank')].map((el) => Number(el.textContent));
-    expect(wallNames).toHaveLength(14);
+    expect(wallNames).toHaveLength(10);
     expect(new Set(wallNames)).toEqual(new Set(expectedNames));
-    expect(new Set(wallRanks)).toEqual(new Set(Array.from({ length: 14 }, (_, i) => i + 1)));
+    expect(new Set(wallRanks)).toEqual(new Set(Array.from({ length: 10 }, (_, i) => i + 1)));
     expect(wallCols.map((col) => col.querySelector('.ex-card-name')?.textContent)).toEqual(expectedNames.slice(0, wallCols.length));
     expect(wallCols.map((col) => Number(col.querySelector('.ex-rank')?.textContent))).toEqual(wallCols.map((_, i) => i + 1));
 
@@ -222,7 +222,7 @@ describe('ExploreView', () => {
     expect(await screen.findByText('Late Viral')).toBeTruthy();
     const names = [...document.querySelectorAll('.ex-card-name')].map((el) => el.textContent);
     const firstRow = [...document.querySelectorAll('.ex-wall-col')].map((col) => col.querySelector('.ex-card-name')?.textContent);
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(10);
     expect(firstRow.slice(0, 2)).toEqual(['Late Viral', 'Low Tagged']);
     expect(names).not.toContain('Top Social');
   });
