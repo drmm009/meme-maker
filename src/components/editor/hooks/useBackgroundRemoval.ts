@@ -5,9 +5,14 @@ import { useEditorUiStoreApi } from '../store/useEditorUiStore';
 import { showNote } from '../note';
 import { isVideoUrl } from '../memeEditorUtils';
 import type { MemeImageLayer, MemeSticker } from '../../../model/memeDocument';
+import type { CutOutStage } from '../../../utils/photoCutout';
 
 // (A layer with no picture fails at the fetch, and says so.)
-const removeImageBackground = async (url: string | undefined, { trim = false } = {}) => {
+const removeImageBackground = async (
+  url: string | undefined,
+  { trim = false, onStatus }: { trim?: boolean; onStatus?: (stage: CutOutStage) => void } = {},
+) => {
+  onStatus?.('loading-model');
   let blob: Blob;
   if (typeof url === 'string' && url.startsWith('data:')) {
     blob = dataURLToBlob(url);
@@ -17,7 +22,7 @@ const removeImageBackground = async (url: string | undefined, { trim = false } =
   }
   // The cut-out (utils/photoCutout, MediaPipe) loads on first use.
   const { cutOutPhoto } = await import('../../../utils/photoCutout');
-  return blobToDataURL(await cutOutPhoto(blob, { trim }));
+  return blobToDataURL(await cutOutPhoto(blob, { trim, onStatus }));
 };
 
 // Magic Eraser: toggles background removal on the selected image layer or
@@ -27,6 +32,7 @@ export function useBackgroundRemoval() {
   const store = useMemeEditorStoreApi();
   const [isRemovingBg, setIsRemovingBg] = useState(false);
   const [isBlurringBg, setIsBlurringBg] = useState(false);
+  const [bgStage, setBgStage] = useState<CutOutStage | null>(null);
   const cuttingSubject = useRef(false);
   const ui = useEditorUiStoreApi();
 
@@ -52,6 +58,7 @@ export function useBackgroundRemoval() {
       reportFailure(err);
     } finally {
       setIsRemovingBg(false);
+      setBgStage(null);
     }
   };
 
@@ -74,7 +81,7 @@ export function useBackgroundRemoval() {
         return;
       }
       await run(async () => {
-        const newUrl = await removeImageBackground(imageLayer.url, { trim });
+        const newUrl = await removeImageBackground(imageLayer.url, { trim, onStatus: setBgStage });
         updateLayer({ url: newUrl, originalUrl: imageLayer.url });
       });
     } else if (sticker) {
@@ -89,7 +96,7 @@ export function useBackgroundRemoval() {
       }
       await run(async () => {
         const oldUrl = sticker.url || sticker.src;
-        const newUrl = await removeImageBackground(oldUrl);
+        const newUrl = await removeImageBackground(oldUrl, { onStatus: setBgStage });
         updateSticker({ src: newUrl, url: newUrl, originalUrl: oldUrl });
       });
     } else if (activeTemplate && (activeTemplate.rawImageUrl || activeTemplate.imageUrl)) {
@@ -102,7 +109,7 @@ export function useBackgroundRemoval() {
       }
       await run(async () => {
         const oldUrl = activeTemplate.rawImageUrl || activeTemplate.imageUrl;
-        const newUrl = await removeImageBackground(oldUrl);
+        const newUrl = await removeImageBackground(oldUrl, { onStatus: setBgStage });
         setActiveTemplate((t) => ({ ...t, rawImageUrl: newUrl, imageUrl: newUrl, originalUrl: oldUrl }));
         store.getState().pushHistory();
       });
@@ -135,12 +142,13 @@ export function useBackgroundRemoval() {
       cuttingSubject.current = true;
       try {
         setIsBlurringBg(true);
-        const subjectUrl = await removeImageBackground(base);
+        const subjectUrl = await removeImageBackground(base, { onStatus: setBgStage });
         updateLayer({ subjectUrl, subjectOf: base, bgBlur: 30 });
       } catch (err) {
         reportFailure(err);
       } finally {
         setIsBlurringBg(false);
+        setBgStage(null);
         cuttingSubject.current = false;
       }
       return;
@@ -159,7 +167,7 @@ export function useBackgroundRemoval() {
     cuttingSubject.current = true;
     try {
       setIsBlurringBg(true);
-      const subjectUrl = await removeImageBackground(base);
+      const subjectUrl = await removeImageBackground(base, { onStatus: setBgStage });
       const s = store.getState();
       s.setImageFilters((prev) => ({ ...prev, subjectUrl, subjectOf: base, bgBlur: 30 }));
       s.pushHistory();
@@ -167,6 +175,7 @@ export function useBackgroundRemoval() {
       reportFailure(err);
     } finally {
       setIsBlurringBg(false);
+      setBgStage(null);
       cuttingSubject.current = false;
     }
   };
@@ -194,12 +203,13 @@ export function useBackgroundRemoval() {
       cuttingSubject.current = true;
       try {
         setIsBlurringBg(true);
-        const subjectUrl = await removeImageBackground(base);
+        const subjectUrl = await removeImageBackground(base, { onStatus: setBgStage });
         updateLayer({ subjectUrl, subjectOf: base, bgBlur: amount });
       } catch (err) {
         reportFailure(err);
       } finally {
         setIsBlurringBg(false);
+        setBgStage(null);
         cuttingSubject.current = false;
       }
       return;
@@ -216,7 +226,7 @@ export function useBackgroundRemoval() {
     cuttingSubject.current = true;
     try {
       setIsBlurringBg(true);
-      const subjectUrl = await removeImageBackground(base);
+      const subjectUrl = await removeImageBackground(base, { onStatus: setBgStage });
       const s = store.getState();
       s.setImageFilters((prev) => ({ ...prev, subjectUrl, subjectOf: base, bgBlur: amount }));
       s.pushHistory();
@@ -224,9 +234,10 @@ export function useBackgroundRemoval() {
       reportFailure(err);
     } finally {
       setIsBlurringBg(false);
+      setBgStage(null);
       cuttingSubject.current = false;
     }
   };
 
-  return { isRemovingBg, isBlurringBg, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur };
+  return { isRemovingBg, isBlurringBg, bgStage, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur };
 }

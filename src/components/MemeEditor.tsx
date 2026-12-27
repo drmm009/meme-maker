@@ -135,7 +135,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
 
   const canvasRef = useRef<EditorCanvas>(null);
   const { memeName, canvasSize, exportBlob, exportMotion, motionLoops, saveToGallery } = useExport({ canvasRef, template, onSaveToGallery, imageFit, isNativeLayout, layoutDef });
-  const { isRemovingBg, isBlurringBg, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur } = useBackgroundRemoval();
+  const { isRemovingBg, isBlurringBg, bgStage, handleRemoveBackground, handleApplyBackgroundBlur, setPortraitBlur } = useBackgroundRemoval();
   const patchLayer = useMemeEditorStore((s) => s.patchLayer);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers || []);
   const isStickerMode = mode === 'sticker';
@@ -304,6 +304,7 @@ function MemeEditorContent({ template, onBack, onSaveToGallery, restoredDraft, c
             isDrawingMode={isDrawingOn(dockTab, drawTool)}
             isRemovingBg={isRemovingBg}
             isBlurringBg={isBlurringBg}
+            bgStage={bgStage}
             onAddDrawing={handleAddDrawing}
             onDeleteLayer={handleDeleteLayer}
             onDuplicateLayer={() => handleDuplicateLayer()}

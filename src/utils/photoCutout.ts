@@ -23,6 +23,8 @@ const LOOK_SIDE = 1024;
 // The result is never bigger than this on its long edge.
 const MAX_SIDE = 2048;
 
+export type CutOutStage = 'loading-model' | 'finding-subject' | 'refining-edges' | 'cutting-out';
+
 export class NoSubjectError extends Error {
   constructor() {
     super("Couldn't find a person, pet or object to cut out in this picture.");
@@ -255,15 +257,38 @@ export function seenBox(pixels: Uint8ClampedArray, width: number, height: number
   return { x, y, width: Math.min(width, right + 1 + room) - x, height: Math.min(height, bottom + 1 + room) - y };
 }
 
+const nextPaint = () => new Promise<void>((resolve) => {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+  else setTimeout(resolve, 0);
+});
+
 // The photo's subject on a see-through background, as a WebP (or PNG): the size of the photo, or with
-// `trim` just the subject, the empty room round it gone.
-export async function cutOutPhoto(source: Blob, { trim = false } = {}): Promise<Blob> {
+// `trim` just the subject, the empty room round it gone. `onStatus` reports each real stage so the UI
+// stays visibly alive during first-time model downloads (~30 MB) and synchronous WASM inference.
+export async function cutOutPhoto(
+  source: Blob,
+  { trim = false, onStatus }: { trim?: boolean; onStatus?: (stage: CutOutStage) => void } = {},
+): Promise<Blob> {
+  const report = async (stage: CutOutStage) => {
+    onStatus?.(stage);
+    await nextPaint();
+  };
+  await report(loaded.general ? 'finding-subject' : 'loading-model');
   const photo = await decode(source);
   const look = scaled(photo, LOOK_SIDE);
-  const general = await lookGeneral(await loadSegmenter('general'), look);
+  const generalSeg = await loadSegmenter('general');
+  await report('finding-subject');
+  const general = await lookGeneral(generalSeg, look);
   const shares = subjectShares(general.classes);
   if (shares.subject < MIN_SUBJECT) throw new NoSubjectError();
-  const people = shares.people >= 0.5 ? await lookPeople(await loadSegmenter('people'), look) : null;
+  let people: Float32Array | null = null;
+  if (shares.people >= 0.5) {
+    if (!loaded.people) await report('loading-model');
+    const peopleSeg = await loadSegmenter('people');
+    await report('refining-edges');
+    people = await lookPeople(peopleSeg, look);
+  }
+  await report('cutting-out');
   const confidence = withoutSpecks(subjectConfidence(general, people), general.width, general.height);
 
   // The mask at the models' size, then stretched smoothly over the full photo.

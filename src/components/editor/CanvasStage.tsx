@@ -1,4 +1,4 @@
-import type { ChangeEvent, PointerEvent, RefObject, SyntheticEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type PointerEvent, type RefObject, type SyntheticEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
 import CanvasEditor from '../CanvasEditor';
 import FacePinpointOverlay from '../FacePinpointOverlay';
@@ -9,6 +9,14 @@ import { useEditorUiStore } from './store/useEditorUiStore';
 import type { CanvasEditorProps } from '../CanvasEditor';
 import type { EditorCanvas } from '../canvas/render/sceneTypes';
 import type { useFaceMorph } from './hooks/useFaceMorph';
+import type { CutOutStage } from '../../utils/photoCutout';
+
+const STAGE_COPY: Record<CutOutStage, { title: string; detail: string }> = {
+  'loading-model': { title: 'Loading AI model…', detail: 'First time only — cached after' },
+  'finding-subject': { title: 'Finding the subject…', detail: 'Detecting people, pets & objects' },
+  'refining-edges': { title: 'Refining edges…', detail: 'Polishing hair & fine details' },
+  'cutting-out': { title: 'Cutting out subject…', detail: 'Almost done' },
+};
 
 // Sheets that edit the selected layer, so they follow the selection.
 const LAYER_SHEETS: readonly string[] = ['text', 'media'];
@@ -24,15 +32,27 @@ interface CanvasStageProps extends Pick<CanvasEditorProps, 'imageFit' | 'isNativ
   isDrawingMode: boolean;
   isRemovingBg?: boolean;
   isBlurringBg?: boolean;
+  bgStage?: CutOutStage | null;
   faceMorph: ReturnType<typeof useFaceMorph>;
   onDropMedia?: (dataTransfer: DataTransfer | null | undefined) => void;
   onAddPhoto?: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
 export default function CanvasStage({
-  canvasRef, imageFit, isNativeLayout, layoutDef, isDrawingMode, isRemovingBg, isBlurringBg,
+  canvasRef, imageFit, isNativeLayout, layoutDef, isDrawingMode, isRemovingBg, isBlurringBg, bgStage,
   onAddDrawing, onDeleteLayer, onDuplicateLayer, onUpdateSlotTransform, faceMorph, onDropMedia, onAddPhoto
 }: CanvasStageProps) {
+  const isBusyBg = Boolean(isRemovingBg || isBlurringBg);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  useEffect(() => {
+    if (!isBusyBg) {
+      setElapsedSec(0);
+      return undefined;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => setElapsedSec(Math.floor((Date.now() - started) / 1000)), 500);
+    return () => window.clearInterval(id);
+  }, [isBusyBg]);
   const captions = useMemeEditorStore((s) => s.captions);
   const stickers = useMemeEditorStore((s) => s.stickers);
   const imageLayers = useMemeEditorStore((s) => s.imageLayers);
@@ -125,60 +145,69 @@ export default function CanvasStage({
           </div>
         </CanvasEditor>
 
-        {(isRemovingBg || isBlurringBg) && (
-          <div
-            className="canvas-loading-overlay"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'rgba(10, 12, 18, 0.75)',
-              backdropFilter: 'blur(8px)',
-              WebkitBackdropFilter: 'blur(8px)',
-              color: '#ffffff',
-              zIndex: 50,
-              borderRadius: '12px',
-              padding: '20px',
-              textAlign: 'center'
-            }}
-          >
+        {isBusyBg && (() => {
+          const stage = bgStage ? STAGE_COPY[bgStage] : null;
+          const title = stage?.title ?? (isBlurringBg ? 'Blurring the background…' : mode === 'sticker' ? 'Cutting out your sticker…' : 'Removing background…');
+          const detail = stage?.detail ?? (isBlurringBg ? 'Finding the subject first' : 'Working on your photo…');
+          return (
             <div
+              className="canvas-loading-overlay"
+              role="status"
+              aria-live="polite"
               style={{
-                width: 52,
-                height: 52,
-                borderRadius: '50%',
-                background: 'color-mix(in srgb, var(--ui-accent, #ff5a36) 12%, transparent)',
-                border: '1.5px solid color-mix(in srgb, var(--ui-accent, #ff5a36) 35%, transparent)',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginBottom: '12px',
-                boxShadow: '0 0 20px color-mix(in srgb, var(--ui-accent, #ff5a36) 25%, transparent)'
+                background: 'rgba(10, 12, 18, 0.78)',
+                WebkitBackdropFilter: 'blur(8px)',
+                backdropFilter: 'blur(8px)',
+                color: '#ffffff',
+                zIndex: 50,
+                borderRadius: '12px',
+                padding: '20px',
+                textAlign: 'center',
               }}
             >
-              <RefreshCw
-                className="spin"
+              <div
+                className="cutout-pulse"
                 style={{
-                  width: 24,
-                  height: 24,
-                  color: 'var(--ui-accent, #ff5a36)'
+                  width: 54,
+                  height: 54,
+                  borderRadius: '50%',
+                  background: 'color-mix(in srgb, var(--ui-accent, #ff5a36) 14%, transparent)',
+                  border: '1.5px solid color-mix(in srgb, var(--ui-accent, #ff5a36) 40%, transparent)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '12px',
+                  boxShadow: '0 0 20px color-mix(in srgb, var(--ui-accent, #ff5a36) 25%, transparent)',
                 }}
-              />
+              >
+                <RefreshCw
+                  className="spin"
+                  style={{
+                    width: 24,
+                    height: 24,
+                    color: 'var(--ui-accent, #ff5a36)',
+                  }}
+                />
+              </div>
+              <span style={{ fontSize: 'var(--fs-base, 15px)', fontWeight: 700, letterSpacing: '-0.01em', color: '#ffffff' }}>
+                {title}
+              </span>
+              <span style={{ fontSize: 'var(--fs-sm, 13px)', color: 'rgba(255, 255, 255, 0.72)', marginTop: '4px' }}>
+                {detail}{elapsedSec >= 2 ? ` · ${elapsedSec}s` : ''}
+              </span>
+              <div className="cutout-bar" aria-hidden="true" />
             </div>
-            <span style={{ fontSize: '15px', fontWeight: 700, letterSpacing: '-0.01em', color: '#ffffff' }}>
-              {isBlurringBg ? 'Blurring the background…' : mode === 'sticker' ? 'Cutting out your sticker…' : 'Removing Background...'}
-            </span>
-            <span style={{ fontSize: '12.5px', color: 'rgba(255, 255, 255, 0.65)', marginTop: '4px' }}>
-              {isBlurringBg ? 'Finding the subject first' : 'This may take a moment'}
-            </span>
-          </div>
-        )}
+          );
+        })()}
 
         <FacePinpointOverlay
           isOpen={isPinpointingFace}

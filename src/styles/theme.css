@@ -159,3 +159,61 @@
   --shadow-card: 0 10px 24px -6px rgba(0, 0, 0, 0.6);
 
 }
+
+/* Shared spinner utility (used across editors, modals, and background removal overlays). */
+.spin {
+  animation: app-spin 0.85s linear infinite;
+}
+
+@keyframes app-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Pulsing ring + indeterminate progress bar shown while cutting out/blurring backgrounds. */
+.cutout-pulse {
+  animation: cutout-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cutout-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.82; }
+}
+
+.cutout-bar {
+  position: relative;
+  width: min(210px, 72%);
+  height: 4px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cutout-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -45%;
+  width: 45%;
+  border-radius: 999px;
+  background: var(--ui-accent, var(--accent, #ff5a36));
+  animation: cutout-slide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes cutout-slide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(330%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .cutout-pulse,
+  .cutout-bar::after {
+    animation: none;
+  }
+
+  .cutout-bar::after {
+    left: 0;
+    width: 40%;
+  }
+}
