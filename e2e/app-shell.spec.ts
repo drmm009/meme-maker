@@ -76,24 +76,6 @@ test('Back closes the template preview, then the editor returns to Home', async 
   await expect(page.getByRole('button', { name: 'Canvas', exact: true })).toBeVisible();
 });
 
-test('a finished meme opens in the editor from Home, and See all shows the rest on Explore', async ({ page }) => {
-  await openHome(page);
-  const row = page.getByRole('region', { name: 'Remix a meme' });
-  await row.getByRole('button', { name: /^Remix Gym day one energy/ }).click();
-  await inEditor(page);
-  await page.getByRole('button', { name: 'Back', exact: true }).first().click();
-  await expect(activeTab(page)).toHaveText(/Home/);
-
-  await row.getByRole('button', { name: 'See all Remix a meme' }).click();
-  await expect(activeTab(page)).toHaveText(/Explore/);
-  await expect(page.getByRole('tab', { name: 'Remix', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('button', { name: /^Remix How to center a div/ }).click();
-  await inEditor(page);
-  // Back to Explore, where it was opened from.
-  await page.getByRole('button', { name: 'Back', exact: true }).first().click();
-  await expect(activeTab(page)).toHaveText(/Explore/);
-});
-
 test("a maker's link opens that maker, and its Back goes Home", async ({ page }) => {
   await page.goto('/#/stickers');
   await expect(page.getByRole('heading', { name: 'Sticker Studio' })).toBeVisible();

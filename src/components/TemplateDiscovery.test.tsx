@@ -2,7 +2,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
 import TemplateDiscovery from './TemplateDiscovery';
-import { REMIX_MEMES } from '../data/remixMemes';
 import { templateNumericId } from '../utils/templateOrder';
 
 afterEach(() => {
@@ -149,31 +148,10 @@ describe('TemplateDiscovery', () => {
     expect(star.getAttribute('aria-pressed')).toBe('true');
   }, 30000);
 
-  it('has a row of finished memes: a tap remixes one at once, See all opens the rest on Explore', () => {
-    const onRemix = vi.fn();
-    const onPreviewTemplate = vi.fn();
-    const onNavigateExplore = vi.fn();
-    render(<TemplateDiscovery onSelectTemplate={() => {}} onPreviewTemplate={onPreviewTemplate} onRemix={onRemix} onCreateCustom={() => {}} onNavigateExplore={onNavigateExplore} />);
-    const row = screen.getByRole('region', { name: 'Remix a meme' });
-    const cards = within(row).getAllByRole('button', { name: /^Remix / });
-    expect(cards).toHaveLength(10);
-    expect(within(row).getByText(REMIX_MEMES[0].captions[0].text)).toBeTruthy();
-    expect(within(row).queryByRole('button', { name: /favorites$/ })).toBeNull();
-    fireEvent.click(cards[1]);
-    expect(onRemix).toHaveBeenCalledWith(REMIX_MEMES[1]);
-    expect(onPreviewTemplate).not.toHaveBeenCalled();
-    fireEvent.click(within(row).getByRole('button', { name: 'See all Remix a meme' }));
-    expect(onNavigateExplore).toHaveBeenLastCalledWith('remix');
-  }, 30000);
-
-  it('finds a finished meme by the words on it, and says it found a meme', async () => {
-    const onRemix = vi.fn();
-    render(<TemplateDiscovery onSelectTemplate={() => {}} onRemix={onRemix} onCreateCustom={() => {}} />);
-    fireEvent.change(screen.getByPlaceholderText(/search memes, templates/i), { target: { value: 'like it owes me money' } });
-    expect(await screen.findByText('1 meme')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Remix Snooze button/ }));
-    expect(onRemix).toHaveBeenCalledWith(REMIX_MEMES.find((m) => m.title.startsWith('Snooze button')));
-  }, 30000);
+  it('does not show a Remix a meme shelf on Home', () => {
+    render(<TemplateDiscovery onSelectTemplate={() => {}} onCreateCustom={() => {}} />);
+    expect(screen.queryByRole('region', { name: 'Remix a meme' })).toBeNull();
+  });
 
   it('shows the makers as tiles on Home', () => {
     const onSelectTemplate = vi.fn();

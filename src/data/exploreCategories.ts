@@ -1,10 +1,9 @@
 // Explore's categories: the chips across the top, in order, with their icon and colour.
-import { Briefcase, Clapperboard, Drama, Flame, Heart, Layers, LayoutGrid, PawPrint, Repeat, Shapes, Share2, Smile, Sparkles, Star } from 'lucide-react';
+import { Briefcase, Clapperboard, Drama, Flame, Heart, Layers, LayoutGrid, PawPrint, Shapes, Share2, Smile, Sparkles, Star } from 'lucide-react';
 
 export const EXPLORE_CATEGORIES = [
   { id: 'all', label: 'All', icon: Layers, color: '#ff5e36', description: 'Browse all templates categorically' },
   { id: 'trending', label: 'Trending', icon: Flame, color: '#ff3b60', description: 'Most viral memes right now' },
-  { id: 'remix', label: 'Remix', icon: Repeat, color: '#14b8a6', description: 'Finished memes to make your own' },
   { id: 'social', label: 'Social Cards', icon: Share2, color: '#38bdf8', description: 'Twitter, WhatsApp & Instagram cards' },
   { id: 'formats', label: 'Meme Formats', icon: Shapes, color: '#84cc16', description: 'Our own formats, ready to fill in' },
   { id: 'videos', label: 'Video Memes', icon: Clapperboard, color: '#06b6d4', description: 'Motion clips & video templates' },

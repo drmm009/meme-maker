@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useRef, type ChangeEvent } from 'react';
 import { MEME_TEMPLATES } from '../data/templates';
-import { REMIX_CARDS, type RemixMeme } from '../data/remixMemes';
 import { fetchOpenSourceMemes, fetchVideoClips } from '../services/memeService';
 import HeroBento from './home/HeroBento';
 import TemplateShelf from './pages/TemplateShelf';
@@ -21,14 +20,9 @@ const categoryRow = (list: AppTemplate[], category: string) => list
   .sort((a, b) => (b.trendingScore || 0) - (a.trendingScore || 0))
   .slice(0, 10);
 
-// The first of our finished memes, for their row.
-const remixRow: AppTemplate[] = REMIX_CARDS.slice(0, 10);
-
 interface TemplateDiscoveryProps {
   onSelectTemplate?: (template: AppTemplate) => void;
   onPreviewTemplate?: (template: AppTemplate, templates: AppTemplate[]) => void;
-  // A finished meme's card: it opens in the editor at once.
-  onRemix?: (meme: RemixMeme) => void;
   onCreateCustom?: (mode: 'image' | 'video') => void;
   onOpenAiGenerator?: (prompt?: string) => void;
   onNavigateExplore?: (category: string) => void;
@@ -39,7 +33,7 @@ interface TemplateDiscoveryProps {
 // A tile's action on Home (HeroBento, HomeTools): its key, or the tile itself.
 type FeatureAction = string | { action?: string; id?: string } | null | undefined;
 
-export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate, onRemix, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }: TemplateDiscoveryProps) {
+export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate, onCreateCustom, onOpenAiGenerator, onNavigateExplore, onOpenGifMaker, onOpenCreator }: TemplateDiscoveryProps) {
   const [selectedTag, setSelectedTag] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('trending');
@@ -68,8 +62,7 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
   // Filtered Templates for Masonry Grid View
   const filteredTemplates = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    const everything: AppTemplate[] = [...templatesList, ...REMIX_CARDS];
-    return everything.filter((template) => {
+    return templatesList.filter((template) => {
       if (query) {
         const nameMatch = (template.name || '').toLowerCase().includes(query);
         const catMatch = (template.category || '').toLowerCase().includes(query);
@@ -153,11 +146,9 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
     else if (onOpenAiGenerator) onOpenAiGenerator(prompt);
   };
 
-  // A template card's tap: the preview sheet when the app has one (App), else straight to the editor, as a
-  // finished meme's always.
+  // A template card's tap: the preview sheet when the app has one (App), else straight to the editor.
   const pickTemplate = (template: AppTemplate) => {
-    if (template.remix) onRemix?.(template.remix);
-    else if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
+    if (onPreviewTemplate) onPreviewTemplate(template, templatesList);
     else if (onSelectTemplate) onSelectTemplate(template);
   };
 
@@ -277,18 +268,6 @@ export default function TemplateDiscovery({ onSelectTemplate, onPreviewTemplate,
 
           {/* The makers as tiles, below trending */}
           <HomeTools onAction={handleFeatureClick} />
-
-          {/* For when the words won't come: memes already finished, to change */}
-          <TemplateShelf
-            title="Remix a meme"
-            subtitle="Finished memes to make your own"
-            templates={remixRow}
-            large
-            favorites={favorites}
-            onToggleFavorite={toggleFavoriteId}
-            onSelectTemplate={pickTemplate}
-            onSeeAll={() => handleShelfSeeAll('remix')}
-          />
 
           <TemplateShelf
             title="Social Media Cards"

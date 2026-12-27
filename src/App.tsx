@@ -14,7 +14,6 @@ import useSecretTaps from './components/useSecretTaps';
 import PageLoader from './components/pages/PageLoader';
 import EditorLoader from './components/brand/EditorLoader';
 import { MEME_TEMPLATES } from './data/templates';
-import { remixTemplate, type RemixMeme } from './data/remixMemes';
 import { makerOfLink, makerTemplate } from './components/editor/makers';
 import { getSavedVideoFile } from './utils/videoDraftStore';
 import { recordTemplateEvent } from './services/backend/catalog';
@@ -227,9 +226,6 @@ function App() {
     }
   };
 
-  // A finished meme's card on Home or Explore: straight into the editor.
-  const handleRemix = (meme: RemixMeme) => openEditor(remixTemplate(meme), 'editor');
-
   // Saves a meme, sticker or GIF to My Studio, then shows it there. Resolves true once it is stored,
   // or false when it couldn't be (storage full or blocked), so the maker can say so.
   const handleSaveToGallery = async (newMeme: NewMeme) => {
@@ -291,7 +287,6 @@ function App() {
               <TemplateDiscovery
                 onSelectTemplate={handleSelectTemplate}
                 onPreviewTemplate={handlePreviewTemplate}
-                onRemix={handleRemix}
                 onCreateCustom={handleCreateCustom}
                 onOpenAiGenerator={() => setAiGeneratorModalOpen(true)}
                 onNavigateExplore={(cat) => {
@@ -307,7 +302,7 @@ function App() {
           {currentView === 'explore' && (
             <PageFade key="explore">
               <Suspense fallback={<PageLoader title="Explore" layout="explore" />}>
-                <ExploreView initialCategory={exploreCategory} onSelectTemplate={handleSelectTemplate} onPreviewTemplate={handlePreviewTemplate} onRemix={handleRemix} />
+                <ExploreView initialCategory={exploreCategory} onSelectTemplate={handleSelectTemplate} onPreviewTemplate={handlePreviewTemplate} />
               </Suspense>
             </PageFade>
           )}
