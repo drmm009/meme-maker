@@ -23,10 +23,15 @@ test('a layout is picked on the stage or by its tile, shaped, opened, and still 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('radio', { name: 'Square 1:1' })).toBeFocused();
 
-  // Along the stage by a finger's width or so: the next one.
-  const stage = await page.locator('.cls-view').boundingBox();
-  await page.mouse.move(stage!.x + stage!.width / 2, stage!.y + stage!.height / 2);
-  await page.mouse.wheel(260, 0);
+  // Along the stage by a finger's width or so: the next one (works in both Chromium and mobile WebKit).
+  const view = page.locator('.cls-view');
+  await view.dispatchEvent('touchstart');
+  await view.evaluate((node) => {
+    const first = node.children[0] as HTMLElement;
+    node.scrollLeft += first.offsetWidth;
+    node.dispatchEvent(new Event('scroll'));
+  });
+  await view.dispatchEvent('touchend');
   await expect(tile(page, 'Top bar')).toHaveAttribute('aria-checked', 'true');
 
   // A tile far along: the stage goes there.

@@ -128,12 +128,16 @@ test('the theme and read notifications are kept after a reload', async ({ page }
 });
 
 test('a meme saved from the editor is in My Studio, counted on the dock, and kept after a reload', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+
   await openHome(page);
   await openTrendingMeme(page);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'Save to Gallery' }).first().click();
 
-  await expect(page.getByRole('heading', { name: 'My Studio', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Studio', exact: true }), errors.join('\n')).toBeVisible();
   await expect(activeTab(page)).toHaveText(/My Studio/);
   await expect(dock(page).locator('.dock-count-badge')).toHaveText('1');
 

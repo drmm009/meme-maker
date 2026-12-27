@@ -85,12 +85,20 @@ export function useExport({ canvasRef, template, onSaveToGallery, imageFit, isNa
     if (!canvas) return;
     const { captions, stickers, imageLayers, aspectRatio, slotImages, slotTransforms } = store.getState();
     const finalName = (typeof customName === 'string' && customName.trim()) ? customName.trim() : memeName();
+    let imageUrl: string;
+    try {
+      imageUrl = renderCleanImage(canvas);
+    } catch (err) {
+      console.error('Failed to render meme for My Studio:', err);
+      showNote(uiStore, "Couldn't save to My Studio. This picture may be blocked by the browser. Download it instead.", true);
+      return;
+    }
     const saved = await onSaveToGallery({
       // The Sticker maker's saves go under Stickers in My Studio; everything else is a meme.
       kind: uiStore.getState().mode === 'sticker' ? 'sticker' : 'meme',
       id: `meme-${Date.now()}`,
       name: finalName,
-      imageUrl: renderCleanImage(canvas),
+      imageUrl,
       rawImageUrl: template?.rawImageUrl || template?.imageUrl,
       captions: JSON.parse(JSON.stringify(captions)),
       stickers: JSON.parse(JSON.stringify(stickers)),
