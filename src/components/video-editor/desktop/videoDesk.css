@@ -22,7 +22,7 @@
 .vt-desk .vt-stage { grid-column: 3; grid-row: 2; min-width: 0; padding: 12px; background: var(--de-stage); transition: none; }
 .vt-desk .vt-stage-frame .canvas-container #stage-sink-wrapper { border-radius: 2px !important; box-shadow: 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.12) !important; }
 .vt-desk .vt-busy { top: 16px; border-radius: 10px; background: #26262b; font-size: var(--ui-fs-footnote, 13px); }
-.vt-desk .vt-draft { top: 16px; right: 16px; bottom: auto; left: auto; width: min(380px, calc(100% - 32px)); border-radius: 14px; background: var(--lt-surface, #222226); }
+.vt-desk .vt-draft { position: fixed; top: auto; right: 16px; bottom: 16px; left: auto; width: min(400px, calc(100% - 32px)); z-index: 450; border-radius: 14px; background: var(--lt-surface, #222226); }
 
 /* Export: a card under its button; the finished file: a window over the stage. */
 .vt-desk .vt-export-layer { position: fixed; align-items: flex-end; justify-content: flex-start; padding: 64px 14px 14px; }

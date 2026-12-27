@@ -24,11 +24,15 @@ export default function useSlidingKey(trackRef: RefObject<HTMLElement | null>, w
       if (!on || track.offsetWidth === 0) {
         // Out of view: fold the key away, so showing the row again never flashes the old one.
         hidden.current = true;
+        track.removeAttribute('data-key-ready');
         track.style.setProperty('--ios-key-w', '0px');
         return;
       }
       if (hidden.current) {
         hidden.current = false;
+        // Keep the active pill painted by itself until the key starts growing (two frames later),
+        // so dark/light ink never flashes invisibly against a transparent background during resize/mount.
+        track.removeAttribute('data-key-ready');
         // Start at the picked tab, no width, without sliding there; then grow to its width. The
         // growing waits two frames: a row that was inside a display:none page only a moment ago
         // has no style yet to transition from, so a change in the same frame would just jump.
@@ -40,8 +44,10 @@ export default function useSlidingKey(trackRef: RefObject<HTMLElement | null>, w
         entranceFrame = window.requestAnimationFrame(() => {
           entranceFrame = window.requestAnimationFrame(() => {
             const now = track.querySelector<HTMLElement>(picked);
-            track.style.setProperty('--ios-key-x', `${(now || on).offsetLeft}px`);
-            track.style.setProperty('--ios-key-w', `${(now || on).offsetWidth}px`);
+            const target = now || on;
+            track.style.setProperty('--ios-key-x', `${target.offsetLeft}px`);
+            track.style.setProperty('--ios-key-w', `${target.offsetWidth}px`);
+            track.setAttribute('data-key-ready', 'true');
             entranceTimer = window.setTimeout(() => track.classList.remove('ios-key-entering'), ENTRANCE_MS);
           });
         });
@@ -49,6 +55,7 @@ export default function useSlidingKey(trackRef: RefObject<HTMLElement | null>, w
       }
       track.style.setProperty('--ios-key-x', `${on.offsetLeft}px`);
       track.style.setProperty('--ios-key-w', `${on.offsetWidth}px`);
+      track.setAttribute('data-key-ready', 'true');
     };
 
     // Also ends an entrance cut short (a tab picked mid-way), so the key slides again after.

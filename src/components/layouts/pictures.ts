@@ -35,7 +35,7 @@ export const FACE: Record<string, string> = {
   [CINEMA]: '50% 22%',
   [MORDOR]: '48% 24%',
   [SCIENTIST]: '52% 24%',
-  [DISASTER]: '68% 40%',
+  [DISASTER]: '68% 88%',
   [CRYING]: '52% 30%',
   [DOAKES]: '50% 26%',
   [SAD_PUG]: '54% 34%',

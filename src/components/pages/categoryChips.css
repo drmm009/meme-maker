@@ -78,11 +78,17 @@
   transform: scale(0.96);
 }
 
-/* The picked chip lets the key behind it show, its words in the key's ink. */
+/* The picked chip paints its own key fill until the sliding key is ready, so rapid resizes or initial
+   mount never flash invisible opposite-ink text against a transparent background. */
 .ex-chip[aria-selected='true'],
 .ex-chip[aria-pressed='true'] {
-  background: transparent;
+  background: var(--ios-key);
   color: var(--ios-key-ink);
+}
+
+.ex-chips[data-key-ready='true'] .ex-chip[aria-selected='true'],
+.ex-chips[data-key-ready='true'] .ex-chip[aria-pressed='true'] {
+  background: transparent;
 }
 
 .ex-chip[aria-selected='true'] svg,

@@ -187,21 +187,21 @@
 }
 
 .cla-news-stage .cla-photo {
-  bottom: 18%;
-  height: 82%;
+  top: 0;
+  bottom: auto;
+  height: 78%;
 }
 
 .cla-news {
-  --px: calc(clamp(0.62, var(--clb-r, 1), 1) * 0.176 * var(--clb-u));
+  --px: calc(clamp(0.62, var(--clb-r, 1), 1) * 0.176 * min(var(--clb-u), calc(1.18 * var(--clb-un))));
   position: absolute;
-  top: 86%;
+  bottom: 3%;
   left: 3%;
   right: 3%;
   font-family: Arial, sans-serif;
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
-  translate: 0 -50%;
 }
 
 .cla-news > span {
