@@ -85,9 +85,59 @@
     height: 50px;
   }
 
-  /* One fewer to a row than Home's: the list takes some of the width. */
-  .ex .ex-shelf > :nth-child(n + 5) {
-    display: none;
+  .ex-results {
+    min-width: 0;
+  }
+
+  /* Smooth desktop transition when switching categories, sort order, or entering search. */
+  .ex-results > .ex-section {
+    animation: ex-section-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ex-results > .ex-section:nth-child(2) { animation-delay: 0.04s; }
+  .ex-results > .ex-section:nth-child(3) { animation-delay: 0.08s; }
+  .ex-results > .ex-section:nth-child(4) { animation-delay: 0.12s; }
+  .ex-results > .ex-section:nth-child(n + 5) { animation-delay: 0.16s; }
+
+  .ex-results .ex-wall .ex-card {
+    animation: ex-card-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--col-d, 0ms) + var(--row-d, 0ms));
+  }
+
+  .ex-results .ex-wall-col:nth-child(2) { --col-d: 35ms; }
+  .ex-results .ex-wall-col:nth-child(3) { --col-d: 70ms; }
+  .ex-results .ex-wall-col:nth-child(4) { --col-d: 105ms; }
+  .ex-results .ex-wall-col:nth-child(5) { --col-d: 140ms; }
+
+  .ex-results .ex-wall-col .ex-card:nth-child(2) { --row-d: 45ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(3) { --row-d: 90ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(4) { --row-d: 135ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(n + 5) { --row-d: 180ms; }
+
+  .ex-results > .ios-empty {
+    animation: ex-section-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes ex-section-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes ex-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
@@ -96,8 +146,12 @@
     grid-template-columns: 184px minmax(0, 1fr);
     column-gap: 28px;
   }
+}
 
-  .ex .ex-shelf > :nth-child(n + 4) {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .ex-results > .ex-section,
+  .ex-results .ex-wall .ex-card,
+  .ex-results > .ios-empty {
+    animation: none;
   }
 }

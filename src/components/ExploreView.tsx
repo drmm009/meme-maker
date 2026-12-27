@@ -174,6 +174,8 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
   const categoryLabel = (EXPLORE_CATEGORIES.find((c) => c.id === selectedCategory) || EXPLORE_CATEGORIES[0]).label;
   const query = searchQuery.trim();
   const found = filteredTemplates.length;
+  // Re-key on category/sort/search-mode (not per keystroke) so desktop category switches animate cleanly.
+  const viewKey = `${selectedCategory}|${sortBy}|${query ? 'search' : 'browse'}`;
 
   return (
     <div className="explore-view-page ex ios ios-page">
@@ -200,66 +202,68 @@ export default function ExploreView({ onSelectTemplate, onPreviewTemplate, initi
 
       <CategoryChips items={EXPLORE_CATEGORIES} selected={selectedCategory} onSelect={(id) => handleSelectCategory(id)} label="Categories" />
 
-      {shelves && shelves.length > 0 ? (
-        shelves.map((shelf) => (
-          <TemplateShelf
-            key={shelf.id}
-            title={shelf.label}
-            subtitle={shelf.subtitle}
-            templates={shelf.templates}
-            ranked={shelf.id === 'trending'}
-            favorites={favorites}
-            onToggleFavorite={toggleFavorite}
-            onSelectTemplate={pickTemplate}
-            onSeeAll={() => handleSelectCategory(shelf.id, true)}
-          />
-        ))
-      ) : found > 0 ? (
-        <section className="ex-section">
-          <div className="ex-section-head">
-            <div className="ex-head-words">
-              <h2 className="ios-section-title">{query ? `Results for “${query}”` : categoryLabel}</h2>
-              <span className="ex-head-sub">
-                {found} {found === 1 ? 'template' : 'templates'}
-                {query && selectedCategory !== 'all' ? ` in ${categoryLabel}` : ''}
-              </span>
+      <div key={viewKey} className="ex-results">
+        {shelves && shelves.length > 0 ? (
+          shelves.map((shelf) => (
+            <TemplateShelf
+              key={shelf.id}
+              title={shelf.label}
+              subtitle={shelf.subtitle}
+              templates={shelf.templates}
+              ranked={shelf.id === 'trending'}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
+              onSelectTemplate={pickTemplate}
+              onSeeAll={() => handleSelectCategory(shelf.id, true)}
+            />
+          ))
+        ) : found > 0 ? (
+          <section className="ex-section">
+            <div className="ex-section-head">
+              <div className="ex-head-words">
+                <h2 className="ios-section-title">{query ? `Results for “${query}”` : categoryLabel}</h2>
+                <span className="ex-head-sub">
+                  {found} {found === 1 ? 'template' : 'templates'}
+                  {query && selectedCategory !== 'all' ? ` in ${categoryLabel}` : ''}
+                </span>
+              </div>
             </div>
+            <TemplateWall
+              templates={filteredTemplates}
+              ranked={selectedCategory === 'trending' && !query && sortBy === 'trending'}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
+              onSelectTemplate={pickTemplate}
+            />
+          </section>
+        ) : (
+          <div className="ios-empty">
+            {selectedCategory === 'favorites' && !query ? (
+              <Star className="ios-empty-icon" aria-hidden="true" />
+            ) : (
+              <Search className="ios-empty-icon" aria-hidden="true" />
+            )}
+            <h2 className="ios-empty-title">No Meme Templates Found</h2>
+            <p className="ios-empty-text">
+              {query
+                ? `Nothing matches “${query}”. Check the spelling or try another word.`
+                : selectedCategory === 'favorites'
+                  ? 'Tap the star on a template to keep it here.'
+                  : 'There are no templates in this category yet.'}
+            </p>
+            <button
+              type="button"
+              className="ios-btn ios-btn--gray"
+              onClick={() => {
+                setSearchQuery('');
+                handleSelectCategory('all', true);
+              }}
+            >
+              Browse All Templates
+            </button>
           </div>
-          <TemplateWall
-            templates={filteredTemplates}
-            ranked={selectedCategory === 'trending' && !query && sortBy === 'trending'}
-            favorites={favorites}
-            onToggleFavorite={toggleFavorite}
-            onSelectTemplate={pickTemplate}
-          />
-        </section>
-      ) : (
-        <div className="ios-empty">
-          {selectedCategory === 'favorites' && !query ? (
-            <Star className="ios-empty-icon" aria-hidden="true" />
-          ) : (
-            <Search className="ios-empty-icon" aria-hidden="true" />
-          )}
-          <h2 className="ios-empty-title">No Meme Templates Found</h2>
-          <p className="ios-empty-text">
-            {query
-              ? `Nothing matches “${query}”. Check the spelling or try another word.`
-              : selectedCategory === 'favorites'
-                ? 'Tap the star on a template to keep it here.'
-                : 'There are no templates in this category yet.'}
-          </p>
-          <button
-            type="button"
-            className="ios-btn ios-btn--gray"
-            onClick={() => {
-              setSearchQuery('');
-              handleSelectCategory('all', true);
-            }}
-          >
-            Browse All Templates
-          </button>
-        </div>
-      )}
+        )}
+      </div>
       <TemplateSources />
     </div>
   );
