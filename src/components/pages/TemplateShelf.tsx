@@ -6,8 +6,8 @@
 // preview), its name, and a star on the picture that keeps it as a favourite. Or it is one of our finished
 // memes (data/remixMemes.ts): its own words drawn on its picture and nothing else over it, so no star, and
 // by its name the arrows that say it opens to be remixed.
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { ChevronRight, Repeat, Star } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { ChevronLeft, ChevronRight, Repeat, Star } from 'lucide-react';
 import { durationClock } from '../../utils/timeLabels';
 import type { RemixMeme } from '../../data/remixMemes';
 import TemplateThumb from '../TemplateThumb';
@@ -124,7 +124,17 @@ export default function TemplateShelf<T extends ShelfTemplate>({
   onSeeAll,
 }: TemplateShelfProps<T>) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
   const firstId = templates[0]?.id;
+
+  const updateScroll = useCallback(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  }, []);
+
   // A new list under the row (the catalog arriving after the cached one, in another order) left the
   // row part-way along: the browser keeps the card it had snapped to where it was, so on a phone
   // Trending opened on #2, and a shelf whose first card moved far down opened near its end. Start
@@ -132,6 +142,27 @@ export default function TemplateShelf<T extends ShelfTemplate>({
   useLayoutEffect(() => {
     if (rowRef.current) rowRef.current.scrollLeft = 0;
   }, [firstId]);
+
+  useEffect(() => {
+    updateScroll();
+    const el = rowRef.current;
+    if (!el) return undefined;
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(updateScroll) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', updateScroll);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateScroll);
+    };
+  }, [templates.length, updateScroll]);
+
+  const scrollShelf = (dir: -1 | 1) => {
+    const el = rowRef.current;
+    if (!el) return;
+    const amount = Math.max(240, Math.round(el.clientWidth * 0.78));
+    if (typeof el.scrollBy === 'function') el.scrollBy({ left: dir * amount, behavior: 'smooth' });
+    else el.scrollLeft += dir * amount;
+  };
 
   if (templates.length === 0) return null;
   return (
@@ -146,17 +177,43 @@ export default function TemplateShelf<T extends ShelfTemplate>({
           <ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>
-      <div ref={rowRef} className={`ex-shelf${ranked ? ' ex-shelf--ranked' : ''}${large ? ' ex-shelf--large' : ''}`}>
-        {templates.map((template, idx) => (
-          <TemplateCard
-            key={template.id}
-            template={template}
-            rank={ranked ? idx + 1 : undefined}
-            isFavorite={favorites.includes(template.id)}
-            onToggleFavorite={onToggleFavorite}
-            onSelectTemplate={onSelectTemplate}
-          />
-        ))}
+      <div className="ex-shelf-wrap">
+        {canPrev && (
+          <button
+            type="button"
+            className="ex-shelf-nav ex-shelf-nav--prev"
+            aria-label={`Scroll ${title} left`}
+            onClick={() => scrollShelf(-1)}
+          >
+            <ChevronLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
+        <div
+          ref={rowRef}
+          className={`ex-shelf${ranked ? ' ex-shelf--ranked' : ''}${large ? ' ex-shelf--large' : ''}`}
+          onScroll={updateScroll}
+        >
+          {templates.map((template, idx) => (
+            <TemplateCard
+              key={template.id}
+              template={template}
+              rank={ranked ? idx + 1 : undefined}
+              isFavorite={favorites.includes(template.id)}
+              onToggleFavorite={onToggleFavorite}
+              onSelectTemplate={onSelectTemplate}
+            />
+          ))}
+        </div>
+        {canNext && (
+          <button
+            type="button"
+            className="ex-shelf-nav ex-shelf-nav--next"
+            aria-label={`Scroll ${title} right`}
+            onClick={() => scrollShelf(1)}
+          >
+            <ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </section>
   );

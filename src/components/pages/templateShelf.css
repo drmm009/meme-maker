@@ -449,42 +449,123 @@
   }
 }
 
-/* ---- A desktop: one full row across the page, five to it (four in less room), the rest behind See all;
-   nothing to scroll sideways. They share the width by their shapes, so they come out level. ---- */
+/* Wrapper anchoring desktop left/right carousel scroll buttons. */
+.ex-shelf-wrap {
+  position: relative;
+}
+
+.ex-shelf-nav {
+  display: none;
+}
+
+/* ---- A desktop: horizontally scrollable row with fixed balanced heights and hover scroll arrows. ---- */
 @media (min-width: 1024px) {
   .ex-section {
     margin-top: 56px;
   }
 
   .ex-shelf {
-    gap: 20px;
+    --shelf-h: 192px;
+
+    gap: 18px;
     margin: 20px 0 0;
-    padding: 0;
-    overflow: visible;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 2px;
   }
 
   .ex-shelf .ex-card {
-    flex: var(--shape) 1 0;
-    width: auto;
-    /* A short shelf's cards don't blow up to fill the row. */
-    max-width: calc(300px * var(--shape));
+    flex: none;
+    width: calc(var(--shelf-h) * var(--shape));
   }
 
   .ex-shelf--ranked {
-    gap: 10px;
+    --shelf-h: 212px;
+    --rank-size: 98px;
+    --rank-over: 30px;
+
+    gap: 12px;
   }
 
   .ex-shelf--ranked .ex-card {
-    max-width: calc(300px * var(--shape) + var(--rank-over));
+    width: calc(var(--shelf-h) * var(--shape) + var(--rank-over));
   }
 
-  .ex-shelf > :nth-child(n + 6) {
-    display: none;
+  .ex-shelf-nav {
+    position: absolute;
+    top: calc(var(--shelf-nav-y, 98px));
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(12, 13, 17, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: opacity 0.18s var(--ios-ease), transform 0.18s var(--ios-ease), background-color 0.18s var(--ios-ease);
+  }
+
+  [data-theme='light'] .ex-shelf-nav {
+    border-color: rgba(23, 19, 15, 0.12);
+    background: rgba(255, 255, 255, 0.9);
+    color: #17130f;
+  }
+
+  .ex-shelf-wrap:has(.ex-shelf--ranked) .ex-shelf-nav {
+    --shelf-nav-y: 108px;
+  }
+
+  .ex-shelf-nav--prev {
+    left: 10px;
+  }
+
+  .ex-shelf-nav--next {
+    right: 10px;
+  }
+
+  .ex-shelf-nav:focus-visible {
+    outline: 3px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  .ex-shelf-nav:active {
+    transform: translateY(-50%) scale(0.94);
+  }
+
+  @media (hover: hover) {
+    .ex-shelf-nav {
+      opacity: 0;
+    }
+
+    .ex-shelf-wrap:hover .ex-shelf-nav,
+    .ex-shelf-wrap:focus-within .ex-shelf-nav {
+      opacity: 1;
+    }
+
+    .ex-shelf-nav:hover {
+      background: rgba(12, 13, 17, 0.92);
+    }
+
+    [data-theme='light'] .ex-shelf-nav:hover {
+      background: #fff;
+    }
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1179px) {
-  .ex-shelf > :nth-child(n + 5) {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .ex-shelf-nav {
+    transition: none;
+  }
+
+  .ex-shelf-nav:active {
+    transform: translateY(-50%);
   }
 }
