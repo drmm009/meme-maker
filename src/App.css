@@ -238,10 +238,8 @@
   height: 100% !important;
   overflow: hidden !important;
 }
-/* No 100dvh heights on the editor chain (html > #root > .app-root > main > builder view): in iOS
-   home-screen apps 100dvh (and often 100% / innerHeight) is short by the status bar, leaving an
-   empty band below fixed editors. watchStandaloneViewport() sets --app-height + data-ios-standalone
-   only in full-width iOS standalone mode when WebKit reports less than screen.height. */
+/* No 100dvh heights on the editor chain (html > #root > .app-root > main > builder view):
+   100% fills the real viewport cleanly below the solid status bar (status-bar-style="default"). */
 html.editor-view-locked,
 body.editor-view-locked {
   overflow: hidden !important;
@@ -253,57 +251,6 @@ html.editor-view-locked #root,
 html.editor-view-locked .app-root {
   height: 100% !important;
 }
-html[data-ios-standalone] {
-  min-height: var(--app-height);
-}
-html[data-ios-standalone].editor-view-locked,
-html[data-ios-standalone].editor-view-locked body,
-html[data-ios-standalone].editor-view-locked #root,
-html[data-ios-standalone].editor-view-locked .app-root,
-html[data-ios-standalone] .main-content-container.editor-view-mode {
-  height: var(--app-height) !important;
-  min-height: var(--app-height) !important;
-}
-html[data-ios-standalone] .meme-editor-container,
-html[data-ios-standalone] .vt-editor,
-html[data-ios-standalone] .gm.maker-page,
-html[data-ios-standalone] .adm,
-html[data-ios-standalone] .ie-crop,
-html[data-ios-standalone] .tw,
-html[data-ios-standalone] .editor-loader,
-html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--full:has(> .ie-tpl-orange),
-html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--over,
-html[data-ios-standalone] .vt-export-layer,
-html[data-ios-standalone] .ie-tour,
-html[data-ios-standalone] .vtr,
-html[data-ios-standalone] .modal-backdrop,
-html[data-ios-standalone] .bottom-sheet-backdrop,
-html[data-ios-standalone] .acc-backdrop,
-html[data-ios-standalone] .cs-backdrop,
-html[data-ios-standalone] .credits-backdrop,
-html[data-ios-standalone] .mk-backdrop,
-html[data-ios-standalone] .mg-sheet-backdrop,
-html[data-ios-standalone] .mg-confirm-backdrop,
-html[data-ios-standalone] .nt-backdrop,
-html[data-ios-standalone] .sb-backdrop,
-html[data-ios-standalone] .tp-backdrop {
-  height: var(--app-height) !important;
-  min-height: var(--app-height) !important;
-}
-html[data-ios-standalone] .gm-library {
-  height: calc(var(--app-height) - env(safe-area-inset-top, 0px)) !important;
-  min-height: calc(var(--app-height) - env(safe-area-inset-top, 0px)) !important;
-}
-html[data-ios-standalone] .tp-sheet {
-  height: calc(var(--app-height) - 10px - env(safe-area-inset-top, 0px));
-}
-@media (max-width: 900px) {
-  html[data-ios-standalone] .clb.maker-page,
-  html[data-ios-standalone] .pl--builder.ios-page {
-    height: var(--app-height) !important;
-    min-height: var(--app-height) !important;
-  }
-}
 .persistent-builder-view {
   width: 100%;
 }
@@ -313,6 +260,13 @@ html[data-ios-standalone] .tp-sheet {
   overflow-y: auto !important;
   overflow-x: hidden !important;
   -webkit-overflow-scrolling: touch;
+  animation: fadeInView 0.22s ease-out;
+}
+.main-content-container.editor-view-mode .persistent-builder-view.active-view {
+  overflow: hidden !important;
+  -webkit-overflow-scrolling: auto;
+}
+.meme-editor-container.animate-fade-in {
   animation: fadeInView 0.22s ease-out;
 }
 .main-content-container:not(.editor-view-mode) .persistent-builder-view.active-view {
@@ -330,11 +284,9 @@ html[data-ios-standalone] .tp-sheet {
 @keyframes fadeInView {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 

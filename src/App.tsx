@@ -276,7 +276,7 @@ function App() {
 
       <main
         className={`main-content-container ${
-          currentView === 'editor' || currentView === 'video-editor' ? 'editor-view-mode' : ''
+          fullScreen ? 'editor-view-mode' : ''
         } ${HEADERLESS_ON_PHONE.includes(currentView) ? 'main-content--no-header-mobile' : ''}`}
       >
         {/* The first view shows as it is, without fading in: it doesn't wait for the motion features
