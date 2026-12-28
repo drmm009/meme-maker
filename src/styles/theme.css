@@ -6,10 +6,10 @@
 
   /* The one accent on the pages outside the editors. Orange marks where a meme starts (Home's hero, the
      dock's +, a screen's main button), the tab you're on, and links; everything else is grey, the
-     pictures bring the colour, and a picked chip is the page's opposite (--ios-key, iosLook.css). A
-     filled orange control carries --on-accent, a near-black ink (6:1 on the orange; white on it is only
-     3:1), in both themes. --accent-text is orange words on the page's own background, --accent-tint
-     the current tab's soft fill. --placeholder fills a picture's box while it loads. */
+     pictures bring the colour, and a picked chip is the page's opposite (--ios-key, iosLook.css). A filled
+     orange control carries --on-accent: near-black ink (#1a0b05) in the dark theme and white (#ffffff) in
+     the light theme. --accent-text is orange words on the page's own background, --accent-tint the current
+     tab's soft fill. --placeholder fills a picture's box while it loads. */
   --accent: #ff5e36;
   --accent-press: #f04a20;
   --on-accent: #1a0b05;
@@ -74,6 +74,7 @@
 
 :root[data-theme='light'] {
   --on-orange: #ffffff;
+  --on-accent: #ffffff;
   --accent-text: #c2410c;
   --accent-tint: #ffe6de;
   --placeholder: #e9e4de;

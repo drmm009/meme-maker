@@ -221,7 +221,7 @@ export default function HeroBento({
                   'Drop it to start'
                 ) : (
                   <>
-                    The internet’s{' '}
+                    <span className="hb-title-line">The internet’s</span>{' '}
                     <span className="hb-sr">meme studio.</span>
                     <span className="hb-slot" aria-hidden="true">
                       {HERO_PHRASES.map((phrase, i) => {
