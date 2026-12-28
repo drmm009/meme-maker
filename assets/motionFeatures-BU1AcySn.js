@@ -1,0 +1,1 @@
+import{a as e,i as t,t as n}from"./gestures-BundpGgF.js";var r={renderer:e,...t,...n};export{r as default};
