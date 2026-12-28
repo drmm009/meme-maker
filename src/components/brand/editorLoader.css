@@ -1,5 +1,6 @@
 /* The editors' loader (EditorLoader.tsx): the slice looping in the middle of the pages' plain background, as the
-   editors' own, what's loading under it. In both themes the slice's pith stays black. */
+   editors' own, what's loading under it. The slice's pith follows the theme via limeMark.css (black on dark,
+   white on light). */
 .editor-loader {
   position: fixed;
   inset: 0;
@@ -15,7 +16,6 @@
   font-weight: 600;
   letter-spacing: 0.01em;
 }
-.editor-loader .lime-mark { --slice-pith: #0b1220; }
 .editor-loader-label { animation: editor-loader-fade 1.6s ease-in-out infinite; }
 @keyframes editor-loader-fade { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) {

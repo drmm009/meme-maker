@@ -365,6 +365,11 @@
   visibility: hidden;
 }
 
+[data-theme='light'] .hb-slot {
+  padding: 0.1em 0.2em 0.22em;
+  margin-top: -0.06em;
+}
+
 .hb-slot-word.is-on {
   opacity: 1;
   transform: none;
@@ -374,6 +379,14 @@
   text-decoration-thickness: 0.08em;
   text-underline-offset: 0.14em;
   animation: hb-slot-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-theme='light'] .hb-slot-word.is-on,
+[data-theme='light'] .hb-slot-word.is-out {
+  -webkit-text-stroke: 0.13em #ffffff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 6px rgba(23, 19, 15, 0.16));
+  text-decoration: none;
 }
 
 .hb-slot-word.is-out {

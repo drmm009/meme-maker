@@ -1033,7 +1033,7 @@ input:checked + .slider.round:before {
 
 /* Inputs & Form Controls in Light Mode. Not in the editors and makers (.ui-theme), which have their own light colours (--lt-*). */
 [data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)),
-[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)),
+[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):not(.ios-search-input):where(:not(.ui-theme *)),
 [data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)) {
   background: rgba(210, 215, 225, 0.7) !important;
   border: 1px solid rgba(203, 213, 225, 0.8) !important;
@@ -1042,7 +1042,7 @@ input:checked + .slider.round:before {
 }
 
 [data-theme='light'] input[type="text"]:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)):focus,
-[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)):focus,
+[data-theme='light'] input[type="search"]:not(.search-pill-input):not(.bs-search-input):not(.ios-search-input):where(:not(.ui-theme *)):focus,
 [data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)):focus {
   background: rgba(255, 255, 255, 1) !important;
   border-color: #8b5cf6 !important;
@@ -1328,7 +1328,7 @@ select:not(:where(.ui-theme *)) {
 
 /* --- CurvX World-Class Modern Light Mode Tokens --- */
 [data-theme='light'] input[type='text']:not(.search-pill-input):not(.bs-search-input):not(.aph-input):where(:not(.ui-theme *)),
-[data-theme='light'] input[type='search']:not(.search-pill-input):not(.bs-search-input):where(:not(.ui-theme *)),
+[data-theme='light'] input[type='search']:not(.search-pill-input):not(.bs-search-input):not(.ios-search-input):where(:not(.ui-theme *)),
 [data-theme='light'] textarea:not(.tw-field):where(:not(.ui-theme *)) {
   background: var(--bg-surface-1) !important;
   border: 1px solid var(--glass-border) !important;
