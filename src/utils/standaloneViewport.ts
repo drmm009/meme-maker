@@ -1,9 +1,9 @@
 // iOS Home Screen standalone PWAs with viewport-fit=cover and apple-mobile-web-app-status-bar-style=black-translucent
-// draw from the physical top of the screen but can misreport a shorter layout viewport (window.innerHeight, 100%,
-// and 100dvh short by the status bar height, e.g. ~59pt on Dynamic Island iPhones), leaving an empty band below
-// fixed full-screen editors. Only when running as an iOS standalone app at full screen width and reporting less
-// than the physical screen height, set --app-height and data-ios-standalone on <html>. Everywhere else (Safari
-// browser tabs, Android, desktop, iPad Split View) leave both unset.
+// hit WebKit bugs (237961 / 254868) where 100%, 100dvh, position: fixed; inset: 0, and sometimes window.innerHeight
+// stop short by the status bar height (~59–62pt on Dynamic Island iPhones), leaving an empty band at the bottom.
+// On full-width iOS standalone apps, always publish --app-height (physical screen height for the current orientation)
+// and data-ios-standalone="true" on <html> so fixed editors, makers, and sheet backdrops span the real screen height.
+// Safari browser tabs, Android, desktop, and iPad Split View are left untouched.
 
 interface StandaloneNavigator extends Navigator {
   standalone?: boolean;
@@ -17,8 +17,21 @@ export interface ViewportSnapshot {
   screenH: number;
 }
 
-const isIosStandalone = (): boolean =>
-  typeof navigator !== 'undefined' && (navigator as StandaloneNavigator).standalone === true;
+const isIosDevice = (): boolean =>
+  typeof navigator !== 'undefined' &&
+  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+const isStandaloneMode = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  if ((navigator as StandaloneNavigator).standalone === true) return true;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(display-mode: standalone)').matches;
+  }
+  return false;
+};
+
+const isIosStandalone = (): boolean => isIosDevice() && isStandaloneMode();
 
 /** The full screen height in CSS pixels for the current orientation. */
 export const screenHeight = (screenW: number, screenH: number, landscape: boolean): number =>
@@ -28,15 +41,19 @@ export const screenHeight = (screenW: number, screenH: number, landscape: boolea
 export const screenWidth = (screenW: number, screenH: number, landscape: boolean): number =>
   landscape ? Math.max(screenW, screenH) : Math.min(screenW, screenH);
 
-/** Returns the real screen height to apply in iOS standalone mode, or null when no fix is needed. */
+/**
+ * Returns the real full-screen height to apply in iOS standalone mode, or null when not applicable.
+ * Always returns fullH for full-width iOS standalone windows even if window.innerHeight claims fullH,
+ * because WebKit can still size CSS `inset: 0` / `100%` / `100dvh` short by the status bar height.
+ */
 export function appHeightFix({ standalone, innerWidth, innerHeight, screenW, screenH }: ViewportSnapshot): number | null {
   if (!standalone || screenW <= 0 || screenH <= 0) return null;
   const landscape = innerWidth > innerHeight;
   const expectedW = screenWidth(screenW, screenH, landscape);
   const fullH = screenHeight(screenW, screenH, landscape);
   // Skip non-full-width windows (e.g. iPad Split View / Slide Over).
-  if (Math.abs(innerWidth - expectedW) > 1) return null;
-  return innerHeight < fullH - 1 ? fullH : null;
+  if (Math.abs(innerWidth - expectedW) > 2) return null;
+  return fullH;
 }
 
 export function watchStandaloneViewport(): () => void {

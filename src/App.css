@@ -266,12 +266,12 @@ html[data-ios-standalone] .main-content-container.editor-view-mode {
 }
 html[data-ios-standalone] .meme-editor-container,
 html[data-ios-standalone] .vt-editor,
-html[data-ios-standalone] .gm.maker-page,
+html[data-ios-standalone] .maker-page:not(.clb),
+html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--full,
 html[data-ios-standalone] .adm,
 html[data-ios-standalone] .ie-crop,
 html[data-ios-standalone] .tw,
 html[data-ios-standalone] .editor-loader,
-html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--full:has(> .ie-tpl-orange),
 html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--over,
 html[data-ios-standalone] .vt-export-layer,
 html[data-ios-standalone] .ie-tour,
@@ -287,10 +287,19 @@ html[data-ios-standalone] .mg-confirm-backdrop,
 html[data-ios-standalone] .nt-backdrop,
 html[data-ios-standalone] .sb-backdrop,
 html[data-ios-standalone] .tp-backdrop {
+  top: 0 !important;
+  bottom: auto !important;
   height: var(--app-height) !important;
   min-height: var(--app-height) !important;
 }
+html[data-ios-standalone] .app-static-bg {
+  top: 0 !important;
+  bottom: auto !important;
+  height: var(--app-height) !important;
+}
 html[data-ios-standalone] .gm-library {
+  top: env(safe-area-inset-top, 0px) !important;
+  bottom: auto !important;
   height: calc(var(--app-height) - env(safe-area-inset-top, 0px)) !important;
   min-height: calc(var(--app-height) - env(safe-area-inset-top, 0px)) !important;
 }
@@ -300,6 +309,8 @@ html[data-ios-standalone] .tp-sheet {
 @media (max-width: 900px) {
   html[data-ios-standalone] .clb.maker-page,
   html[data-ios-standalone] .pl--builder.ios-page {
+    top: 0 !important;
+    bottom: auto !important;
     height: var(--app-height) !important;
     min-height: var(--app-height) !important;
   }
@@ -313,6 +324,13 @@ html[data-ios-standalone] .tp-sheet {
   overflow-y: auto !important;
   overflow-x: hidden !important;
   -webkit-overflow-scrolling: touch;
+  animation: fadeInView 0.22s ease-out;
+}
+.main-content-container.editor-view-mode .persistent-builder-view.active-view {
+  overflow: hidden !important;
+  -webkit-overflow-scrolling: auto;
+}
+.meme-editor-container.animate-fade-in {
   animation: fadeInView 0.22s ease-out;
 }
 .main-content-container:not(.editor-view-mode) .persistent-builder-view.active-view {
@@ -330,11 +348,9 @@ html[data-ios-standalone] .tp-sheet {
 @keyframes fadeInView {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 

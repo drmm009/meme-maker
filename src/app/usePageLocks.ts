@@ -6,15 +6,21 @@ import { isFullScreen, type View } from './views';
 const both = () => [document.documentElement, document.body];
 
 export function usePageLocks(view: View, template: unknown) {
+  const locked = isFullScreen(view);
+
   useEffect(() => {
     window.scrollTo(0, 0);
     for (const el of both()) el.scrollTop = 0;
-    const locked = isFullScreen(view);
+  }, [view, template]);
+
+  // Only toggle the root lock when entering/leaving full-screen views, so switching templates
+  // inside an editor never tears down and rebuilds the iOS standalone viewport lock.
+  useEffect(() => {
     for (const el of both()) el.classList.toggle('editor-view-locked', locked);
     return () => {
       for (const el of both()) el.classList.remove('editor-view-locked');
     };
-  }, [view, template]);
+  }, [locked]);
 
   // Any .modal-backdrop in the page, wherever it came from, stops the page behind it scrolling.
   useEffect(() => {
