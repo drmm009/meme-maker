@@ -239,8 +239,9 @@
   overflow: hidden !important;
 }
 /* No 100dvh heights on the editor chain (html > #root > .app-root > main > builder view): in iOS
-   home-screen apps 100dvh is short by the status bar, and iOS clipped the full-screen (fixed)
-   editors to main, leaving an empty band at the bottom. 100% is the full screen. */
+   home-screen apps 100dvh (and often 100% / innerHeight) is short by the status bar, leaving an
+   empty band below fixed editors. watchStandaloneViewport() sets --app-height + data-ios-standalone
+   only in full-width iOS standalone mode when WebKit reports less than screen.height. */
 html.editor-view-locked,
 body.editor-view-locked {
   overflow: hidden !important;
@@ -251,6 +252,57 @@ body.editor-view-locked {
 html.editor-view-locked #root,
 html.editor-view-locked .app-root {
   height: 100% !important;
+}
+html[data-ios-standalone] {
+  min-height: var(--app-height);
+}
+html[data-ios-standalone].editor-view-locked,
+html[data-ios-standalone].editor-view-locked body,
+html[data-ios-standalone].editor-view-locked #root,
+html[data-ios-standalone].editor-view-locked .app-root,
+html[data-ios-standalone] .main-content-container.editor-view-mode {
+  height: var(--app-height) !important;
+  min-height: var(--app-height) !important;
+}
+html[data-ios-standalone] .meme-editor-container,
+html[data-ios-standalone] .vt-editor,
+html[data-ios-standalone] .gm.maker-page,
+html[data-ios-standalone] .adm,
+html[data-ios-standalone] .ie-crop,
+html[data-ios-standalone] .tw,
+html[data-ios-standalone] .editor-loader,
+html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--full:has(> .ie-tpl-orange),
+html[data-ios-standalone] .meme-editor-container .ie-panels.ie-panels--over,
+html[data-ios-standalone] .vt-export-layer,
+html[data-ios-standalone] .ie-tour,
+html[data-ios-standalone] .vtr,
+html[data-ios-standalone] .modal-backdrop,
+html[data-ios-standalone] .bottom-sheet-backdrop,
+html[data-ios-standalone] .acc-backdrop,
+html[data-ios-standalone] .cs-backdrop,
+html[data-ios-standalone] .credits-backdrop,
+html[data-ios-standalone] .mk-backdrop,
+html[data-ios-standalone] .mg-sheet-backdrop,
+html[data-ios-standalone] .mg-confirm-backdrop,
+html[data-ios-standalone] .nt-backdrop,
+html[data-ios-standalone] .sb-backdrop,
+html[data-ios-standalone] .tp-backdrop {
+  height: var(--app-height) !important;
+  min-height: var(--app-height) !important;
+}
+html[data-ios-standalone] .gm-library {
+  height: calc(var(--app-height) - env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(var(--app-height) - env(safe-area-inset-top, 0px)) !important;
+}
+html[data-ios-standalone] .tp-sheet {
+  height: calc(var(--app-height) - 10px - env(safe-area-inset-top, 0px));
+}
+@media (max-width: 900px) {
+  html[data-ios-standalone] .clb.maker-page,
+  html[data-ios-standalone] .pl--builder.ios-page {
+    height: var(--app-height) !important;
+    min-height: var(--app-height) !important;
+  }
 }
 .persistent-builder-view {
   width: 100%;
@@ -665,9 +717,6 @@ body.modal-open {
   max-width: 100vw !important;
   overflow-x: hidden !important;
   margin: 0 !important;
-  height: 100% !important;
-  min-height: 100% !important;
-  max-height: 100% !important;
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
@@ -1118,7 +1167,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
 
 .btn-primary {
   background: var(--poster-orange) !important;
-  color: #171310 !important;
+  color: var(--on-accent) !important;
   border: 2px solid var(--poster-orange) !important;
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
 }
@@ -1132,7 +1181,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
   transform: translate(-1px, -1px) !important;
   box-shadow: 4px 4px 0 var(--poster-orange) !important;
   border-color: var(--poster-orange) !important;
-  color: #171310 !important;
+  color: var(--on-accent) !important;
 }
 .btn-secondary:hover {
   transform: translate(-1px, -1px) !important;
@@ -1144,7 +1193,7 @@ h1:not(:where(.ui-theme *)), h2:not(:where(.ui-theme *)), h3:not(:where(.ui-them
 
 [data-theme='light'] .btn-primary {
   background: var(--poster-orange) !important;
-  color: #171310 !important;
+  color: var(--on-accent) !important;
 }
 .badge {
   background: var(--poster-orange) !important;
@@ -1321,7 +1370,7 @@ select:not(:where(.ui-theme *)) {
 
 [data-theme='light'] .nav-link.active {
   background: var(--poster-orange) !important;
-  color: #171310 !important;
+  color: var(--on-accent) !important;
   border: 2px solid #171310 !important;
   box-shadow: none !important;
 }
@@ -1430,7 +1479,7 @@ button:active:not(:where(.ui-theme *)) {
 .btn-primary:active,
 .btn-primary:focus {
   background: var(--poster-orange) !important;
-  color: #171310 !important;
+  color: var(--on-accent) !important;
   border-color: var(--poster-orange) !important;
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45) !important;
 }
@@ -1455,9 +1504,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  inset: 0;
   background-color: var(--bg-dark);
   pointer-events: none;
   z-index: 0;

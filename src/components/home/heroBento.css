@@ -178,9 +178,9 @@
     linear-gradient(90deg, #f6f4f1 0%, rgba(246, 244, 241, 0) 8%, rgba(246, 244, 241, 0) 92%, #f6f4f1 100%),
     radial-gradient(
       ellipse 60% 84% at 50% 50%,
-      rgba(246, 244, 241, 0.95) 0%,
-      rgba(246, 244, 241, 0.74) 48%,
-      rgba(246, 244, 241, 0.08) 100%
+      rgba(246, 244, 241, 0.88) 0%,
+      rgba(246, 244, 241, 0.58) 48%,
+      rgba(246, 244, 241, 0.05) 100%
     );
 }
 
@@ -304,8 +304,9 @@
 }
 
 [data-theme='light'] .hb-pill {
-  background: rgba(255, 246, 240, 0.94);
-  border-color: rgba(194, 65, 12, 0.42);
+  background: rgba(239, 234, 227, 0.95);
+  border-color: rgba(23, 19, 15, 0.12);
+  color: #17130f;
 }
 
 .hb-pill-dot {
@@ -329,6 +330,22 @@
   letter-spacing: -0.045em;
   text-wrap: balance;
   color: var(--ios-label);
+}
+
+[data-theme='light'] .hb-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14em;
+}
+
+[data-theme='light'] .hb-title-line {
+  display: inline-block;
+  padding: 0.08em 0.34em 0.14em;
+  border-radius: 0.22em;
+  background: #ffffff;
+  color: #17130f;
+  box-shadow: 0 8px 22px -10px rgba(23, 19, 15, 0.16);
 }
 
 @container hero (max-width: 316px) {
@@ -366,8 +383,10 @@
 }
 
 [data-theme='light'] .hb-slot {
-  padding: 0.1em 0.2em 0.22em;
-  margin-top: -0.06em;
+  padding: 0.08em 0.34em 0.16em;
+  border-radius: 0.22em;
+  background: #ffe4da;
+  box-shadow: 0 10px 24px -10px rgba(194, 65, 12, 0.22);
 }
 
 .hb-slot-word.is-on {
@@ -381,11 +400,14 @@
   animation: hb-slot-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+[data-theme='light'] .hb-slot-word {
+  color: #c2410c;
+}
+
 [data-theme='light'] .hb-slot-word.is-on,
 [data-theme='light'] .hb-slot-word.is-out {
-  -webkit-text-stroke: 0.13em #ffffff;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 2px 6px rgba(23, 19, 15, 0.16));
+  -webkit-text-stroke: 0;
+  filter: none;
   text-decoration: none;
 }
 
@@ -549,9 +571,9 @@
   [data-theme='light'] .hb-scrim {
     background: radial-gradient(
       ellipse 60% 84% at 50% 50%,
-      rgba(246, 244, 241, 0.95) 0%,
-      rgba(246, 244, 241, 0.74) 48%,
-      rgba(246, 244, 241, 0.08) 100%
+      rgba(246, 244, 241, 0.88) 0%,
+      rgba(246, 244, 241, 0.58) 48%,
+      rgba(246, 244, 241, 0.05) 100%
     );
   }
 
