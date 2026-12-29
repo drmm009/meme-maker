@@ -130,6 +130,21 @@
   color: rgba(255, 255, 255, 0.72);
 }
 
+[data-theme='light'] .clb .clb-shapes {
+  --key: #17130f;
+  --key-ink: #ffffff;
+  background: #ffffff;
+  box-shadow: 0 4px 14px -4px rgba(23, 19, 15, 0.14), 0 0 0 1px rgba(23, 19, 15, 0.06);
+}
+
+[data-theme='light'] .clb .clb-shapes .clb-pill-key {
+  box-shadow: none;
+}
+
+[data-theme='light'] .clb .clb-shapes button[aria-checked='false'] {
+  color: rgba(23, 19, 15, 0.65);
+}
+
 .clb-shape-line {
   flex: none;
   box-sizing: border-box;
@@ -144,6 +159,10 @@
 
   .clb .clb-shapes button[aria-checked='false']:hover {
     color: #ffffff;
+  }
+
+  [data-theme='light'] .clb .clb-shapes button[aria-checked='false']:hover {
+    color: #17130f;
   }
 }
 
