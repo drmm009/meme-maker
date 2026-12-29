@@ -1,1 +1,0 @@
-import{a as e,i as t,t as n}from"./gestures-BN3GK4yy.js";var r={renderer:e,...t,...n};export{r as default};
