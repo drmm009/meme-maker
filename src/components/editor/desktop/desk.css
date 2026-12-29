@@ -446,8 +446,16 @@
 .meme-editor--desk .ui-sheet--section .ie-swatch-line { padding: 0 !important; }
 .meme-editor--desk .ui-sheet--section .ie-swatch-line > .ui-swatches { flex: 1 0 100%; }
 .meme-editor--desk .ui-sheet--section .ie-swatch-gap { display: none; }
-.meme-editor--desk .ui-sheet--section .ui-swatch { width: 26px; height: 26px; min-width: 26px; border-radius: 6px; }
-.meme-editor--desk .ui-sheet--section .ui-slider-value { background: transparent !important; color: var(--ui-text); font-size: var(--ui-fs-caption, 12px); font-variant-numeric: tabular-nums; }
+.meme-editor--desk .ui-sheet--section .ui-swatch { width: 24px; height: 24px; min-width: 24px; border-radius: 6px; }
+:root[data-theme='light'] .meme-editor--desk .ui-sheet--section .ui-swatch[aria-label='#ffffff'] { box-shadow: inset 0 0 0 1px rgb(23 19 15 / 0.16); }
+.meme-editor--desk .ui-sheet--section .ui-swatch.is-on { box-shadow: 0 0 0 2px var(--de-chrome), 0 0 0 3.5px var(--swatch, var(--ui-accent)); }
+:root[data-theme='light'] .meme-editor--desk .ui-sheet--section .ui-swatch[aria-label='#ffffff'].is-on { box-shadow: inset 0 0 0 1px rgb(23 19 15 / 0.16), 0 0 0 2px var(--de-chrome), 0 0 0 3.5px var(--ui-accent); }
+.meme-editor--desk .ui-sheet--section .ie-swatch-line { row-gap: 7px; }
+.meme-editor--desk .ui-sheet--section .ui-slider-value { min-width: 48px; background: transparent !important; color: var(--ui-text); font-size: var(--ui-fs-caption, 12px); font-variant-numeric: tabular-nums; }
+.meme-editor--desk.ui-theme .ui-slider { height: 24px; }
+.meme-editor--desk.ui-theme .ui-slider::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.14); }
+.meme-editor--desk.ui-theme .ui-slider::-webkit-slider-thumb:hover { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.22); }
+.meme-editor--desk.ui-theme .ui-slider::-moz-range-thumb { width: 16px; height: 16px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 1px rgb(var(--lt-ink, 255 255 255) / 0.14); }
 .meme-editor--desk .ui-sheet--section .ui-field { border-radius: var(--de-radius) !important; font-size: var(--ui-fs-footnote, 13px); }
 .meme-editor--desk .ui-sheet--section .ui-tile { border-radius: var(--de-radius); font-size: var(--ui-fs-caption, 12px); }
 .meme-editor--desk .ui-sheet--section .ie-bg-cards { gap: 8px; margin: 0; }
@@ -501,8 +509,97 @@
 .meme-editor--desk .de-text-font .ie-format-gap { flex: none; width: 1px; height: 18px; background: rgb(var(--lt-ink, 255 255 255) / 0.14); }
 .meme-editor--desk .de-text-font .ie-format-row .ui-toggle { display: grid; place-items: center; width: 36px; min-width: 0; height: 32px; padding: 0; border: none; border-radius: var(--de-radius); }
 .meme-editor--desk .ui-sheet--section .ie-format-row .ui-toggle.is-on { background: var(--lt-fill-2, var(--sheet-picked)); color: var(--lt-text, #fff); }
-.meme-editor--desk .de-text-effects .ui-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; overflow: visible; }
-.meme-editor--desk .de-text-effects .ui-chip { justify-content: center; height: 34px; min-width: 0; padding: 0 6px; border-radius: var(--de-radius); font-size: var(--ui-fs-caption, 12px); }
+.meme-editor--desk .de-text-effects .ui-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; overflow: visible; }
+.meme-editor--desk .de-text-effects .ui-chip {
+  justify-content: center;
+  max-width: none;
+  height: 36px;
+  min-width: 0;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--de-radius);
+  font-size: var(--ui-fs-caption, 12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+.meme-editor--desk .de-text-effects .ui-chip:hover:not(.is-on) { filter: brightness(1.06); }
+:root[data-theme='light'] .meme-editor--desk .de-text-effects .ui-chip:hover:not(.is-on) { filter: brightness(0.96); }
+.meme-editor--desk .de-text-effects .ui-chip:active { transform: scale(0.98); }
+.meme-editor--desk .de-text-effects .ui-chip.is-on {
+  border: none;
+  box-shadow: 0 0 0 2px var(--de-chrome), 0 0 0 4px var(--ui-accent);
+}
+:root:not([data-theme='light']) .meme-editor--desk .de-text-effects .ui-chip.is-on {
+  background: #2f313a !important;
+}
+:root[data-theme='light'] .meme-editor--desk .de-text-effects .ui-chip.is-on {
+  border: 1px solid rgba(23, 19, 15, 0.12);
+}
+.meme-editor--desk .de-text-effects .ui-section + .ui-section { margin-top: 8px; }
+.meme-editor--desk .de-text-effects .ie-adjust-grid { display: grid; grid-template-columns: 1fr; gap: 8px; padding-bottom: 0; }
+.meme-editor--desk .de-text-effects .ie-adjust-item { flex-direction: row; align-items: center; gap: 10px; min-height: 32px; }
+.meme-editor--desk .de-text-effects .ie-adjust-item .ui-row-label { flex: 0 0 60px; width: 60px; }
+
+/* Saved styles: desktop chips and a full-width action button instead of raw browser button chrome. */
+.meme-editor--desk .de-text-styles .ui-section-head { display: none; }
+.meme-editor--desk .de-text-styles .ie-style-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.meme-editor--desk .de-text-styles .ie-style-chip { position: relative; display: inline-flex; }
+.meme-editor--desk .de-text-styles .ie-style-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--de-line);
+  border-radius: var(--de-radius);
+  background: var(--de-control);
+  font-size: var(--ui-fs-headline, 17px);
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+:root[data-theme='light'] .meme-editor--desk .de-text-styles .ie-style-apply { background: #464552; border-color: transparent; }
+.meme-editor--desk .de-text-styles .ie-style-apply:hover { filter: brightness(1.08); }
+.meme-editor--desk .de-text-styles .ie-style-apply:active { transform: scale(0.96); }
+.meme-editor--desk .de-text-styles .ie-style-remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid var(--de-chrome);
+  border-radius: 50%;
+  background: var(--lt-fill-2, #4a4b52);
+  color: var(--lt-text, #fff);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.meme-editor--desk .de-text-styles .ie-style-remove:hover { background: #ff453a; color: #fff; }
+.meme-editor--desk .de-text-styles .ie-style-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--de-line);
+  border-radius: var(--de-radius);
+  background: var(--de-control);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--ui-fs-footnote, 13px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.meme-editor--desk .de-text-styles .ie-style-row:not(:has(.ie-style-chip)) .ie-style-save { width: 100%; }
+.meme-editor--desk .de-text-styles .ie-style-save:hover { background: var(--de-control-hover); }
+.meme-editor--desk .de-text-styles .ie-style-save:active { transform: scale(0.98); }
+.meme-editor--desk .de-text-styles .ie-style-save svg { color: var(--ui-accent-text); }
 
 /* Layers: a compact list; a row's buttons come with the pointer or the selection. */
 .meme-editor--desk .de-layers .ui-sheet--section > .ui-sheet-body { min-height: 0; padding: 0 8px 8px; overflow-y: auto; }
