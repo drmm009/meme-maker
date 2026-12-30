@@ -121,16 +121,14 @@ export default defineConfig({
         theme_color: '#0c0d11',
         background_color: '#0c0d11',
         icons: [
-          // The lime on a full-bleed dark square, inside the maskable safe circle (public/app-icon.svg).
-          {
-            src: './app-icon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          },
-          // PNG copies (public/icons/) for installers and stores that don't take SVG.
-          { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          // Transparent lime icons (no black square) for Google Search, browsers and non-masked uses.
+          { src: './favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: './icons/favicon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: './icons/favicon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // The lime on a full-bleed dark square, inside the maskable safe circle (Android/home screen).
+          { src: './app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+          { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ],
         // Long-press the home-screen icon: each focused maker, by its link (src/components/editor/makers.ts).
         shortcuts: [
