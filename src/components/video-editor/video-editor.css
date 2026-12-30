@@ -854,11 +854,17 @@
   flex: 0 0 64px;
   min-width: 64px;
   border-radius: 12px 0 0 12px;
+  color: var(--lt-text, #f4f4f6);
   box-shadow: inset -0.5px 0 0 rgb(var(--lt-ink, 255 255 255) / 0.14);
+}
+.vt-deckbar-back .vt-deckbar-icon {
+  background: var(--lt-text, #f4f4f6);
+  color: var(--lt-surface, #17191f);
 }
 @media (hover: hover) {
   .vt-deckbar-btn:hover { color: var(--vt-text); }
   .vt-deckbar-btn:hover .vt-deckbar-icon { background: var(--lt-fill-2, #0d0d0e); }
+  .vt-deckbar-back:hover .vt-deckbar-icon { background: var(--lt-text, #f4f4f6); opacity: 0.86; }
 }
 .vt-deckbar-btn:focus-visible { outline: none; }
 .vt-deckbar-btn:focus-visible .vt-deckbar-icon { outline: 2px solid var(--vt-accent); outline-offset: 2px; }
