@@ -9,6 +9,7 @@ import { clipOpacity } from '../../../model/videoProject';
 import { drawOrder } from '../../../utils/layerOrder';
 import { gridLines } from '../../../utils/gridLines';
 import { BANDS, bandRects, bandsOn, withBands } from '../../../utils/videoBands';
+import { pictureArea } from '../../../utils/videoPanels';
 import type { VideoBand } from '../../../utils/videoBands';
 import { frameFit, frameHole, paintVideoFrame } from '../../../utils/videoFrame';
 import type { VideoFrame } from '../../../utils/videoFrame';
@@ -219,7 +220,8 @@ export async function createSceneRenderer({ items, width, height, aspect, backgr
     if (layoutId === 'custom-grid') {
       for (const s of layoutSlots) layer.add(new Konva.Rect({ ...s, stroke: '#000000', strokeWidth: 4 }));
     } else if (layoutId && layoutId !== '1-panel') {
-      for (const points of gridLines(layoutId, STAGE_WIDTH, stageHeight)) layer.add(new Konva.Line({ points, stroke: '#000000', strokeWidth: 4 }));
+      const area = pictureArea(videoHeader, videoFooter, STAGE_WIDTH, stageHeight);
+      for (const [x1, y1, x2, y2] of gridLines(layoutId, area.width, area.height)) layer.add(new Konva.Line({ points: [x1, y1 + area.y, x2, y2 + area.y], stroke: '#000000', strokeWidth: 4 }));
     }
   } catch (e) {
     cleanup();

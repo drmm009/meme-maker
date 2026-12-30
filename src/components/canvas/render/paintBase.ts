@@ -1,4 +1,5 @@
 import { drawImageFiltered } from '../../../data/photoFilters';
+import { WHITE_PIXEL_URL } from '../../editor/store/useMemeEditorStore';
 import { blurredCopy } from '../draw/photoEffects';
 import { panelRects, type PanelLayout } from '../layout/panels';
 import { pictureAt, type CachedPicture, type Demotivational, type ImageFit, type MediaCache, type Redraw, type Ref, type SlotTransform } from './sceneTypes';
@@ -26,6 +27,7 @@ interface BaseOptions {
   framed?: boolean;
   frameRadius?: number;
   portrait?: { blur: number; subjectUrl?: string | null } | null;
+  skipEmptyFill?: boolean;
 }
 
 export function paintBase({
@@ -36,7 +38,9 @@ export function paintBase({
   // rounded by `frameRadius` canvas pixels.
   framed = false, frameRadius = 0,
   // Background blur: the photo blurred (blur 0..30), with the subject cut out of it on top.
-  portrait = null
+  portrait = null,
+  // Leave empty grid panels open when the whole canvas already has a gradient or transparency.
+  skipEmptyFill = false
 }: BaseOptions): void {
   // Draw Base Image or Native Layout Slots
   if (activeIsNativeLayout && activeLayoutDef) {
@@ -50,7 +54,8 @@ export function paintBase({
       const slotW = r.width * imageAreaW;
       const slotH = r.height * imageAreaH;
 
-      const src = slotImages[idx];
+      const rawSrc = slotImages[idx];
+      const src = rawSrc && rawSrc !== WHITE_PIXEL_URL ? rawSrc : null;
       if (src) {
         const cached = pictureAt(imageCacheRef.current, src);
         if (cached) {
@@ -86,10 +91,12 @@ export function paintBase({
           };
           newImg.src = src;
 
-          targetCtx.fillStyle = liveBgColor;
-          targetCtx.fillRect(x, imageAreaY + y, slotW, slotH);
+          if (!skipEmptyFill) {
+            targetCtx.fillStyle = liveBgColor;
+            targetCtx.fillRect(x, imageAreaY + y, slotW, slotH);
+          }
         }
-      } else {
+      } else if (!skipEmptyFill) {
         targetCtx.fillStyle = liveBgColor;
         targetCtx.fillRect(x, imageAreaY + y, slotW, slotH);
       }

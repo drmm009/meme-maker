@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { paintBase } from './paintBase';
+import { WHITE_PIXEL_URL } from '../../editor/store/useMemeEditorStore';
 import { getImageArea } from './imageArea';
 import { paintHeaderFooter } from './paintHeaderFooter';
 import { paintDrawings } from './paintDrawings';
@@ -69,6 +70,28 @@ describe('paintBase', () => {
     // Panel 2 is empty.
     expect(callsNamed(ctx, 'fillRect')[0]).toMatchObject({ args: [0, 300, 800, 300], state: { fillStyle: '#123456' } });
     expect(callsNamed(ctx, 'strokeRect').map((c) => c.args)).toEqual([[0, 0, 800, 300], [0, 300, 800, 300]]);
+  });
+
+  it('treats WHITE_PIXEL_URL panels as empty so the canvas background shows through', () => {
+    const whitePixel = { width: 1, height: 1 };
+    const ctx = paint({
+      activeIsNativeLayout: true, activeLayoutDef: { id: '2-vert', slots: 2 },
+      slotImages: [WHITE_PIXEL_URL, WHITE_PIXEL_URL], imageCacheRef: { current: { [WHITE_PIXEL_URL]: whitePixel } },
+      liveBgColor: '#ff5a36'
+    });
+    expect(callsNamed(ctx, 'drawImage')).toHaveLength(0);
+    expect(callsNamed(ctx, 'fillRect').map((c) => ({ args: c.args, fill: c.state.fillStyle }))).toEqual([
+      { args: [0, 0, 800, 300], fill: '#ff5a36' },
+      { args: [0, 300, 800, 300], fill: '#ff5a36' },
+    ]);
+
+    const gradCtx = paint({
+      activeIsNativeLayout: true, activeLayoutDef: { id: '2-vert', slots: 2 },
+      slotImages: [WHITE_PIXEL_URL, WHITE_PIXEL_URL], imageCacheRef: { current: { [WHITE_PIXEL_URL]: whitePixel } },
+      skipEmptyFill: true
+    });
+    expect(callsNamed(gradCtx, 'drawImage')).toHaveLength(0);
+    expect(callsNamed(gradCtx, 'fillRect')).toHaveLength(0);
   });
 });
 

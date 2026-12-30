@@ -2,6 +2,7 @@ import { useEditorStore } from '../../store/useVideoEditorStore';
 import { bandsOn } from '../../utils/videoBands';
 import type { VideoBand } from '../../utils/videoBands';
 import { inSlot, itemCentre, pictureArea } from '../../utils/videoPanels';
+import { STAGE_WIDTH } from '../../model/videoProject';
 import { reflowPanels } from './preview/previewMath';
 
 // The canvas taking a video's own shape: a video template, or the first video from a link or the
@@ -48,12 +49,37 @@ function changeCanvasShape(newRatio: number) {
     useEditorStore.setState({ items });
   }
   if (s.layoutSlots?.length) {
-    const oldH = 800 / oldRatio;
-    const newH = 800 / newRatio;
-    const scaleY = newH / oldH;
-    const slots = s.layoutSlots.map((slot) => ({ ...slot, y: slot.y * scaleY, height: slot.height * scaleY }));
+    const oldH = STAGE_WIDTH / oldRatio;
+    const newH = STAGE_WIDTH / newRatio;
+    const oldArea = pictureArea(s.videoHeader, s.videoFooter, STAGE_WIDTH, oldH);
+    const newArea = pictureArea(s.videoHeader, s.videoFooter, STAGE_WIDTH, newH);
+    const slots = s.layoutSlots.map((slot) => ({
+      ...slot,
+      y: newArea.y + ((slot.y - oldArea.y) / Math.max(1, oldArea.height)) * newArea.height,
+      height: (slot.height / Math.max(1, oldArea.height)) * newArea.height,
+    }));
     // What's in the panels moves with them (clips and photos keep their Fit, Fill or Stretch).
     const items = reflowPanels(useEditorStore.getState().items, s.layoutSlots, slots, oldH, newH);
+    useEditorStore.setState({ items });
+    s.setLayoutSlots(slots);
+  }
+}
+
+// Updates header/footer bands and keeps any active grid layout cleanly between them.
+export function setVideoBands(nextHeader: VideoBand, nextFooter: VideoBand) {
+  const s = useEditorStore.getState();
+  const stageH = STAGE_WIDTH / (s.canvasAspectRatio || 16 / 9);
+  const oldArea = pictureArea(s.videoHeader, s.videoFooter, STAGE_WIDTH, stageH);
+  const newArea = pictureArea(nextHeader, nextFooter, STAGE_WIDTH, stageH);
+  s.setVideoHeader(nextHeader);
+  s.setVideoFooter(nextFooter);
+  if (s.layoutSlots.length > 1 && (Math.abs(newArea.y - oldArea.y) > 0.1 || Math.abs(newArea.height - oldArea.height) > 0.1)) {
+    const slots = s.layoutSlots.map((slot) => ({
+      ...slot,
+      y: newArea.y + ((slot.y - oldArea.y) / Math.max(1, oldArea.height)) * newArea.height,
+      height: (slot.height / Math.max(1, oldArea.height)) * newArea.height,
+    }));
+    const items = reflowPanels(useEditorStore.getState().items, s.layoutSlots, slots, stageH, stageH);
     useEditorStore.setState({ items });
     s.setLayoutSlots(slots);
   }

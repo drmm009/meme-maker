@@ -40,8 +40,8 @@ describe('CustomLayoutBuilder', () => {
     expect(tiles('Basics')).toEqual(['Blank', 'Top bar', 'Bottom bar', 'Two bars']);
     expect(tiles('Meme formats')).toEqual(['Classic', 'Subtitle', 'Poster', 'News flash']);
     expect(tiles('Collages')).toEqual(['Two photos', 'Then & now', 'Side by side', 'Four photos']);
-    // Not the grids the collages already have.
-    expect(tiles('Grids')).toEqual(['3 rows', '3 columns', '1 over 2', 'Custom']);
+    // Image keeps only the custom grid in the Grids section.
+    expect(tiles('Grids')).toEqual(['Custom']);
     expect(picked()).toEqual(['Blank']);
     expect(screen.getByRole('button', { name: 'Start blank' })).toBeTruthy();
     // The stage has them in the same order, the one picked in front, its name and shape under it.
@@ -52,7 +52,7 @@ describe('CustomLayoutBuilder', () => {
     const drawn = () => canvases().filter((c) => c.querySelector('.cla')).map((c) => c.querySelector('.cls-plaque b')!.textContent);
     expect(drawn()).toEqual(['Blank', 'Top bar', 'Bottom bar']);
     pick('Four photos');
-    expect(drawn()).toEqual(['Then & now', 'Side by side', 'Four photos', '3 rows', '3 columns']);
+    expect(drawn()).toEqual(['Then & now', 'Side by side', 'Four photos', 'Custom']);
     const pictures = [...document.querySelectorAll('.cla-photo')].map((i) => i.getAttribute('src'));
     expect(pictures.every((src) => PICTURES.includes(src!))).toBe(true);
     expect(PICTURES.every((src) => /^\.\/images\/.+\.(jpg|jpeg|webp|png|svg)$/.test(src))).toBe(true);
@@ -178,9 +178,9 @@ describe('what the layouts open with', () => {
   });
 
   it('a grid: the image editor’s own panels, or the video editor’s, drawn on the shape picked', () => {
-    expect(make('image', '1 over 2', 'Portrait 4:5')).toMatchObject({
-      category: 'custom', layoutId: '3-hybrid', name: '3 Panels (1 Top / 2 Bottom)', aspectRatio: '4:5', isNativeLayout: true,
-      layoutDef: { id: '3-hybrid', slots: 3 }, slotImages: [null, null, null],
+    expect(make('image', 'Custom', 'Portrait 4:5')).toMatchObject({
+      category: 'custom', layoutId: 'custom-grid', name: 'Custom 2x2', aspectRatio: '4:5', isNativeLayout: true,
+      layoutDef: { id: 'custom-grid', slots: 4, cols: 2, rows: 2 }, slotImages: [null, null, null, null],
     });
     const video = make('video', '2 columns', 'Wide 16:9');
     expect(video).toMatchObject({ type: 'video', category: 'custom', layoutId: '2-horiz', width: 800, height: 450 });

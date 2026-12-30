@@ -286,7 +286,8 @@ export function renderScene(scene: Scene): void {
       imageAreaH, imageAreaW, imageAreaX, imageAreaY, imageCacheRef, imageFit,
       img, isNativeLayout, liveBgColor: bgColor, renderCanvas, slotImages, slotTransforms, targetCtx,
       // The cut-out subject only fits the photo it was cut from (not after a crop or replace).
-      portrait: { blur: activeFilters?.bgBlur || 0, subjectUrl: activeFilters?.subjectOf === imgSrc ? activeFilters?.subjectUrl : null }
+      portrait: { blur: activeFilters?.bgBlur || 0, subjectUrl: activeFilters?.subjectOf === imgSrc ? activeFilters?.subjectUrl : null },
+      skipEmptyFill: transparent || canvasBgGradient?.length === 2
     });
     // Warmth, sharpen and vignette on the photo only.
     const effects = hasPhotoEffects(activeFilters) ? activeFilters : null;

@@ -35,6 +35,22 @@
 /* A little less room around the card than on a whole canvas. */
 .ie-panel-start .ui-start { padding: 6px; }
 
+/* In a multi-panel grid, repeated Add photo / Add video buttons use the canvas ink instead of
+   orange so they don't compete with Export (dark pill on light canvases, white pill on dark). */
+.ie-panel-start .ui-start.is-ink-dark .ui-start-primary {
+  background: rgb(var(--ink));
+  color: #ffffff;
+}
+.ie-panel-start .ui-start.is-ink-light .ui-start-primary {
+  background: rgb(var(--ink));
+  color: #111114;
+}
+@media (hover: hover) {
+  .ie-panel-start .ui-start-primary:hover {
+    opacity: 0.88;
+  }
+}
+
 /* Too small for even the narrow card: the panel starts empty. */
 @container (max-width: 64px) or (max-height: 64px) {
   .ie-panel-start .ui-start-zone { display: none; }

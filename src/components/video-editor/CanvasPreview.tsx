@@ -117,6 +117,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, { children?: ReactNode }>(
     <div
       className="canvas-container"
       ref={containerRef}
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) setActiveItem(null);
+      }}
       style={{
         width: '100%',
         height: '100%',

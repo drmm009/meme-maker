@@ -374,6 +374,12 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
   const deselectOnBackground = (e: SyntheticEvent) => {
     if (e.target === e.currentTarget) useEditorStore.getState().setActiveItem(null);
   };
+  const deselectOnEmptyBar = (e: SyntheticEvent) => {
+    const el = e.target as Element | null;
+    if (!el?.closest('button, input, textarea, select, a, label, [role="menu"], [role="dialog"], [role="button"]')) {
+      useEditorStore.getState().setActiveItem(null);
+    }
+  };
 
   // Undo and redo: in the top bar, or in the play row while the timeline is open.
   const history = (
@@ -486,7 +492,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
     return (
       <div className="vt-editor vt-desk meme-editor--desk ui-theme" data-maker="video" onDragOver={(e) => e.preventDefault()} onDrop={dropFiles}>
         <AudioSync />
-        <header className="ui-topbar de-topbar">
+        <header className="ui-topbar de-topbar" onPointerDown={deselectOnEmptyBar}>
           <div className="de-topbar-start">
             <button type="button" className="de-icon-btn" onClick={onBack} aria-label="Back" title="Back"><ChevronLeft size={20} strokeWidth={2.2} /></button>
             <h1 className="de-topbar-name">{template?.name && template.category !== 'custom' ? template.name : 'New video'}</h1>
@@ -544,7 +550,7 @@ export default function VideoEditor({ template, onBack, onSaved }: VideoEditorPr
         {overlays}
       </section>
 
-      <div className="vt-transport">
+      <div className="vt-transport" onPointerDown={deselectOnEmptyBar}>
         <Clock />
         {/* Play in the middle, a small Back to start beside it (outside the row's flow, so play stays centred). */}
         {playButtons}

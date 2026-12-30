@@ -260,12 +260,8 @@ const IMAGE: LayoutGroup[] = [
     ],
   },
   {
-    // (Without the grids the collages already have.)
     name: 'Grids',
     layouts: [
-      { id: '3-stacked', name: '3 rows', about: 'Three photos, one over another', make: (a) => imageGrid('3-stacked', a) },
-      { id: '3-horiz', name: '3 columns', about: 'Three photos side by side', make: (a) => imageGrid('3-horiz', a) },
-      { id: '3-hybrid', name: '1 over 2', about: 'A wide photo over two small ones', make: (a) => imageGrid('3-hybrid', a) },
       { id: 'custom', name: 'Custom', about: 'Your own rows and columns, up to 6 by 6', make: (a, size) => imageGrid('custom', a, size) },
     ],
   },

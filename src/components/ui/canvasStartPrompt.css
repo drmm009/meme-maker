@@ -102,6 +102,19 @@
   .ui-start-pill { height: 36px; }
 }
 
+/* Very short grid panels (e.g. a 16:9 grid with header and footer bars on): compact horizontal pills. */
+@container (max-height: 150px) {
+  .ui-start { padding: 4px; }
+  .ui-start-zone { border-radius: 10px; }
+  .ui-start-body { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .ui-start-hint { display: none; }
+  .ui-start-primary { gap: 5px; height: 32px; padding: 0 12px 0 10px; font-size: var(--fs-xs); }
+  .ui-start-primary svg { width: 15px; height: 15px; }
+  .ui-start-pills { flex-wrap: nowrap; margin-top: 0; gap: 5px; }
+  .ui-start-pill { height: 30px; padding: 0 10px 0 8px; gap: 4px; font-size: var(--fs-xs); }
+  .ui-start-pill svg { width: 13px; height: 13px; }
+}
+
 /* A narrow space (a grid panel two or three across): a smaller button and round icon pills, their
    names still read out. */
 @container (max-width: 190px) {
