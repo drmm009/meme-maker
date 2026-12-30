@@ -148,7 +148,7 @@
   align-items: center;
   height: 50px;
   margin-top: 16px;
-  border-radius: 18px;
+  border-radius: 999px;
   background: var(--ios-field);
 }
 
@@ -463,7 +463,6 @@
   .ios-search {
     height: 44px;
     margin-top: 12px;
-    border-radius: 15px;
   }
 }
 

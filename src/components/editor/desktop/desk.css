@@ -104,7 +104,7 @@
   justify-content: space-between;
   box-sizing: border-box;
   width: 80px;
-  padding: 8px;
+  padding: 8px 4px;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -116,9 +116,9 @@
   justify-content: center;
   gap: 5px;
   flex: none;
-  width: 64px;
+  width: 72px;
   height: 58px;
-  padding: 0;
+  padding: 0 4px;
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -129,8 +129,9 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 .de-rail-btn:hover { background: rgb(var(--lt-ink, 255 255 255) / 0.06); color: var(--ui-text); }
-/* The open tool, lit as the phone's dock tab. */
-.de-rail-btn.is-on { background: var(--ui-accent); color: var(--ui-on-accent); }
+/* The open tool: a soft accent tint with accent ink, calmer than a solid button next to Export. */
+.de-rail-btn.is-on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); color: var(--ui-accent-text); }
+.de-rail-btn.is-on:hover { background: color-mix(in srgb, var(--ui-accent) 18%, transparent); color: var(--ui-accent-text); }
 
 .de-panel {
   display: flex;
