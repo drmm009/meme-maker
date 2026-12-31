@@ -5,7 +5,7 @@
 //
 // Explore's chips are tabs (they switch what the page shows). Home's open Explore instead, so they
 // are plain buttons, the picked one pressed (`mode="toggles"`).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import useSlidingKey from './useSlidingKey';
 import './iosLook.css';
@@ -15,6 +15,7 @@ export interface CategoryChip {
   id: string;
   label: string;
   icon?: LucideIcon;
+  color?: string;
 }
 
 interface CategoryChipsProps {
@@ -64,6 +65,7 @@ export default function CategoryChips({ items, selected, onSelect, label, mode =
             aria-selected={tabs ? on : undefined}
             aria-pressed={tabs ? undefined : on}
             className={Icon ? 'ex-chip ex-chip--icon' : 'ex-chip'}
+            style={item.color ? ({ '--chip-color': item.color } as CSSProperties) : undefined}
             onClick={() => onSelect(item.id)}
           >
             {Icon && <Icon size={16} strokeWidth={2.2} aria-hidden="true" />}

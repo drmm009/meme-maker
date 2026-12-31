@@ -1,127 +1,1195 @@
-/* Explore (ExploreView.tsx): what is its own, on the shared look (pages/iosLook.css). Its category
-   chips (pages/CategoryChips.tsx, categoryChips.css), shelves, walls and cards (pages/templateShelf.css)
-   are shared with Home. */
+/* Explore (A + B revamp): Editorial mood discovery fused with a full-width infinite mosaic wall.
+   Zero sidebar, zero repetitive horizontal shelves. Scoped under `.ex` so Home stays untouched. */
 
-/* The search field kept to a sensible width beside the large title. */
-@media (min-width: 900px) {
-  .ex-nav .ios-search {
-    max-width: 420px;
+/* ---- Top Command Header ---- */
+
+.ex-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'main actions'
+    'search search';
+  align-items: center;
+  column-gap: 10px;
+}
+
+.ex-nav-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.ex-sub-mobile {
+  display: none;
+}
+
+.ex-search-toggle {
+  display: none;
+}
+
+.ex-mobile-vibes {
+  display: none;
+}
+
+.ex-chart-chevron {
+  display: none;
+}
+
+.ex-chart-rank-m {
+  display: none;
+}
+
+.ex-nav-actions {
+  grid-area: actions;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ex-nav-search {
+  grid-area: search;
+  min-width: 0;
+}
+
+.ex-nav .ios-search {
+  position: relative;
+}
+
+.ex-shuffle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-field);
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
+  color: var(--ios-label);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease);
+}
+
+.ex-shuffle-btn:hover {
+  background: var(--ios-fill);
+}
+
+.ex-shuffle-btn:active {
+  transform: scale(0.94);
+}
+
+.ex-shuffle-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--accent);
+}
+
+.ex-shuffle-icon.is-rolling {
+  animation: ex-dice-roll 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ex-dice-roll {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  45% {
+    transform: rotate(210deg) scale(1.24);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
   }
 }
 
-/* ---- A desktop: the categories as a list down the side, always in reach; beside them the title with the
-   search and Sort on its line, then the shelves or the grid. ---- */
-@media (min-width: 1024px) {
-  .ex {
-    display: grid;
-    grid-template-columns: 208px minmax(0, 1fr);
-    column-gap: 44px;
-    align-items: start;
+.ex-shuffle-label {
+  display: none;
+}
+
+/* ---- Full-width Horizontal Category Strip ---- */
+
+.ex > .ex-pill-strip {
+  margin-top: 14px;
+}
+
+.ex > .ex-pill-strip .ex-chip svg {
+  color: var(--chip-color, currentColor);
+  opacity: 0.92;
+}
+
+.ex > .ex-pill-strip .ex-chip[aria-selected='true'] svg {
+  color: var(--ios-key-ink);
+  opacity: 1;
+}
+
+/* ---- Option B: Editorial Grid (Mood Finder + Live Chart) ---- */
+
+.ex-editorial-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+/* Interactive Mood Finder Panel */
+.ex-mood-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ios-hairline);
+  border-radius: 22px;
+  background: var(--ios-surface);
+}
+
+[data-theme='light'] .ex-mood-panel {
+  border-color: rgba(23, 19, 15, 0.1);
+}
+
+.ex-mood-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ex-mood-copy {
+  min-width: 0;
+}
+
+.ex-mood-title {
+  margin: 0;
+  font-size: clamp(22px, 5.4vw, 34px);
+  font-weight: 850;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  color: var(--ios-label);
+  text-wrap: balance;
+}
+
+.ex-mood-desc {
+  margin: 6px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--ios-label-2);
+}
+
+.ex-mood-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease);
+}
+
+.ex-mood-go:active {
+  transform: scale(0.95);
+}
+
+.ex-mood-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ex-mood-pill {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--ios-hairline);
+  border-radius: 999px;
+  background: var(--ios-surface-2);
+  color: var(--ios-label);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s var(--ios-ease), background-color 0.15s var(--ios-ease), color 0.15s var(--ios-ease);
+}
+
+.ex-mood-pill:active {
+  transform: scale(0.96);
+}
+
+.ex-mood-pill.is-on {
+  border-color: transparent;
+  background: var(--pill-color, var(--accent));
+  color: #111111;
+}
+
+/* 3-up Live Morphed Mood Preview Deck */
+.ex-mood-deck {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: auto;
+}
+
+.ex-mood-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ios-label);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ex-mood-card-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  background: var(--placeholder);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
+}
+
+.ex-mood-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  transition: transform 0.35s var(--ios-ease);
+}
+
+.ex-mood-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  padding: 0 2px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ios-label);
+}
+
+/* Spotify-style Live Chart Panel (Trending Memes) */
+.ex-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ios-hairline);
+  border-radius: 22px;
+  background: var(--ios-surface);
+}
+
+[data-theme='light'] .ex-chart {
+  border-color: rgba(23, 19, 15, 0.1);
+}
+
+.ex-chart-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ex-chart-title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--ios-label);
+}
+
+.ex-chart-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ios-label-2);
+}
+
+.ex-chart-see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ex-chart-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ex-chart-li {
+  min-width: 0;
+}
+
+.ex-chart-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ios-label);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ios-ease);
+}
+
+.ex-chart-row:active {
+  background: var(--ios-press);
+}
+
+.ex-chart-rank {
+  flex: none;
+  width: 22px;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ios-label-2);
+  text-align: center;
+}
+
+.ex-chart-rank.is-top {
+  color: var(--accent-text);
+}
+
+.ex-chart-thumb {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--placeholder);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--ios-hairline);
+}
+
+.ex-chart-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ex-chart-meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ex-chart-meta .ex-card-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ex-chart-cat {
+  font-size: var(--fs-xs);
+  color: var(--ios-label-2);
+  text-transform: capitalize;
+}
+
+.ex-chart-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ios-fill);
+  color: var(--ios-label-2);
+  transition: transform 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease), color 0.16s var(--ios-ease);
+}
+
+/* ---- Option B: Curated Fanned Starter Packs ---- */
+
+.ex-packs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.ex-pack {
+  min-width: 0;
+}
+
+.ex-pack-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ios-hairline);
+  border-radius: 18px;
+  background: var(--ios-surface);
+  color: var(--ios-label);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ios-ease), border-color 0.2s var(--ios-ease);
+}
+
+[data-theme='light'] .ex-pack-btn {
+  border-color: rgba(23, 19, 15, 0.1);
+}
+
+.ex-pack-btn:active {
+  transform: scale(0.98);
+}
+
+.ex-pack-stack {
+  position: relative;
+  flex: none;
+  width: 68px;
+  height: 54px;
+}
+
+.ex-pack-card {
+  position: absolute;
+  top: 4px;
+  width: 42px;
+  height: 46px;
+  border: 2px solid var(--ios-surface);
+  border-radius: 9px;
+  background: var(--placeholder);
+  overflow: hidden;
+  transition: transform 0.26s var(--ios-ease);
+}
+
+.ex-pack-card--0 {
+  left: 14px;
+  z-index: 3;
+  transform: rotate(0deg);
+}
+
+.ex-pack-card--1 {
+  left: 4px;
+  z-index: 2;
+  transform: rotate(-9deg);
+}
+
+.ex-pack-card--2 {
+  left: 24px;
+  z-index: 1;
+  transform: rotate(9deg);
+}
+
+.ex-pack-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ex-pack-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ex-pack-title {
+  font-size: var(--fs-base);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ios-label);
+}
+
+.ex-pack-sub {
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--ios-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-pack-count {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--pack-color, var(--accent-text));
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme='light'] .ex-pack-count {
+  color: color-mix(in srgb, var(--pack-color, var(--accent)) 72%, #17130f);
+}
+
+.ex-pack-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+  transition: transform 0.2s var(--ios-ease), background-color 0.2s var(--ios-ease), color 0.2s var(--ios-ease);
+}
+
+/* ---- Category Wall Header & Option A Mosaic Wall ---- */
+
+.ex .ex-mosaic-section {
+  margin-top: 28px;
+}
+
+.ex-wall-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ex-wall-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--badge-color, var(--accent)) 18%, transparent);
+  color: var(--badge-color, var(--accent-text));
+}
+
+[data-theme='light'] .ex-wall-badge {
+  background: color-mix(in srgb, var(--badge-color, var(--accent)) 14%, transparent);
+  color: color-mix(in srgb, var(--badge-color, var(--accent)) 72%, #17130f);
+}
+
+/* Scoped crisp card polish (Explore only; Home untouched). */
+.ex .ex-card-open {
+  border-radius: 16px;
+}
+
+.ex .ex-card-pic {
+  border-radius: 16px;
+}
+
+.ex .ex-card-pic::after {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme='light'] .ex .ex-card-pic::after {
+  border-color: rgba(23, 19, 15, 0.12);
+}
+
+.ex .ex-card--ranked {
+  padding-left: 0;
+}
+
+.ex .ex-wall--ranked {
+  --rank-over: 0px;
+
+  gap: 14px;
+}
+
+.ex .ex-rank {
+  top: 8px;
+  bottom: auto;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(12, 13, 17, 0.82);
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+.ex .ex-rank::before {
+  content: '#';
+}
+
+.ex .ex-rank--wide {
+  left: 8px;
+  font-size: var(--fs-xs);
+  letter-spacing: -0.01em;
+}
+
+.ex .ex-rank--top {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+[data-theme='light'] .ex .ex-rank {
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+[data-theme='light'] .ex .ex-rank--top {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ex .ex-card-words {
+  margin-top: 8px;
+  padding: 0 2px;
+}
+
+/* Load more button */
+.ex-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.ex-load-more {
+  height: 46px;
+  padding: 0 24px;
+  border: 1px solid var(--ios-hairline);
+  border-radius: 999px;
+  background: var(--ios-surface);
+  color: var(--ios-label);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease);
+}
+
+.ex-load-more:active {
+  transform: scale(0.96);
+}
+
+/* Hover interactions */
+@media (hover: hover) {
+  .ex-mood-go:hover {
+    background: var(--ios-fill-strong);
   }
 
-  .ex > * {
-    grid-column: 2;
-    min-width: 0;
+  .ex-mood-card:hover .ex-mood-card-img {
+    transform: scale(1.05);
   }
 
-  .ex > .ex-chips {
-    position: sticky;
-    top: 88px;
-    grid-column: 1;
-    /* Beside everything, however many shelves there are. */
-    grid-row: 1 / span 24;
-    flex-direction: column;
-    gap: 2px;
-    max-height: calc(100vh - 112px);
-    max-height: calc(100dvh - 112px);
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-  }
-
-  .ex > .ex-chips > .ex-chips-key {
-    display: none;
-  }
-
-  .ex > .ex-chips > .ex-chip {
-    justify-content: flex-start;
-    height: 44px;
-    padding: 0 16px;
-    background: none;
-    box-shadow: none;
-    color: var(--ios-label-2);
-  }
-
-  .ex > .ex-chips > .ex-chip:hover {
+  .ex-chart-row:hover {
     background: var(--ios-press);
-    color: var(--ios-label);
   }
 
-  .ex > .ex-chips > .ex-chip[aria-selected='true'] {
+  .ex-chart-row:hover .ex-chart-arrow {
+    background: var(--ios-key);
+    color: var(--ios-key-ink);
+    transform: translateX(2px);
+  }
+
+  .ex-pack-btn:hover {
+    border-color: color-mix(in srgb, var(--pack-color, var(--accent)) 50%, var(--ios-hairline));
+    transform: translateY(-2px);
+  }
+
+  .ex-pack-btn:hover .ex-pack-card--1 {
+    transform: rotate(-16deg) translate(-6px, -2px);
+  }
+
+  .ex-pack-btn:hover .ex-pack-card--2 {
+    transform: rotate(16deg) translate(6px, -2px);
+  }
+
+  .ex-pack-btn:hover .ex-pack-card--0 {
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .ex-pack-btn:hover .ex-pack-arrow {
+    background: var(--ios-key);
+    color: var(--ios-key-ink);
+    transform: translateX(2px);
+  }
+
+  .ex .ex-card-open:hover .ex-card-pic {
+    transform: translateY(-2px);
+  }
+
+  .ex .ex-card-open:hover .ex-card-img {
+    transform: scale(1.04);
+  }
+
+  .ex-load-more:hover {
     background: var(--ios-key);
     color: var(--ios-key-ink);
   }
+}
+
+/* ---- Mobile 2 (<720px): Apple Music-style full-bleed vibes, borderless Top 3, immediate wall ---- */
+
+@media (max-width: 719.98px) {
+  .ex-sub-desktop {
+    display: none;
+  }
+
+  .ex-sub-mobile {
+    display: inline;
+  }
 
   .ex-nav {
+    column-gap: 8px;
+  }
+
+  .ex-nav .ios-subtitle {
+    margin-top: 2px;
+    font-size: var(--fs-sm);
+  }
+
+  .ex-nav-actions {
+    gap: 6px;
+  }
+
+  /* Compact icon-button Search toggle on mobile (keeps SearchField mounted for accessibility & tests) */
+  .ex-search-toggle {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ios-field);
+    box-shadow: inset 0 0 0 1px var(--ios-hairline);
+    color: var(--ios-label);
+    cursor: pointer;
+    transition: transform 0.15s var(--ios-ease), background-color 0.15s var(--ios-ease), color 0.15s var(--ios-ease);
+  }
+
+  .ex-search-toggle:active {
+    transform: scale(0.94);
+  }
+
+  .ex-search-toggle.is-open {
+    background: var(--ios-key);
+    color: var(--ios-key-ink);
+    box-shadow: none;
+  }
+
+  .ex-shuffle-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ex-nav .ios-menu-btn--filled {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ex-nav-search {
+    display: none;
+  }
+
+  .ex-nav-search.is-open {
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Hide boxed Mood Finder, double pill bar & starter pack grid on mobile landing */
+  .ex.is-landing > .ex-pill-strip {
+    display: none;
+  }
+
+  .ex-mood-panel {
+    display: none;
+  }
+
+  .ex-packs {
+    display: none;
+  }
+
+  /* Keep category pill strip compact when inside a category or search view */
+  .ex:not(.is-landing) > .ex-pill-strip {
+    margin-top: 12px;
+  }
+
+  /* Full-bleed horizontal swipe Vibe Cards (zero white borders, zero nested pills) */
+  .ex-mobile-vibes {
+    display: flex;
+    gap: 12px;
+    margin: 14px -6px 0;
+    padding: 2px 6px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 6px;
+    scrollbar-width: none;
+  }
+
+  .ex-mobile-vibes::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ex-vibe-card {
     position: relative;
-    z-index: 2;
-    margin-bottom: -8px;
+    flex: none;
+    width: 224px;
+    height: 144px;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: var(--placeholder);
+    overflow: hidden;
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: transform 0.18s var(--ios-ease);
   }
 
-  .ex-nav .ios-search {
+  .ex-vibe-card:active {
+    transform: scale(0.97);
+  }
+
+  .ex-vibe-media {
     position: absolute;
-    top: 0;
-    right: 60px;
-    width: min(380px, 44%);
-    margin: 0;
+    inset: 0;
+    display: block;
   }
 
-  .ex-nav .ios-menu-wrap {
-    align-self: flex-start;
+  .ex-vibe-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
   }
 
-  .ex-nav .ios-menu-btn {
-    width: 50px;
-    height: 50px;
+  .ex-vibe-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, rgba(12, 13, 17, 0.9) 0%, rgba(12, 13, 17, 0.42) 52%, rgba(12, 13, 17, 0.08) 100%),
+      linear-gradient(135deg, color-mix(in srgb, var(--vibe-color, #ff5e36) 28%, transparent), transparent 65%);
   }
 
-  .ex-results {
+  .ex-vibe-copy {
+    position: absolute;
+    right: 14px;
+    bottom: 13px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: #ffffff;
+  }
+
+  .ex-vibe-title {
+    font-size: var(--fs-lg);
+    font-weight: 850;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+
+  .ex-vibe-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Option 3: Bare Minimal List — open background, plain digit, clean thumb, title + category, quiet chevron */
+  .ex-editorial-grid {
+    gap: 0;
+    margin-top: 20px;
+  }
+
+  .ex-chart {
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .ex-chart-head {
+    align-items: baseline;
+    padding: 0 2px;
+  }
+
+  .ex-chart-title {
+    font-size: var(--fs-xl);
+    letter-spacing: -0.03em;
+  }
+
+  .ex-chart-sub {
+    display: none;
+  }
+
+  .ex-chart-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-columns: 82%;
+    gap: 4px 16px;
+    margin: 0 -6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 6px;
+    scrollbar-width: none;
+  }
+
+  .ex-chart-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ex-chart-li {
+    scroll-snap-align: start;
+  }
+
+  .ex-chart-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 2px;
+    border-radius: 12px;
+    background: none;
+  }
+
+  .ex-chart-row:active {
+    background: var(--ios-press);
+  }
+
+  .ex-chart-rank-d {
+    display: none;
+  }
+
+  .ex-chart-rank-m {
+    display: inline;
+  }
+
+  .ex-chart-rank {
+    flex: none;
+    width: 16px;
+    font-size: var(--fs-base);
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    color: var(--ios-label-2);
+    text-align: center;
+  }
+
+  .ex-chart-rank.is-top {
+    color: var(--accent-text);
+  }
+
+  .ex-chart-thumb {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    background: var(--placeholder);
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px var(--ios-hairline);
+  }
+
+  .ex-chart-meta {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
     min-width: 0;
   }
 
-  /* Smooth desktop transition when switching categories, sort order, or entering search. */
-  .ex-results > .ex-section {
+  .ex-chart-meta .ex-card-name {
+    font-size: var(--fs-base);
+    font-weight: 700;
+    color: var(--ios-label);
+  }
+
+  .ex-chart-cat {
+    font-size: var(--fs-xs);
+    color: var(--ios-label-2);
+  }
+
+  .ex-chart-arrow {
+    display: none;
+  }
+
+  .ex-chart-chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: var(--ios-label-3);
+  }
+
+  /* Immediate 2-column Mosaic Wall right beneath Top 3 */
+  .ex .ex-mosaic-section {
+    margin-top: 22px;
+  }
+
+  .ex.is-landing .ex-mosaic-section .ex-head-sub {
+    display: none;
+  }
+
+  .ex .ex-wall {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .ex .ex-wall-col {
+    gap: 14px;
+  }
+
+  .ex-load-more-wrap {
+    margin-top: 20px;
+    padding-bottom: 12px;
+  }
+}
+
+/* ---- Tablet (720px+) ---- */
+
+@media (min-width: 720px) {
+  .ex-shuffle-label {
+    display: inline;
+  }
+
+  .ex-shuffle-btn {
+    width: auto;
+    padding: 0 16px;
+  }
+
+  .ex-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ex-packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* ---- Desktop (1024px+): Full-Width Editorial + Infinite Mosaic Wall ---- */
+
+@media (min-width: 1024px) {
+  .ex {
+    display: block;
+  }
+
+  .ex-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 380px) auto;
+    grid-template-areas: 'main search actions';
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .ex-nav-main {
+    padding-right: 16px;
+  }
+
+  .ex-nav .ios-search {
+    width: 100%;
+    max-width: 380px;
+    height: 48px;
+    margin: 0;
+  }
+
+  .ex-shuffle-btn {
+    width: auto;
+    height: 48px;
+    padding: 0 18px;
+    font-size: var(--fs-base);
+  }
+
+  .ex-nav .ios-menu-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ex > .ex-pill-strip {
+    margin-top: 18px;
+    padding-right: 36px;
+    -webkit-mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+  }
+
+  .ex-editorial-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    gap: 16px;
+    margin-top: 22px;
+  }
+
+  .ex-mood-panel,
+  .ex-chart {
+    padding: 22px;
+  }
+
+  .ex-packs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .ex .ex-mosaic-section {
+    margin-top: 34px;
+  }
+
+  .ex-results > .ex-editorial-grid,
+  .ex-results > .ex-packs,
+  .ex-results > .ex-mosaic-section {
     animation: ex-section-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .ex-results > .ex-section:nth-child(2) { animation-delay: 0.04s; }
-  .ex-results > .ex-section:nth-child(3) { animation-delay: 0.08s; }
-  .ex-results > .ex-section:nth-child(4) { animation-delay: 0.12s; }
-  .ex-results > .ex-section:nth-child(n + 5) { animation-delay: 0.16s; }
-
   .ex-results .ex-wall .ex-card {
-    animation: ex-card-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ex-card-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: calc(var(--col-d, 0ms) + var(--row-d, 0ms));
   }
 
-  .ex-results .ex-wall-col:nth-child(2) { --col-d: 35ms; }
-  .ex-results .ex-wall-col:nth-child(3) { --col-d: 70ms; }
-  .ex-results .ex-wall-col:nth-child(4) { --col-d: 105ms; }
-  .ex-results .ex-wall-col:nth-child(5) { --col-d: 140ms; }
+  .ex-results .ex-wall-col:nth-child(2) { --col-d: 30ms; }
+  .ex-results .ex-wall-col:nth-child(3) { --col-d: 60ms; }
+  .ex-results .ex-wall-col:nth-child(4) { --col-d: 90ms; }
+  .ex-results .ex-wall-col:nth-child(5) { --col-d: 120ms; }
 
-  .ex-results .ex-wall-col .ex-card:nth-child(2) { --row-d: 45ms; }
-  .ex-results .ex-wall-col .ex-card:nth-child(3) { --row-d: 90ms; }
-  .ex-results .ex-wall-col .ex-card:nth-child(4) { --row-d: 135ms; }
-  .ex-results .ex-wall-col .ex-card:nth-child(n + 5) { --row-d: 180ms; }
-
-  .ex-results > .ios-empty {
-    animation: ex-section-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+  .ex-results .ex-wall-col .ex-card:nth-child(2) { --row-d: 40ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(3) { --row-d: 80ms; }
+  .ex-results .ex-wall-col .ex-card:nth-child(n + 4) { --row-d: 120ms; }
 
   @keyframes ex-section-in {
     from {
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
@@ -132,7 +1200,7 @@
   @keyframes ex-card-in {
     from {
       opacity: 0;
-      transform: translateY(16px) scale(0.96);
+      transform: translateY(14px) scale(0.97);
     }
     to {
       opacity: 1;
@@ -141,17 +1209,22 @@
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1179px) {
-  .ex {
-    grid-template-columns: 184px minmax(0, 1fr);
-    column-gap: 28px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ex-results > .ex-section,
+  .ex-results > .ex-editorial-grid,
+  .ex-results > .ex-packs,
+  .ex-results > .ex-mosaic-section,
   .ex-results .ex-wall .ex-card,
-  .ex-results > .ios-empty {
+  .ex-shuffle-icon.is-rolling {
     animation: none;
+  }
+
+  .ex-shuffle-btn,
+  .ex-mood-card-img,
+  .ex-pack-btn,
+  .ex-pack-card,
+  .ex-pack-arrow,
+  .ex-chart-arrow,
+  .ex-load-more {
+    transition: none;
   }
 }
