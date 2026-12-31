@@ -697,20 +697,37 @@
 
 @container maker-start (max-height: 339.98px) and (min-aspect-ratio: 5/4) {
   .maker-start--canvas .maker-start-in {
-    justify-content: center;
-    padding: 12px 16px;
+    /* Anchor the action row to the card bottom so the sticker above always clears Stickers/Clip. */
+    justify-content: flex-end;
+    padding: 14px 16px 18px;
   }
 
+  /* Keep .maker-start-main statically positioned so .maker-sticker anchors to .maker-start's full height. */
   .maker-start--canvas .maker-start-main {
     flex: none;
+  }
+
+  .maker-start--canvas .maker-start-words,
+  .maker-start--canvas .maker-more {
+    position: relative;
+    z-index: 2;
+  }
+
+  .maker-start--canvas .maker-start-words {
+    margin-bottom: 14px;
+  }
+
+  .maker-start--canvas .maker-more {
+    margin-top: 0;
   }
 
   .maker-start--canvas .maker-sticker {
     position: absolute;
     top: 10px;
-    right: 2px;
-    bottom: 74px;
-    width: 46cqi;
+    right: 16px;
+    bottom: 70px;
+    width: 42cqi;
+    pointer-events: none;
   }
 
   .maker-start--canvas .maker-start-title {

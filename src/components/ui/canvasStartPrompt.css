@@ -94,8 +94,8 @@
 .ui-start-primary:focus-visible,
 .ui-start-pill:focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 2px; }
 
-/* Shorter canvases keep clear of the top and bottom captions. */
-@container (max-height: 260px) {
+/* Shorter canvases keep clear of the top and bottom captions (e.g. Wide 16:9 Poster, Classic, News flash). */
+@container (max-height: 310px) {
   .ui-start-hint { display: none; }
   .ui-start-primary { height: 46px; }
   .ui-start-pills { margin-top: 10px; }

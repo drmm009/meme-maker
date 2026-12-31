@@ -25,6 +25,7 @@ export default function ImageStartPrompt({ onPhoto }: { onPhoto: (e: ChangeEvent
   const blank = useBlankMeme();
   const bg = useMemeEditorStore((s) => s.canvasBgColor);
   const gradient = useMemeEditorStore((s) => s.canvasBgGradient);
+  const activeTemplate = useMemeEditorStore((s) => s.activeTemplate);
   const sheet = useEditorUiStore((s) => s.sheet);
   const openSheet = useEditorUiStore((s) => s.openSheet);
   const openWriter = useEditorUiStore((s) => s.openWriter);
@@ -69,7 +70,11 @@ export default function ImageStartPrompt({ onPhoto }: { onPhoto: (e: ChangeEvent
     { id: 'stickers', label: 'Stickers', Icon: Sticker, onPick: () => openSheet('stickers') },
   ].filter((w) => w.id === 'text' || w.id !== openBeside);
 
-  if (gradient || (bg && bg.toLowerCase() !== DEFAULT_BACKGROUND)) {
+  // Keep the canvas transparent for pre-built meme formats whose captions sit on the picture itself
+  // (Classic, Subtitle, News flash) so users see the layout right away.
+  const isOverlayFormat = /^custom-(classic|subtitle|news)-/.test(activeTemplate?.id || '')
+    || Boolean(captions?.some((c) => c.isBreakingNews || c.isDemotivationalTitle || c.isDemotivationalSubtitle));
+  if (gradient || (bg && bg.toLowerCase() !== DEFAULT_BACKGROUND) || isOverlayFormat) {
     return (
       <CanvasStartPrompt
         title="Start your meme"
