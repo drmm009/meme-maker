@@ -80,7 +80,8 @@
   max-height: 100%;
   box-sizing: border-box;
   border-radius: var(--ui-radius-md, 16px) !important;
-  box-shadow: 0 10px 32px rgb(0 0 0 / calc(0.45 * var(--lt-shade, 1)));
+  /* Keep the hairline on the wrapper so :has(.ie-start) overflow: hidden cannot clip it on black bars. */
+  box-shadow: 0 0 0 1px var(--lt-edge, rgba(255, 255, 255, 0.16)), 0 10px 32px rgb(0 0 0 / calc(0.45 * var(--lt-shade, 1)));
 }
 .meme-canvas {
   object-fit: contain;
@@ -106,7 +107,7 @@
 }
 
 .meme-editor-container:not(.meme-editor--desk) .canvas-interactive-wrapper {
-  box-shadow: none;
+  box-shadow: 0 0 0 1px var(--lt-edge, rgba(255, 255, 255, 0.14));
 }
 
 .meme-editor-container:not(.meme-editor--desk) .meme-canvas {

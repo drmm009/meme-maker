@@ -732,6 +732,81 @@
   }
 }
 
+/* Ultra-short wide canvas (e.g. Two bars in 16:9): hide cramped sticker & title and center one airy action row. */
+@container maker-start (max-height: 185px) and (min-aspect-ratio: 5/4) {
+  .maker-start--canvas .maker-start-in {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  .maker-start--canvas .maker-sticker,
+  .maker-start--canvas .maker-start-title,
+  .maker-start--canvas .maker-start-hint {
+    display: none;
+  }
+
+  .maker-start--canvas .maker-start-main {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 0;
+  }
+
+  .maker-start--canvas .maker-start-words {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .maker-start--canvas .maker-go {
+    flex: none;
+    width: auto;
+    height: 42px;
+    margin-top: 0;
+    padding: 0 18px 0 14px;
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+
+  .maker-start--canvas .maker-more {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 0;
+  }
+
+  .maker-start--canvas .maker-more-btn {
+    flex: none;
+    width: auto;
+    height: 42px;
+    padding: 0 14px 0 12px;
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+}
+
+/* Very narrow ultra-short canvas (Two bars 16:9 on phones): tighten pill sizing so rows wrap gracefully. */
+@container maker-start (max-height: 185px) and (max-width: 399.98px) {
+  .maker-start--canvas .maker-start-in {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .maker-start--canvas .maker-go,
+  .maker-start--canvas .maker-more-btn {
+    height: 36px;
+    padding: 0 12px 0 10px;
+    font-size: var(--fs-xs);
+  }
+}
+
 /* Narrow (9:16 on a phone): the ways by their names alone. */
 @container maker-start (max-width: 299.98px) {
   .maker-start--canvas .maker-more-btn svg {

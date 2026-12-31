@@ -31,11 +31,11 @@ export const CAST = [
 /** Explicit CSS object-position per photo so faces stay framed cleanly across 1:1, 4:5, 9:16, and 16:9. */
 export const FACE: Record<string, string> = {
   [CHEERS]: '50% 24%',
-  [ROLL_SAFE]: '44% 26%',
+  [ROLL_SAFE]: '31% 32%',
   [CINEMA]: '50% 22%',
   [MORDOR]: '48% 24%',
   [SCIENTIST]: '52% 24%',
-  [DISASTER]: '68% 88%',
+  [DISASTER]: '74% 58%',
   [CRYING]: '52% 30%',
   [DOAKES]: '50% 26%',
   [SAD_PUG]: '54% 34%',

@@ -189,7 +189,9 @@
 .cla-news-stage .cla-photo {
   top: 0;
   bottom: auto;
-  height: 78%;
+  /* Full bleed on tall/square canvases (no empty navy band); 78% on wide 16:9 so the smirk clears the chyron. */
+  height: clamp(78%, calc(100% - (var(--clb-r, 1) - 1) * 28%), 100%);
+  object-position: 74% 96%;
 }
 
 .cla-news {
@@ -198,6 +200,7 @@
   bottom: 3%;
   left: 3%;
   right: 3%;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
   font-family: Arial, sans-serif;
   font-weight: 700;
   line-height: 1.3;

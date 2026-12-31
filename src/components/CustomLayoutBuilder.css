@@ -359,6 +359,22 @@
   cursor: default;
 }
 
+[data-theme='light'] .clb-count {
+  background: #ffffff;
+  color: #17130f;
+  box-shadow: 0 4px 14px -4px rgba(23, 19, 15, 0.14), 0 0 0 1px rgba(23, 19, 15, 0.06);
+}
+
+[data-theme='light'] .clb .clb-count button {
+  background: rgba(23, 19, 15, 0.07);
+  color: #17130f;
+}
+
+[data-theme='light'] .clb .clb-count button:disabled {
+  background: none;
+  color: rgba(23, 19, 15, 0.28);
+}
+
 /* ---- The tiles: one strip that scrolls, each kind's name staying at the left while its tiles go by ---- */
 
 .clb-groups {
